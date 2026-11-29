@@ -16,4 +16,8 @@ Sentry.init({
   // No request bodies / cookies / user IP / AI prompts — this is a
   // multi-tenant app with customer PII. See sentry.data-collection.ts.
   dataCollection: SENTRY_DATA_COLLECTION,
+  // Thrown inside Next's Server Action decoder when a bot/scanner POSTs a
+  // malformed body to a page route — before any app code runs, so it's
+  // noise, not a bug we can act on (AI-GARAGE-9, #663).
+  ignoreErrors: [/Failed to parse body as FormData/],
 });
