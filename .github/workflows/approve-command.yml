@@ -1,0 +1,64 @@
+# /approve comment command: lets the repo owner approve a Claude fix plan from
+# anywhere that can post an issue comment (email reply, Slack, phone), not only
+# by adding the `fix-approved` label.
+#
+# A comment by the repo owner whose first line starts with `/approve` on an
+# issue labelled `awaiting-approval` gets `fix-approved` added, which starts
+# claude-fix.yml as usual. Anything after `/approve` is extra instruction:
+# claude-fix follows the owner's comments over the triage plan.
+#
+# The label is added with ALERTS_INTAKE_TOKEN (the owner's PAT), not
+# GITHUB_TOKEN: labels added by GITHUB_TOKEN don't trigger workflows, and
+# claude-fix requires the label's sender to be the repo owner. Claude never
+# sees this token.
+name: Approve command
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    # Cheap pre-filter; the script re-checks the first line exactly.
+    # contains() is case-insensitive.
+    if: >-
+      ${{ !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.login == github.repository_owner &&
+      contains(github.event.comment.body, '/approve') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.ALERTS_INTAKE_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const { issue, comment } = context.payload;
+            // Email replies can start with blank lines; quoted text comes after.
+            const firstLine = comment.body.trim().split(/\r?\n/)[0].trim();
+            if (!/^\/approve\b/i.test(firstLine)) {
+              core.info("First line isn't an /approve command; ignoring.");
+              return;
+            }
+            const labels = issue.labels.map((l) => l.name);
+            const reply = (body) => github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+
+            if (labels.includes("fix-approved")) {
+              await reply("Already approved: `fix-approved` is on this issue. Remove it and comment `/approve` again to re-run the fix.");
+              return;
+            }
+            if (!labels.includes("awaiting-approval")) {
+              await reply("Nothing to approve yet: this issue has no Claude plan waiting (`awaiting-approval` label). Add `auto-triage` to get one.");
+              return;
+            }
+            try {
+              await github.rest.reactions.createForIssueComment({ owner, repo, comment_id: comment.id, content: "+1" });
+            } catch (e) {
+              core.warning(`Couldn't react to the comment: ${e.message}`);
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: ["fix-approved"] });
+            core.info(`Approved #${issue.number}; claude-fix.yml starts from the label event.`);
