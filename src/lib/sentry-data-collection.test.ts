@@ -19,6 +19,7 @@ describe("SENTRY_DATA_COLLECTION", () => {
       urlQueryParams: false, // public links carry their access token as ?t=
       graphQL: { document: false, variables: false },
       genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
       databaseQueryData: false,
       queues: false,
       stackFrameVariables: false,

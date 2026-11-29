@@ -33,6 +33,8 @@ export const SENTRY_DATA_COLLECTION: Required<DataCollection> = {
   urlQueryParams: false,
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
+  // MCP server tool-call args / results — same customer data as genAI.
+  mcp: { inputs: false, outputs: false },
   databaseQueryData: false,
   queues: false,
   stackFrameVariables: false,
