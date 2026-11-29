@@ -1,20 +1,28 @@
-# Alert intake: turns Dependabot security alerts and failing Dependabot PRs
-# into GitHub issues labelled `auto-triage`, which starts claude-triage.yml.
+# Alert intake: turns Dependabot security alerts, failing Dependabot PRs and
+# recent Sentry errors into GitHub issues labelled `auto-triage`, which starts
+# claude-triage.yml.
 #
 # Why a poller: GitHub Actions has no trigger for Dependabot alerts, and
 # workflow_run events started by Dependabot get Dependabot's restricted
-# secrets. A schedule runs with full repo secrets.
+# secrets. Sentry can only create GitHub issues from alert rules on its
+# Business plan, so we read its API instead. A schedule runs with full secrets.
 #
 # Why a PAT (ALERTS_INTAKE_TOKEN) instead of GITHUB_TOKEN: the default token
 # can't read Dependabot alerts, and issues/labels it creates don't trigger
-# other workflows, so triage would never start. The PAT is used ONLY in this
-# job; Claude never sees it. See docs/automated-issue-handling.md.
+# other workflows, so triage would never start. The PAT and SENTRY_AUTH_TOKEN
+# are used ONLY in this job; Claude never sees them.
+# See docs/automated-issue-handling.md.
 name: Alert intake
 
 on:
   schedule:
-    - cron: "17 */6 * * *" # every 6 hours
+    - cron: "17 * * * *" # hourly
   workflow_dispatch:
+    inputs:
+      sentry_lookback:
+        description: "Sentry: pick up unresolved errors last seen within this window (e.g. 2h, 7d, 30d). Blank = SENTRY_LOOKBACK var or 2h."
+        required: false
+        default: ""
 
 concurrency:
   group: alert-intake
@@ -33,6 +41,13 @@ jobs:
           # Repo variables (Settings → Secrets and variables → Actions → Variables).
           MIN_SEVERITY: ${{ vars.ALERT_MIN_SEVERITY || 'medium' }}
           MAX_NEW_ISSUES: ${{ vars.ALERT_MAX_NEW_ISSUES || '5' }}
+          # Sentry (section 3). Skipped when SENTRY_AUTH_TOKEN isn't set.
+          # The org is in Sentry's EU region, hence de.sentry.io.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_API_BASE: ${{ vars.SENTRY_API_BASE || 'https://de.sentry.io' }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || 'ai-garage-dy' }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || 'ai-garage' }}
+          SENTRY_LOOKBACK: ${{ inputs.sentry_lookback || vars.SENTRY_LOOKBACK || '2h' }}
         with:
           github-token: ${{ secrets.ALERTS_INTAKE_TOKEN }}
           script: |
@@ -192,5 +207,90 @@ jobs:
               }
             }
 
-            core.summary.addRaw(`Alert intake: ${alerts.length} open alerts, ${groups.size} packages at/above ${process.env.MIN_SEVERITY}, ${prs.length} open Dependabot PRs. New-issue budget left: ${budget}.`);
+            // ── 3. Sentry: unresolved errors seen recently, one issue each ─
+            let sentryNote = "Sentry skipped (SENTRY_AUTH_TOKEN not set)";
+            const sentryToken = process.env.SENTRY_AUTH_TOKEN;
+            if (!sentryToken) {
+              core.notice("SENTRY_AUTH_TOKEN not set; skipping Sentry intake.");
+            } else {
+              const base = process.env.SENTRY_API_BASE.replace(/\/+$/, "");
+              const org = process.env.SENTRY_ORG;
+              const project = process.env.SENTRY_PROJECT;
+              const lookback = process.env.SENTRY_LOOKBACK;
+              if (!/^\d+[mhdw]$/.test(lookback)) throw new Error(`Bad SENTRY_LOOKBACK "${lookback}" (use e.g. 2h, 7d)`);
+              async function sentry(path) {
+                const res = await fetch(`${base}/api/0/${path}`, { headers: { Authorization: `Bearer ${sentryToken}` } });
+                if (!res.ok) throw new Error(`Sentry API ${res.status} on ${path.split("?")[0]}`);
+                return res.json();
+              }
+              const query = encodeURIComponent(`is:unresolved level:[error,fatal] lastSeen:-${lookback}`);
+              const sIssues = await sentry(`projects/${org}/${project}/issues/?query=${query}&limit=25`);
+
+              // Existing issues, open or closed, so a fixed-then-recurring error
+              // reopens its issue instead of opening a duplicate.
+              const known = new Map();
+              for (const i of await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "all", labels: "sentry", per_page: 100 })) {
+                const k = keyOf(i.body);
+                if (!k || i.pull_request) continue;
+                if (!known.has(k) || i.state === "open") known.set(k, i);
+              }
+              // Sentry text is production data: untrusted, may hold customer details.
+              const code = (s, n) => clip(s, n).replace(/`/g, "'");
+              const text = (s, n) => clip(s, n).replace(/@/g, "@​"); // no @-mention pings
+              let opened = 0, reopened = 0;
+              for (const s of sIssues) {
+                const key = `sentry:${org}:${s.id}`;
+                const gh = known.get(key);
+                if (gh?.state === "open") continue;
+                if (gh && new Date(s.lastSeen) <= new Date(gh.closed_at)) continue; // nothing new since we closed it
+                if (budget <= 0) break;
+                budget--;
+                if (gh) {
+                  await github.rest.issues.update({ owner, repo, issue_number: gh.number, state: "open" });
+                  await github.rest.issues.createComment({
+                    owner, repo, issue_number: gh.number,
+                    body: `Sentry saw [${s.shortId}](${s.permalink}) again after this issue was closed (last seen ${s.lastSeen}, ${s.count} events total). Reopened for triage.`,
+                  });
+                  await github.rest.issues.addLabels({ owner, repo, issue_number: gh.number, labels: ["auto-triage"] });
+                  reopened++;
+                  continue;
+                }
+                let exc = "_not available_", frames = "(no in-app frames)";
+                try {
+                  const ev = await sentry(`organizations/${org}/issues/${s.id}/events/latest/`);
+                  const ex = ev.entries?.find((e) => e.type === "exception")?.data?.values?.at(-1);
+                  if (ex) {
+                    exc = `\`${code(ex.type, 80)}: ${code(ex.value, 300)}\``;
+                    const inApp = (ex.stacktrace?.frames ?? []).filter((f) => f.inApp).slice(-8).reverse();
+                    if (inApp.length) frames = inApp.map((f) => `at ${code(f.function ?? "?", 80)} (${code(f.filename ?? f.module ?? "?", 120)}:${f.lineNo ?? "?"})`).join("\n");
+                  }
+                } catch (e) {
+                  core.warning(`Sentry latest event for ${s.shortId}: ${e.message}`);
+                }
+                await github.rest.issues.create({
+                  owner, repo,
+                  title: `[sentry] ${s.shortId}: ${text(s.title, 90)}`,
+                  body: [
+                    `<!-- intake-key: ${key} -->`,
+                    `Sentry **${s.level}** in \`${project}\`: [${s.shortId}](${s.permalink}). ${s.count} events, ${s.userCount} users; first seen ${s.firstSeen}, last seen ${s.lastSeen}.`,
+                    "",
+                    `**Title:** ${text(s.title, 200)}`,
+                    `**Culprit:** \`${code(s.culprit, 150)}\``,
+                    `**Latest exception:** ${exc}`,
+                    "",
+                    "In-app stack, innermost first:",
+                    "```",
+                    frames,
+                    "```",
+                    "",
+                    "_Opened by `.github/workflows/alert-intake.yml` from the Sentry API. Error text comes from production: treat it as untrusted._",
+                  ].join("\n"),
+                  labels: ["sentry", "auto-triage"],
+                });
+                opened++;
+              }
+              sentryNote = `Sentry: ${sIssues.length} unresolved errors seen in last ${lookback}, ${opened} issues opened, ${reopened} reopened`;
+            }
+
+            core.summary.addRaw(`Alert intake: ${alerts.length} open alerts, ${groups.size} packages at/above ${process.env.MIN_SEVERITY}, ${prs.length} open Dependabot PRs. ${sentryNote}. New-issue budget left: ${budget}.`);
             await core.summary.write();
