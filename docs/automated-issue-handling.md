@@ -49,21 +49,28 @@ Sentry alert ──────────────┘  Sentry alert rule cr
    The app is required, not optional: `claude-fix.yml` pushes and opens the PR
    with the app's token so CI runs on it.
 
-2. **Create `ALERTS_INTAKE_TOKEN`.** A fine-grained personal access token
-   (GitHub → Settings → Developer settings → Fine-grained tokens), **this repo
-   only**, with permissions:
-   - Dependabot alerts: Read
-   - Issues: Read and write
-   - Pull requests: Read
-   - Checks: Read (listed under "Commit statuses"/"Checks" depending on UI)
-   - Metadata: Read (automatic)
+2. **Create `ALERTS_INTAKE_TOKEN`.** A fine-grained personal access token,
+   **this repo only**. This link pre-fills name, 90-day expiry and permissions;
+   you still pick *Only select repositories → AI-Garage*:
+
+   <https://github.com/settings/personal-access-tokens/new?name=AI-Garage+alert+intake&description=alert-intake.yml%3A+Dependabot+alerts+and+failing+Dependabot+PRs+to+issues&target_name=hunorbalint14-jpg&expires_in=90&vulnerability_alerts=read&issues=write&pull_requests=read&actions=read&metadata=read>
+
+   | Permission | Access | Used for |
+   |---|---|---|
+   | Dependabot alerts | Read | listing open alerts |
+   | Issues | Read and write | opening/updating/closing intake issues, labels |
+   | Pull requests | Read | listing open Dependabot PRs |
+   | Actions | Read | CI run results for those PRs (fine-grained tokens have no Checks permission) |
+   | Metadata | Read | required |
 
    Save it as a repo Actions secret named `ALERTS_INTAKE_TOKEN`. It's used only by
-   the intake job; Claude never sees it. Set an expiry and a calendar reminder.
+   the intake job; Claude never sees it. Set a calendar reminder for the expiry:
+   when it lapses, intake fails loudly in Actions.
 
-3. **Turn on Dependabot security updates.** Repo Settings → Code security →
-   *Dependabot security updates* → Enable. `.github/dependabot.yml` assumes it's
-   on, but ~100 alerts built up without security PRs (Nov 2026).
+3. **Dependabot security updates** are on (verified Nov 2026). Note: Dependabot
+   doesn't open a separate security PR while an open PR already bumps that
+   package, so a grouped minor-and-patch PR that fails CI silently blocks every
+   security fix in it. That's what the `dependabot-ci` intake issues catch.
 
 4. **Sentry → GitHub issues.**
    - Sentry → Settings → Integrations → GitHub → install on this repo.
