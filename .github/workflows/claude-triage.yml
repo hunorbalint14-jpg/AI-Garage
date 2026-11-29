@@ -85,7 +85,7 @@ jobs:
             main), say so and recommend closing.
             End with: "To implement, add the `fix-approved` label. Comment first to change the plan."
           claude_args: |
-            --model claude-sonnet-5-5
+            --model sonnet
             --max-turns 40
             --permission-mode default
             --allowedTools "Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(npm ls:*),Bash(npm view:*),Bash(npm audit:*),Bash(npm explain:*),Bash(npm run typecheck),Bash(npx eslint src/),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh run view:*)"
