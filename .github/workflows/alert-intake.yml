@@ -162,10 +162,12 @@ jobs:
             for (const pr of prs) {
               const key = `dependabot-ci:pr-${pr.number}`;
               livePrKeys.add(key);
-              const { data } = await github.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: 100 });
-              const runs = data.check_runs;
-              if (runs.some((r) => r.status !== "completed")) continue; // wait for CI to finish
-              const failed = runs.filter((r) => ["failure", "timed_out"].includes(r.conclusion));
+              // Actions runs API, not the Checks API: fine-grained PATs have no
+              // Checks permission, but do have Actions: read.
+              const { data } = await github.rest.actions.listWorkflowRunsForRepo({ owner, repo, head_sha: pr.head.sha, per_page: 100 });
+              const runs = data.workflow_runs;
+              if (!runs.length || runs.some((r) => r.status !== "completed")) continue; // wait for CI to finish
+              const failed = runs.filter((r) => ["failure", "timed_out", "startup_failure"].includes(r.conclusion));
               if (!failed.length || openCiIssues.has(key) || budget <= 0) continue;
               budget--;
               await github.rest.issues.create({
@@ -175,7 +177,7 @@ jobs:
                   `<!-- intake-key: ${key} -->`,
                   `Dependabot PR ${pr.html_url} (branch \`${pr.head.ref}\`, head \`${pr.head.sha.slice(0, 7)}\`) is failing:`,
                   "",
-                  ...failed.map((r) => `- **${r.name}**: ${r.conclusion} ([details](${r.details_url ?? r.html_url}))`),
+                  ...failed.map((r) => `- **${r.name}**: ${r.conclusion} ([run](${r.html_url}))`),
                   "",
                   "Security patches in this bump stay unshipped until it merges.",
                   "",
