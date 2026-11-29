@@ -14,14 +14,16 @@ on:
   issues:
     types: [labeled]
 
-concurrency:
-  group: claude-issue-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   triage:
     if: github.event.label.name == 'auto-triage' && github.event.issue.state == 'open'
     runs-on: ubuntu-latest
+    # Job-level, not workflow-level: every label event starts BOTH Claude
+    # workflows, and a skipped run in a workflow-level group would replace
+    # (cancel) a pending real run. Skipped jobs never join this group.
+    concurrency:
+      group: claude-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
     timeout-minutes: 25
     permissions:
       contents: read
