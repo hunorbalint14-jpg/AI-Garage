@@ -1,0 +1,194 @@
+# Alert intake: turns Dependabot security alerts and failing Dependabot PRs
+# into GitHub issues labelled `auto-triage`, which starts claude-triage.yml.
+#
+# Why a poller: GitHub Actions has no trigger for Dependabot alerts, and
+# workflow_run events started by Dependabot get Dependabot's restricted
+# secrets. A schedule runs with full repo secrets.
+#
+# Why a PAT (ALERTS_INTAKE_TOKEN) instead of GITHUB_TOKEN: the default token
+# can't read Dependabot alerts, and issues/labels it creates don't trigger
+# other workflows, so triage would never start. The PAT is used ONLY in this
+# job; Claude never sees it. See docs/automated-issue-handling.md.
+name: Alert intake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # every 6 hours
+  workflow_dispatch:
+
+concurrency:
+  group: alert-intake
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          # Repo variables (Settings → Secrets and variables → Actions → Variables).
+          MIN_SEVERITY: ${{ vars.ALERT_MIN_SEVERITY || 'medium' }}
+          MAX_NEW_ISSUES: ${{ vars.ALERT_MAX_NEW_ISSUES || '5' }}
+        with:
+          github-token: ${{ secrets.ALERTS_INTAKE_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const SEV = { low: 0, medium: 1, high: 2, critical: 3 };
+            const minSev = SEV[process.env.MIN_SEVERITY] ?? 1;
+            let budget = Number(process.env.MAX_NEW_ISSUES) || 5;
+
+            // ── Labels ────────────────────────────────────────────────────
+            const LABELS = [
+              ["auto-triage", "5319e7", "Claude: investigate and propose a fix"],
+              ["awaiting-approval", "fbca04", "Claude posted a fix plan; add fix-approved to implement"],
+              ["fix-approved", "0e8a16", "Owner approved: Claude implements the fix and opens a PR"],
+              ["dependabot-alert", "b60205", "Opened from Dependabot security alerts"],
+              ["dependabot-ci", "d93f0b", "A Dependabot PR is failing CI"],
+              ["sentry", "362d59", "Opened from a Sentry alert"],
+            ];
+            for (const [name, color, description] of LABELS) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                await github.rest.issues.createLabel({ owner, repo, name, color, description });
+              }
+            }
+
+            // ── Existing intake issues, keyed by a hidden marker ─────────
+            const keyOf = (body) => (body ?? "").match(/<!-- intake-key: (\S+) -->/)?.[1];
+            async function openIssuesByKey(label) {
+              const issues = await github.paginate(github.rest.issues.listForRepo, {
+                owner, repo, state: "open", labels: label, per_page: 100,
+              });
+              const map = new Map();
+              for (const i of issues) {
+                if (i.pull_request) continue;
+                const k = keyOf(i.body);
+                if (k) map.set(k, i);
+              }
+              return map;
+            }
+            const clip = (s, n) => {
+              const t = String(s ?? "").replace(/[\r\n|<>]+/g, " ").trim();
+              return t.length > n ? t.slice(0, n - 1) + "…" : t;
+            };
+            async function closeWith(issue, text) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: text });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: "closed", state_reason: "completed" });
+            }
+
+            // ── 1. Dependabot security alerts, one issue per package ─────
+            const alerts = await github.paginate(github.rest.dependabot.listAlertsForRepo, {
+              owner, repo, state: "open", per_page: 100,
+            });
+            const groups = new Map();
+            for (const a of alerts) {
+              const sev = a.security_advisory?.severity ?? "low";
+              if ((SEV[sev] ?? 0) < minSev) continue;
+              const pkg = a.dependency.package;
+              const key = `dependabot-alert:${pkg.ecosystem}:${pkg.name}`;
+              const g = groups.get(key) ?? { pkg, alerts: [], top: 0 };
+              g.alerts.push(a);
+              g.top = Math.max(g.top, SEV[sev] ?? 0);
+              groups.set(key, g);
+            }
+
+            const sevName = (n) => Object.keys(SEV).find((k) => SEV[k] === n);
+            function alertTable(list) {
+              const seen = new Set();
+              const rows = [];
+              for (const a of list.sort((x, y) => (SEV[y.security_advisory.severity] ?? 0) - (SEV[x.security_advisory.severity] ?? 0))) {
+                const ghsa = a.security_advisory.ghsa_id;
+                if (seen.has(ghsa)) continue; // package.json + lockfile duplicates
+                seen.add(ghsa);
+                rows.push(`| ${a.security_advisory.severity} | [${ghsa}](${a.html_url}) | ${clip(a.security_advisory.summary, 140)} | \`${clip(a.security_vulnerability.vulnerable_version_range, 60)}\` | \`${a.security_vulnerability.first_patched_version?.identifier ?? "none"}\` |`);
+              }
+              return { ghsas: seen, md: ["| Severity | Advisory | Summary | Vulnerable | First patched |", "|---|---|---|---|---|", ...rows].join("\n") };
+            }
+
+            const openAlertIssues = await openIssuesByKey("dependabot-alert");
+            const sorted = [...groups.entries()].sort((a, b) => b[1].top - a[1].top);
+            for (const [key, g] of sorted) {
+              const { ghsas, md } = alertTable(g.alerts);
+              const manifests = [...new Set(g.alerts.map((a) => a.dependency.manifest_path))].join(", ");
+              const body = [
+                `<!-- intake-key: ${key} -->`,
+                `Dependabot reports **${ghsas.size}** open advisor${ghsas.size === 1 ? "y" : "ies"} (highest: **${sevName(g.top)}**) for \`${g.pkg.name}\` (${g.pkg.ecosystem}) in ${manifests}.`,
+                "",
+                md,
+                "",
+                `<!-- ghsas: ${[...ghsas].join(",")} -->`,
+                "_Opened by `.github/workflows/alert-intake.yml`. Claude triages issues labelled `auto-triage`; add `fix-approved` to have it implement the proposed fix._",
+              ].join("\n");
+
+              const existing = openAlertIssues.get(key);
+              if (existing) {
+                const known = new Set((existing.body.match(/<!-- ghsas: (\S*) -->/)?.[1] ?? "").split(",").filter(Boolean));
+                const added = [...ghsas].filter((x) => !known.has(x));
+                if (added.length) {
+                  await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+                  await github.rest.issues.createComment({
+                    owner, repo, issue_number: existing.number,
+                    body: `New advisories for \`${g.pkg.name}\`: ${added.join(", ")}. Table above updated. Re-add \`auto-triage\` to have Claude re-investigate.`,
+                  });
+                }
+                continue;
+              }
+              if (budget <= 0) continue; // picked up on a later run, highest severity first
+              budget--;
+              await github.rest.issues.create({
+                owner, repo,
+                title: `[security] ${sevName(g.top)}: ${g.pkg.name} (${ghsas.size} Dependabot advisor${ghsas.size === 1 ? "y" : "ies"})`,
+                body,
+                labels: ["dependabot-alert", "auto-triage"],
+              });
+            }
+            for (const [key, issue] of openAlertIssues) {
+              if (!groups.has(key)) {
+                await closeWith(issue, "All Dependabot alerts for this package at or above the intake threshold are now closed (fixed or dismissed). Closing.");
+              }
+            }
+
+            // ── 2. Open Dependabot PRs that fail CI, one issue per PR ────
+            const prs = (await github.paginate(github.rest.pulls.list, { owner, repo, state: "open", per_page: 100 }))
+              .filter((p) => p.user?.login === "dependabot[bot]");
+            const openCiIssues = await openIssuesByKey("dependabot-ci");
+            const livePrKeys = new Set();
+            for (const pr of prs) {
+              const key = `dependabot-ci:pr-${pr.number}`;
+              livePrKeys.add(key);
+              const { data } = await github.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: 100 });
+              const runs = data.check_runs;
+              if (runs.some((r) => r.status !== "completed")) continue; // wait for CI to finish
+              const failed = runs.filter((r) => ["failure", "timed_out"].includes(r.conclusion));
+              if (!failed.length || openCiIssues.has(key) || budget <= 0) continue;
+              budget--;
+              await github.rest.issues.create({
+                owner, repo,
+                title: `[deps] Dependabot PR #${pr.number} fails CI: ${clip(pr.title, 80)}`,
+                body: [
+                  `<!-- intake-key: ${key} -->`,
+                  `Dependabot PR ${pr.html_url} (branch \`${pr.head.ref}\`, head \`${pr.head.sha.slice(0, 7)}\`) is failing:`,
+                  "",
+                  ...failed.map((r) => `- **${r.name}**: ${r.conclusion} ([details](${r.details_url ?? r.html_url}))`),
+                  "",
+                  "Security patches in this bump stay unshipped until it merges.",
+                  "",
+                  "_Opened by `.github/workflows/alert-intake.yml`._",
+                ].join("\n"),
+                labels: ["dependabot-ci", "auto-triage"],
+              });
+            }
+            for (const [key, issue] of openCiIssues) {
+              if (!livePrKeys.has(key)) {
+                await closeWith(issue, "The Dependabot PR is no longer open (merged, closed, or superseded by a newer Dependabot PR). Closing; a new issue opens if the replacement also fails CI.");
+              }
+            }
+
+            core.summary.addRaw(`Alert intake: ${alerts.length} open alerts, ${groups.size} packages at/above ${process.env.MIN_SEVERITY}, ${prs.length} open Dependabot PRs. New-issue budget left: ${budget}.`);
+            await core.summary.write();
