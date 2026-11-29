@@ -80,7 +80,7 @@ jobs:
             - No database migrations, env var, secret, or infra changes. If the fix
               needs one, stop, open no PR, and explain what's needed in the comment.
             - Before opening the PR, all must pass: `npm run typecheck`,
-              `npx eslint src/`, `npm run test:run`, `npm run build`. If you can't
+              `npx eslint src/`, `npm run lint`, `npm run test:run`, `npm run build`. If you can't
               get them green, open no PR and explain why in the comment.
             - Commit messages: Conventional Commits, ending with the line
               `Co-Authored-By: Claude <noreply@anthropic.com>`.
@@ -93,7 +93,7 @@ jobs:
             --model opus
             --max-turns 100
             --permission-mode acceptEdits
-            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm ci),Bash(npm install:*),Bash(npm uninstall:*),Bash(npm ls:*),Bash(npm view:*),Bash(npm audit:*),Bash(npm explain:*),Bash(npm run typecheck),Bash(npm run test:run),Bash(npm run build),Bash(npx vitest run:*),Bash(npx eslint src/),Bash(npx eslint:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh run view:*)"
+            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm ci),Bash(npm install:*),Bash(npm uninstall:*),Bash(npm ls:*),Bash(npm view:*),Bash(npm audit:*),Bash(npm explain:*),Bash(npm run typecheck),Bash(npm run lint),Bash(npm run test:run),Bash(npm run build),Bash(npx vitest run:*),Bash(npx eslint src/),Bash(npx eslint:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh run view:*)"
             --disallowedTools "WebFetch"
 
       - name: Clear approval label
