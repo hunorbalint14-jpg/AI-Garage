@@ -27,6 +27,7 @@ Sentry error (via API) ────┘
 | `.github/workflows/alert-intake.yml` | Scheduled poller. One issue per vulnerable package (deduped by a hidden `intake-key` marker; new advisories update the table instead of opening a new issue). One issue per failing Dependabot PR. Closes its issues when the alerts clear or the PR closes. One issue per Sentry issue (unresolved, level error/fatal, seen within `SENTRY_LOOKBACK`) with the latest exception and in-app stack; a closed issue is reopened if Sentry sees the error again afterwards. Creates the labels on first run. |
 | `.github/workflows/claude-triage.yml` | Runs on the `auto-triage` label. Read-only investigation. |
 | `.github/workflows/claude-fix.yml` | Runs on `fix-approved`, **only when the repo owner adds it**. Implements the fix and opens a PR. |
+| `.github/workflows/approve-command.yml` | A repo-owner comment starting with `/approve` on an `awaiting-approval` issue adds `fix-approved` (with the intake token, so it counts as the owner). Lets you approve from an email reply, Slack, or the phone. |
 
 ## Labels
 
@@ -109,10 +110,23 @@ Sentry error (via API) ────┘
 ## Day-to-day
 
 - An `awaiting-approval` issue has Claude's plan in its comment.
-  - Agree → add `fix-approved`.
-  - Want changes → comment with your instructions, then add `fix-approved`. Your
-    comment overrides the plan.
+  - Agree → reply `/approve`, or add the `fix-approved` label.
+  - Want changes → `/approve` followed by your instructions on the same comment
+    (e.g. `/approve but only add the Sentry filter`). Your comment overrides the
+    plan.
   - No action → close the issue.
+- Where you can approve:
+
+  | Where | How |
+  |---|---|
+  | Email | Reply to the GitHub notification with `/approve` as the **first line**. |
+  | GitHub mobile app | Comment `/approve`, or Labels → `fix-approved`. |
+  | Slack | Comment `/approve` on the issue if your GitHub Slack app setup allows commenting; otherwise use email or the app. |
+  | Web | Either. |
+
+  Only comments by the repo owner count. You get a 👍 reaction on the comment
+  when it's accepted; if there's no plan waiting, or it's already approved, a
+  short reply says so.
 - Re-run triage: remove and re-add `auto-triage`.
 - The fix PR links the issue with `Fixes #N`, so merging closes it.
 
