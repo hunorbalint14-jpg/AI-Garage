@@ -85,7 +85,7 @@ jobs:
             changes, commands) · **Risk & verification plan** · **Confidence**.
             If no change is needed (not reachable, false positive, already fixed on
             main), say so and recommend closing.
-            End with: "To implement, add the `fix-approved` label. Comment first to change the plan."
+            End with: "To implement, reply `/approve` (from GitHub, email or Slack) or add the `fix-approved` label. To change the plan, put your instructions after `/approve` in the same comment."
           claude_args: |
             --model sonnet
             --max-turns 40
