@@ -23,7 +23,7 @@
     "check:env": "tsx scripts/check-env.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.133.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@base-ui/react": "^1.9.0",
     "@sentry/nextjs": "^11.15.0",
     "@simplewebauthn/browser": "^14.0.0",
