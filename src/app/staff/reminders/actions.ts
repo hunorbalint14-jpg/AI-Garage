@@ -58,6 +58,9 @@ export async function draftReminderPreview(
         "id, registration, make, model, year, mot_expiry, service_due, customer:customers(id, full_name, email, phone)",
       )
       .eq("id", vehicleId)
+      // Service-role client: scope to this org, or any vehicle id would draft
+      // with another garage's customer details (AI Scan alert #20).
+      .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
     admin
       .from("organizations")
@@ -189,6 +192,9 @@ export async function sendReminderDraft(
       "id, registration, make, model, year, mot_expiry, service_due, customer:customers(id, full_name, email, phone)",
     )
     .eq("id", vehicleId)
+    // Service-role client: scope to this org, or staff could message another
+    // garage's customer by vehicle id (AI Scan alert #19).
+    .eq("organization_id", ctx.organization.id)
     .maybeSingle();
 
   type VehicleRow = {

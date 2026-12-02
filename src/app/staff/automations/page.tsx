@@ -5,7 +5,8 @@ import { FeatureGateBanner } from "@/components/staff/feature-gate-banner";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
 import { isPrelive } from "@/lib/prelive";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { ensureDefaultTasks, type TaskType } from "./actions";
+import { type TaskType } from "./actions";
+import { ensureDefaultTasks } from "@/lib/automation-defaults";
 import { TaskCard } from "./task-card";
 
 export const dynamic = "force-dynamic";

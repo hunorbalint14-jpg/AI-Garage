@@ -25,6 +25,20 @@ export function standaloneVideoPath(locationId: string, quoteId: string, ext: st
   return `${locationId}/standalone/${quoteId}.${cleanExt}`;
 }
 
+// A video path sent back by the client must be exactly the one we issued for
+// THIS quote: the caller's own branch folder, this job (or "standalone"), this
+// quote id, and a sanitised extension. Checking only that the object exists
+// let a caller attach, view or delete another tenant's quote video in the
+// shared bucket (AI Scan alerts #21, #22).
+export function isIssuedVideoPath(
+  path: string,
+  issued: { locationId: string; parent: string; quoteId: string },
+): boolean {
+  const prefix = `${issued.locationId}/${issued.parent}/${issued.quoteId}.`;
+  if (!path.startsWith(prefix)) return false;
+  return /^[a-z0-9]{1,5}$/.test(path.slice(prefix.length));
+}
+
 // Mint a signed PUT URL for direct client → Supabase Storage upload, bypassing
 // the Next.js server-action body limit. The client PUTs the raw file bytes.
 export async function createUploadUrl(path: string): Promise<{ url: string; token: string } | { error: string }> {

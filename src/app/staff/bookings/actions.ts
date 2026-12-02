@@ -156,15 +156,20 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   // Account credit control (#504): warn (or block, per org setting) when the
   // account is over its limit. Staff confirm through a warning; block mode
   // only lets owners/admins proceed.
-  if (formData.get("confirmCredit") !== "1") {
-    const credit = await checkCredit(admin, customerId, ctx.organization.id);
-    if (credit.state !== "ok") {
-      const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
-      const detail = `${fmt(credit.balance)} on account against a ${fmt(credit.limit)} limit`;
-      const isManager = ctx.orgRole === "owner" || ctx.orgRole === "admin";
-      if (credit.state === "block" && !isManager) {
-        return { error: `Credit limit reached — ${detail}. An owner or admin must approve further work on account.` };
-      }
+  //
+  // The check always runs: confirmCredit only acknowledges the WARNING. It
+  // used to skip the whole check, so any staff member could post
+  // confirmCredit=1 and book past a block meant for owners/admins (AI Scan
+  // alert #13).
+  const credit = await checkCredit(admin, customerId, ctx.organization.id);
+  if (credit.state !== "ok") {
+    const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
+    const detail = `${fmt(credit.balance)} on account against a ${fmt(credit.limit)} limit`;
+    const isManager = ctx.orgRole === "owner" || ctx.orgRole === "admin";
+    if (credit.state === "block" && !isManager) {
+      return { error: `Credit limit reached — ${detail}. An owner or admin must approve further work on account.` };
+    }
+    if (formData.get("confirmCredit") !== "1") {
       return { creditWarning: `${credit.state === "block" ? "Credit limit reached" : "Over credit limit"} — ${detail}.` };
     }
   }
