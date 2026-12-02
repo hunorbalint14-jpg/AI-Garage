@@ -22,6 +22,7 @@ export function mockStaffContext(overrides: Partial<StaffContext> = {}): StaffCo
     locationPermissions: null,
     motTester: false,
     motQcReviewer: false,
+    platformAccess: false,
     supabase: {} as StaffContext["supabase"],
     ...overrides,
   };

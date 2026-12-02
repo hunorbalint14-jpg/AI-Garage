@@ -72,6 +72,10 @@ export type AuditAction =
   // Platform operators (cross-tenant)
   | "platform_admin.invite"
   | "platform_admin.revoke"
+  // A platform operator entered a garage's staff portal without being a
+  // member of it. Logged once per session into THAT garage's audit log so the
+  // owner can see operator access (access-transparency pattern).
+  | "platform.tenant_access"
   | "location.slug_change"
   | "org.slug_change"
   | "org.data_export"
