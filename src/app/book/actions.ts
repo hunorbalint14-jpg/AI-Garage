@@ -21,6 +21,7 @@ import { verifyQuoteAccess } from "@/lib/quote-links";
 import { markDeferredRecovered } from "@/lib/deferred-followup";
 import { markTyreRecConverted } from "@/lib/tyre-care-links";
 import { logAudit } from "@/lib/audit";
+import { sameEmail, customerBelongsToUser } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import {
   getCustomerPlanState,
@@ -166,11 +167,15 @@ export async function submitWidgetBooking(
     registration = normalizeRegistration(regInput);
   }
 
-  // If the user is signed in, hook the customer record to their auth.users id.
+  // If the user is signed in, hook the customer record to their auth.users id,
+  // but only when the account's own email IS the booking email. The form email
+  // is unverified input: trusting it let anyone signed in claim another
+  // person's customer record by typing their address (AI Scan alert #8).
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const linkUserId = user && sameEmail(user.email, email) ? user.id : null;
 
   // Find or create customer — one per ORG (matched across all branches).
   const { data: existingCustomer } = await admin
@@ -186,7 +191,7 @@ export async function submitWidgetBooking(
     customerId = existingCustomer.id;
     const updates: Record<string, string | null> = {};
     if (!existingCustomer.phone && phone) updates.phone = phone;
-    if (user && !existingCustomer.user_id) updates.user_id = user.id;
+    if (linkUserId && !existingCustomer.user_id) updates.user_id = linkUserId;
     if (Object.keys(updates).length > 0) {
       await admin.from("customers").update(updates).eq("id", customerId);
     }
@@ -199,7 +204,7 @@ export async function submitWidgetBooking(
         full_name: fullName,
         email,
         phone,
-        user_id: user?.id ?? null,
+        user_id: linkUserId,
         marketing_email_consent: marketingConsent,
         marketing_sms_consent: marketingConsent,
         consent_updated_at: marketingConsent ? new Date().toISOString() : null,
@@ -239,8 +244,15 @@ export async function submitWidgetBooking(
   // Plan coverage: included services are free for a funded member (funding gate),
   // an active-but-not-free member gets the plan discount, everyone else pays the
   // walk-in price. See docs/ai-garage-policy-build-spec.md §3.1.
+  //
+  // Only for the member themselves: the record was found by the typed email, so
+  // a guest (or someone signed in as another account) entering a member's
+  // address must not spend that member's included services or get their
+  // discount (AI Scan alert #8). Members book covered work signed in.
+  const bookerIsMember =
+    linkUserId !== null && (!existingCustomer || customerBelongsToUser(existingCustomer, linkUserId));
   const servicePricePence = Math.round(Number(service.price ?? 0) * 100);
-  const planState = await getCustomerPlanState(admin, customerId, location.id);
+  const planState = bookerIsMember ? await getCustomerPlanState(admin, customerId, location.id) : null;
   const coverage = evaluateCoverage(planState, { id: service.id, pricePence: servicePricePence });
   let chargePence = servicePricePence;
   const coveredByPlan = coverage.kind === "covered";

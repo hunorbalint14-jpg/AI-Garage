@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerBelongsToUser } from "@/lib/customer-linking";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { buildInvoicePrintHtml } from "@/lib/invoice-print-html";
 
@@ -60,11 +61,14 @@ export async function GET(
 
   const { data: customer } = await admin
     .from("customers")
-    .select("id")
+    .select("id, user_id")
     .eq("organization_id", location.organization.id)
     .eq("email", user.email ?? "")
     .maybeSingle();
-  if (!customer) return new NextResponse("Not found", { status: 404 });
+  // Found by email; a record linked to a different account isn't theirs.
+  if (!customer || !customerBelongsToUser(customer as { user_id: string | null }, user.id)) {
+    return new NextResponse("Not found", { status: 404 });
+  }
 
   const { data: inv } = await admin
     .from("invoices")

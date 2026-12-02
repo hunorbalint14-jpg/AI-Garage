@@ -2,29 +2,37 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
-// Cross-subdomain auth handoff. Called with ?token_hash=...&next=/staff after
-// the user signs in on a different host (e.g. root marketing domain). We verify
-// the OTP server-side, which sets the auth cookies on THIS subdomain, then
-// redirect to the desired next page.
+// Redeem a one-time email-link token on THIS subdomain. Called with
+// ?token_hash=...&next=/staff[&type=signup]:
+//   - cross-subdomain staff sign-in (the user authenticated on the root domain);
+//   - email confirmation for new owners and customers, where verifying the
+//     token also confirms the address (see lib/email-confirmation).
+// verifyOtp sets the auth cookies here, then we redirect to `next`.
+
+// Only the token types we mint. "signup" is what Supabase may issue for an
+// unconfirmed account; anything else falls back to magiclink.
+const ALLOWED_TYPES = new Set(["magiclink", "signup"] as const);
+type HandoffType = "magiclink" | "signup";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const next = safeInternalPath(searchParams.get("next"), "/staff");
+  const rawType = searchParams.get("type") ?? "magiclink";
+  const type: HandoffType = ALLOWED_TYPES.has(rawType as HandoffType) ? (rawType as HandoffType) : "magiclink";
+  // Send a failure back to the sign-in page for the portal they were heading to.
+  const loginPath = next.startsWith("/staff") ? "/staff/login" : "/login";
 
   if (!tokenHash) {
-    return NextResponse.redirect(`${origin}/staff/login?error=missing-token`);
+    return NextResponse.redirect(`${origin}${loginPath}?error=missing-token`);
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
-    token_hash: tokenHash,
-    type: "magiclink",
-  });
+  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
 
   if (error) {
     return NextResponse.redirect(
-      `${origin}/staff/login?error=handoff-failed&reason=${encodeURIComponent(error.message)}`,
+      `${origin}${loginPath}?error=handoff-failed&reason=${encodeURIComponent(error.message)}`,
     );
   }
 

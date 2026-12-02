@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { registerCustomer } from "./actions";
-import { createClient } from "@/lib/supabase/client";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 
 export function RegisterForm({
@@ -19,11 +18,13 @@ export function RegisterForm({
   // auto-selected and the picker is hidden.
   locations: { id: string; name: string }[];
 }) {
-  const supabase = createClient();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // The account can't be used until the email is confirmed, so success shows a
+  // "check your inbox" screen rather than signing straight in.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   function handleSubmit(formData: FormData) {
     setError(null);
@@ -33,16 +34,30 @@ export function RegisterForm({
         setError(result.error);
         return;
       }
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (signInErr) {
-        setError("Account created but could not sign in automatically. Please sign in manually.");
-        return;
-      }
-      window.location.href = "/dashboard";
+      setSentTo(result.email);
     });
+  }
+
+  if (sentTo) {
+    return (
+      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
+        <h1 className="text-2xl font-bold tracking-tight">Check your inbox</h1>
+        <p className="mt-3 text-sm text-gray-300">
+          We&apos;ve sent a confirmation link to <span className="font-medium text-white">{sentTo}</span>.
+          Click it to confirm your email and sign in to {garageName}.
+        </p>
+        <p className="mt-3 text-sm text-gray-400">
+          No email, or the link expired? Choose &ldquo;Email link&rdquo; on the sign-in page to get a new one.
+        </p>
+        <Link
+          href="/login"
+          className="mt-6 inline-block text-sm font-medium underline underline-offset-4"
+          style={{ color: primaryColor }}
+        >
+          Go to sign in
+        </Link>
+      </div>
+    );
   }
 
   return (

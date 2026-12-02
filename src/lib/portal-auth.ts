@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerBelongsToUser } from "@/lib/customer-linking";
 
 // Shared auth + tenant + customer resolution for the logged-in customer portal
 // (/dashboard and the pages hanging off it). This is the block that was
@@ -115,14 +116,21 @@ export async function getPortalContext(): Promise<PortalContext> {
     .eq("email", user.email ?? "")
     .maybeSingle();
 
-  const customer: PortalCustomer | null = customerRow
+  // Found by the session email; a row already linked to a DIFFERENT account
+  // isn't this user's (see customer-linking), so treat it as no record.
+  const ownRow =
+    customerRow && customerBelongsToUser({ user_id: (customerRow.user_id as string | null) ?? null }, user.id)
+      ? customerRow
+      : null;
+
+  const customer: PortalCustomer | null = ownRow
     ? {
-        id: customerRow.id as string,
-        full_name: (customerRow.full_name as string | null) ?? null,
-        user_id: (customerRow.user_id as string | null) ?? null,
-        email: (customerRow.email as string | null) ?? null,
+        id: ownRow.id as string,
+        full_name: (ownRow.full_name as string | null) ?? null,
+        user_id: (ownRow.user_id as string | null) ?? null,
+        email: (ownRow.email as string | null) ?? null,
         home_garage:
-          (customerRow as unknown as { preferred_location?: { name: string | null } | null }).preferred_location?.name ?? null,
+          (ownRow as unknown as { preferred_location?: { name: string | null } | null }).preferred_location?.name ?? null,
       }
     : null;
 

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
+import { isEmailNotConfirmed } from "@/lib/email-confirmation";
 
 export type CustomerAuthResult = { ok: true } | { error: string };
 
@@ -40,6 +41,13 @@ export async function signInCustomer(
       organizationId,
       metadata: { method: "password", portal: "customer", reason: error.message },
     });
+    // Registration creates the account unconfirmed. "Email link" sends a fresh
+    // link that confirms it and signs them in.
+    if (isEmailNotConfirmed(error)) {
+      return {
+        error: 'Please confirm your email first. Check your inbox, or choose "Email link" to get a new link.',
+      };
+    }
     return { error: error.message };
   }
 

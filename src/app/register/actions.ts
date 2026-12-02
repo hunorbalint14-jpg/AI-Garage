@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mintEmailLinkToken, sendCustomerConfirmationEmail } from "@/lib/email-confirmation";
+import { handoffUrl } from "@/lib/staff-tenant-handoff";
 import { emailSchema, nameSchema, phoneSchema, passwordSchema, parseOrError } from "@/lib/validation";
 import { z } from "zod";
 
@@ -12,7 +14,9 @@ const registerSchema = z.object({
   password: passwordSchema,
 });
 
-export type RegisterResult = { error: string } | { success: true };
+// The customer can't sign in until they confirm their email, so success means
+// "check your inbox".
+export type RegisterResult = { error: string } | { success: true; checkEmail: true; email: string };
 
 export async function registerCustomer(
   formData: FormData,
@@ -36,9 +40,18 @@ export async function registerCustomer(
   // org. Pick the home/preferred branch (a later picker can pass locationId).
   const { data: org } = (await admin
     .from("organizations")
-    .select("id, locations:locations!organization_id(id)")
+    .select("id, slug, name, primary_color, logo_url, locations:locations!organization_id(id, name, address)")
     .eq("slug", slug)
-    .maybeSingle()) as { data: { id: string; locations: { id: string }[] | null } | null };
+    .maybeSingle()) as {
+    data: {
+      id: string;
+      slug: string;
+      name: string;
+      primary_color: string | null;
+      logo_url: string | null;
+      locations: { id: string; name: string; address: string | null }[] | null;
+    } | null;
+  };
   if (!org || !org.locations || org.locations.length === 0) return { error: "Garage not found." };
 
   const requestedLocationId = (formData.get("locationId") as string | null) ?? null;
@@ -56,11 +69,15 @@ export async function registerCustomer(
     return { error: "An account already exists for this email. Please sign in instead." };
   }
 
-  // Create auth user (auto-confirmed — no email verification needed)
+  // Created UNCONFIRMED. The customer portal and print routes find a customer
+  // by matching the session email inside the org, so an account made with
+  // someone else's address would open their invoices, vehicles and quotes at
+  // any garage where staff created them a record (AI Scan alert #15). Supabase
+  // refuses a password sign-in until the emailed link is clicked.
   const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
     email,
     password,
-    email_confirm: true,
+    email_confirm: false,
     user_metadata: { full_name: fullName },
   });
   if (userErr || !userRes?.user) {
@@ -87,5 +104,26 @@ export async function registerCustomer(
     return { error: customerErr.message };
   }
 
-  return { success: true };
+  // Confirmation link, redeemed at /auth/handoff on this garage's subdomain:
+  // confirms the email and signs them in. If minting fails, undo so they can
+  // simply register again.
+  const token = await mintEmailLinkToken(email);
+  if (!token || token.userId !== userId) {
+    await admin.from("customers").delete().eq("user_id", userId).eq("organization_id", org.id);
+    await admin.auth.admin.deleteUser(userId);
+    return { error: "Couldn't start email confirmation. Please try again." };
+  }
+
+  // Best-effort: if delivery fails, "Email link" on the sign-in page sends a
+  // fresh link that confirms the account the same way.
+  await sendCustomerConfirmationEmail({
+    to: email,
+    fullName,
+    garage: { orgName: org.name, locationName: homeLocation.name, address: homeLocation.address },
+    primaryColor: org.primary_color,
+    logoUrl: org.logo_url,
+    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type),
+  });
+
+  return { success: true, checkEmail: true, email };
 }

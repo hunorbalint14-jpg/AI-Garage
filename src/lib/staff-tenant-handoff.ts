@@ -29,8 +29,18 @@ function tenantOrigin(slug: string) {
   return `${PROTOCOL}://${slug}.${ROOT_HOST}${PORT}`;
 }
 
-export function handoffUrl(slug: string, tokenHash: string, next: string): string {
-  return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}`;
+// OTP types /auth/handoff will redeem. "signup" is for email-confirmation links
+// where Supabase issued a confirmation token instead of a magic link.
+export type HandoffOtpType = "magiclink" | "signup";
+
+export function handoffUrl(
+  slug: string,
+  tokenHash: string,
+  next: string,
+  type: HandoffOtpType = "magiclink",
+): string {
+  const typeParam = type === "magiclink" ? "" : `&type=${type}`;
+  return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}${typeParam}`;
 }
 
 export async function findTenantSlugForUser(userId: string): Promise<string | null> {
