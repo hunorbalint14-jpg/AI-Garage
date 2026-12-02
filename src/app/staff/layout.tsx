@@ -29,6 +29,8 @@ import { MfaNudge } from "@/components/staff/mfa-nudge";
 import { TenantBillingNudge, type BillingNudgeReason } from "@/components/staff/tenant-billing-nudge";
 import { DemoDataBanner } from "@/components/staff/demo-data-banner";
 import { PreliveBanner } from "@/components/staff/prelive-banner";
+import { PlatformAccessBanner } from "@/components/staff/platform-access-banner";
+import { recordPlatformTenantAccess, platformAdminHomeUrl } from "@/lib/platform-access";
 import { isPrelive } from "@/lib/prelive";
 import { hasDemoData } from "@/lib/demo-sandbox";
 import { tenantBillingState, tierFor, type OrgBilling } from "@/lib/tenant-plans";
@@ -169,15 +171,22 @@ export default async function StaffLayout({
   // Branches the user can switch between come straight off the staff context.
   const locationsData = ctx.accessibleLocations;
 
-  // DPA acceptance gate — skip on the acceptance page itself + login.
-  if (!onAcceptancePage && !isDpaAccepted(ctx.branding.dpaVersion)) {
+  // Platform operator inside a garage they don't belong to: one audit row per
+  // session into the garage's own log (dedup'd; no-op for members).
+  await recordPlatformTenantAccess(ctx);
+
+  // DPA acceptance gate — skip on the acceptance page itself + login. Platform
+  // operators skip it too: the DPA is the garage's agreement to accept, and an
+  // operator clicking through would accept it on the garage's behalf.
+  if (!onAcceptancePage && !ctx.platformAccess && !isDpaAccepted(ctx.branding.dpaVersion)) {
     redirect("/staff/dpa-acceptance");
   }
 
   // Owner AI-setup gate — a new owner completes the onboarding survey (which
   // generates their per-org AI brief) before reaching the dashboard. Owners
-  // only; checked after DPA so legal acceptance comes first.
-  if (ctx.orgRole === "owner" && !onAcceptancePage) {
+  // only; checked after DPA so legal acceptance comes first. Not for platform
+  // operators (owner by proxy) — the brief is the garage's to write.
+  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage) {
     const { data: orgRow } = await admin
       .from("organizations")
       .select("ai_onboarded_at")
@@ -260,6 +269,9 @@ export default async function StaffLayout({
         role={role}
         hiddenNavKeys={hiddenNavKeys}
       >
+        {ctx.platformAccess && (
+          <PlatformAccessBanner orgName={ctx.organization.name} adminUrl={platformAdminHomeUrl()} />
+        )}
         {showMfaNudge && <MfaNudge userId={ctx.user.id} />}
         {billingNudge && <TenantBillingNudge reason={billingNudge.reason} date={billingNudge.date} planName={billingNudge.planName} />}
         {isPrelive(ctx.activeLocation) && <PreliveBanner locationName={ctx.activeLocation.name} />}
