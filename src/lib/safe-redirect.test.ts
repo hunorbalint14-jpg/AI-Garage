@@ -13,6 +13,15 @@ describe("safeInternalPath", () => {
     expect(safeInternalPath("/\\evil.com")).toBe("/staff");
   });
 
+  it("rejects control characters and whitespace that browsers strip", () => {
+    // Browsers drop tab/CR/LF from URLs, so these would become //evil.com.
+    expect(safeInternalPath("/\t/evil.com")).toBe("/staff");
+    expect(safeInternalPath("/\n/evil.com")).toBe("/staff");
+    expect(safeInternalPath("/\r\n/evil.com")).toBe("/staff");
+    expect(safeInternalPath("/ /evil.com")).toBe("/staff");
+    expect(safeInternalPath("/x\u0000y")).toBe("/staff");
+  });
+
   it("rejects absolute URLs", () => {
     expect(safeInternalPath("https://evil.com")).toBe("/staff");
     expect(safeInternalPath("http://evil.com/path")).toBe("/staff");

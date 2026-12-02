@@ -16,6 +16,7 @@ import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { enqueueReviewRequest } from "@/lib/review-links";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { logAudit } from "@/lib/audit";
+import { httpUrlOrNull } from "@/lib/safe-url";
 import { durationMinutes } from "@/lib/time-tracking";
 import { applyStockDelta } from "@/lib/stock";
 import { serviceNetUnitPrice, vatRateFor, isVatTreatment, STANDARD_VAT_RATE, type VatTreatment } from "@/lib/vat";
@@ -794,8 +795,9 @@ export async function sendReviewRequest(jobId: string): Promise<SendReviewReques
   if (!job.customer_id) return { error: "No customer linked to this job." };
 
   const org = orgRes.data as { name: string; phone: string | null; google_review_url: string | null } | null;
-  const reviewUrl = org?.google_review_url;
-  if (!reviewUrl) return { error: "No Google review URL configured. Add it in Settings." };
+  // http(s) only (#14): this link goes straight into the customer's email/SMS.
+  const reviewUrl = httpUrlOrNull(org?.google_review_url);
+  if (!reviewUrl) return { error: "No valid Google review URL configured. Add one in Settings." };
 
   const { data: customer } = await admin
     .from("customers")
