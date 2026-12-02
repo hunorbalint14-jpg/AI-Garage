@@ -7,6 +7,7 @@ import { getRpId, isOriginAllowed } from "@/lib/webauthn/config";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
+import { createStaffTenantHandoff } from "@/lib/staff-tenant-handoff";
 
 function publicKeyToUint8(input: unknown): Uint8Array {
   if (input instanceof Uint8Array) return input;
@@ -158,8 +159,9 @@ export async function POST(req: NextRequest) {
   const isRootDomain = hostname === rootHost || hostname === `www.${rootHost}`;
 
   if (isRootDomain) {
-    const { getStaffTenantMagicLink } = await import("@/app/staff/login/actions");
-    const result = await getStaffTenantMagicLink(credential.user_id, authUser.user.email);
+    // The passkey above proved this is credential.user_id; the token is minted
+    // for that account's own email inside the helper.
+    const result = await createStaffTenantHandoff(credential.user_id);
     await clearChallenge();
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 500 });
