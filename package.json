@@ -23,7 +23,7 @@
     "check:env": "tsx scripts/check-env.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.133.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@base-ui/react": "^1.9.0",
     "@sentry/nextjs": "^11.19.0",
     "@simplewebauthn/browser": "^14.0.0",
@@ -71,7 +71,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^6",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
