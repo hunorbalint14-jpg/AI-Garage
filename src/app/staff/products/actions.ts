@@ -5,33 +5,12 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
-import { DEFAULT_PRODUCTS, PRODUCT_CATEGORIES } from "./constants";
+import { PRODUCT_CATEGORIES } from "./constants";
 import { logAudit } from "@/lib/audit";
 import { applyStockDelta } from "@/lib/stock";
 
 type ActionResult = { error: string } | { success: true };
 
-export async function seedDefaultProducts(locationId: string) {
-  const admin = createAdminClient();
-  const { count } = await admin
-    .from("products")
-    .select("id", { count: "exact", head: true })
-    .eq("location_id", locationId);
-
-  if ((count ?? 0) > 0) return;
-
-  await admin.from("products").insert(
-    DEFAULT_PRODUCTS.map((p) => ({
-      location_id: locationId,
-      name: p.name,
-      category: p.category,
-      unit_price: p.unit_price,
-      cost_price: p.cost_price ?? null,
-      stock_qty: 0,
-      active: true,
-    })),
-  );
-}
 
 export async function createProduct(formData: FormData): Promise<ActionResult> {
   const ctx = await requireStaffContext();

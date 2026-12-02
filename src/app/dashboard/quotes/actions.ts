@@ -2,7 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, requireOwnedQuote } from "@/lib/portal-auth";
-import { applyApprovedItems } from "@/app/quote/[slug]/actions";
+import { applyApprovedItems } from "@/lib/quote-apply";
 import { getQuoteVatRate } from "@/lib/quote-service";
 import { bankQuoteLines } from "@/lib/deferred-work";
 import { logAudit } from "@/lib/audit";
@@ -17,7 +17,7 @@ import { effectiveFeePercent } from "@/lib/tenant-plans";
 // path (live revenue code) — it authorises via the portal session + ownership
 // instead of a token, and drives the SAME database transitions and the SAME
 // Stripe deposit metadata (so the existing webhook applies items on payment).
-// We reuse the already-exported applyApprovedItems(); the rest is replicated
+// We reuse applyApprovedItems() from lib/quote-apply; the rest is replicated
 // here on purpose so the token path is never touched.
 
 export type OwnerApproveResult = { error: string } | { success: true; depositUrl?: string };

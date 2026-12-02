@@ -21,6 +21,7 @@ import {
   isAllowedVideoMime,
   createUploadUrl,
   videoObjectExists,
+  isIssuedVideoPath,
   standaloneVideoPath,
   removeVideoObject,
 } from "@/lib/quote-storage";
@@ -131,8 +132,13 @@ export async function createStandaloneQuote(args: {
     }
   }
 
-  // If a videoPath was provided, sanity-check it landed in storage.
+  // If a videoPath was provided it must be the path prepareStandaloneQuoteUpload
+  // issued for this branch and quote id, then sanity-check it landed in storage.
   if (args.videoPath) {
+    const issued = args.quoteId
+      ? isIssuedVideoPath(args.videoPath, { locationId: ctx.location.id, parent: "standalone", quoteId: args.quoteId })
+      : false;
+    if (!issued) return { error: "Video upload not found — please retry." };
     const exists = await videoObjectExists(args.videoPath);
     if (!exists) return { error: "Video upload not found — please retry." };
   }

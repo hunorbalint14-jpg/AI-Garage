@@ -18,6 +18,7 @@ import {
   isAllowedVideoMime,
   createUploadUrl,
   videoObjectExists,
+  isIssuedVideoPath,
   videoPath,
   removeVideoObject,
 } from "@/lib/quote-storage";
@@ -129,8 +130,14 @@ export async function createQuote(args: {
     return { error: "Cannot raise a quote on a closed job." };
   }
 
-  // Optional video — verify the upload only when one was attached.
+  // Optional video — verify the upload only when one was attached. It must be
+  // the path prepareQuoteUpload issued for this branch, job and quote id: the
+  // path is stored, served to viewers and deleted on failure/cancel.
   if (args.videoPath) {
+    const issued = args.quoteId
+      ? isIssuedVideoPath(args.videoPath, { locationId: ctx.location.id, parent: args.jobId, quoteId: args.quoteId })
+      : false;
+    if (!issued) return { error: "Video upload not found — please retry." };
     const exists = await videoObjectExists(args.videoPath);
     if (!exists) return { error: "Video upload not found — please retry." };
   }

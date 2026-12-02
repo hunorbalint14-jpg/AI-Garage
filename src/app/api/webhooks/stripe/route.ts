@@ -5,7 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { generateInvoiceForPaidBooking } from "@/lib/booking-invoice";
 import { pushCreditNoteToAccounting, pushPaymentToAccounting, pushPayoutToAccounting } from "@/lib/accounting/sync";
 import { applyQuoteDeposit } from "@/lib/quote-deposit";
-import { applyStandaloneQuoteDeposit } from "@/app/quote/[slug]/actions";
+import { applyStandaloneQuoteDeposit } from "@/lib/quote-apply";
 import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/credit-notes";
 import { recordSubscriptionFromStripe } from "@/lib/service-plans";
 import { recordTenantSubscription } from "@/lib/tenant-plans";

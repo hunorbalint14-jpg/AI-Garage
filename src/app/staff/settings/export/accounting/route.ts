@@ -7,6 +7,7 @@ import {
   salesLinesForInvoiceRow,
 } from "@/lib/accounting/sync";
 import { vatRateFor } from "@/lib/vat";
+import { csvCell } from "@/lib/csv";
 
 // Accounting-import sales export (MTD digital-link fallback,
 // docs/mtd-readiness.md WS5). VAT Notice 700/22 names CSV import/export a
@@ -38,11 +39,8 @@ const HEADER = [
   "vat_rate_pct",
 ];
 
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  const s = typeof v === "string" ? v : String(v);
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+// csvCell (lib/csv) neutralises spreadsheet formulas as well as quoting (#12):
+// customer names and line descriptions here are free text.
 
 function ratePctOf(treatment: string): number {
   return treatment === "standard" ? vatRateFor("standard") : 0;
