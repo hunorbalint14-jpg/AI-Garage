@@ -343,6 +343,7 @@ export function StaffManager({
       } else {
         setShowInvite(false);
         setInviteLink(result.inviteLink);
+        if (result.notice) flash(result.notice);
         setInvite({
           email: "",
           fullName: "",
