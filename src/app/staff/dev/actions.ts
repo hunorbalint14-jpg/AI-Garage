@@ -7,6 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
+import {
+  evaluateImpersonation,
+  loadTargetFootprint,
+  type ImpersonationKind,
+} from "@/lib/impersonation-guard";
 
 export type ImpersonateResult = { error: string } | { success: true; redirect: string };
 
@@ -104,7 +109,46 @@ async function mintSessionForEmail(email: string): Promise<{ error: string } | {
   return { success: true };
 }
 
-export async function impersonateStaff(email: string): Promise<ImpersonateResult> {
+type StaffCtx = Awaited<ReturnType<typeof guardOwner>>;
+
+// Every impersonation goes through here before a session is minted. Denials are
+// audited so a probe across the tenant boundary leaves a trail.
+async function authorizeTarget(
+  ctx: StaffCtx,
+  target: { id: string | null; email: string },
+  kind: ImpersonationKind,
+  entityId: string,
+): Promise<{ error: string } | null> {
+  const admin = createAdminClient();
+  const footprint = await loadTargetFootprint(admin, target, ctx.organization.id);
+  const decision = footprint
+    ? evaluateImpersonation({
+        callerUserId: ctx.user.id,
+        callerOrgId: ctx.organization.id,
+        callerOrgRole: ctx.orgRole,
+        targetUserId: target.id,
+        kind,
+        footprint,
+      })
+    : ({ ok: false, reason: "Could not verify this account. Try again." } as const);
+
+  if (decision.ok) return null;
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "impersonation.denied",
+    entityType: kind === "staff" ? "staff_user" : "customer",
+    entityId,
+    metadata: { target_email: target.email, reason: decision.reason },
+  });
+  return { error: decision.reason };
+}
+
+// Takes the target's user id (not an email): the session is minted for the
+// auth record we authorised, so there's no email-to-account ambiguity.
+export async function impersonateStaff(targetUserId: string): Promise<ImpersonateResult> {
   let ctx;
   try {
     ctx = await guardOwner();
@@ -113,9 +157,13 @@ export async function impersonateStaff(email: string): Promise<ImpersonateResult
   }
 
   const admin = createAdminClient();
-  const { data: { users } } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const user = users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-  if (!user) return { error: "No auth account found for this staff member." };
+  const { data: userRes, error: userErr } = await admin.auth.admin.getUserById(targetUserId);
+  const user = userRes?.user;
+  if (userErr || !user?.email) return { error: "No auth account found for this staff member." };
+  const email = user.email;
+
+  const denied = await authorizeTarget(ctx, { id: user.id, email }, "staff", user.id);
+  if (denied) return denied;
 
   if (!user.email_confirmed_at) {
     await admin.auth.admin.updateUserById(user.id, { email_confirm: true });
@@ -172,27 +220,42 @@ export async function impersonateCustomer(customerId: string): Promise<Impersona
     return { error: "Customer not in this organisation." };
   }
 
-  if (!customer.user_id) {
+  let userId = customer.user_id as string | null;
+
+  if (!userId) {
+    // No login yet. Check the email's reach BEFORE creating anything, so we
+    // never mint an account for an address that belongs to another tenant.
+    const denied = await authorizeTarget(ctx, { id: null, email: customer.email }, "customer", customer.id);
+    if (denied) return denied;
+
     const { data: newUser, error: createErr } = await admin.auth.admin.createUser({
       email: customer.email,
       email_confirm: true,
       user_metadata: { full_name: customer.full_name },
     });
-
-    if (createErr) {
-      const { data: { users } } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const existing = users.find((u) => u.email?.toLowerCase() === customer.email!.toLowerCase());
-      if (!existing) return { error: `Could not create auth account: ${createErr.message}` };
-      await admin.from("customers").update({ user_id: existing.id }).eq("id", customerId);
-    } else {
-      await admin.from("customers").update({ user_id: newUser.user.id }).eq("id", customerId);
+    // An existing account with this email is NOT adopted: linking it would hand
+    // the caller someone else's login (staff elsewhere, a platform operator...).
+    if (createErr || !newUser?.user) {
+      return { error: `Could not create a login for this customer: ${createErr?.message ?? "unknown error"}` };
     }
+    userId = newUser.user.id;
+    await admin.from("customers").update({ user_id: userId }).eq("id", customerId);
   }
+
+  // Mint for the LINKED account's real email, never customers.email: staff can
+  // edit that field, and generateLink would log us in as whoever owns it.
+  const { data: targetRes, error: targetErr } = await admin.auth.admin.getUserById(userId);
+  const target = targetRes?.user;
+  if (targetErr || !target?.email) return { error: "No auth account found for this customer." };
+  const targetEmail = target.email;
+
+  const denied = await authorizeTarget(ctx, { id: target.id, email: targetEmail }, "customer", customer.id);
+  if (denied) return denied;
 
   const stash = await snapshotAuthCookies();
   await clearAuthCookies();
 
-  const result = await mintSessionForEmail(customer.email);
+  const result = await mintSessionForEmail(targetEmail);
   if ("error" in result) {
     const store = await cookies();
     for (const c of stash) store.set(c.name, c.value, { path: "/" });
@@ -201,7 +264,7 @@ export async function impersonateCustomer(customerId: string): Promise<Impersona
 
   await setStash(stash, {
     actor: { organizationId: ctx.organization.id, userId: ctx.user.id, email: ctx.user.email ?? null },
-    target: { type: "customer", id: customer.id, email: customer.email },
+    target: { type: "customer", id: customer.id, email: targetEmail },
   });
   await logAudit({
     organizationId: ctx.organization.id,
@@ -210,7 +273,7 @@ export async function impersonateCustomer(customerId: string): Promise<Impersona
     action: "impersonation.start",
     entityType: "customer",
     entityId: customer.id,
-    metadata: { target_email: customer.email },
+    metadata: { target_email: targetEmail },
   });
   revalidatePath("/", "layout");
   return { success: true, redirect: "/dashboard" };
