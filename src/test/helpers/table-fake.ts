@@ -25,6 +25,7 @@ export function createTableFake(
 ) {
   const writes: TableWrite[] = [];
   const users = new Map((opts.users ?? []).map((u) => [u.id, u]));
+  let idSeq = 0;
 
   function from(table: string) {
     const filters: ((r: Row) => boolean)[] = [];
@@ -37,8 +38,15 @@ export function createTableFake(
     const run = () => {
       if (opts.failOn === table) return { data: null, error: { message: `${table} failed` } };
       if (op === "insert" || op === "upsert") {
+        // Store the rows (with a generated id if none given) and return them
+        // when the caller chained .select(), like `.insert(..).select("id").single()`.
+        const inserted = (Array.isArray(values) ? values : [values]).map((v) => ({
+          id: `${table}_${++idSeq}`,
+          ...(v as Row),
+        }));
+        tables[table] = [...(tables[table] ?? []), ...inserted];
         writes.push({ table, op, values, matched: [] });
-        return { data: null, error: null };
+        return { data: returning ? inserted : null, error: null };
       }
       const rows = matching();
       if (op === "update") {
@@ -93,16 +101,27 @@ export function createTableFake(
           : { data: { user: null }, error: { message: "User not found" } };
       }),
       listUsers: vi.fn(async () => ({ data: { users: [...users.values()] }, error: null })),
-      createUser: vi.fn(async ({ email }: { email: string }) => {
+      createUser: vi.fn(async ({ email, email_confirm }: { email: string; email_confirm?: boolean }) => {
         const id = `u_new_${users.size + 1}`;
-        const user = { id, email, email_confirmed_at: new Date().toISOString() };
+        const user = { id, email, email_confirmed_at: email_confirm ? new Date().toISOString() : null };
         users.set(id, user);
         return { data: { user }, error: null };
       }),
       updateUserById: vi.fn(async (id: string) => ({ data: { user: users.get(id) ?? null }, error: null })),
+      deleteUser: vi.fn(async (id: string) => {
+        users.delete(id);
+        return { data: {}, error: null };
+      }),
+      // Like Supabase: returns the account the link is for, and the token type
+      // it issued (verification_type) alongside the hashed token.
       generateLink: vi.fn(async ({ email }: { email: string }) => ({
         data: {
-          properties: { action_link: `https://link.test/magic?for=${encodeURIComponent(email)}`, hashed_token: `hash:${email}` },
+          user: [...users.values()].find((u) => u.email?.toLowerCase() === email.toLowerCase()) ?? null,
+          properties: {
+            action_link: `https://link.test/magic?for=${encodeURIComponent(email)}`,
+            hashed_token: `hash:${email}`,
+            verification_type: "magiclink",
+          },
         },
         error: null,
       })),
@@ -110,5 +129,7 @@ export function createTableFake(
     },
   };
 
-  return { admin: { from, auth }, writes, tables, users };
+  const rpc = vi.fn(async () => ({ data: null, error: null }));
+
+  return { admin: { from, auth, rpc }, writes, tables, users };
 }

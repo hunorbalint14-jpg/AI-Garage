@@ -279,12 +279,13 @@ const customer: Section[] = [
     steps: [
       "Enter your full name, email and mobile number.",
       "Pick your home garage — the branch you usually visit (skipped if the garage has a single location).",
-      "Agree to the garage's privacy policy, then submit. You'll be signed in straight away.",
+      "Agree to the garage's privacy policy, then submit. We'll email you a confirmation link — click it to confirm your email and you'll be signed in.",
       "Add your vehicle by registration — the make, model and MOT due date fill in automatically from the DVLA.",
     ],
     notes: ["One account covers every branch of the same garage group — you don't register twice."],
     troubleshooting: [
       { problem: "\"An account already exists for this email\"", fix: "You've registered before — use Sign in instead, and the email-link option if you've forgotten the password." },
+      { problem: "\"Please confirm your email first\", or the confirmation link has expired", fix: "On the sign-in page choose Email link and enter your email. The new link confirms your account and signs you in." },
       { problem: "Your registration plate isn't recognised", fix: "Double-check the plate. If it's a very new or imported vehicle the DVLA record may lag — you can still add it manually and the garage can fix details later." },
     ],
   },

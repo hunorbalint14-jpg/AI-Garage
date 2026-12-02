@@ -6,6 +6,7 @@ import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { createStaffTenantHandoff } from "@/lib/staff-tenant-handoff";
+import { isEmailNotConfirmed, resendStaffConfirmation } from "@/lib/email-confirmation";
 
 const ROOT =
   process.env.ROOT_DOMAIN ??
@@ -40,6 +41,18 @@ export async function signInStaff(
       organizationId,
       metadata: { method: "password", portal: "staff", reason: error.message },
     });
+    // Accounts start unconfirmed (signup). A right password on one means the
+    // confirmation link was lost or expired: send a fresh one to their inbox,
+    // throttled like any other email we send on request.
+    if (isEmailNotConfirmed(error)) {
+      const emailLimit = await enforceRateLimit("email", email);
+      const sent = emailLimit.ok ? await resendStaffConfirmation(email) : false;
+      return {
+        error: sent
+          ? `Please confirm your email first. We've sent a new confirmation link to ${email}.`
+          : "Please confirm your email first, using the link we emailed you. Try again in a few minutes for a new one.",
+      };
+    }
     return { error: error.message };
   }
 

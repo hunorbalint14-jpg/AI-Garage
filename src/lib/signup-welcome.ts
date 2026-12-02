@@ -9,6 +9,7 @@ import {
   type EmailStep,
 } from "@/lib/email-layout";
 import { TIERS } from "@/lib/tenant-plans";
+import { CONFIRM_LINK_TTL_TEXT } from "@/lib/email-confirmation";
 
 // ── New-org welcome ─────────────────────────────────────────────────────────
 // Sent right after a garage signs up (signUpGarage), for every new org — they
@@ -27,9 +28,14 @@ export async function sendOrgWelcomeEmail(input: {
   orgName: string;
   /** The org's subdomain — every link is scoped to the garage's own site. */
   slug: string;
+  /**
+   * One-time confirm-your-email link (lib/email-confirmation). The owner can't
+   * sign in until they click it, so it's the primary call to action.
+   */
+  confirmUrl: string;
 }): Promise<void> {
   try {
-    const { ownerName, email, orgName, slug } = input;
+    const { ownerName, email, orgName, slug, confirmUrl } = input;
     const first = ownerName.trim().split(/\s+/)[0] || "there";
 
     const signInUrl = tenantBookingUrl(slug, `/staff/login?email=${encodeURIComponent(email)}`);
@@ -68,13 +74,15 @@ export async function sendOrgWelcomeEmail(input: {
       `Growth — ${monthly(TIERS.growth.monthlyPence)} · up to ${TIERS.growth.maxLocations} branches, plus the AI receptionist and no payment fee`,
     ];
 
-    const intro = `Hi ${first},\n\n${orgName} is all set up on AI Garage — welcome aboard. Sign in to your dashboard to get going:`;
+    const intro = `Hi ${first},\n\n${orgName} is all set up on AI Garage — welcome aboard. Confirm your email to sign in and get going. The button below confirms it and opens your dashboard:`;
+    const confirmNote = `The link expires in ${CONFIRM_LINK_TTL_TEXT}. If it has expired, sign in with your password and we'll send a new one. Didn't sign up? You can ignore this email.`;
 
     const seePlansLink = `<div style="margin-top:10px">${emailLink("See plans & pricing", billingUrl, ACCENT_DEFAULT)}</div>`;
 
     const bodyHtml =
       paragraphsToHtml(intro) +
-      emailButton({ url: signInUrl, label: "Sign in to your dashboard" }, ACCENT_DEFAULT) +
+      emailButton({ url: confirmUrl, label: "Confirm email & sign in" }, ACCENT_DEFAULT) +
+      paragraphsToHtml(confirmNote) +
       emailSubheading("Get started") +
       emailSteps(steps, ACCENT_DEFAULT) +
       emailSubheading("What you can do") +
@@ -84,8 +92,8 @@ export async function sendOrgWelcomeEmail(input: {
       seePlansLink;
 
     const html = renderPlatformEmail({
-      preheader: "Your AI Garage account is ready — sign in to get started.",
-      badge: "Account created",
+      preheader: "Confirm your email to start using AI Garage.",
+      badge: "Confirm your email",
       heading: "Welcome to AI Garage",
       bodyHtml,
       footerNote: "Questions getting set up? Just reply to this email.",
@@ -93,7 +101,9 @@ export async function sendOrgWelcomeEmail(input: {
 
     const text = [
       intro,
-      `Sign in: ${signInUrl}`,
+      `Confirm email & sign in: ${confirmUrl}`,
+      confirmNote,
+      `Already confirmed? Sign in: ${signInUrl}`,
       "Get started:",
       steps.map((s, i) => `${i + 1}. ${s.title} — ${s.detail}\n   ${s.cta!.url}`).join("\n\n"),
       `What you can do:\n${valueBullets.map((b) => `• ${b}`).join("\n")}`,

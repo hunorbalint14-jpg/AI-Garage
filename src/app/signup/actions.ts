@@ -3,6 +3,8 @@
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrgWelcomeEmail } from "@/lib/signup-welcome";
+import { mintEmailLinkToken } from "@/lib/email-confirmation";
+import { handoffUrl, STAFF_LANDING_PATH } from "@/lib/staff-tenant-handoff";
 import { validateSlug } from "@/lib/slug";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { emailSchema, nameSchema, passwordSchema, parseOrError } from "@/lib/validation";
@@ -15,7 +17,9 @@ const signupSchema = z.object({
   password: passwordSchema,
 });
 
-export type SignupResult = { error: string } | { redirectUrl: string };
+// The owner can't sign in until they confirm their email, so success means
+// "check your inbox", with the staff sign-in URL for after they've confirmed.
+export type SignupResult = { error: string } | { checkEmail: true; email: string; loginUrl: string };
 
 export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   const parsed = parseOrError(signupSchema, {
@@ -40,16 +44,28 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   const conflict = await findSlugConflict(admin, slugInput);
   if (conflict) return { error: conflict };
 
+  // Created UNCONFIRMED: never pre-confirm an address nobody has proven they
+  // own. Supabase refuses a password sign-in until the emailed link is clicked,
+  // so an account made with someone else's email (a customer's, or one on
+  // PLATFORM_ADMIN_EMAILS) is useless to whoever made it (AI Scan alert #1).
   const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
     email,
     password,
-    email_confirm: true,
+    email_confirm: false,
     user_metadata: { full_name: ownerName },
   });
   if (userErr || !userRes?.user) {
     return { error: userErr?.message ?? "Failed to create user." };
   }
   const userId = userRes.user.id;
+
+  // Mint the confirmation link up front, while the only thing to undo is the
+  // user. Clicking it (via /auth/handoff) confirms the email and signs them in.
+  const confirmToken = await mintEmailLinkToken(email);
+  if (!confirmToken || confirmToken.userId !== userId) {
+    await admin.auth.admin.deleteUser(userId);
+    return { error: "Couldn't start email confirmation. Please try again." };
+  }
 
   const { data: org, error: orgErr } = await admin
     .from("organizations")
@@ -101,9 +117,12 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   if (seedErr) console.error("[signup] inspection template seed failed", seedErr.message);
 
   // Welcome the new owner — every signup starts on free Starter, so this is the
-  // platform's first contact + the canonical getting-started email. Fire after
-  // the response so a slow Resend call never delays the redirect; best-effort.
-  after(() => sendOrgWelcomeEmail({ ownerName, email, orgName: businessName, slug: slugInput }));
+  // platform's first contact + the canonical getting-started email, and it
+  // carries the confirm-your-email button. Fire after the response so a slow
+  // Resend call never delays the reply; best-effort, because a lost or expired
+  // link is recovered at sign-in (signInStaff re-sends on email_not_confirmed).
+  const confirmUrl = handoffUrl(slugInput, confirmToken.tokenHash, STAFF_LANDING_PATH, confirmToken.type);
+  after(() => sendOrgWelcomeEmail({ ownerName, email, orgName: businessName, slug: slugInput, confirmUrl }));
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
   const hostname = rootDomain.split(":")[0];
@@ -112,7 +131,7 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
     hostname.endsWith(".local") ||
     hostname === "localhost";
   const protocol = isLocal ? "http" : "https";
-  const redirectUrl = `${protocol}://${slugInput}.${rootDomain}/staff/login?email=${encodeURIComponent(email)}`;
+  const loginUrl = `${protocol}://${slugInput}.${rootDomain}/staff/login?email=${encodeURIComponent(email)}`;
 
-  return { redirectUrl };
+  return { checkEmail: true, email, loginUrl };
 }

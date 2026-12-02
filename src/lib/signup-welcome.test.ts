@@ -17,6 +17,7 @@ const input = {
   email: "owner@smith.example",
   orgName: "Smith Motors",
   slug: "smith-motors",
+  confirmUrl: "https://smith-motors.example/auth/handoff?token_hash=tok&next=%2Fstaff%2Fselect-branch",
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -29,7 +30,10 @@ describe("sendOrgWelcomeEmail", () => {
     const arg = vi.mocked(sendEmail).mock.calls[0][0];
     expect(arg).toMatchObject({ to: "owner@smith.example", html: "<html>welcome</html>" });
     expect(arg.subject).toContain("Smith Motors");
-    // Sign-in deep-link, pre-filled with the owner's (url-encoded) email.
+    // The owner can't sign in until they confirm, so the confirm link leads.
+    expect(arg.text).toContain(`Confirm email & sign in: ${input.confirmUrl}`);
+    expect(arg.text.indexOf(input.confirmUrl)).toBeLessThan(arg.text.indexOf("/staff/login"));
+    // Sign-in deep-link for later, pre-filled with the owner's (url-encoded) email.
     expect(arg.text).toContain("https://smith.example/staff/login?email=owner%40smith.example");
     // Getting-started steps + booking page + the plans link.
     expect(arg.text).toContain("https://smith.example/staff/onboarding");

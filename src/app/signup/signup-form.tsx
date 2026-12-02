@@ -15,6 +15,7 @@ export function SignupForm() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
+  const [sent, setSent] = useState<{ email: string; loginUrl: string } | null>(null);
 
   function handleSubmit(formData: FormData) {
     setError(null);
@@ -23,9 +24,32 @@ export function SignupForm() {
       if ("error" in result) {
         setError(result.error);
       } else {
-        window.location.href = result.redirectUrl;
+        setSent({ email: result.email, loginUrl: result.loginUrl });
       }
     });
+  }
+
+  if (sent) {
+    return (
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
+        <h1 className="text-2xl font-bold tracking-tight">Check your inbox</h1>
+        <p className="mt-3 text-sm text-gray-300">
+          Your garage is set up. We&apos;ve sent a confirmation link to{" "}
+          <span className="font-medium text-white">{sent.email}</span>. Click it to confirm your email
+          and sign in.
+        </p>
+        <p className="mt-3 text-sm text-gray-400">
+          The link expires in 1 hour. If it expires, sign in with your password and we&apos;ll send a
+          new one.
+        </p>
+        <a
+          href={sent.loginUrl}
+          className="mt-6 inline-block text-sm font-medium text-white underline underline-offset-4"
+        >
+          Go to sign in
+        </a>
+      </div>
+    );
   }
 
   return (
