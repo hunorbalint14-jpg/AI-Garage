@@ -59,6 +59,7 @@ export type AuditAction =
   | "dpa.accept"
   | "impersonation.start"
   | "impersonation.stop"
+  | "impersonation.denied"
   // Doc shares
   | "doc_share.mint"
   | "doc_share.revoke"

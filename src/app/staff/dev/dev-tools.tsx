@@ -12,7 +12,7 @@ function StaffRow({ member }: { member: DevStaff }) {
   function handleImpersonate() {
     setError(null);
     start(async () => {
-      const result = await impersonateStaff(member.email);
+      const result = await impersonateStaff(member.userId);
       if ("error" in result) {
         setError(result.error);
         return;
