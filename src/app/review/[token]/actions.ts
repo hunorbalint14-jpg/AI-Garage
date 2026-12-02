@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReviewAccess } from "@/lib/review-links";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { logAudit } from "@/lib/audit";
+import { httpUrlOrNull } from "@/lib/safe-url";
 
 export type SubmitReviewResult =
   | { error: string }
@@ -87,6 +88,8 @@ export async function submitReview(
     .select("google_review_url")
     .eq("id", review.organization_id ?? "")
     .maybeSingle();
-  const url = (org as { google_review_url?: string | null } | null)?.google_review_url ?? null;
+  // Re-checked here, not only on save: values stored before validation existed
+  // could still hold a javascript: URL, which window.location.assign would run.
+  const url = httpUrlOrNull((org as { google_review_url?: string | null } | null)?.google_review_url);
   return { ok: true, redirectTo: url ?? undefined };
 }

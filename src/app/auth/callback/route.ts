@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { jsonForScript } from "@/lib/json-script";
 import { signResetToken } from "@/lib/reset-token";
 import { logAudit } from "@/lib/audit";
 import { resolvePortalForUser, getCurrentTenant } from "@/lib/tenant-data";
@@ -22,6 +23,11 @@ export async function GET(request: NextRequest) {
     // return a tiny HTML bridge that reads it client-side, posts the tokens
     // to /api/auth/set-session (which writes the session cookies), and
     // then navigates to `next`.
+    //
+    // `next` comes from the URL and `fallback` from the Host header, so both
+    // go through jsonForScript: plain JSON.stringify leaves "</script>" intact
+    // and an attacker-crafted link could close this script and run their own
+    // (AI Scan alert #10).
     const fallback = `${origin}/login?error=auth-callback-failed`;
     const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Signing you in…</title></head>
@@ -30,20 +36,20 @@ export async function GET(request: NextRequest) {
 <script>
 (function () {
   var hash = (window.location.hash || "").replace(/^#/, "");
-  if (!hash) { window.location.replace(${JSON.stringify(fallback)}); return; }
+  if (!hash) { window.location.replace(${jsonForScript(fallback)}); return; }
   var p = new URLSearchParams(hash);
   var at = p.get("access_token");
   var rt = p.get("refresh_token");
-  if (!at || !rt) { window.location.replace(${JSON.stringify(fallback)}); return; }
+  if (!at || !rt) { window.location.replace(${jsonForScript(fallback)}); return; }
   fetch("/api/auth/set-session", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ access_token: at, refresh_token: rt }),
   }).then(function (r) {
-    if (!r.ok) { window.location.replace(${JSON.stringify(fallback)}); return; }
-    window.location.replace(${JSON.stringify(next)});
+    if (!r.ok) { window.location.replace(${jsonForScript(fallback)}); return; }
+    window.location.replace(${jsonForScript(next)});
   }).catch(function () {
-    window.location.replace(${JSON.stringify(fallback)});
+    window.location.replace(${jsonForScript(fallback)});
   });
 })();
 </script>

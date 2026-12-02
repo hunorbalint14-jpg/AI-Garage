@@ -2,6 +2,7 @@ import Link from "next/link";
 import { resolveHoursForDate, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
 import type { MiniSite as MiniSiteData, MiniSiteBranch } from "@/lib/minisite-data";
 import { autoRepairJsonLd, tenantBaseUrl } from "@/lib/minisite-seo";
+import { jsonForScript } from "@/lib/json-script";
 
 // Public garage mini-site (#507 PR 2). RSC-only, no client JS beyond anchor
 // links — performance is architecture: one accent colour, system stack, no
@@ -95,13 +96,16 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      {/* AutoRepair structured data, one block per branch (#507 PR 3). */}
+      {/* AutoRepair structured data, one block per branch (#507 PR 3).
+          jsonForScript, not JSON.stringify: names, phones and addresses are
+          owner-entered, and a "</script>" in one would otherwise close this
+          block and run as script for every visitor (AI Scan alert #11). */}
       {site.branches.map((b) => (
         <script
           key={b.id}
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(autoRepairJsonLd(site, b, multi ? `${baseUrl}/b/${b.slug}` : `${baseUrl}/`)),
+            __html: jsonForScript(autoRepairJsonLd(site, b, multi ? `${baseUrl}/b/${b.slug}` : `${baseUrl}/`)),
           }}
         />
       ))}

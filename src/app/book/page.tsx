@@ -9,6 +9,7 @@ import { matchTyreService, SERVICE_LABEL } from "@/lib/tyre-care-messages";
 import { BookingWidgetForm } from "./booking-widget-form";
 import { parseWeeklyHours, formatWeeklySummary, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
 import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache";
+import { httpUrlOrNull } from "@/lib/safe-url";
 
 export default async function BookingWidgetPage({
   searchParams,
@@ -332,7 +333,7 @@ export default async function BookingWidgetPage({
           weeklyByLocation={weeklyByLocation}
           specialByLocation={specialByLocation}
           defaultLocationId={defaultLocationId}
-          privacyPolicyUrl={org.privacy_policy_url}
+          privacyPolicyUrl={httpUrlOrNull(org.privacy_policy_url)}
           prefill={prefill}
           paymentsEnabled={paymentsEnabled}
           fromQuoteSlug={quoteContext?.slug ?? null}

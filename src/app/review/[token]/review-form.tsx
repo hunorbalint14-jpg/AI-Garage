@@ -24,7 +24,9 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
         setError(res.error);
         return;
       }
-      if (res.redirectTo) {
+      // Belt and braces: the server only returns http(s) links, but never hand
+      // anything else to location.assign.
+      if (res.redirectTo && /^https?:\/\//i.test(res.redirectTo)) {
         window.location.assign(res.redirectTo);
         return;
       }

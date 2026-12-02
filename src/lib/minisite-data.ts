@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseWeeklyHours, type SpecialHours, type WeeklyHours } from "@/lib/business-hours";
+import { httpUrlOrNull } from "@/lib/safe-url";
 
 // Mini-site loader (#507 PR 2): everything the public page needs, display
 // fields only, one call. Null when the org hasn't published — the tenant
@@ -131,7 +132,8 @@ export const loadMiniSite = cache(async (organizationId: string): Promise<MiniSi
       primaryColor: org.primary_color,
       logoUrl: org.logo_url,
       phone: org.phone,
-      googleReviewUrl: org.google_review_url,
+      // http(s) only: rendered as a link and in the JSON-LD sameAs (#14).
+      googleReviewUrl: httpUrlOrNull(org.google_review_url),
     },
     strapline: site.strapline,
     about: site.about,

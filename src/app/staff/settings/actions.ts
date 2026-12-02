@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { logAudit } from "@/lib/audit";
+import { httpUrlOrNull } from "@/lib/safe-url";
 import { invalidateTenantCacheForOrg } from "@/lib/tenant-data";
 import { invalidateStaffLocationCacheForOrg } from "@/lib/staff-context";
 import { tierFor, tenantBillingActive, TIERS } from "@/lib/tenant-plans";
@@ -35,6 +36,15 @@ export async function updateOrganization(
   if (!name) return { error: "Organization name is required." };
   if (primaryColor && !/^#[0-9a-fA-F]{6}$/.test(primaryColor)) {
     return { error: "Primary color must be a valid hex colour (e.g. #1f2937)." };
+  }
+  // These links are sent to customers (review page redirect, booking form,
+  // mini-site, emails). Only plain web links: a javascript: URL here would run
+  // script in this garage's site for every customer who follows it (#14).
+  if (googleReviewUrl && !httpUrlOrNull(googleReviewUrl)) {
+    return { error: "Google review URL must be a web address starting with https://" };
+  }
+  if (privacyPolicyUrl && !httpUrlOrNull(privacyPolicyUrl)) {
+    return { error: "Privacy policy URL must be a web address starting with https://" };
   }
 
   const admin = createAdminClient();
