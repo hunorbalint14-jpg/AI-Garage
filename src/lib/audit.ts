@@ -60,6 +60,7 @@ export type AuditAction =
   | "impersonation.start"
   | "impersonation.stop"
   | "impersonation.denied"
+  | "staff.account_control_denied"
   // Doc shares
   | "doc_share.mint"
   | "doc_share.revoke"
