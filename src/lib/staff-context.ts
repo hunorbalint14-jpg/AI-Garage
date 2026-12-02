@@ -108,6 +108,11 @@ export type StaffContext = {
   locationPermissions: Permissions | null;
   motTester: boolean;
   motQcReviewer: boolean;
+  // True when the user holds NO membership in this org and is here only as a
+  // platform operator (acting as owner). Drives the persistent "platform admin
+  // access" banner and the per-session platform.tenant_access audit event, and
+  // keeps the operator out of owner-only consent flows (DPA, AI onboarding).
+  platformAccess: boolean;
   supabase: Awaited<ReturnType<typeof createClient>>;
 };
 
@@ -270,6 +275,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
     locationPermissions,
     motTester: activeLocRow?.mot_tester === true,
     motQcReviewer: activeLocRow?.mot_qc_reviewer === true,
+    platformAccess: isPlatform,
     supabase,
   };
 });
