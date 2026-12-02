@@ -8,10 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
 import {
-  evaluateImpersonation,
-  loadTargetFootprint,
-  type ImpersonationKind,
-} from "@/lib/impersonation-guard";
+  checkAccountControl,
+  type AccountKind,
+} from "@/lib/account-control-guard";
 
 export type ImpersonateResult = { error: string } | { success: true; redirect: string };
 
@@ -116,22 +115,16 @@ type StaffCtx = Awaited<ReturnType<typeof guardOwner>>;
 async function authorizeTarget(
   ctx: StaffCtx,
   target: { id: string | null; email: string },
-  kind: ImpersonationKind,
+  kind: AccountKind,
   entityId: string,
 ): Promise<{ error: string } | null> {
-  const admin = createAdminClient();
-  const footprint = await loadTargetFootprint(admin, target, ctx.organization.id);
-  const decision = footprint
-    ? evaluateImpersonation({
-        callerUserId: ctx.user.id,
-        callerOrgId: ctx.organization.id,
-        callerOrgRole: ctx.orgRole,
-        targetUserId: target.id,
-        kind,
-        footprint,
-      })
-    : ({ ok: false, reason: "Could not verify this account. Try again." } as const);
-
+  const decision = await checkAccountControl(
+    createAdminClient(),
+    { userId: ctx.user.id, orgId: ctx.organization.id, orgRole: ctx.orgRole },
+    target,
+    kind,
+    "impersonate",
+  );
   if (decision.ok) return null;
 
   await logAudit({

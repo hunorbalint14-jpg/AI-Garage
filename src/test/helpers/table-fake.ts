@@ -1,0 +1,114 @@
+import { vi } from "vitest";
+
+// In-memory stand-in for the service-role Supabase client that APPLIES query
+// filters, unlike createSupabaseMock (one canned payload for every query).
+// Use it when a test depends on which rows match: tenant scoping, "is this
+// user a member of that org", zero-row updates.
+//
+//   const db = createTableFake({ locations: [{ id: "l_1", organization_id: "o_1" }] }, { users });
+//   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+//   ...
+//   expect(db.writes).toContainEqual(expect.objectContaining({ table: "location_users", op: "update" }));
+//
+// Supported: select, eq, neq, in, ilike (literal match after unescaping),
+// order/limit (ignored), update, delete, insert, upsert, maybeSingle, single,
+// and awaiting the builder. `failOn` makes every query on that table error.
+
+type Row = Record<string, unknown>;
+type AuthUser = { id: string; email: string | null; email_confirmed_at?: string | null; factors?: { id: string }[] };
+
+export type TableWrite = { table: string; op: "update" | "delete" | "insert" | "upsert"; values?: unknown; matched: Row[] };
+
+export function createTableFake(
+  tables: Record<string, Row[]>,
+  opts: { users?: AuthUser[]; failOn?: string } = {},
+) {
+  const writes: TableWrite[] = [];
+  const users = new Map((opts.users ?? []).map((u) => [u.id, u]));
+
+  function from(table: string) {
+    const filters: ((r: Row) => boolean)[] = [];
+    let op: TableWrite["op"] | null = null;
+    let values: unknown;
+    let returning = false;
+
+    const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
+
+    const run = () => {
+      if (opts.failOn === table) return { data: null, error: { message: `${table} failed` } };
+      if (op === "insert" || op === "upsert") {
+        writes.push({ table, op, values, matched: [] });
+        return { data: null, error: null };
+      }
+      const rows = matching();
+      if (op === "update") {
+        for (const r of rows) Object.assign(r, values);
+        writes.push({ table, op, values, matched: rows });
+        return { data: returning ? rows : null, error: null };
+      }
+      if (op === "delete") {
+        tables[table] = (tables[table] ?? []).filter((r) => !rows.includes(r));
+        writes.push({ table, op, matched: rows });
+        return { data: returning ? rows : null, error: null };
+      }
+      return { data: rows, error: null };
+    };
+
+    const chain: Record<string, unknown> = {
+      select: () => ((returning = true), chain),
+      order: () => chain,
+      limit: () => chain,
+      eq: (col: string, val: unknown) => (filters.push((r) => r[col] === val), chain),
+      neq: (col: string, val: unknown) => (filters.push((r) => r[col] !== val), chain),
+      in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
+      ilike: (col: string, pattern: string) => {
+        const literal = pattern.replace(/\\([\\%_])/g, "$1").toLowerCase();
+        filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);
+        return chain;
+      },
+      update: (v: unknown) => ((op = "update"), (values = v), (returning = false), chain),
+      delete: () => ((op = "delete"), (returning = false), chain),
+      insert: (v: unknown) => ((op = "insert"), (values = v), chain),
+      upsert: (v: unknown) => ((op = "upsert"), (values = v), chain),
+      maybeSingle: async () => {
+        const r = run();
+        return { data: Array.isArray(r.data) ? (r.data[0] ?? null) : r.data, error: r.error };
+      },
+      single: async () => {
+        const r = run();
+        return { data: Array.isArray(r.data) ? (r.data[0] ?? null) : r.data, error: r.error };
+      },
+      then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+        Promise.resolve(run()).then(resolve, reject),
+    };
+    return chain;
+  }
+
+  const auth = {
+    admin: {
+      getUserById: vi.fn(async (id: string) => {
+        const user = users.get(id);
+        return user
+          ? { data: { user }, error: null }
+          : { data: { user: null }, error: { message: "User not found" } };
+      }),
+      listUsers: vi.fn(async () => ({ data: { users: [...users.values()] }, error: null })),
+      createUser: vi.fn(async ({ email }: { email: string }) => {
+        const id = `u_new_${users.size + 1}`;
+        const user = { id, email, email_confirmed_at: new Date().toISOString() };
+        users.set(id, user);
+        return { data: { user }, error: null };
+      }),
+      updateUserById: vi.fn(async (id: string) => ({ data: { user: users.get(id) ?? null }, error: null })),
+      generateLink: vi.fn(async ({ email }: { email: string }) => ({
+        data: {
+          properties: { action_link: `https://link.test/magic?for=${encodeURIComponent(email)}`, hashed_token: `hash:${email}` },
+        },
+        error: null,
+      })),
+      mfa: { deleteFactor: vi.fn(async () => ({ data: {}, error: null })) },
+    },
+  };
+
+  return { admin: { from, auth }, writes, tables, users };
+}

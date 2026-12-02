@@ -1,10 +1,13 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { createTableFake } from "@/test/helpers/table-fake";
 import {
+  checkAccountControl,
   escapeLike,
-  evaluateImpersonation,
+  evaluateAccountControl,
+  isConfinedToOrg,
   loadTargetFootprint,
   type TargetFootprint,
-} from "./impersonation-guard";
+} from "./account-control-guard";
 
 const ORG_A = "org-a";
 const ORG_B = "org-b";
@@ -12,37 +15,8 @@ const CALLER = "caller-user";
 const TARGET = "target-user";
 
 type Row = Record<string, unknown>;
-
-// Minimal PostgREST stand-in: applies eq / in / ilike filters to in-memory rows
-// so the tests exercise the real query shapes, not just the aggregation.
-function fakeAdmin(tables: Record<string, Row[]>, failOn?: string) {
-  return {
-    from(table: string) {
-      const filters: ((r: Row) => boolean)[] = [];
-      const run = () =>
-        failOn === table
-          ? { data: null, error: { message: "boom" } }
-          : { data: (tables[table] ?? []).filter((r) => filters.every((f) => f(r))), error: null };
-      const chain: Record<string, unknown> = {
-        select: () => chain,
-        eq: (col: string, val: unknown) => (filters.push((r) => r[col] === val), chain),
-        in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
-        ilike: (col: string, pattern: string) => {
-          const literal = pattern.replace(/\\([\\%_])/g, "$1").toLowerCase();
-          filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);
-          return chain;
-        },
-        maybeSingle: () => {
-          const r = run();
-          return Promise.resolve({ data: r.data?.[0] ?? null, error: r.error });
-        },
-        then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-          Promise.resolve(run()).then(resolve, reject),
-      };
-      return chain;
-    },
-  } as never;
-}
+const fakeAdmin = (tables: Record<string, Row[]>, failOn?: string) =>
+  createTableFake(tables, { failOn }).admin as never;
 
 const branchA = { id: "loc-a1", organization_id: ORG_A };
 const branchB = { id: "loc-b1", organization_id: ORG_B };
@@ -57,40 +31,48 @@ function footprint(overrides: Partial<TargetFootprint> = {}): TargetFootprint {
   };
 }
 
-function decide(overrides: Partial<Parameters<typeof evaluateImpersonation>[0]> = {}) {
-  return evaluateImpersonation({
-    callerUserId: CALLER,
-    callerOrgId: ORG_A,
-    callerOrgRole: "owner",
+type EvalInput = Parameters<typeof evaluateAccountControl>[0];
+function decide(overrides: Partial<Omit<EvalInput, "caller">> & { caller?: Partial<EvalInput["caller"]> } = {}) {
+  const { caller, ...rest } = overrides;
+  return evaluateAccountControl({
+    caller: { userId: CALLER, orgId: ORG_A, orgRole: "owner", ...caller },
     targetUserId: TARGET,
     kind: "staff",
+    action: "impersonate",
     footprint: footprint(),
-    ...overrides,
+    ...rest,
   });
 }
 
-describe("evaluateImpersonation", () => {
-  it("lets an owner impersonate staff whose whole footprint is in their org", () => {
+describe("evaluateAccountControl", () => {
+  it("lets an owner control staff whose whole footprint is in their org", () => {
     expect(decide()).toEqual({ ok: true });
+    expect(decide({ action: "change" })).toEqual({ ok: true });
   });
 
-  it("only owners and admins may impersonate", () => {
-    expect(decide({ callerOrgRole: "accountant" }).ok).toBe(false);
-    expect(decide({ callerOrgRole: null }).ok).toBe(false);
+  it("only owners and admins may control accounts", () => {
+    expect(decide({ caller: { orgRole: "accountant" } }).ok).toBe(false);
+    expect(decide({ caller: { orgRole: null } }).ok).toBe(false);
   });
 
-  it("refuses self-impersonation", () => {
-    expect(decide({ targetUserId: CALLER }).ok).toBe(false);
+  it("refuses targeting your own account, with action-specific wording", () => {
+    expect(decide({ targetUserId: CALLER })).toEqual({ ok: false, reason: "You can't impersonate yourself." });
+    expect(decide({ targetUserId: CALLER, action: "change" })).toEqual({
+      ok: false,
+      reason: expect.stringMatching(/profile settings/i),
+    });
   });
 
   it("never allows a platform administrator as the target", () => {
-    const d = decide({ footprint: footprint({ isPlatformAdmin: true }) });
-    expect(d).toEqual({ ok: false, reason: expect.stringMatching(/platform administrator/i) });
+    for (const action of ["impersonate", "change"] as const) {
+      const d = decide({ action, footprint: footprint({ isPlatformAdmin: true }) });
+      expect(d).toEqual({ ok: false, reason: expect.stringMatching(/platform administrator/i) });
+    }
   });
 
   it("refuses an account that also reaches another organisation", () => {
-    const d = decide({ footprint: footprint({ orgIds: [ORG_A, ORG_B] }) });
-    expect(d).toEqual({ ok: false, reason: expect.stringMatching(/another garage/i) });
+    const d = decide({ action: "change", footprint: footprint({ orgIds: [ORG_A, ORG_B] }) });
+    expect(d).toEqual({ ok: false, reason: expect.stringMatching(/another garage, so it can't be changed/i) });
   });
 
   it("refuses an account that only belongs to another organisation", () => {
@@ -102,10 +84,10 @@ describe("evaluateImpersonation", () => {
     expect(d).toEqual({ ok: false, reason: expect.stringMatching(/isn't a member/i) });
   });
 
-  it("stops an admin escalating to the org owner, but not the reverse", () => {
-    expect(decide({ callerOrgRole: "admin", footprint: footprint({ orgRoleInCallerOrg: "owner" }) }).ok).toBe(false);
-    expect(decide({ callerOrgRole: "owner", footprint: footprint({ orgRoleInCallerOrg: "admin" }) }).ok).toBe(true);
-    expect(decide({ callerOrgRole: "admin", footprint: footprint({ orgRoleInCallerOrg: "admin" }) }).ok).toBe(true);
+  it("stops an admin acting on the org owner, but not the reverse", () => {
+    expect(decide({ caller: { orgRole: "admin" }, footprint: footprint({ orgRoleInCallerOrg: "owner" }) }).ok).toBe(false);
+    expect(decide({ caller: { orgRole: "owner" }, footprint: footprint({ orgRoleInCallerOrg: "admin" }) }).ok).toBe(true);
+    expect(decide({ caller: { orgRole: "admin" }, footprint: footprint({ orgRoleInCallerOrg: "admin" }) }).ok).toBe(true);
   });
 
   it("allows a customer with no login yet when the email only reaches the caller's org", () => {
@@ -115,6 +97,15 @@ describe("evaluateImpersonation", () => {
       footprint: footprint({ orgIds: [ORG_A], isStaffInCallerOrg: false }),
     });
     expect(d).toEqual({ ok: true });
+  });
+});
+
+describe("isConfinedToOrg", () => {
+  it("is true only when every org reached is the given one and the target isn't an operator", () => {
+    expect(isConfinedToOrg(footprint({ orgIds: [] }), ORG_A)).toBe(true);
+    expect(isConfinedToOrg(footprint({ orgIds: [ORG_A] }), ORG_A)).toBe(true);
+    expect(isConfinedToOrg(footprint({ orgIds: [ORG_A, ORG_B] }), ORG_A)).toBe(false);
+    expect(isConfinedToOrg(footprint({ orgIds: [], isPlatformAdmin: true }), ORG_A)).toBe(false);
   });
 });
 
@@ -190,6 +181,33 @@ describe("loadTargetFootprint", () => {
       );
       expect(await loadTargetFootprint(admin, target, ORG_A)).toBeNull();
     }
+  });
+});
+
+describe("checkAccountControl", () => {
+  const caller = { userId: CALLER, orgId: ORG_A, orgRole: "owner" as const };
+  const target = { id: TARGET, email: "mechanic@example.com" };
+
+  it("allows in-org staff and denies a member who also works elsewhere", async () => {
+    const inOrg = fakeAdmin({ location_users: [{ user_id: TARGET, location_id: branchA.id }], locations: [branchA, branchB] });
+    expect(await checkAccountControl(inOrg, caller, target, "staff", "change")).toEqual({ ok: true });
+
+    const twoOrgs = fakeAdmin({
+      location_users: [
+        { user_id: TARGET, location_id: branchA.id },
+        { user_id: TARGET, location_id: branchB.id },
+      ],
+      locations: [branchA, branchB],
+    });
+    expect((await checkAccountControl(twoOrgs, caller, target, "staff", "change")).ok).toBe(false);
+  });
+
+  it("denies when the footprint can't be loaded", async () => {
+    const broken = fakeAdmin({}, "org_users");
+    expect(await checkAccountControl(broken, caller, target, "staff", "change")).toEqual({
+      ok: false,
+      reason: "Could not verify this account. Try again.",
+    });
   });
 });
 

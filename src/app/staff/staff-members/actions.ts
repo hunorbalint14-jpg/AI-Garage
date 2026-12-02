@@ -12,10 +12,67 @@ import { sendEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 import { emailSchema, parseOrError } from "@/lib/validation";
+import {
+  checkAccountControl,
+  isConfinedToOrg,
+  loadTargetFootprint,
+} from "@/lib/account-control-guard";
 
 export type StaffActionResult = { error: string } | { success: true };
-export type InviteResult = { error: string } | { success: true; inviteLink: string };
+// inviteLink is null when the link must not be shown to the inviter (see
+// inviteStaffMember); notice then explains what happened instead.
+export type InviteResult =
+  | { error: string }
+  | { success: true; inviteLink: string | null; notice: string | null };
 export type LinkResult = { error: string } | { success: true; link: string };
+
+type Admin = ReturnType<typeof createAdminClient>;
+type StaffCtx = Awaited<ReturnType<typeof requireStaffContext>>;
+
+const NOT_AT_BRANCH = "That person isn't a member of this branch.";
+
+// Every location-scoped mutation here is keyed by (user_id, location_id) and
+// runs on the service-role client, so RLS won't stop a foreign location id.
+// The branch must belong to the caller's org.
+async function orgOwnsLocation(admin: Admin, orgId: string, locationId: string): Promise<boolean> {
+  const { data } = await admin
+    .from("locations")
+    .select("id")
+    .eq("id", locationId)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  return !!data;
+}
+
+// Gate for anything that takes control of a member's ACCOUNT (password, MFA,
+// login link). Membership alone isn't enough: invite can add any existing
+// account to an org, so the account must not reach anything outside this org
+// and must not be a platform operator (see account-control-guard).
+async function guardAccountControl(
+  admin: Admin,
+  ctx: StaffCtx,
+  target: { id: string; email: string },
+): Promise<{ error: string } | null> {
+  const decision = await checkAccountControl(
+    admin,
+    { userId: ctx.user.id, orgId: ctx.organization.id, orgRole: ctx.orgRole },
+    target,
+    "staff",
+    "change",
+  );
+  if (decision.ok) return null;
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "staff.account_control_denied",
+    entityType: "auth_user",
+    entityId: target.id,
+    metadata: { target_email: target.email, reason: decision.reason },
+  });
+  return { error: decision.reason };
+}
 
 // Build the URL the magiclink redirects to after auth. Must be a real
 // tenant subdomain (so the invited user lands on the right garage's staff
@@ -101,6 +158,7 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   // This avoids the "otp_expired" issue with invite-type links which require
   // the email to be unconfirmed and are invalidated on each generateLink call.
   let userId: string;
+  let createdNow = false;
 
   const { data: { users: existing } } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const existingUser = existing.find((u) => u.email?.toLowerCase() === email);
@@ -119,6 +177,20 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
     });
     if (createErr) return { error: createErr.message };
     userId = newUser.user.id;
+    createdNow = true;
+  }
+
+  // The magic link logs whoever holds it straight into this account. It always
+  // goes to the invitee's own inbox; the inviter only gets the backup copy when
+  // this invite created the account AND the address reaches nothing outside
+  // this org. An existing account may be staff at another garage or a platform
+  // operator, and a brand-new account inherits whatever its email already
+  // reaches (the customer portal links customers by email, PLATFORM_ADMIN_EMAILS
+  // matches by email), so handing the inviter that link would be a takeover.
+  let showLinkToInviter = false;
+  if (createdNow) {
+    const reach = await loadTargetFootprint(admin, { id: null, email }, ctx.organization.id);
+    showLinkToInviter = !!reach && isConfinedToOrg(reach, ctx.organization.id);
   }
 
   // For location-scoped invites land them on that location. For org-scoped
@@ -219,7 +291,14 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   });
 
   revalidatePath("/staff/staff-members");
-  return { success: true, inviteLink };
+  if (showLinkToInviter) return { success: true, inviteLink, notice: null };
+  return {
+    success: true,
+    inviteLink: null,
+    notice: createdNow
+      ? `Invite emailed to ${email}. Ask them to use the link in that email.`
+      : `Invite emailed to ${email}. They already have an AI Garage account and can sign in with it.`,
+  };
 }
 
 // Grant an existing org member access to an additional branch. Used by the
@@ -345,15 +424,21 @@ export async function resetStaffPassword(email: string): Promise<LinkResult> {
     ]),
   ];
 
-  let targetUser: { id: string; emailConfirmed: boolean } | null = null;
+  let targetUser: { id: string; email: string; emailConfirmed: boolean } | null = null;
   for (const id of memberIds) {
     const { data: lookup } = await admin.auth.admin.getUserById(id);
-    if (lookup?.user?.email?.toLowerCase() === normalisedEmail) {
-      targetUser = { id, emailConfirmed: Boolean(lookup.user.email_confirmed_at) };
+    const lookupEmail = lookup?.user?.email;
+    if (lookupEmail && lookupEmail.toLowerCase() === normalisedEmail) {
+      targetUser = { id, email: lookupEmail, emailConfirmed: Boolean(lookup.user!.email_confirmed_at) };
       break;
     }
   }
   if (!targetUser) return { error: "User not found." };
+
+  // The link is returned to the caller and logs straight into the account, so
+  // membership isn't enough (invite can make anyone a member).
+  const denied = await guardAccountControl(admin, ctx, { id: targetUser.id, email: targetUser.email });
+  if (denied) return denied;
 
   if (!targetUser.emailConfirmed) {
     await admin.auth.admin.updateUserById(targetUser.id, { email_confirm: true });
@@ -361,7 +446,7 @@ export async function resetStaffPassword(email: string): Promise<LinkResult> {
 
   const { data, error } = await admin.auth.admin.generateLink({
     type: "magiclink",
-    email,
+    email: targetUser.email,
     options: { redirectTo: tenantAuthCallbackUrl(ctx.location.slug) },
   });
   if (error) return { error: error.message };
@@ -389,7 +474,13 @@ export async function setStaffPassword(
     return { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
 
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.updateUserById(userId, { password });
+  const { data: targetRes, error: targetErr } = await admin.auth.admin.getUserById(userId);
+  const target = targetRes?.user;
+  if (targetErr || !target?.email) return { error: "User not found." };
+  const denied = await guardAccountControl(admin, ctx, { id: target.id, email: target.email });
+  if (denied) return denied;
+
+  const { error } = await admin.auth.admin.updateUserById(target.id, { password });
   if (error) return { error: error.message };
 
   await logAudit({
@@ -412,6 +503,9 @@ export async function resetStaffMfa(userId: string): Promise<StaffActionResult> 
   const admin = createAdminClient();
   const { data: { user }, error: userErr } = await admin.auth.admin.getUserById(userId);
   if (userErr || !user) return { error: userErr?.message ?? "User not found." };
+  if (!user.email) return { error: "User not found." };
+  const denied = await guardAccountControl(admin, ctx, { id: user.id, email: user.email });
+  if (denied) return denied;
 
   const factors = user.factors ?? [];
   for (const factor of factors) {
@@ -453,7 +547,10 @@ export async function updateStaffPermissions(
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") return { error: "Owner or admin only." };
 
   const admin = createAdminClient();
-  const { error } = await admin
+  if (!(await orgOwnsLocation(admin, ctx.organization.id, locationId))) {
+    return { error: "Location not found." };
+  }
+  const { data: updated, error } = await admin
     .from("location_users")
     .update({
       permissions: permissions as unknown as Record<string, unknown>,
@@ -461,9 +558,11 @@ export async function updateStaffPermissions(
       template_id: null,
     })
     .eq("user_id", userId)
-    .eq("location_id", locationId);
+    .eq("location_id", locationId)
+    .select("user_id");
 
   if (error) return { error: error.message };
+  if (!updated?.length) return { error: NOT_AT_BRANCH };
   await invalidateStaffMembershipCache(userId, locationId);
 
   await logAudit({
@@ -490,13 +589,18 @@ export async function updateStaffRole(
   if (!ALLOWED_LOCATION_ROLES.includes(role)) return { error: "Invalid role." };
 
   const admin = createAdminClient();
-  const { error } = await admin
+  if (!(await orgOwnsLocation(admin, ctx.organization.id, locationId))) {
+    return { error: "Location not found." };
+  }
+  const { data: updated, error } = await admin
     .from("location_users")
     .update({ role })
     .eq("user_id", userId)
-    .eq("location_id", locationId);
+    .eq("location_id", locationId)
+    .select("user_id");
 
   if (error) return { error: error.message };
+  if (!updated?.length) return { error: NOT_AT_BRANCH };
   await invalidateStaffMembershipCache(userId, locationId);
 
   await logAudit({
@@ -523,13 +627,18 @@ export async function updateStaffMotFlags(
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") return { error: "Owner or admin only." };
 
   const admin = createAdminClient();
-  const { error } = await admin
+  if (!(await orgOwnsLocation(admin, ctx.organization.id, locationId))) {
+    return { error: "Location not found." };
+  }
+  const { data: updated, error } = await admin
     .from("location_users")
     .update({ mot_tester: motTester, mot_qc_reviewer: motQcReviewer })
     .eq("user_id", userId)
-    .eq("location_id", locationId);
+    .eq("location_id", locationId)
+    .select("user_id");
 
   if (error) return { error: error.message };
+  if (!updated?.length) return { error: NOT_AT_BRANCH };
   await invalidateStaffMembershipCache(userId, locationId);
 
   await logAudit({
@@ -560,7 +669,10 @@ export async function updateStaffEvQual(
   if (!Number.isInteger(level) || level < 0 || level > 4) return { error: "Level must be 0–4." };
 
   const admin = createAdminClient();
-  const { error } = await admin
+  if (!(await orgOwnsLocation(admin, ctx.organization.id, locationId))) {
+    return { error: "Location not found." };
+  }
+  const { data: updated, error } = await admin
     .from("location_users")
     .update(
       level === 0
@@ -568,9 +680,11 @@ export async function updateStaffEvQual(
         : { ev_level: level, ev_certified_at: certifiedAt, ev_expires_at: expiresAt },
     )
     .eq("user_id", userId)
-    .eq("location_id", locationId);
+    .eq("location_id", locationId)
+    .select("user_id");
 
   if (error) return { error: error.message };
+  if (!updated?.length) return { error: NOT_AT_BRANCH };
 
   await logAudit({
     organizationId: ctx.organization.id,
@@ -596,6 +710,9 @@ export async function removeStaffMember(
   if (userId === ctx.user.id) return { error: "Cannot remove yourself." };
 
   const admin = createAdminClient();
+  if (locationId && !(await orgOwnsLocation(admin, ctx.organization.id, locationId))) {
+    return { error: "Location not found." };
+  }
 
   // Capture identity BEFORE deleting the membership row so the audit entry is
   // attributable to a person, not a now-orphaned UUID. Lookup failure is

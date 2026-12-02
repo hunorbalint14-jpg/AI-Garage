@@ -53,7 +53,8 @@ describe.each([
 describe("removeStaffMember audit identity", () => {
   it("captures removed_email + removed_name from getUserById", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext({ orgRole: "owner" }));
-    const admin = createSupabaseMock({ error: null });
+    // Canned row satisfies the "branch belongs to this org" lookup.
+    const admin = createSupabaseMock({ data: { id: "l_1" }, error: null });
     admin.auth.admin.getUserById = vi.fn().mockResolvedValue({
       data: { user: { email: "removed@garage.test", user_metadata: { full_name: "Removed Person" } } },
       error: null,
