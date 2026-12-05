@@ -1,6 +1,6 @@
+import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeEqual } from "@/lib/safe-equal";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { evaluateTyreCare, ROTATION_INTERVAL_MILES, BALANCE_INTERVAL_MILES } from "@/lib/tyre-care";
@@ -227,7 +227,7 @@ async function evaluateLocation(admin: Admin, location: LocationRow, deadline: n
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader || !safeEqual(authHeader, `Bearer ${process.env.CRON_SECRET}`)) {
+  if (!isCronAuthorized(authHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeSageCode, fetchSageBusinesses } from "@/lib/accounting/sage-provider";
 import { saveAccountingConnection } from "@/lib/accounting/connection";
-import { verifyOAuthState } from "@/lib/oauth-state";
+import { verifyOAuthState, OAUTH_BINDING_COOKIE } from "@/lib/oauth-state";
 import { logAudit } from "@/lib/audit";
 
 export const runtime = "nodejs";
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/staff/settings?accounting=no-state", request.url));
   }
 
-  const verified = verifyOAuthState(state);
+  const verified = verifyOAuthState(state, request.cookies.get(OAUTH_BINDING_COOKIE)?.value);
   if (!verified.ok) {
     console.error("[sage/callback] invalid state", { reason: verified.reason });
     return NextResponse.redirect(

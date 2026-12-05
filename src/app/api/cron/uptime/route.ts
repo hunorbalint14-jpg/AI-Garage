@@ -1,6 +1,6 @@
+import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeEqual } from "@/lib/safe-equal";
 import { evaluateAlerts } from "@/lib/platform/alerts";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { refreshSentry } from "@/lib/platform/sentry";
@@ -76,7 +76,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader || !safeEqual(authHeader, `Bearer ${process.env.CRON_SECRET}`)) {
+  if (!isCronAuthorized(authHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

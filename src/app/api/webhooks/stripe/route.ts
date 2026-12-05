@@ -14,6 +14,7 @@ import { recordWebhookDelivery } from "@/lib/platform/webhooks";
 import { decidePlanFunding } from "@/lib/plan-funding";
 import { applyAccountPayment } from "@/lib/account-payments";
 import { logAudit } from "@/lib/audit";
+import { paymentIsBound, type PaymentTargetKind } from "@/lib/stripe-payment-binding";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -116,6 +117,19 @@ async function handleStripeEvent(
   admin: ReturnType<typeof createAdminClient>,
   event: Stripe.Event,
 ) {
+  // Every payment applied below must come from the connected account of the
+  // garage that owns the record its metadata names (AI Scan alert #47; see
+  // stripe-payment-binding.ts).
+  const bound = (kind: PaymentTargetKind, id: string, paidPence: number | null | undefined) =>
+    paymentIsBound(admin, {
+      eventId: event.id,
+      eventType: event.type,
+      eventAccount: event.account,
+      kind,
+      id,
+      paidPence,
+    });
+
   switch (event.type) {
     case "account.updated": {
       const account = event.data.object as Stripe.Account;
@@ -144,6 +158,14 @@ async function handleStripeEvent(
       // Tenant (SaaS) subscriptions live on the PLATFORM account — no
       // event.account, retrieve without a connected-account option.
       if (session.metadata?.kind === "tenant_billing" && session.subscription) {
+        if (event.account) {
+          // Platform-account flow; a connected account cannot set a tier.
+          console.error("[stripe-webhook] tenant_billing event from a connected account ignored", {
+            eventId: event.id,
+            account: event.account,
+          });
+          break;
+        }
         const subId =
           typeof session.subscription === "string" ? session.subscription : session.subscription.id;
         const sub = await stripe.subscriptions.retrieve(subId);
@@ -164,6 +186,8 @@ async function handleStripeEvent(
           const sub = await stripe.subscriptions.retrieve(subId, undefined, {
             stripeAccount: event.account,
           });
+          const planLocationId = sub.metadata?.location_id;
+          if (!planLocationId || !(await bound("location", planLocationId, null))) break;
           await recordSubscriptionFromStripe(admin, sub);
           await sendServicePlanReceipt(admin, sub);
 
@@ -189,7 +213,7 @@ async function handleStripeEvent(
         const cardBookingId = session.metadata?.booking_id;
         const setupIntentId =
           typeof session.setup_intent === "string" ? session.setup_intent : session.setup_intent?.id;
-        if (cardBookingId && setupIntentId && event.account) {
+        if (cardBookingId && setupIntentId && (await bound("booking", cardBookingId, null))) {
           const setupIntent = await stripe.setupIntents.retrieve(setupIntentId, undefined, {
             stripeAccount: event.account,
           });
@@ -231,6 +255,7 @@ async function handleStripeEvent(
           console.error("[stripe-webhook] account_balance missing metadata", { id: session.id });
           break;
         }
+        if (!(await bound("organization", orgId, null))) break;
         // Idempotency: Stripe retries webhooks — the session id in the
         // reference is the dedupe key.
         const reference = `Stripe ${session.id}`;
@@ -287,7 +312,7 @@ async function handleStripeEvent(
           ? session.payment_intent
           : session.payment_intent?.id ?? null;
 
-      if (quoteId) {
+      if (quoteId && (await bound("quote", quoteId, null))) {
         await applyQuoteDeposit({
           quoteId,
           paymentIntentId,
@@ -296,7 +321,7 @@ async function handleStripeEvent(
         });
       }
 
-      if (standaloneQuoteId) {
+      if (standaloneQuoteId && (await bound("quote", standaloneQuoteId, null))) {
         await applyStandaloneQuoteDeposit({
           quoteId: standaloneQuoteId,
           paymentIntentId,
@@ -305,7 +330,7 @@ async function handleStripeEvent(
         });
       }
 
-      if (invoiceId) {
+      if (invoiceId && (await bound("invoice", invoiceId, session.amount_total))) {
         const { error, count } = await admin
           .from("invoices")
           .update(
@@ -342,7 +367,7 @@ async function handleStripeEvent(
         }
       }
 
-      if (bookingId) {
+      if (bookingId && (await bound("booking", bookingId, null))) {
         const { error, count } = await admin
           .from("bookings")
           .update(
@@ -383,7 +408,7 @@ async function handleStripeEvent(
       const pi = event.data.object as Stripe.PaymentIntent;
       const invoiceId = pi.metadata?.invoice_id;
       const bookingId = pi.metadata?.booking_id;
-      if (invoiceId) {
+      if (invoiceId && (await bound("invoice", invoiceId, pi.amount_received ?? pi.amount))) {
         const { count } = await admin
           .from("invoices")
           .update(
@@ -419,7 +444,13 @@ async function handleStripeEvent(
           }
         }
       }
-      if (bookingId) {
+      // A no-show fee is charged to a booking's saved card after the fact; it
+      // is not the booking's payment and must not flip it back to scheduled.
+      if (
+        bookingId &&
+        pi.metadata?.kind !== "no_show_fee" &&
+        (await bound("booking", bookingId, null))
+      ) {
         const { count } = await admin
           .from("bookings")
           .update(
@@ -512,6 +543,13 @@ async function handleStripeEvent(
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
+      if (sub.metadata?.kind === "tenant_billing" && event.account) {
+        console.error("[stripe-webhook] tenant_billing event from a connected account ignored", {
+          eventId: event.id,
+          account: event.account,
+        });
+        break;
+      }
       if (sub.metadata?.kind === "tenant_billing") {
         // Tenant (SaaS) subscription on the platform account → sync the org tier.
         // Capture the prior tier first so we can email a receipt on an actual
@@ -544,7 +582,10 @@ async function handleStripeEvent(
       } else {
         // Service-plan lifecycle on the connected account — keep our
         // plan_subscriptions row's status / period / cancel flag in sync.
-        await recordSubscriptionFromStripe(admin, sub);
+        const planLocationId = sub.metadata?.location_id;
+        if (planLocationId && (await bound("location", planLocationId, null))) {
+          await recordSubscriptionFromStripe(admin, sub);
+        }
       }
       console.log("[stripe-webhook] subscription synced", {
         id: sub.id,

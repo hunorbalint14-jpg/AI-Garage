@@ -32,23 +32,56 @@ function b64urlDecode(s: string): Buffer {
   return Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/") + pad, "base64");
 }
 
-export function signOAuthState(args: { orgId: string; userId: string }): string {
+// ── Browser binding (login-CSRF protection, AI Scan alert #35) ─────────────
+// A signed state proves WHO started the flow, not WHICH BROWSER is finishing
+// it. Without a binding, an owner could start a connect flow for their own org
+// and send the consent URL to another garage's accounting user; if that user
+// approved it, their Xero/QuickBooks/Sage company was linked to the attacker's
+// org. The state's nonce is therefore also set in an httpOnly cookie by the
+// begin route, and the callback requires the two to match. The cookie is set
+// on the root domain because begin runs on a tenant subdomain and the
+// provider calls back on the apex; SameSite=Lax still sends it on that
+// top-level redirect.
+export const OAUTH_BINDING_COOKIE = "ai_oauth_bind";
+
+function rootCookieDomain(env: Record<string, string | undefined> = process.env): string | undefined {
+  const host = (env.NEXT_PUBLIC_ROOT_DOMAIN ?? "").split(":")[0].trim().toLowerCase();
+  if (!host || host === "localhost" || /^[\d.]+$/.test(host)) return undefined; // host-only cookie
+  return host;
+}
+
+export function oauthBindingCookie(nonce: string, env: Record<string, string | undefined> = process.env) {
+  return {
+    name: OAUTH_BINDING_COOKIE,
+    value: nonce,
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/api",
+    maxAge: STATE_TTL_SECONDS,
+    domain: rootCookieDomain(env),
+  };
+}
+
+export function signOAuthState(args: { orgId: string; userId: string }): { state: string; nonce: string } {
+  const nonce = randomBytes(16).toString("hex");
   const payload = {
     orgId: args.orgId,
     userId: args.userId,
     exp: Math.floor(Date.now() / 1000) + STATE_TTL_SECONDS,
-    nonce: randomBytes(8).toString("hex"),
+    nonce,
   };
   const payloadB64 = b64urlEncode(JSON.stringify(payload));
   const sig = createHmac("sha256", secret()).update(payloadB64).digest();
-  return `${payloadB64}.${b64urlEncode(sig)}`;
+  return { state: `${payloadB64}.${b64urlEncode(sig)}`, nonce };
 }
 
 export type VerifiedOAuthState =
   | { ok: true; orgId: string; userId: string }
-  | { ok: false; reason: "malformed" | "bad-sig" | "expired" };
+  | { ok: false; reason: "malformed" | "bad-sig" | "expired" | "unbound" };
 
-export function verifyOAuthState(state: string): VerifiedOAuthState {
+// `boundNonce` is the OAUTH_BINDING_COOKIE value from the callback request.
+export function verifyOAuthState(state: string, boundNonce: string | null | undefined): VerifiedOAuthState {
   const parts = state.split(".");
   if (parts.length !== 2) return { ok: false, reason: "malformed" };
   const [payloadB64, sigB64] = parts;
@@ -60,17 +93,23 @@ export function verifyOAuthState(state: string): VerifiedOAuthState {
   ) {
     return { ok: false, reason: "bad-sig" };
   }
-  let payload: { orgId: string; userId: string; exp: number };
+  let payload: { orgId: string; userId: string; exp: number; nonce?: string };
   try {
     payload = JSON.parse(b64urlDecode(payloadB64).toString("utf8"));
   } catch {
     return { ok: false, reason: "malformed" };
   }
-  if (!payload.orgId || !payload.userId || !payload.exp) {
+  if (!payload.orgId || !payload.userId || !payload.exp || !payload.nonce) {
     return { ok: false, reason: "malformed" };
   }
   if (payload.exp < Math.floor(Date.now() / 1000)) {
     return { ok: false, reason: "expired" };
+  }
+  // Must be finished in the browser that started it (see oauthBindingCookie).
+  const expected = Buffer.from(payload.nonce, "utf8");
+  const presented = Buffer.from(boundNonce ?? "", "utf8");
+  if (expected.length !== presented.length || !timingSafeEqual(expected, presented)) {
+    return { ok: false, reason: "unbound" };
   }
   return { ok: true, orgId: payload.orgId, userId: payload.userId };
 }

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { quickBooksAuthUrl } from "@/lib/accounting/quickbooks-provider";
-import { signOAuthState } from "@/lib/oauth-state";
+import { signOAuthState, oauthBindingCookie } from "@/lib/oauth-state";
 import { entitledTo, type OrgBilling } from "@/lib/tenant-plans";
 
 export const runtime = "nodejs";
@@ -42,9 +42,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/staff/settings/billing?upgrade=accounting", request.url));
   }
 
-  const stateToken = signOAuthState({
+  const { state: stateToken, nonce } = signOAuthState({
     orgId: orgUser.organization_id as string,
     userId: user.id,
   });
-  return NextResponse.redirect(quickBooksAuthUrl(stateToken));
+  // Bind this flow to this browser; the callback requires the cookie
+  // (AI Scan alert #35, see oauthBindingCookie).
+  const res = NextResponse.redirect(quickBooksAuthUrl(stateToken));
+  res.cookies.set(oauthBindingCookie(nonce));
+  return res;
 }
