@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerBelongsToUser } from "@/lib/customer-linking";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
@@ -69,15 +70,22 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     .maybeSingle();
 
   if (!customer) {
-    // Fallback: match by email and link the user_id.
+    // Fallback: match by email and link the user_id, but never re-link a
+    // record that already belongs to a DIFFERENT account (e.g. staff changed
+    // its email); that would hand this user someone else's invoices, quotes
+    // and vehicles (AI Scan alert #38). Same rule as portal-auth.
     const { data: byEmail } = await admin
       .from("customers")
-      .select("id, full_name, email, phone")
+      .select("id, full_name, email, phone, user_id")
       .eq("organization_id", location.organization.id)
       .eq("email", user.email ?? "")
       .maybeSingle();
-    if (!byEmail) return { error: "Customer record not found." };
-    await admin.from("customers").update({ user_id: user.id }).eq("id", byEmail.id);
+    if (!byEmail || !customerBelongsToUser(byEmail as { user_id: string | null }, user.id)) {
+      return { error: "Customer record not found." };
+    }
+    if (!byEmail.user_id) {
+      await admin.from("customers").update({ user_id: user.id }).eq("id", byEmail.id);
+    }
     customer = byEmail;
   }
 

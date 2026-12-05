@@ -21,7 +21,7 @@ import { verifyQuoteAccess } from "@/lib/quote-links";
 import { markDeferredRecovered } from "@/lib/deferred-followup";
 import { markTyreRecConverted } from "@/lib/tyre-care-links";
 import { logAudit } from "@/lib/audit";
-import { sameEmail, customerBelongsToUser } from "@/lib/customer-linking";
+import { sameEmail, customerBelongsToUser, bookingUpdatesForExistingCustomer } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import {
   getCustomerPlanState,
@@ -189,9 +189,9 @@ export async function submitWidgetBooking(
 
   if (existingCustomer) {
     customerId = existingCustomer.id;
-    const updates: Record<string, string | null> = {};
-    if (!existingCustomer.phone && phone) updates.phone = phone;
-    if (linkUserId && !existingCustomer.user_id) updates.user_id = linkUserId;
+    // Only the record's owner may add details to it (AI Scan alert #42). This
+    // booking's own confirmation still goes to the number entered.
+    const updates = bookingUpdatesForExistingCustomer(existingCustomer, { linkUserId, phone });
     if (Object.keys(updates).length > 0) {
       await admin.from("customers").update(updates).eq("id", customerId);
     }

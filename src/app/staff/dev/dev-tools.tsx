@@ -85,6 +85,10 @@ function CustomerRow({ customer }: { customer: DevCustomer }) {
         )}
         {!customer.email ? (
           <span className="text-xs text-muted-foreground">No email — cannot test</span>
+        ) : !customer.hasAuth ? (
+          // A login can only be created by the customer (it must be confirmed
+          // from their own inbox), so there's nothing to log in as yet.
+          <span className="text-xs text-muted-foreground">Not signed up yet</span>
         ) : (
           <button
             onClick={handleImpersonate}
@@ -92,7 +96,7 @@ function CustomerRow({ customer }: { customer: DevCustomer }) {
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50 transition-colors"
           >
             {pending && <AigSpinner />}
-            {customer.hasAuth ? "Log in as" : "Set up & log in"}
+            Log in as
           </button>
         )}
       </div>

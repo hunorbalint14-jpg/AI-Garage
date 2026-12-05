@@ -12,18 +12,12 @@ import { sendEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 import { emailSchema, parseOrError } from "@/lib/validation";
-import {
-  checkAccountControl,
-  isConfinedToOrg,
-  loadTargetFootprint,
-} from "@/lib/account-control-guard";
+import { checkAccountControl } from "@/lib/account-control-guard";
 
 export type StaffActionResult = { error: string } | { success: true };
-// inviteLink is null when the link must not be shown to the inviter (see
-// inviteStaffMember); notice then explains what happened instead.
-export type InviteResult =
-  | { error: string }
-  | { success: true; inviteLink: string | null; notice: string | null };
+// The invite link goes only to the invitee's inbox (see inviteStaffMember);
+// notice tells the inviter what happened.
+export type InviteResult = { error: string } | { success: true; notice: string };
 export type LinkResult = { error: string } | { success: true; link: string };
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -154,9 +148,13 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
     .maybeSingle();
   const garageName = orgRes?.name ?? ctx.organization.name;
 
-  // Create user with email pre-confirmed, then generate a magic link.
-  // This avoids the "otp_expired" issue with invite-type links which require
-  // the email to be unconfirmed and are invalidated on each generateLink call.
+  // Never mark the address confirmed here. Only its owner may confirm it, by
+  // clicking the magic link we email them: verifying a magic link for an
+  // unconfirmed account confirms it and signs them in. Pre-confirming let an
+  // owner register an unconfirmed account with someone else's email (and a
+  // password they chose), invite it, and have it confirmed for them; the
+  // password then worked and the account was trusted by email everywhere
+  // (AI Scan alert #28). New accounts start unconfirmed for the same reason.
   let userId: string;
   let createdNow = false;
 
@@ -165,14 +163,10 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
 
   if (existingUser) {
     userId = existingUser.id;
-    // Ensure email is confirmed so magiclink works
-    if (!existingUser.email_confirmed_at) {
-      await admin.auth.admin.updateUserById(userId, { email_confirm: true });
-    }
   } else {
     const { data: newUser, error: createErr } = await admin.auth.admin.createUser({
       email,
-      email_confirm: true,
+      email_confirm: false,
       user_metadata: fullName ? { full_name: fullName } : {},
     });
     if (createErr) return { error: createErr.message };
@@ -180,18 +174,9 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
     createdNow = true;
   }
 
-  // The magic link logs whoever holds it straight into this account. It always
-  // goes to the invitee's own inbox; the inviter only gets the backup copy when
-  // this invite created the account AND the address reaches nothing outside
-  // this org. An existing account may be staff at another garage or a platform
-  // operator, and a brand-new account inherits whatever its email already
-  // reaches (the customer portal links customers by email, PLATFORM_ADMIN_EMAILS
-  // matches by email), so handing the inviter that link would be a takeover.
-  let showLinkToInviter = false;
-  if (createdNow) {
-    const reach = await loadTargetFootprint(admin, { id: null, email }, ctx.organization.id);
-    showLinkToInviter = !!reach && isConfinedToOrg(reach, ctx.organization.id);
-  }
+  // The magic link logs whoever holds it straight into this account (and, for
+  // an unconfirmed one, confirms the email), so it goes ONLY to the invitee's
+  // own inbox. There is no copy for the inviter.
 
   // For location-scoped invites land them on that location. For org-scoped
   // (admin) invites we land on the inviter's current location — the location
@@ -291,13 +276,12 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   });
 
   revalidatePath("/staff/staff-members");
-  if (showLinkToInviter) return { success: true, inviteLink, notice: null };
   return {
     success: true,
-    inviteLink: null,
-    notice: createdNow
-      ? `Invite emailed to ${email}. Ask them to use the link in that email.`
-      : `Invite emailed to ${email}. They already have an AI Garage account and can sign in with it.`,
+    notice:
+      createdNow || !existingUser?.email_confirmed_at
+        ? `Invite emailed to ${email}. Ask them to use the link in that email. Inviting them again sends a fresh link.`
+        : `Invite emailed to ${email}. They already have an AI Garage account and can sign in with it.`,
   };
 }
 
@@ -440,8 +424,13 @@ export async function resetStaffPassword(email: string): Promise<LinkResult> {
   const denied = await guardAccountControl(admin, ctx, { id: targetUser.id, email: targetUser.email });
   if (denied) return denied;
 
+  // This link is handed to the CALLER. For an unconfirmed account, redeeming
+  // it would confirm the email on the owner's behalf (AI Scan alert #28), so
+  // refuse; re-sending the invite gets a fresh link to their own inbox.
   if (!targetUser.emailConfirmed) {
-    await admin.auth.admin.updateUserById(targetUser.id, { email_confirm: true });
+    return {
+      error: "They haven't accepted their invite yet. Invite them again to send a fresh link to their email.",
+    };
   }
 
   const { data, error } = await admin.auth.admin.generateLink({
@@ -479,6 +468,14 @@ export async function setStaffPassword(
   if (targetErr || !target?.email) return { error: "User not found." };
   const denied = await guardAccountControl(admin, ctx, { id: target.id, email: target.email });
   if (denied) return denied;
+  // Not on an account whose owner hasn't confirmed it yet: once they confirm,
+  // a password the caller chose would open an account the caller doesn't own
+  // (same pre-claim as AI Scan alert #28).
+  if (!target.email_confirmed_at) {
+    return {
+      error: "They haven't accepted their invite yet. Invite them again to send a fresh link to their email.",
+    };
+  }
 
   const { error } = await admin.auth.admin.updateUserById(target.id, { password });
   if (error) return { error: error.message };

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerBelongsToUser } from "@/lib/customer-linking";
 import { releaseCoverage } from "@/lib/service-plans";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
@@ -43,12 +44,18 @@ async function getCustomerAndBooking(bookingId: string) {
   // Verify customer owns this booking (customers are org-scoped, not per-branch)
   const { data: customer } = await admin
     .from("customers")
-    .select("id, full_name, email, phone")
+    .select("id, full_name, email, phone, user_id")
     .eq("organization_id", location.organization.id)
     .eq("email", user.email ?? "")
     .maybeSingle();
 
-  if (!customer || booking.customer_id !== customer.id) {
+  // Found by email; a record linked to a different account isn't this user's
+  // (customer-linking rule, AI Scan alert #38).
+  if (
+    !customer ||
+    !customerBelongsToUser(customer as { user_id: string | null }, user.id) ||
+    booking.customer_id !== customer.id
+  ) {
     return { error: "Not authorised.", customer: null, booking: null, org: null, location: null };
   }
 
