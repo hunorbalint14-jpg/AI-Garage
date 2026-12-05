@@ -122,7 +122,7 @@ export async function registerCustomer(
     garage: { orgName: org.name, locationName: homeLocation.name, address: homeLocation.address },
     primaryColor: org.primary_color,
     logoUrl: org.logo_url,
-    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type),
+    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type, { confirm: true }),
   });
 
   return { success: true, checkEmail: true, email };

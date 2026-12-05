@@ -62,7 +62,7 @@ describe("signUpGarage", () => {
         email: "owner@smith.example",
         slug: "smith-motors",
         confirmUrl: expect.stringMatching(
-          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Aowner%40smith\.example&next=%2Fstaff%2Fselect-branch$/,
+          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Aowner%40smith\.example&next=%2Fstaff%2Fselect-branch&intent=confirm$/,
         ),
       }),
     );

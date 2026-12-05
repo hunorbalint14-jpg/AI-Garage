@@ -173,7 +173,11 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Off: every account is created server-side (register / signup actions, staff
+# and platform invites) with the admin API, which this doesn't block. The
+# public signup endpoint let anyone create an account for any email with the
+# anon key, bypassing those actions (AI Scan alert #65 follow-up).
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -218,6 +222,8 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
+# Keep true: the CLI maps this to GOTRUE_EXTERNAL_EMAIL_ENABLED, so false turns
+# off email sign-in altogether. Public sign-up is closed by [auth] enable_signup.
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.

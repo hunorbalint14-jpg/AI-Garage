@@ -5,6 +5,7 @@ import { jsonForScript } from "@/lib/json-script";
 import { signResetToken } from "@/lib/reset-token";
 import { logAudit } from "@/lib/audit";
 import { resolvePortalForUser, getCurrentTenant } from "@/lib/tenant-data";
+import { settleUnverifiedPassword } from "@/lib/unverified-password";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -101,6 +102,13 @@ export async function GET(request: NextRequest) {
       organizationId: tenant?.organization.id ?? null,
       metadata: { method: "magiclink", reason: "no_user_after_exchange" },
     });
+    return NextResponse.redirect(`${origin}/login?error=auth-callback-failed`);
+  }
+
+  // A magic-link, invite or recovery sign-in never keeps a password set before
+  // the address was confirmed (AI Scan alert #65). If that fails, don't write
+  // the session cookies.
+  if (!(await settleUnverifiedPassword(user, { keep: false }))) {
     return NextResponse.redirect(`${origin}/login?error=auth-callback-failed`);
   }
 

@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { resolvePortalForUser } from "@/lib/tenant-data";
+import { settleUnverifiedPassword } from "@/lib/unverified-password";
 
 // Bridge endpoint used by the /auth/callback HTML shim. Receives the access +
 // refresh tokens the magiclink left in the URL fragment, calls supabase.setSession
@@ -65,10 +66,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 401 });
   }
 
+  // These tokens come from an admin-generated magic link or invite: never
+  // keep a password set before the address was confirmed (AI Scan alerts #60,
+  // #65). If that fails, answer without the session cookies.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!(await settleUnverifiedPassword(user, { keep: false }))) {
+    return NextResponse.json({ error: "Could not finish signing in. Try again." }, { status: 500 });
+  }
+
   // Log the login — no overlap with /auth/callback because that route only
   // reaches set-session when there is no ?code= (legacy implicit flow).
   try {
-    const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { portal, organizationId } = await resolvePortalForUser(user.id);
       await logAudit({

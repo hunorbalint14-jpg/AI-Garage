@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // The no-code branch returns an inline HTML bridge that embeds `next` (from
 // the URL) and a fallback built from the Host header. AI Scan alert #10: a
@@ -8,8 +8,14 @@ vi.mock("@supabase/ssr", () => ({ createServerClient: vi.fn() }));
 vi.mock("@/lib/reset-token", () => ({ signResetToken: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/tenant-data", () => ({ resolvePortalForUser: vi.fn(), getCurrentTenant: vi.fn() }));
+const updateUserById = vi.fn();
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
+}));
 
 const { GET } = await import("./route");
+const { createServerClient } = await import("@supabase/ssr");
+const { resolvePortalForUser } = await import("@/lib/tenant-data");
 
 async function bridge(qs: string, host = "smith-motors.ai-garage.test") {
   const req = new Request(`https://smith-motors.ai-garage.test/auth/callback?${qs}`, { headers: { host } });
@@ -44,5 +50,64 @@ describe("/auth/callback implicit-flow bridge", () => {
       const { html } = await bridge(`next=${next}`);
       expect(html).toContain('window.location.replace("/dashboard")');
     }
+  });
+});
+
+// PKCE magic links (customer "Email link", recovery). AI Scan alert #65: a
+// password set before the email was confirmed must not survive the sign-in,
+// and no session cookies are written if it can't be replaced.
+describe("/auth/callback code exchange", () => {
+  let user: { id: string; email: string; app_metadata: Record<string, unknown> };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    user = { id: "u_1", email: "cara@example.com", app_metadata: {} };
+    vi.mocked(createServerClient).mockImplementation(((
+      _u: string,
+      _k: string,
+      opts: { cookies: { setAll: (c: unknown[]) => void } },
+    ) => ({
+      auth: {
+        exchangeCodeForSession: async () => {
+          opts.cookies.setAll([{ name: "sb-access-token", value: "session", options: {} }]);
+          return { error: null };
+        },
+        getUser: async () => ({ data: { user } }),
+      },
+    })) as never);
+    vi.mocked(resolvePortalForUser).mockResolvedValue({ portal: "customer", organizationId: "o_1" } as never);
+    updateUserById.mockResolvedValue({ data: {}, error: null });
+  });
+
+  const exchange = () =>
+    GET(
+      new Request("https://smith-motors.ai-garage.test/auth/callback?code=c1&next=/dashboard", {
+        headers: { host: "smith-motors.ai-garage.test" },
+      }) as never,
+    );
+
+  it("replaces a password set before the email was confirmed", async () => {
+    user.app_metadata = { password_unverified: true };
+    const res = await exchange();
+    expect(updateUserById).toHaveBeenCalledWith("u_1", {
+      password: expect.any(String),
+      app_metadata: { password_unverified: null },
+    });
+    expect(res.headers.get("location")).toBe("https://smith-motors.ai-garage.test/dashboard");
+    expect(res.headers.get("set-cookie")).toContain("sb-access-token=session");
+  });
+
+  it("writes no session cookies if it can't be replaced", async () => {
+    user.app_metadata = { password_unverified: true };
+    updateUserById.mockResolvedValue({ data: null, error: { message: "boom" } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await exchange();
+    expect(res.headers.get("location")).toBe("https://smith-motors.ai-garage.test/login?error=auth-callback-failed");
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("leaves an ordinary account's password alone", async () => {
+    await exchange();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 });
