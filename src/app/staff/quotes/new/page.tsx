@@ -3,11 +3,14 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedActiveProducts } from "@/lib/location-cache";
 import { QuoteBuilder } from "./quote-builder";
+import { notFound } from "next/navigation";
+import { canDraftQuotes } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewQuotePage() {
   const ctx = await requireStaffContext();
+  if (!canDraftQuotes(ctx)) notFound();
   const admin = createAdminClient();
 
   // Products + org default validity in parallel. Customers/vehicles come from

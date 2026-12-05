@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildQuotePrintHtml, type QuotePrintData, type QuotePrintItem } from "@/lib/quote-print-html";
+import { canViewQuotes } from "@/lib/staff-access";
 
 export const runtime = "nodejs";
 
@@ -42,6 +43,9 @@ export async function GET(
   const ctx = await getStaffContext();
   if (!ctx) {
     return new NextResponse("Unauthorized", { status: 401 });
+  }
+  if (!canViewQuotes(ctx)) {
+    return new NextResponse("Forbidden", { status: 403 });
   }
 
   const { id } = await params;

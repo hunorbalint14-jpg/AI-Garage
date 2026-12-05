@@ -7,6 +7,8 @@ import { RunMonthEnd } from "./run-month-end";
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { DemoChip } from "@/components/staff/demo-chip";
+import { notFound } from "next/navigation";
+import { canViewInvoices } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,7 @@ export default async function InvoicesPage({
   searchParams: Promise<{ q?: string; scope?: string }>;
 }) {
   const ctx = await requireStaffContext();
+  if (!canViewInvoices(ctx)) notFound();
   const admin = createAdminClient();
   const { q, scope } = await searchParams;
   const query = q?.trim() ?? "";

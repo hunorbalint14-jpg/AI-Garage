@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { InvoiceActions } from "./invoice-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
+import { canViewInvoices } from "@/lib/staff-access";
 
 type Invoice = {
   id: string;
@@ -59,6 +60,7 @@ export default async function InvoiceDetailPage({
 }) {
   const { id } = await params;
   const ctx = await requireStaffContext();
+  if (!canViewInvoices(ctx)) notFound();
   const admin = createAdminClient();
 
   const [invoiceRes, orgRes] = await Promise.all([

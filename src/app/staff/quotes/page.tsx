@@ -13,6 +13,8 @@ import {
 } from "@/components/staff/workshop";
 import { QuoteFilters } from "./quote-filters";
 import { RemindButton } from "./remind-button";
+import { notFound } from "next/navigation";
+import { canViewQuotes } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +81,7 @@ export default async function QuotesPage({
   searchParams: Promise<{ q?: string; status?: string; type?: string; page?: string }>;
 }) {
   const ctx = await requireStaffContext();
+  if (!canViewQuotes(ctx)) notFound();
   const admin = createAdminClient();
   const { q, status, type, page: pageParam } = await searchParams;
   const query = q?.trim() ?? "";

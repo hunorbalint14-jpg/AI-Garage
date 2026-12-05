@@ -8,6 +8,7 @@ import { locationCacheTag } from "@/lib/location-cache";
 import { PRODUCT_CATEGORIES } from "./constants";
 import { logAudit } from "@/lib/audit";
 import { applyStockDelta } from "@/lib/stock";
+import { productUpdateFields, type ProductUpdate } from "@/lib/catalogue-updates";
 
 type ActionResult = { error: string } | { success: true };
 
@@ -66,17 +67,21 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
 
 export async function updateProduct(
   productId: string,
-  fields: { unit_price?: number; cost_price?: number | null; stock_qty?: number; reorder_at?: number | null; sku?: string | null; supplier?: string | null; active?: boolean },
+  fields: ProductUpdate,
 ): Promise<ActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "products")) {
     return { error: "Permission denied." };
   }
+  // Server actions accept any JSON, so copy only the editable columns
+  // (AI Scan alert #40).
+  const update = productUpdateFields(fields);
+  if (!update.ok) return { error: update.error };
 
   const admin = createAdminClient();
   const { error } = await admin
     .from("products")
-    .update(fields)
+    .update(update.values)
     .eq("id", productId)
     .eq("location_id", ctx.location.id);
   if (error) return { error: error.message };
@@ -88,7 +93,7 @@ export async function updateProduct(
     action: "product.update",
     entityType: "product",
     entityId: productId,
-    metadata: { fields: fields as Record<string, unknown> },
+    metadata: { fields: update.values },
   });
 
   revalidatePath("/staff/products");

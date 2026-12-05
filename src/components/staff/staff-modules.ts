@@ -65,7 +65,7 @@ export const NAV_MODULES: NavModule[] = [
     icon: TrendingUp,
     items: [
       { key: "revenue",  href: "/staff/revenue",  label: "Revenue",  icon: TrendingUp, permission: "revenue" },
-      { key: "quotes",   href: "/staff/quotes",   label: "Quotes",   icon: FileText,   permission: "quotes_draft" },
+      { key: "quotes",   href: "/staff/quotes",   label: "Quotes",   icon: FileText,   permission: "quotes_approve_view" },
       { key: "invoices", href: "/staff/invoices", label: "Invoices", icon: Receipt,    permission: "invoices" },
       { key: "finance",  href: "/staff/finance",  label: "Finance",  icon: HandCoins,  permission: "invoices" },
       { key: "plans",    href: "/staff/plans",    label: "Plans",    icon: Repeat,     permission: "services" },

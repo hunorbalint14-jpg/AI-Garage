@@ -59,6 +59,13 @@ const LIMITERS = {
   ticketReply: makeLimiter("ticketReply", 60, "3600 s"),
   // Support-widget manual-answering Claude endpoint (per user).
   assist: makeLimiter("assist", 20, "3600 s"),
+  // Public booking widget submissions (per IP). The widget is anonymous and
+  // each submission sends an email and SMS and takes a slot (AI Scan #37).
+  booking: makeLimiter("booking", 6, "3600 s"),
+  // Booking-confirmation SMS per destination number, counted across all IPs
+  // (scope "global"), so the widget can't be used to text one number
+  // repeatedly at the platform's expense.
+  bookingSms: makeLimiter("bookingSms", 3, "86400 s"),
 } as const;
 
 export type RateLimitBucket = keyof typeof LIMITERS;
@@ -74,16 +81,25 @@ export async function clientIp(): Promise<string> {
 }
 
 // Enforce a bucket against a caller-supplied discriminator (email, user id, or
-// "" to key on IP alone). Returns ok:true when allowed, disabled, or on error.
+// "" to key on IP alone). With scope "global" the key is the discriminator
+// alone, shared by every IP (e.g. a destination phone number). Returns ok:true
+// when allowed, disabled, or on error.
 export async function enforceRateLimit(
   bucket: RateLimitBucket,
   discriminator = "",
+  opts: { scope?: "ip" | "global" } = {},
 ): Promise<RateLimitResult> {
   const limiter = LIMITERS[bucket];
   if (!limiter) return { ok: true }; // disabled — no Upstash configured
 
-  const ip = await clientIp();
-  const key = discriminator ? `${ip}:${discriminator.toLowerCase()}` : ip;
+  let key: string;
+  if (opts.scope === "global") {
+    if (!discriminator) throw new Error(`[rate-limit] ${bucket}: a global limit needs a discriminator`);
+    key = `global:${discriminator.toLowerCase()}`;
+  } else {
+    const ip = await clientIp();
+    key = discriminator ? `${ip}:${discriminator.toLowerCase()}` : ip;
+  }
 
   try {
     const { success, reset } = await limiter.limit(key);
