@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
-import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { startRegistration } from "@simplewebauthn/browser";
+import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 
 async function postJson(url: string, body?: unknown): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
@@ -27,20 +28,12 @@ export function MfaClient({ hasPasskey, canSkip }: { hasPasskey: boolean; canSki
     await postJson("/api/auth/passkey/register/complete", { attestation, deviceName: null });
   }
 
-  async function stepUp() {
-    const options = await postJson("/api/auth/passkey/stepup/begin");
-    const assertion = await startAuthentication({
-      optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"],
-    });
-    await postJson("/api/auth/passkey/stepup/complete", { assertion });
-  }
-
   function run() {
     setError(null);
     startTransition(async () => {
       try {
         if (!hasPasskey) await enroll();
-        await stepUp();
+        await passkeyStepUp();
         // Full reload so the layout re-runs with the freshly-set MFA cookie.
         window.location.href = "/staff";
       } catch (e) {

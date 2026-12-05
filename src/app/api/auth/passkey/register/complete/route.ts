@@ -2,16 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getChallenge, clearChallenge } from "@/lib/webauthn/challenge";
+import { consumeChallenge } from "@/lib/webauthn/challenge";
+import { mayChangePasskeys, STEP_UP_REQUIRED_MESSAGE } from "@/lib/webauthn/passkey-change";
 import { getRpId, isOriginAllowed } from "@/lib/webauthn/config";
 import { logAudit } from "@/lib/audit";
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireStaffContext();
+  const ctx = await requireStaffContext({ allowMfaPending: true });
   const body = await req.json();
   const deviceName: string | null = body.deviceName ?? null;
 
-  const challenge = await getChallenge();
+  // Single use: removed as it is read (AI Scan alert #30).
+  const challenge = await consumeChallenge({ purpose: "register", userId: ctx.user.id });
   if (!challenge) {
     return NextResponse.json({ error: "Challenge missing or expired." }, { status: 400 });
   }
@@ -30,17 +32,21 @@ export async function POST(req: NextRequest) {
       expectedRPID: getRpId(),
     });
   } catch (e) {
-    await clearChallenge();
     return NextResponse.json({ error: `Verification failed: ${(e as Error).message}` }, { status: 400 });
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    await clearChallenge();
     return NextResponse.json({ error: "Verification not successful." }, { status: 400 });
   }
 
   const { credential } = verification.registrationInfo;
   const admin = createAdminClient();
+
+  // Checked again here: begin's check does not bind this request.
+  // A second passkey needs a step-up with an existing one (AI Scan alert #43).
+  if (!(await mayChangePasskeys(admin, ctx.user.id))) {
+    return NextResponse.json({ error: STEP_UP_REQUIRED_MESSAGE, stepUpRequired: true }, { status: 403 });
+  }
 
   const { error } = await admin.from("webauthn_credentials").insert({
     user_id: ctx.user.id,
@@ -51,7 +57,6 @@ export async function POST(req: NextRequest) {
     device_name: deviceName,
   });
   if (error) {
-    await clearChallenge();
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
@@ -65,6 +70,5 @@ export async function POST(req: NextRequest) {
     metadata: { device_name: deviceName, transports: credential.transports ?? null },
   });
 
-  await clearChallenge();
   return NextResponse.json({ success: true });
 }

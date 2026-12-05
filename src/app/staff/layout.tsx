@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
-import { getStaffContext } from "@/lib/staff-context";
+import { getStaffContextAllowingMfaPending } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { StaffShell } from "@/components/staff/staff-shell";
 import { ColorSchemeSync } from "@/components/staff/color-scheme-sync";
@@ -84,7 +84,9 @@ export default async function StaffLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const ctx = await getStaffContext();
+  // The layout runs its own MFA gate below (redirect to /staff/mfa), so it
+  // loads the context without requireStaffContext's MFA refusal.
+  const ctx = await getStaffContextAllowingMfaPending();
   if (!ctx) return <StaffFonts>{children}</StaffFonts>;
 
   const fullName = ctx.user.fullName ?? ctx.user.email ?? "Staff";
@@ -175,33 +177,15 @@ export default async function StaffLayout({
   // session into the garage's own log (dedup'd; no-op for members).
   await recordPlatformTenantAccess(ctx);
 
-  // DPA acceptance gate — skip on the acceptance page itself + login. Platform
-  // operators skip it too: the DPA is the garage's agreement to accept, and an
-  // operator clicking through would accept it on the garage's behalf.
-  if (!onAcceptancePage && !ctx.platformAccess && !isDpaAccepted(ctx.branding.dpaVersion)) {
-    redirect("/staff/dpa-acceptance");
-  }
-
-  // Owner AI-setup gate — a new owner completes the onboarding survey (which
-  // generates their per-org AI brief) before reaching the dashboard. Owners
-  // only; checked after DPA so legal acceptance comes first. Not for platform
-  // operators (owner by proxy) — the brief is the garage's to write.
-  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage) {
-    const { data: orgRow } = await admin
-      .from("organizations")
-      .select("ai_onboarded_at")
-      .eq("id", ctx.organization.id)
-      .maybeSingle();
-    if (!(orgRow as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at) {
-      redirect("/staff/onboarding");
-    }
-  }
-
   // Owner/admin MFA gate. When OWNER_MFA_ENFORCED is on, owners/admins who
-  // haven't cleared a passkey step-up this session go to /staff/mfa; otherwise a
-  // nudge banner — but only for those without a credential yet (else it returns
-  // on every reload even with nothing left to set up), and not while a recent
-  // dismissal cookie is parked (checked first — it skips the credential query).
+  // haven't cleared a passkey step-up this session go to /staff/mfa. It runs
+  // before the DPA and onboarding gates: those pages need a verified session
+  // (requireStaffContext), so sending an unverified user there first would
+  // bounce between them and /staff/mfa. With enforcement off it shows a nudge
+  // banner instead — but only for those without a credential yet (else it
+  // returns on every reload even with nothing left to set up), and not while a
+  // recent dismissal cookie is parked (checked first — it skips the credential
+  // query).
   let showMfaNudge = false;
   if (mfaApplies && !mfaVerified) {
     if (isOwnerMfaEnforced()) redirect("/staff/mfa");
@@ -211,6 +195,28 @@ export default async function StaffLayout({
         .select("id", { count: "exact", head: true })
         .eq("user_id", ctx.user.id);
       showMfaNudge = (count ?? 0) === 0;
+    }
+  }
+
+  // DPA acceptance gate — skip on the acceptance page itself + login. Platform
+  // operators skip it too: the DPA is the garage's agreement to accept, and an
+  // operator clicking through would accept it on the garage's behalf.
+  if (!onAcceptancePage && !onMfaPage && !ctx.platformAccess && !isDpaAccepted(ctx.branding.dpaVersion)) {
+    redirect("/staff/dpa-acceptance");
+  }
+
+  // Owner AI-setup gate — a new owner completes the onboarding survey (which
+  // generates their per-org AI brief) before reaching the dashboard. Owners
+  // only; checked after DPA so legal acceptance comes first. Not for platform
+  // operators (owner by proxy) — the brief is the garage's to write.
+  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage && !onMfaPage) {
+    const { data: orgRow } = await admin
+      .from("organizations")
+      .select("ai_onboarded_at")
+      .eq("id", ctx.organization.id)
+      .maybeSingle();
+    if (!(orgRow as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at) {
+      redirect("/staff/onboarding");
     }
   }
 

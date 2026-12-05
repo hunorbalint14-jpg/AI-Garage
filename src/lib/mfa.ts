@@ -26,6 +26,19 @@ export async function hasVerifiedMfa(userId: string): Promise<boolean> {
   return (await readMfaUser(raw)) === userId;
 }
 
+// Is this staff member still owed a passkey step-up? True only while
+// enforcement is on, for a role it applies to, until the signed MFA cookie
+// names this user. The staff layout redirects on this, and
+// requireStaffContext refuses on it so a password-only session cannot call a
+// staff server action or route directly (AI Scan alerts #9, #29).
+export async function isMfaPending(ctx: {
+  orgRole: "owner" | "admin" | "accountant" | null;
+  user: { id: string };
+}): Promise<boolean> {
+  if (!isOwnerMfaEnforced() || !mfaAppliesToRole(ctx.orgRole)) return false;
+  return !(await hasVerifiedMfa(ctx.user.id));
+}
+
 // Has this user dismissed the set-up-a-passkey nudge recently? The cookie is
 // set client-side by <MfaNudge> with a MFA_NUDGE_RENAG_DAYS max-age; the value
 // is the dismissing user's id so one person's dismissal doesn't hide the banner
