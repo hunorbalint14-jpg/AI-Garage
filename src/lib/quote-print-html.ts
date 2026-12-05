@@ -3,6 +3,7 @@
 // (src/app/quote/[slug]/print/route.ts) so both render an identical,
 // professional document for Save-as-PDF — same mechanism as
 // invoice-print-html.ts. Pure: no auth, no DB — callers prepare the data.
+import { safeBrandColor } from "@/lib/brand-color";
 
 export type QuotePrintData = {
   slug: string | null;
@@ -67,7 +68,8 @@ export function buildQuotePrintHtml(args: {
 }): string {
   const { quote, items, org } = args;
   const autoPrint = args.autoPrint ?? true;
-  const brandColor = org.primary_color ?? "#1f2937";
+  // Strict hex only: this lands in raw CSS/HTML (AI Scan alert #33).
+  const brandColor = safeBrandColor(org.primary_color);
   const garageName = org.name;
 
   const itemRows = items

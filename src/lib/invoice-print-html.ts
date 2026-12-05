@@ -4,6 +4,7 @@
 // professional document for Save-as-PDF. Distinct from invoice-html.ts, which
 // is the branded *email* invoice (card layout + pay button). Pure: no auth,
 // no DB — callers prepare the data and pass it in.
+import { safeBrandColor } from "@/lib/brand-color";
 
 export type InvoicePrintData = {
   invoice_number: string;
@@ -67,7 +68,8 @@ export function buildInvoicePrintHtml(args: {
 }): string {
   const { invoice, items, org } = args;
   const autoPrint = args.autoPrint ?? true;
-  const brandColor = org.primary_color ?? "#1f2937";
+  // Strict hex only: this lands in raw CSS/HTML (AI Scan alert #33).
+  const brandColor = safeBrandColor(org.primary_color);
   const garageName = org.name;
 
   const itemRows = items
