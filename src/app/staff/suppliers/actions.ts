@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { supplierUpdateFields, type SupplierUpdate } from "@/lib/catalogue-updates";
 
 type ActionResult = { error: string } | { success: true };
 
@@ -42,16 +43,19 @@ export async function createSupplier(formData: FormData): Promise<ActionResult> 
 
 export async function updateSupplier(
   supplierId: string,
-  fields: { name?: string; contact_email?: string | null; contact_phone?: string | null; notes?: string | null },
+  fields: SupplierUpdate,
 ): Promise<ActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "products")) return { error: "Permission denied." };
-  if (fields.name !== undefined && !fields.name.trim()) return { error: "Name cannot be empty." };
+  // Server actions accept any JSON, so copy only the editable columns
+  // (AI Scan alert #40).
+  const update = supplierUpdateFields(fields);
+  if (!update.ok) return { error: update.error };
 
   const admin = createAdminClient();
   const { error } = await admin
     .from("suppliers")
-    .update(fields)
+    .update(update.values)
     .eq("id", supplierId)
     .eq("location_id", ctx.location.id);
   if (error) return { error: error.message };
@@ -63,7 +67,7 @@ export async function updateSupplier(
     action: "supplier.update",
     entityType: "supplier",
     entityId: supplierId,
-    metadata: { fields: fields as Record<string, unknown> },
+    metadata: { fields: update.values },
   });
 
   revalidatePath("/staff/suppliers");

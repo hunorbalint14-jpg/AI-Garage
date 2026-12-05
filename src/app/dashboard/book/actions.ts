@@ -99,6 +99,21 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   if (!scheduledAt) return { error: "Preferred date and time is required." };
   if (!serviceIdInput) return { error: "Please choose an appointment type." };
 
+  // The vehicle must be one of this customer's own: the picker only lists
+  // those, but a server action accepts any id. Without this check a customer
+  // could attach another customer's (or tenant's) vehicle to their booking
+  // and read its registration back through the booking (AI Scan alert #31).
+  if (vehicleId) {
+    const { data: ownVehicle } = await admin
+      .from("vehicles")
+      .select("id")
+      .eq("id", vehicleId)
+      .eq("customer_id", cust.id)
+      .eq("organization_id", location.organization.id)
+      .maybeSingle();
+    if (!ownVehicle) return { error: "Selected vehicle not found." };
+  }
+
   // Org-scoped customers can book at any branch in the org. Validate the chosen
   // branch (the form's locationId) against the org's locations; fall back to the
   // landing branch when absent/invalid.

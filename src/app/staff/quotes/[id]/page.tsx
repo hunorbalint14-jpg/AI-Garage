@@ -6,6 +6,7 @@ import { createSignedReadUrl } from "@/lib/quote-storage";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { QuoteDetailActions } from "./quote-detail-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
+import { canViewQuotes } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,7 @@ export default async function QuoteDetailPage({
 }) {
   const { id } = await params;
   const ctx = await requireStaffContext();
+  if (!canViewQuotes(ctx)) notFound();
   const admin = createAdminClient();
 
   const { data: quoteData } = await admin

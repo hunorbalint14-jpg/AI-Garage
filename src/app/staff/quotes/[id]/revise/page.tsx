@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReviseForm } from "./revise-form";
+import { canDraftQuotes } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function ReviseQuotePage({
 }) {
   const { id } = await params;
   const ctx = await requireStaffContext();
+  if (!canDraftQuotes(ctx)) notFound();
   const admin = createAdminClient();
 
   const { data } = await admin

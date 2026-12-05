@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { ShowingLatest } from "@/components/staff/showing-latest";
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
+import { notFound } from "next/navigation";
+import { canViewInvoices } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,7 @@ export default async function FinancePage({
   searchParams: Promise<{ scope?: string }>;
 }) {
   const ctx = await requireStaffContext();
+  if (!canViewInvoices(ctx)) notFound();
   const admin = createAdminClient();
 
   // Org finance roles (owner/admin/accountant) default to all-locations;

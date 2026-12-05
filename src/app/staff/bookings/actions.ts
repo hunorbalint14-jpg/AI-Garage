@@ -237,6 +237,23 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
     return { error: "Vehicle not found for this customer." };
   }
 
+  // fromQuoteId arrives as form data, so it is untrusted even though the UI
+  // only sets it from convertQuoteToBooking. startBooking copies the quote's
+  // line items into the job, so an unchecked id would let staff read another
+  // branch's or tenant's quote (AI Scan alert #39). Same rule as the convert
+  // action: a quote at this branch, for this customer.
+  if (fromQuoteId) {
+    const { data: srcQuote } = await admin
+      .from("quotes")
+      .select("id, location_id, customer_id")
+      .eq("id", fromQuoteId)
+      .maybeSingle();
+    const q = srcQuote as { id: string; location_id: string; customer_id: string | null } | null;
+    if (!q || q.location_id !== ctx.location.id || q.customer_id !== customerId) {
+      return { error: "Quote not found for this customer." };
+    }
+  }
+
   // Only carry through a service that belongs to this location; the picker may
   // submit a fallback type (e.g. "mot") that maps to no service row.
   const service = serviceRes.data as { id: string; location_id: string } | null;
@@ -379,15 +396,22 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   // quote converted to a booking), seed the new job with the quote's items so
   // the mechanic doesn't retype them. Partial approvals only carry the items
   // the customer actually ticked.
-  if (fromQuoteId) {
-    const [{ data: quoteRow }, { data: quoteItems }] = await Promise.all([
-      admin.from("quotes").select("approved_item_ids").eq("id", fromQuoteId).maybeSingle(),
-      admin
-        .from("quote_items")
-        .select("id, description, type, quantity, unit_price")
-        .eq("quote_id", fromQuoteId)
-        .order("sort_order"),
-    ]);
+  // Only seed from a quote in this organisation: defence in depth for rows
+  // written before createBooking checked the quote (AI Scan alert #39).
+  const { data: quoteRow } = fromQuoteId
+    ? await admin
+        .from("quotes")
+        .select("approved_item_ids")
+        .eq("id", fromQuoteId)
+        .eq("organization_id", ctx.organization.id)
+        .maybeSingle()
+    : { data: null };
+  if (fromQuoteId && quoteRow) {
+    const { data: quoteItems } = await admin
+      .from("quote_items")
+      .select("id, description, type, quantity, unit_price")
+      .eq("quote_id", fromQuoteId)
+      .order("sort_order");
     const approved = new Set(((quoteRow as { approved_item_ids: string[] | null } | null)?.approved_item_ids ?? []) as string[]);
     if (quoteItems && quoteItems.length > 0) {
       type QuoteItemRow = { id: string; description: string; type: string; quantity: number; unit_price: number };

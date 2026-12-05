@@ -3,6 +3,7 @@ import { getStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { buildInvoicePrintHtml } from "@/lib/invoice-print-html";
+import { canViewInvoices } from "@/lib/staff-access";
 
 export const runtime = "nodejs";
 
@@ -43,6 +44,9 @@ export async function GET(
   const ctx = await getStaffContext();
   if (!ctx) {
     return new NextResponse("Unauthorized", { status: 401 });
+  }
+  if (!canViewInvoices(ctx)) {
+    return new NextResponse("Forbidden", { status: 403 });
   }
 
   const { id } = await params;

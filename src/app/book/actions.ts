@@ -21,6 +21,7 @@ import { verifyQuoteAccess } from "@/lib/quote-links";
 import { markDeferredRecovered } from "@/lib/deferred-followup";
 import { markTyreRecConverted } from "@/lib/tyre-care-links";
 import { logAudit } from "@/lib/audit";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { sameEmail, customerBelongsToUser, bookingUpdatesForExistingCustomer } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import {
@@ -101,6 +102,11 @@ export async function submitWidgetBooking(
   if (!email || !EMAIL_RE.test(email)) return { error: "A valid email is required." };
   if (!scheduledAt) return { error: "Preferred date and time is required." };
   if (!serviceIdInput) return { error: "Please choose an appointment type." };
+
+  // Anonymous endpoint: each submission sends an email and SMS and takes a
+  // slot, so cap submissions per IP (AI Scan alert #37).
+  const submitLimit = await enforceRateLimit("booking");
+  if (!submitLimit.ok) return tooManyAttemptsError(submitLimit.retryAfter);
 
   // Reject requests outside opening hours up front — a closed date (per-day
   // hours plus any special/holiday override) or an out-of-hours time on an open
@@ -477,10 +483,21 @@ export async function submitWidgetBooking(
     cta: { url: manageUrl, label: "Manage booking" },
   });
   if (phone) {
-    await sendSms({
-      to: phone,
-      body: `Hi ${firstName}, your ${typeLabel} at ${whereInline} on ${dateStr} is confirmed. Reschedule or cancel: ${manageUrl}`,
-    });
+    // The number is unverified, so cap confirmations per destination across
+    // all IPs (AI Scan alert #37). Over the cap the booking and email still
+    // go through; only the text is skipped.
+    const smsKey = phone.replace(/\D/g, "");
+    const smsLimit = smsKey
+      ? await enforceRateLimit("bookingSms", smsKey, { scope: "global" })
+      : ({ ok: false, retryAfter: 0 } as const);
+    if (smsLimit.ok) {
+      await sendSms({
+        to: phone,
+        body: `Hi ${firstName}, your ${typeLabel} at ${whereInline} on ${dateStr} is confirmed. Reschedule or cancel: ${manageUrl}`,
+      });
+    } else {
+      console.warn("[book] confirmation SMS skipped: per-number limit reached or no valid number", { bookingId: booking.id });
+    }
   }
 
   // Notify staff (org owners/admins)
