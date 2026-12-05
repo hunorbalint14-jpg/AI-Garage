@@ -15,10 +15,15 @@ export async function GET(request: NextRequest) {
   }
 
   const admin = createAdminClient();
+  // Owners and admins only, matching the stripe_connect permission the
+  // in-app "Connect Stripe" action requires. Any org_users row used to pass,
+  // so the finance-only accountant role could open the payout account's
+  // hosted onboarding and change its business or bank details (AI Scan #41).
   const { data: orgUser } = await admin
     .from("org_users")
-    .select("organization_id")
+    .select("organization_id, role")
     .eq("user_id", user.id)
+    .in("role", ["owner", "admin"])
     .maybeSingle();
   if (!orgUser) {
     return NextResponse.redirect(new URL("/staff/settings", request.url));

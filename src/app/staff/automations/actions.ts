@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeNextRunAt, type Frequency } from "@/lib/cron/schedule";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
 import { logAudit } from "@/lib/audit";
+import { cronBaseUrl, dispatchCron } from "@/lib/cron/dispatch";
 
 export type TaskType = "mot_reminders" | "service_reminders" | "tax_reminders" | "weekly_digest" | "invoice_dunning" | "review_requests" | "booking_confirmations" | "deferred_followups" | "tyre_care";
 
@@ -156,11 +157,11 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
   const secret = process.env.CRON_SECRET;
   if (!secret) return { error: "CRON_SECRET not configured." };
 
-  const { headers } = await import("next/headers");
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.includes("localhost") || host.includes("localtest.me") ? "http" : "https");
-  const baseUrl = `${proto}://${host}`;
+  // The cron secret goes with this request, so the destination must come from
+  // configuration, never from request headers (Host / X-Forwarded-Proto),
+  // which would let a caller point it at their own server (AI Scan alert
+  // #46). Same origin + dispatch rules as /api/cron/tick.
+  const baseUrl = cronBaseUrl("http://localhost:3000");
 
   const pathMap: Record<TaskType, string> = {
     mot_reminders:     "/api/cron/reminders",
@@ -174,15 +175,11 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
     weekly_digest:     "/api/cron/digest",
   };
 
-  try {
-    const res = await fetch(
-      `${baseUrl}${pathMap[taskType]}?location_id=${ctx.location.id}&task_type=${taskType}`,
-      { headers: { authorization: `Bearer ${secret}` }, cache: "no-store" },
-    );
-    if (!res.ok) return { error: `Trigger failed: HTTP ${res.status}` };
-  } catch (e) {
-    return { error: `Trigger failed: ${(e as Error).message}` };
-  }
+  const dispatched = await dispatchCron(
+    `${baseUrl}${pathMap[taskType]}?location_id=${ctx.location.id}&task_type=${taskType}`,
+    secret,
+  );
+  if (!dispatched.ok) return { error: `Trigger failed: ${dispatched.error}` };
 
   const admin = createAdminClient();
   await admin

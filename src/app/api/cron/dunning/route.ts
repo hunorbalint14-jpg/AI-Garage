@@ -1,6 +1,6 @@
+import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeEqual } from "@/lib/safe-equal";
 import { sendEmail } from "@/lib/email";
 import { tenantPayUrl } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
@@ -59,7 +59,7 @@ function sameUtcDay(a: Date, b: Date): boolean {
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader || !safeEqual(authHeader, `Bearer ${process.env.CRON_SECRET}`)) {
+  if (!isCronAuthorized(authHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

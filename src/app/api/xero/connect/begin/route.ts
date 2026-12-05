@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { makeXeroClient } from "@/lib/accounting/xero-provider";
-import { signOAuthState } from "@/lib/oauth-state";
+import { signOAuthState, oauthBindingCookie } from "@/lib/oauth-state";
 import { entitledTo, type OrgBilling } from "@/lib/tenant-plans";
 
 export const runtime = "nodejs";
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   // Build a signed state token carrying the orgId + userId. The callback
   // lands on the apex domain where the session cookie is invisible — the
   // state token replaces the session check there.
-  const stateToken = signOAuthState({
+  const { state: stateToken, nonce } = signOAuthState({
     orgId: orgUser.organization_id as string,
     userId: user.id,
   });
@@ -54,5 +54,9 @@ export async function GET(request: NextRequest) {
   const client = makeXeroClient(stateToken);
   const consentUrl = await client.buildConsentUrl();
 
-  return NextResponse.redirect(consentUrl);
+  // Bind this flow to this browser; the callback requires the cookie
+  // (AI Scan alert #35, see oauthBindingCookie).
+  const res = NextResponse.redirect(consentUrl);
+  res.cookies.set(oauthBindingCookie(nonce));
+  return res;
 }

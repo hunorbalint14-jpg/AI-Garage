@@ -17,10 +17,12 @@ export async function GET(request: NextRequest) {
   }
 
   const admin = createAdminClient();
+  // Owners and admins only, same gate as the refresh route (AI Scan #41).
   const { data: orgUser } = await admin
     .from("org_users")
-    .select("organization_id")
+    .select("organization_id, role")
     .eq("user_id", user.id)
+    .in("role", ["owner", "admin"])
     .maybeSingle();
 
   const orgId = orgUser?.organization_id;

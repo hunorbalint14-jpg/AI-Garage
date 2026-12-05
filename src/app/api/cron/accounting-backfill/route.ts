@@ -1,6 +1,6 @@
+import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeEqual } from "@/lib/safe-equal";
 import { getAccountingConnection } from "@/lib/accounting/connection";
 import { PROVIDER_LABELS, type AccountingProviderId } from "@/lib/accounting/types";
 import { runAccountingBackfill } from "@/lib/accounting/backfill";
@@ -77,7 +77,7 @@ async function alertOwnerReconnect(orgId: string, provider: AccountingProviderId
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader || !safeEqual(authHeader, `Bearer ${process.env.CRON_SECRET}`)) {
+  if (!isCronAuthorized(authHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
