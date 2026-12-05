@@ -10,9 +10,10 @@ import { vi } from "vitest";
 //   ...
 //   expect(db.writes).toContainEqual(expect.objectContaining({ table: "location_users", op: "update" }));
 //
-// Supported: select, eq, neq, in, ilike (literal match after unescaping),
-// order/limit (ignored), update, delete, insert, upsert, maybeSingle, single,
-// and awaiting the builder. `failOn` makes every query on that table error.
+// Supported: select (incl. { count: "exact", head: true }), eq, neq, in, is,
+// lt, ilike (literal match after unescaping), order/limit (ignored), update,
+// delete, insert, upsert, maybeSingle, single, and awaiting the builder.
+// `failOn` makes every query on that table error.
 
 type Row = Record<string, unknown>;
 type AuthUser = { id: string; email: string | null; email_confirmed_at?: string | null; factors?: { id: string }[] };
@@ -32,6 +33,8 @@ export function createTableFake(
     let op: TableWrite["op"] | null = null;
     let values: unknown;
     let returning = false;
+    let countRequested = false;
+    let head = false;
 
     const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
 
@@ -59,16 +62,23 @@ export function createTableFake(
         writes.push({ table, op, matched: rows });
         return { data: returning ? rows : null, error: null };
       }
-      return { data: rows, error: null };
+      return { data: head ? null : rows, count: countRequested ? rows.length : null, error: null };
     };
 
     const chain: Record<string, unknown> = {
-      select: () => ((returning = true), chain),
+      select: (_cols?: string, o?: { count?: string; head?: boolean }) => {
+        returning = true;
+        if (o?.count) countRequested = true;
+        if (o?.head) head = true;
+        return chain;
+      },
       order: () => chain,
       limit: () => chain,
       eq: (col: string, val: unknown) => (filters.push((r) => r[col] === val), chain),
       neq: (col: string, val: unknown) => (filters.push((r) => r[col] !== val), chain),
       in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
+      is: (col: string, val: unknown) => (filters.push((r) => (r[col] ?? null) === val), chain),
+      lt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) < val), chain),
       ilike: (col: string, pattern: string) => {
         const literal = pattern.replace(/\\([\\%_])/g, "$1").toLowerCase();
         filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);

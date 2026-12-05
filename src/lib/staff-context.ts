@@ -8,6 +8,7 @@ import { type Permissions, normalisePermissions } from "@/app/staff/staff-member
 import { type OrgBilling } from "@/lib/tenant-plans";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import { cacheGet, cacheSet, cacheDel } from "@/lib/redis";
+import { isMfaPending } from "@/lib/mfa";
 
 // The subdomain resolves to an ORGANISATION. A staff member sees the whole org
 // (all customers, vehicles, plans, comms) but operational work (jobs, bookings)
@@ -131,7 +132,7 @@ type OrgWithLocations = {
   locations: StaffLocation[];
 };
 
-export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
+const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
   const supabase = await createClient();
 
   // Local JWT (JWKS) verification — no Auth network round-trip.
@@ -280,8 +281,36 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   };
 });
 
-export async function requireStaffContext(): Promise<StaffContext> {
-  const ctx = await getStaffContext();
+// MFA (AI Scan alerts #9, #29): when OWNER_MFA_ENFORCED is on, an owner /
+// admin / accountant who has not passed a passkey step-up this session gets no
+// staff context. The layout's redirect to /staff/mfa only guards page renders;
+// server actions and route handlers are called directly, so the check has to
+// live here, where every one of them gets its context.
+//
+// getStaffContext() returns null for such a session, like a signed-out one.
+export async function getStaffContext(): Promise<StaffContext | null> {
+  const ctx = await loadStaffContext();
+  if (!ctx) return null;
+  return (await isMfaPending(ctx)) ? null : ctx;
+}
+
+// The context with no MFA check. Only for the layout (which runs its own MFA
+// gate) and the branch switcher used by /staff/select-branch before step-up.
+// staff-context-mfa-allowlist.test.ts fails on any other caller.
+export async function getStaffContextAllowingMfaPending(): Promise<StaffContext | null> {
+  return loadStaffContext();
+}
+
+// Signed out → /staff/login. Step-up still owed → /staff/mfa, unless the caller
+// is one of the few steps a user must reach before step-up (the MFA page, the
+// passkey routes, the post-login branch chooser), which pass
+// { allowMfaPending: true }. That list is pinned by
+// staff-context-mfa-allowlist.test.ts.
+export async function requireStaffContext(
+  opts: { allowMfaPending?: boolean } = {},
+): Promise<StaffContext> {
+  const ctx = await loadStaffContext();
   if (!ctx) redirect("/staff/login");
+  if (!opts.allowMfaPending && (await isMfaPending(ctx))) redirect("/staff/mfa");
   return ctx;
 }

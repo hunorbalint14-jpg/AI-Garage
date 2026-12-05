@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // just one branch) is sent straight through — getStaffContext already defaults
 // the active branch, so no choice is needed.
 export default async function SelectBranchPage() {
-  const ctx = await requireStaffContext();
+  const ctx = await requireStaffContext({ allowMfaPending: true });
 
   if (ctx.accessibleLocations.length <= 1) {
     redirect("/staff");

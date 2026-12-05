@@ -10,7 +10,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 // user (MFA), without minting a new session. Unlike login/begin this restricts
 // allowCredentials to the current user's own credentials.
 export async function POST() {
-  const ctx = await requireStaffContext();
+  const ctx = await requireStaffContext({ allowMfaPending: true });
 
   const limited = await enforceRateLimit("login");
   if (!limited.ok) {
@@ -39,6 +39,6 @@ export async function POST() {
     })),
   });
 
-  await setChallenge(options.challenge);
+  await setChallenge(options.challenge, { purpose: "stepup", userId: ctx.user.id });
   return NextResponse.json(options);
 }

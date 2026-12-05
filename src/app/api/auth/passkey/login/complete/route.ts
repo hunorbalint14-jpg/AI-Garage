@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getChallenge, clearChallenge } from "@/lib/webauthn/challenge";
+import { consumeChallenge } from "@/lib/webauthn/challenge";
 import { getRpId, isOriginAllowed } from "@/lib/webauthn/config";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
@@ -44,7 +44,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid assertion." }, { status: 400 });
   }
 
-  const challenge = await getChallenge();
+  // Single use: removed as it is read (AI Scan alert #30).
+  const challenge = await consumeChallenge({ purpose: "login" });
   if (!challenge) {
     return NextResponse.json({ error: "Challenge missing or expired." }, { status: 400 });
   }
@@ -70,7 +71,6 @@ export async function POST(req: NextRequest) {
     .maybeSingle();
 
   if (!credential) {
-    await clearChallenge();
     const tenant = await getCurrentTenant();
     await logAudit({
       action: "auth.login_failed",
@@ -97,7 +97,6 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e) {
-    await clearChallenge();
     const tenant = await getCurrentTenant();
     await logAudit({
       action: "auth.login_failed",
@@ -110,7 +109,6 @@ export async function POST(req: NextRequest) {
   }
 
   if (!verification.verified) {
-    await clearChallenge();
     const tenant = await getCurrentTenant();
     await logAudit({
       action: "auth.login_failed",
@@ -134,7 +132,6 @@ export async function POST(req: NextRequest) {
   // Look up auth user
   const { data: authUser } = await admin.auth.admin.getUserById(credential.user_id);
   if (!authUser?.user?.email) {
-    await clearChallenge();
     return NextResponse.json({ error: "Auth user has no email." }, { status: 500 });
   }
 
@@ -162,7 +159,6 @@ export async function POST(req: NextRequest) {
     // The passkey above proved this is credential.user_id; the token is minted
     // for that account's own email inside the helper.
     const result = await createStaffTenantHandoff(credential.user_id);
-    await clearChallenge();
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 500 });
     }
@@ -175,12 +171,10 @@ export async function POST(req: NextRequest) {
     email: authUser.user.email,
   });
   if (linkErr) {
-    await clearChallenge();
     return NextResponse.json({ error: linkErr.message }, { status: 500 });
   }
   const tokenHash = linkData.properties?.hashed_token;
   if (!tokenHash) {
-    await clearChallenge();
     return NextResponse.json({ error: "No token returned." }, { status: 500 });
   }
 
@@ -190,10 +184,8 @@ export async function POST(req: NextRequest) {
     type: "magiclink",
   });
   if (verifyOtpErr) {
-    await clearChallenge();
     return NextResponse.json({ error: verifyOtpErr.message }, { status: 500 });
   }
 
-  await clearChallenge();
   return NextResponse.json({ success: true, redirect: "/staff/select-branch" });
 }

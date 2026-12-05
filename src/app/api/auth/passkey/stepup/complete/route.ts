@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getChallenge, clearChallenge } from "@/lib/webauthn/challenge";
+import { consumeChallenge } from "@/lib/webauthn/challenge";
 import { getRpId, isOriginAllowed } from "@/lib/webauthn/config";
 import { logAudit } from "@/lib/audit";
 import { MFA_COOKIE, makeMfaValue } from "@/lib/mfa-cookie";
@@ -28,7 +28,7 @@ function publicKeyToUint8(input: unknown): Uint8Array {
 // user-bound ai_mfa_verified cookie. Does NOT mint a session — the user is
 // already authenticated; this only records that they cleared MFA this session.
 export async function POST(req: NextRequest) {
-  const ctx = await requireStaffContext();
+  const ctx = await requireStaffContext({ allowMfaPending: true });
 
   const body = await req.json();
   const assertion = body.assertion;
@@ -36,7 +36,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid assertion." }, { status: 400 });
   }
 
-  const challenge = await getChallenge();
+  // Single use: removed as it is read (AI Scan alert #30).
+  const challenge = await consumeChallenge({ purpose: "stepup", userId: ctx.user.id });
   if (!challenge) {
     return NextResponse.json({ error: "Challenge missing or expired." }, { status: 400 });
   }
@@ -56,7 +57,6 @@ export async function POST(req: NextRequest) {
   // The credential must belong to the signed-in user — block stepping up with
   // someone else's passkey.
   if (!credential || credential.user_id !== ctx.user.id) {
-    await clearChallenge();
     return NextResponse.json({ error: "Passkey not recognised." }, { status: 401 });
   }
 
@@ -75,12 +75,10 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e) {
-    await clearChallenge();
     return NextResponse.json({ error: `Verification failed: ${(e as Error).message}` }, { status: 401 });
   }
 
   if (!verification.verified) {
-    await clearChallenge();
     return NextResponse.json({ error: "Verification failed." }, { status: 401 });
   }
 
@@ -100,7 +98,6 @@ export async function POST(req: NextRequest) {
     metadata: { method: "passkey", role: ctx.orgRole },
   });
 
-  await clearChallenge();
 
   const res = NextResponse.json({ success: true });
   res.cookies.set(MFA_COOKIE, await makeMfaValue(ctx.user.id, Date.now()), {

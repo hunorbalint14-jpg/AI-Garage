@@ -5,7 +5,7 @@ import { isOwnerMfaEnforced, mfaAppliesToRole } from "@/lib/mfa";
 import { MfaClient } from "./mfa-client";
 
 export default async function StaffMfaPage() {
-  const ctx = await requireStaffContext();
+  const ctx = await requireStaffContext({ allowMfaPending: true });
 
   const admin = createAdminClient();
   const { count } = await admin

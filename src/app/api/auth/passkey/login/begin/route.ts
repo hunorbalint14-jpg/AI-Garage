@@ -21,6 +21,6 @@ export async function POST() {
     allowCredentials: [],
   });
 
-  await setChallenge(options.challenge);
+  await setChallenge(options.challenge, { purpose: "login" });
   return NextResponse.json(options);
 }

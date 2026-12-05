@@ -6,6 +6,7 @@ import { Key, Plus, Trash2, Check } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { deletePasskey } from "./passkeys-actions";
+import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 import { useConfirm } from "@/components/confirm-provider";
 
 export type PasskeyRow = {
@@ -36,7 +37,12 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
     if (!deviceName?.trim()) return;
 
     try {
-      const beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
+      let beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
+      if (beginRes.status === 403 && (await beginRes.clone().json().catch(() => ({}))).stepUpRequired) {
+        // Adding a second passkey needs a step-up with an existing one first.
+        await passkeyStepUp();
+        beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
+      }
       if (!beginRes.ok) throw new Error(`Failed to begin: ${beginRes.status}`);
       const options = await beginRes.json();
 
@@ -76,7 +82,18 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
     setError(null);
     setSuccess(null);
     startTrans(async () => {
-      const result = await deletePasskey(credentialId);
+      let result = await deletePasskey(credentialId);
+      if ("error" in result && result.stepUpRequired) {
+        // Removing a passkey needs a step-up with one first.
+        try {
+          await passkeyStepUp();
+        } catch (e) {
+          const msg = (e as Error).message;
+          setError(msg.includes("NotAllowed") || msg.includes("cancel") ? "Passkey check cancelled." : msg);
+          return;
+        }
+        result = await deletePasskey(credentialId);
+      }
       if ("error" in result) {
         setError(result.error);
       } else {
