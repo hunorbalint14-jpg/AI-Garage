@@ -62,7 +62,7 @@ describe("registerCustomer", () => {
         to: "jo@example.com",
         garage: { orgName: "Smith Motors", locationName: "Camden", address: "12 High St" },
         confirmUrl: expect.stringMatching(
-          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Ajo%40example\.com&next=%2Fdashboard$/,
+          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Ajo%40example\.com&next=%2Fdashboard&intent=confirm$/,
         ),
       }),
     );

@@ -39,6 +39,8 @@ export async function applyAccountPayment(
     .from("invoices")
     .select("id, total, amount_paid, issued_at, invoice_number")
     .eq("customer_id", args.customerId)
+    // Only this organisation's invoices, whoever passed the customer id.
+    .eq("organization_id", args.organizationId)
     .eq("status", "sent")
     .order("issued_at", { ascending: true })
     .order("invoice_number", { ascending: true });

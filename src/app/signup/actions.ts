@@ -121,7 +121,9 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   // carries the confirm-your-email button. Fire after the response so a slow
   // Resend call never delays the reply; best-effort, because a lost or expired
   // link is recovered at sign-in (signInStaff re-sends on email_not_confirmed).
-  const confirmUrl = handoffUrl(slugInput, confirmToken.tokenHash, STAFF_LANDING_PATH, confirmToken.type);
+  const confirmUrl = handoffUrl(slugInput, confirmToken.tokenHash, STAFF_LANDING_PATH, confirmToken.type, {
+    confirm: true,
+  });
   after(() => sendOrgWelcomeEmail({ ownerName, email, orgName: businessName, slug: slugInput, confirmUrl }));
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";

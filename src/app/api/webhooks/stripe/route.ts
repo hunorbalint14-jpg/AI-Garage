@@ -256,6 +256,21 @@ async function handleStripeEvent(
           break;
         }
         if (!(await bound("organization", orgId, null))) break;
+        // The customer and branch must belong to that organisation too
+        // (AI Scan alert #62). Only the org was bound to the paying Stripe
+        // account, so a tenant could put another garage's customer_id in the
+        // metadata of a session on their own account and settle that garage's
+        // invoices with money paid to themselves.
+        const [{ data: custRow }, { data: locRow }] = await Promise.all([
+          admin.from("customers").select("id").eq("id", custId).eq("organization_id", orgId).maybeSingle(),
+          admin.from("locations").select("id").eq("id", locId).eq("organization_id", orgId).maybeSingle(),
+        ]);
+        if (!custRow || !locRow) {
+          console.error("[stripe-webhook] account_balance not applied: customer or branch outside the organisation", {
+            id: session.id,
+          });
+          break;
+        }
         // Idempotency: Stripe retries webhooks — the session id in the
         // reference is the dedupe key.
         const reference = `Stripe ${session.id}`;

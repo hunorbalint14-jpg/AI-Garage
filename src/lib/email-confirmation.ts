@@ -55,7 +55,7 @@ export async function resendStaffConfirmation(email: string): Promise<boolean> {
   if (!slug) return false;
   return sendStaffConfirmationEmail({
     to: email,
-    confirmUrl: handoffUrl(slug, token.tokenHash, STAFF_LANDING_PATH, token.type),
+    confirmUrl: handoffUrl(slug, token.tokenHash, STAFF_LANDING_PATH, token.type, { confirm: true }),
   });
 }
 
@@ -76,7 +76,7 @@ export async function sendCustomerConfirmationEmail(input: {
   const body =
     `Hi ${first},\n\n` +
     `Thanks for registering with ${label}. Confirm your email address to finish creating your account. The button below confirms it and signs you in.\n\n` +
-    `The link expires in ${CONFIRM_LINK_TTL_TEXT}. If it has expired, choose "Email link" on the sign-in page to get a new one.\n\n` +
+    `The link expires in ${CONFIRM_LINK_TTL_TEXT}. If it has expired, sign in with your email and password and we'll send you a new one.\n\n` +
     `Didn't register? You can ignore this email.`;
 
   const html = renderBrandedEmail({
@@ -99,6 +99,49 @@ export async function sendCustomerConfirmationEmail(input: {
   });
   if (!sent.success) console.error("[confirm] customer email failed", { to, error: sent.error });
   return sent.success;
+}
+
+// Customer confirmation re-send, for an expired or lost link. Triggered from
+// the customer sign-in after Supabase reported email_not_confirmed (so the
+// caller knew the password); it still only goes to the account's own inbox.
+// Like the first link it keeps the registration password (intent=confirm).
+// "Email link" would also confirm the account, but as an ordinary magic-link
+// sign-in it replaces that password (AI Scan alert #65). Returns whether an
+// email was sent.
+export async function resendCustomerConfirmation(email: string, organizationId: string): Promise<boolean> {
+  const token = await mintEmailLinkToken(email);
+  if (!token) return false;
+  const admin = createAdminClient();
+  const { data: customer } = await admin
+    .from("customers")
+    .select("full_name, preferred_location_id")
+    .eq("organization_id", organizationId)
+    .eq("user_id", token.userId)
+    .maybeSingle();
+  const cust = customer as { full_name: string | null; preferred_location_id: string | null } | null;
+  if (!cust) return false;
+  const [{ data: orgRow }, { data: locRow }] = await Promise.all([
+    admin.from("organizations").select("name, slug, primary_color, logo_url").eq("id", organizationId).maybeSingle(),
+    cust.preferred_location_id
+      ? admin
+          .from("locations")
+          .select("name, address")
+          .eq("id", cust.preferred_location_id)
+          .eq("organization_id", organizationId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const org = orgRow as { name: string; slug: string; primary_color: string | null; logo_url: string | null } | null;
+  if (!org) return false;
+  const loc = locRow as { name: string | null; address: string | null } | null;
+  return sendCustomerConfirmationEmail({
+    to: email,
+    fullName: cust.full_name,
+    garage: { orgName: org.name, locationName: loc?.name ?? null, address: loc?.address ?? null },
+    primaryColor: org.primary_color,
+    logoUrl: org.logo_url,
+    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type, { confirm: true }),
+  });
 }
 
 // Staff/owner confirmation re-send, sent as AI Garage. The first link rides in

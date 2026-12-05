@@ -33,14 +33,19 @@ function tenantOrigin(slug: string) {
 // where Supabase issued a confirmation token instead of a magic link.
 export type HandoffOtpType = "magiclink" | "signup";
 
+// opts.confirm marks the confirmation email sent straight after registering:
+// only that link keeps a password chosen before the email was confirmed (see
+// lib/unverified-password). Every other handoff link discards one.
 export function handoffUrl(
   slug: string,
   tokenHash: string,
   next: string,
   type: HandoffOtpType = "magiclink",
+  opts: { confirm?: boolean } = {},
 ): string {
   const typeParam = type === "magiclink" ? "" : `&type=${type}`;
-  return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}${typeParam}`;
+  const intentParam = opts.confirm ? "&intent=confirm" : "";
+  return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}${typeParam}${intentParam}`;
 }
 
 export async function findTenantSlugForUser(userId: string): Promise<string | null> {

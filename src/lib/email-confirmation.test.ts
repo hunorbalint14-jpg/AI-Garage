@@ -16,6 +16,7 @@ const {
   isEmailNotConfirmed,
   mintEmailLinkToken,
   resendStaffConfirmation,
+  resendCustomerConfirmation,
   sendCustomerConfirmationEmail,
 } = await import("./email-confirmation");
 
@@ -26,13 +27,30 @@ beforeEach(() => {
   db = createTableFake(
     {
       org_users: [{ user_id: "u_owner", organization_id: "o_smith" }],
-      locations: [{ id: "l_smith", organization_id: "o_smith", slug: "smith-motors", created_at: "2026-01-01" }],
+      locations: [
+        {
+          id: "l_smith",
+          organization_id: "o_smith",
+          slug: "smith-motors",
+          created_at: "2026-01-01",
+          name: "Leeds",
+          address: "1 Kirkstall Road, Leeds",
+        },
+      ],
+      organizations: [
+        { id: "o_smith", name: "Smith Motors", slug: "smith-motors", primary_color: null, logo_url: null },
+        { id: "o_other", name: "Other Garage", slug: "other-garage", primary_color: null, logo_url: null },
+      ],
+      customers: [
+        { organization_id: "o_smith", user_id: "u_cust", full_name: "Cara Customer", preferred_location_id: "l_smith" },
+      ],
       location_users: [],
     },
     {
       users: [
         { id: "u_owner", email: "owner@smith.example", email_confirmed_at: null },
         { id: "u_loner", email: "loner@example.com", email_confirmed_at: null },
+        { id: "u_cust", email: "cara@example.com", email_confirmed_at: null },
       ],
     },
   );
@@ -82,10 +100,30 @@ describe("resendStaffConfirmation", () => {
     expect(arg.to).toBe("owner@smith.example");
     expect(arg.text).toContain("smith-motors.");
     expect(arg.text).toContain("/auth/handoff?token_hash=hash%3Aowner%40smith.example");
+    // A confirmation link: the only kind that keeps the registration password (#65).
+    expect(arg.text).toContain("&intent=confirm");
   });
 
   it("sends nothing for an account with no garage", async () => {
     expect(await resendStaffConfirmation("loner@example.com")).toBe(false);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("resendCustomerConfirmation", () => {
+  it("emails the customer a confirmation link (keeps their password) on their garage, naming the branch", async () => {
+    expect(await resendCustomerConfirmation("cara@example.com", "o_smith")).toBe(true);
+    const arg = vi.mocked(sendEmail).mock.calls[0][0];
+    expect(arg.to).toBe("cara@example.com");
+    expect(arg.text).toContain("smith-motors.");
+    expect(arg.text).toContain("next=%2Fdashboard");
+    expect(arg.text).toContain("&intent=confirm");
+    expect(arg.text).toContain("1 Kirkstall Road, Leeds");
+  });
+
+  it("sends nothing when the account isn't a customer of this garage", async () => {
+    expect(await resendCustomerConfirmation("cara@example.com", "o_other")).toBe(false);
+    expect(await resendCustomerConfirmation("loner@example.com", "o_smith")).toBe(false);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 });
