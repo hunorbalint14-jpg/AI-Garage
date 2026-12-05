@@ -39,14 +39,20 @@ function StaffRow({ member }: { member: DevStaff }) {
         <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium capitalize ${roleStyle[member.role] ?? roleStyle.staff}`}>
           {member.role}
         </span>
-        <button
-          onClick={handleImpersonate}
-          disabled={pending}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50 transition-colors"
-        >
-          {pending && <AigSpinner />}
-          Log in as
-        </button>
+        {member.confirmed ? (
+          <button
+            onClick={handleImpersonate}
+            disabled={pending}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50 transition-colors"
+          >
+            {pending && <AigSpinner />}
+            Log in as
+          </button>
+        ) : (
+          // Logging in as an unconfirmed account would confirm its email on
+          // the owner's behalf, so the server refuses it (AI Scan alert #28).
+          <span className="shrink-0 text-xs text-muted-foreground">Invite not accepted yet</span>
+        )}
       </div>
       {error && <p className="text-xs text-ws-red">{error}</p>}
     </div>
@@ -89,6 +95,10 @@ function CustomerRow({ customer }: { customer: DevCustomer }) {
           // A login can only be created by the customer (it must be confirmed
           // from their own inbox), so there's nothing to log in as yet.
           <span className="text-xs text-muted-foreground">Not signed up yet</span>
+        ) : !customer.loginConfirmed ? (
+          // Signed up but hasn't confirmed their email; impersonating would
+          // confirm it for them, which the server refuses (AI Scan alert #28).
+          <span className="text-xs text-muted-foreground">Email not confirmed yet</span>
         ) : (
           <button
             onClick={handleImpersonate}
@@ -172,7 +182,7 @@ export function DevTools({
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Log in as a customer to see their portal view. If they have no portal account yet, one will be created automatically.
+          Log in as a customer to see their portal view. Only customers who have created and confirmed a login can be impersonated.
         </p>
         {filteredCustomers.length === 0 ? (
           <p className="text-xs text-muted-foreground">No customers found.</p>
