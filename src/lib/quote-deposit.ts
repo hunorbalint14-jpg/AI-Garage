@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
 import { sendEmail } from "@/lib/email";
 import { createStaffNotification } from "@/lib/staff-notifications";
-import { applyApprovedItems } from "@/app/quote/[slug]/actions";
+import { applyApprovedItems } from "@/lib/quote-apply";
 
 // Called from /api/webhooks/stripe when a deposit Checkout session completes.
 // Idempotent: checks deposit_paid_at + applied_job_item_ids before doing work,

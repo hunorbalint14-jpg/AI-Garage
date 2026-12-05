@@ -106,12 +106,17 @@ export async function upsertServicePlan(formData: FormData, planId?: string): Pr
   const discount = parseDiscount(formData);
 
   if (planId) {
-    const { error } = await admin
+    const { data: updated, error } = await admin
       .from("service_plans")
       .update({ name, description, ...discount })
       .eq("id", planId)
-      .eq("organization_id", ctx.organization.id);
+      .eq("organization_id", ctx.organization.id)
+      .select("id");
     if (error) return { error: error.message };
+    // A zero-row update is not an error to PostgREST. Without this check a
+    // foreign planId fell through to syncPlanItems, which wipes and refills
+    // that plan's included services: another garage's plan (AI Scan alert #16).
+    if (!updated?.length) return { error: "Plan not found." };
 
     await syncPlanItems(admin, ctx.location.id, planId, formData);
 

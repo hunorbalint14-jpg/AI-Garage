@@ -196,6 +196,7 @@ export async function sendReminder(
       .from("vehicles")
       .select("id, registration, make, model, year, mot_expiry, service_due, customer:customers(id, full_name, email, phone)")
       .eq("id", vehicleId)
+      .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
     admin
       .from("organizations")
@@ -382,7 +383,7 @@ export async function draftMessagePreview(
   const admin = createAdminClient();
 
   const [customerRes, orgRes] = await Promise.all([
-    admin.from("customers").select("id, full_name, email, phone").eq("id", customerId).maybeSingle(),
+    admin.from("customers").select("id, full_name, email, phone").eq("id", customerId).eq("organization_id", ctx.organization.id).maybeSingle(),
     admin.from("organizations").select("name, phone, ai_brief").eq("id", ctx.organization.id).maybeSingle(),
   ]);
 
@@ -437,7 +438,7 @@ export async function sendDraftedMessage(
   const admin = createAdminClient();
 
   const [customerRes, orgRes] = await Promise.all([
-    admin.from("customers").select("id, full_name, email, phone").eq("id", customerId).maybeSingle(),
+    admin.from("customers").select("id, full_name, email, phone").eq("id", customerId).eq("organization_id", ctx.organization.id).maybeSingle(),
     admin.from("organizations").select("name, phone").eq("id", ctx.organization.id).maybeSingle(),
   ]);
 

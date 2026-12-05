@@ -1,6 +1,7 @@
 import { getStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { csvCell } from "@/lib/csv";
 
 // Tenant data export (#455): owner/admin downloads the org's customers,
 // vehicles or invoices as CSV or JSON. Data-portability builds trust on entry
@@ -30,11 +31,7 @@ type Entity = keyof typeof ENTITIES;
 const BATCH = 1000;
 const MAX_ROWS = 100_000; // hard stop — no tenant is near this; guards runaway loops
 
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  const s = typeof v === "string" ? v : String(v);
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+// csvCell (lib/csv) neutralises spreadsheet formulas as well as quoting (#12).
 
 function toCsv(rows: Record<string, unknown>[], columns: string[]): string {
   const lines = [columns.join(",")];

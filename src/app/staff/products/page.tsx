@@ -1,6 +1,6 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { seedDefaultProducts } from "./actions";
+import { seedDefaultProducts } from "@/lib/product-defaults";
 import { ProductManager } from "./product-manager";
 
 export const dynamic = "force-dynamic";
