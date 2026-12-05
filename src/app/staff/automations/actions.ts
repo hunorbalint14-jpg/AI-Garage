@@ -161,7 +161,7 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
   // configuration, never from request headers (Host / X-Forwarded-Proto),
   // which would let a caller point it at their own server (AI Scan alert
   // #46). Same origin + dispatch rules as /api/cron/tick.
-  const baseUrl = cronBaseUrl("http://localhost:3000");
+  const baseUrl = cronBaseUrl() ?? "http://localhost:3000";
 
   const pathMap: Record<TaskType, string> = {
     mot_reminders:     "/api/cron/reminders",

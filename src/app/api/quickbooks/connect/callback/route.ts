@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   exchangeQuickBooksCode,
   fetchQuickBooksCompanyName,
+  isQuickBooksRealmId,
 } from "@/lib/accounting/quickbooks-provider";
 import { saveAccountingConnection } from "@/lib/accounting/connection";
 import { verifyOAuthState, OAUTH_BINDING_COOKIE } from "@/lib/oauth-state";
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest) {
       new URL(`/staff/settings?accounting=bad-state&reason=${verified.reason}`, request.url),
     );
   }
-  if (!code || !realmId) {
+  // Realm ids are numeric; anything else is not from Intuit (CodeQL alert #50).
+  if (!code || !isQuickBooksRealmId(realmId)) {
     return NextResponse.redirect(new URL("/staff/settings?accounting=exchange-failed", request.url));
   }
 

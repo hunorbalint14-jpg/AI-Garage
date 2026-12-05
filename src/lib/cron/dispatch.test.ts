@@ -2,31 +2,31 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyDispatch, cronBaseUrl, dispatchCron } from "./dispatch";
 
 describe("cronBaseUrl", () => {
-  const fallback = "https://garage-abc123-team.vercel.app";
 
   it("uses the public root domain over the (protected) invocation host", () => {
-    expect(cronBaseUrl(fallback, { NEXT_PUBLIC_ROOT_DOMAIN: "ai-garage.co.uk" })).toBe(
+    expect(cronBaseUrl({ NEXT_PUBLIC_ROOT_DOMAIN: "ai-garage.co.uk" })).toBe(
       "https://ai-garage.co.uk",
     );
   });
 
   it("uses http for local dev roots", () => {
-    expect(cronBaseUrl(fallback, { NEXT_PUBLIC_ROOT_DOMAIN: "localtest.me:3000" })).toBe(
+    expect(cronBaseUrl({ NEXT_PUBLIC_ROOT_DOMAIN: "localtest.me:3000" })).toBe(
       "http://localtest.me:3000",
     );
   });
 
   it("honours an explicit CRON_BASE_URL, trailing slash trimmed", () => {
     expect(
-      cronBaseUrl(fallback, {
+      cronBaseUrl({
         CRON_BASE_URL: "https://ops.example.com/",
         NEXT_PUBLIC_ROOT_DOMAIN: "ai-garage.co.uk",
       }),
     ).toBe("https://ops.example.com");
   });
 
-  it("falls back to the invocation origin only when no root domain is configured", () => {
-    expect(cronBaseUrl(fallback, {})).toBe(fallback);
+  it("never falls back to the request host: unconfigured means no origin", () => {
+    expect(cronBaseUrl({})).toBeNull();
+    expect(cronBaseUrl({ NEXT_PUBLIC_ROOT_DOMAIN: "  " })).toBeNull();
   });
 });
 

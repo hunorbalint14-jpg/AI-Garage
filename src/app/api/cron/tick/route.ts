@@ -5,7 +5,7 @@ import { computeNextRunAt, type Frequency } from "@/lib/cron/schedule";
 import { runUptimeMaintenance } from "@/lib/platform/uptime-maintenance";
 import { reconcileFinanceApplications } from "@/lib/finance/reconcile";
 import { recordCronRun } from "@/lib/platform/cron-runs";
-import { cronBaseUrl, dispatchCron } from "@/lib/cron/dispatch";
+import { cronBaseUrl, dispatchCron, type DispatchResult } from "@/lib/cron/dispatch";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -77,9 +77,14 @@ export async function GET(request: NextRequest) {
   const tasks = (due ?? []) as TaskRow[];
 
   // NOT request.url's origin: Vercel Cron invokes the tick on the *.vercel.app
-  // deployment URL, which Deployment Protection guards — see lib/cron/dispatch.
-  const origin = cronBaseUrl(new URL(request.url).origin);
+  // deployment URL, which Deployment Protection guards, and the request host
+  // must never decide where CRON_SECRET is sent — see lib/cron/dispatch.
+  const origin = cronBaseUrl();
   const secret = process.env.CRON_SECRET!;
+  const dispatch = (pathAndQuery: string): Promise<DispatchResult> =>
+    origin
+      ? dispatchCron(`${origin}${pathAndQuery}`, secret)
+      : Promise.resolve({ ok: false, status: 0, error: "no public origin (set NEXT_PUBLIC_ROOT_DOMAIN or CRON_BASE_URL)" });
 
   const results = { ran: 0, failed: 0, passes: 0, errors: [] as string[] };
 
@@ -91,7 +96,7 @@ export async function GET(request: NextRequest) {
       location_id: task.location_id,
       task_type: task.task_type,
     });
-    const r = await dispatchCron(`${origin}${path}?${params}`, secret);
+    const r = await dispatch(`${path}?${params}`);
     if (r.ok) {
       results.ran++;
     } else {
@@ -123,7 +128,7 @@ export async function GET(request: NextRequest) {
   // the tick's own run history said "failed 0" while every pass was dead.
   if (now.getUTCHours() === 9) {
     for (const path of ["/api/cron/activation", "/api/cron/overage-reconcile", "/api/cron/traffic-rollup", "/api/cron/accounting-backfill", "/api/cron/trial-ending"]) {
-      const r = await dispatchCron(`${origin}${path}`, secret);
+      const r = await dispatch(path);
       if (r.ok) {
         results.passes++;
       } else {
