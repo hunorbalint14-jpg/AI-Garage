@@ -103,7 +103,7 @@ function Avatar({ member, size = 38 }) {
         width: size, height: size, flex: '0 0 auto',
         borderRadius: '50%',
         background: c.bg,
-        boxShadow: `inset 0 0 0 1px ${c.fg.replace(')', ' / 0.28)').replace('rgb', 'rgb').replace('oklch(0.78 0 0', 'oklch(0.78 0 0')}`,
+        boxShadow: `inset 0 0 0 1px ${c.fg.replace(')', ' / 0.28)')}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: c.fg, fontWeight: 600,
         fontSize: size * 0.36, letterSpacing: '0.02em',

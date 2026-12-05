@@ -51,7 +51,12 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
     });
   }
 
-  const bookingUrl = `/dashboard/book${vehicleId ? `?vehicle=${vehicleId}` : ""}`;
+  // The id in the link comes from the customer's own vehicle list, never
+  // straight from the picker's DOM value, and is URL-encoded (CodeQL alert #53).
+  const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
+  const bookingUrl = selectedVehicle
+    ? `/dashboard/book?${new URLSearchParams({ vehicle: selectedVehicle.id })}`
+    : "/dashboard/book";
 
   return (
     <section>

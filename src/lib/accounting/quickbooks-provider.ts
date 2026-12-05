@@ -20,6 +20,15 @@ import type {
 // disuse — always persist the refresh_token returned by a refresh.
 // The company (realm) id arrives as ?realmId= on the OAuth callback.
 
+// Realm ids are numeric. The callback refuses anything else, and every URL
+// built from one still encodes it, so a stored value can never add path
+// segments, a query or a fragment to a request that carries the company's
+// access token (CodeQL js/request-forgery, alert #50).
+const REALM_ID_RE = /^\d{1,32}$/;
+export function isQuickBooksRealmId(value: string | null | undefined): value is string {
+  return typeof value === "string" && REALM_ID_RE.test(value);
+}
+
 const AUTH_URL = "https://appcenter.intuit.com/connect/oauth2";
 const TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
 const SCOPE = "com.intuit.quickbooks.accounting";
@@ -125,7 +134,8 @@ async function qboApi<T>(
   body?: unknown,
 ): Promise<T> {
   const sep = path.includes("?") ? "&" : "?";
-  const url = `${apiBase()}/v3/company/${auth.realmId}${path}${sep}minorversion=${MINOR_VERSION}`;
+  if (!isQuickBooksRealmId(auth.realmId)) throw new Error("QuickBooks: invalid company id");
+  const url = `${apiBase()}/v3/company/${encodeURIComponent(auth.realmId)}${path}${sep}minorversion=${MINOR_VERSION}`;
   const res = await fetch(url, {
     method,
     headers: {
@@ -193,7 +203,7 @@ export async function fetchQuickBooksCompanyName(
     const res = await qboApi<{ CompanyInfo?: { CompanyName?: string } }>(
       { accessToken, realmId },
       "GET",
-      `/companyinfo/${realmId}`,
+      `/companyinfo/${encodeURIComponent(realmId)}`,
     );
     return res.CompanyInfo?.CompanyName ?? null;
   } catch (err) {

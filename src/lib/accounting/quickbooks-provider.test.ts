@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { creditNoteDocNumber, docNumber, qboQuoteValue } from "./quickbooks-provider";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  creditNoteDocNumber,
+  docNumber,
+  fetchQuickBooksCompanyName,
+  isQuickBooksRealmId,
+  qboQuoteValue,
+} from "./quickbooks-provider";
 import type { CreditNotePayload } from "./types";
 
 describe("qboQuoteValue", () => {
@@ -36,5 +42,33 @@ describe("creditNoteDocNumber", () => {
     expect(a).toBe(b);
     expect(a.length).toBeLessThanOrEqual(21);
     expect(a.startsWith("AIG-CN-")).toBe(true);
+  });
+});
+
+// CodeQL alert #50: the realm id from the OAuth callback went into the API URL
+// as-is, so "123/../../x?y" could rewrite a request carrying the access token.
+describe("QuickBooks realm id", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("accepts numeric ids only", () => {
+    expect(isQuickBooksRealmId("9130356424651756")).toBe(true);
+    for (const bad of ["", "12a", "123/../../v3/company/999", "123?x=1", "123#f", " 123", null, undefined]) {
+      expect(isQuickBooksRealmId(bad)).toBe(false);
+    }
+  });
+
+  it("never sends a request for a non-numeric realm id", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await fetchQuickBooksCompanyName("tok", "123/../../v3/company/999")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("builds the company URL from a valid id", async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ CompanyInfo: { CompanyName: "Smith Motors" } })));
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await fetchQuickBooksCompanyName("tok", "4620816365")).toBe("Smith Motors");
+    const [url] = fetchSpy.mock.calls[0] as unknown as [string];
+    expect(new URL(url).pathname).toBe("/v3/company/4620816365/companyinfo/4620816365");
   });
 });

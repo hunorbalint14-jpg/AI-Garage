@@ -33,8 +33,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 import { GET } from "./route";
 
 const SECRET = "test-cron-secret";
-function tickRequest(): NextRequest {
-  const url = "https://garage-abc123-team.vercel.app/api/cron/tick";
+function tickRequest(url = "https://garage-abc123-team.vercel.app/api/cron/tick"): NextRequest {
   return { url, headers: new Headers({ authorization: `Bearer ${SECRET}` }) } as unknown as NextRequest;
 }
 
@@ -93,6 +92,23 @@ describe("cron/tick dispatch", () => {
     expect(ok).toBe(false);
     expect(detail).toContain("failed 1");
     expect(detail).toContain("/api/cron/traffic-rollup: redirected");
+  });
+
+  it("never sends the cron secret to the request's host when no origin is configured", async () => {
+    // CodeQL alert #51: the request host used to be the fallback origin.
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T09:00:04Z"));
+    dueTasks.data = [
+      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null },
+    ];
+
+    await GET(tickRequest("https://attacker.example/api/cron/tick"));
+
+    expect(dispatchCron).not.toHaveBeenCalled();
+    const [, , ok, , detail] = recordCronRun.mock.calls[0];
+    expect(ok).toBe(false);
+    expect(detail).toContain("no public origin");
   });
 
   it("doesn't run the daily passes outside 09:00 UTC", async () => {

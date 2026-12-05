@@ -11,16 +11,22 @@
 //
 // Two rules keep that from recurring:
 //   1. Dispatch to the public root domain (never protected), not to whatever
-//      host the tick happened to be invoked on.
+//      host the tick happened to be invoked on. The request host is never a
+//      fallback either: these calls carry CRON_SECRET, so their destination
+//      comes from configuration only (CodeQL js/request-forgery, alert #51).
 //   2. Never follow redirects, and only count a JSON 2xx as success — every
 //      cron route answers JSON, so an HTML 200 is someone else's page.
 
-/** Public origin the cron children are called on, e.g. "https://ai-garage.co.uk". */
-export function cronBaseUrl(fallbackOrigin: string, env: Record<string, string | undefined> = process.env): string {
+/**
+ * Public origin the cron children are called on, e.g. "https://ai-garage.co.uk".
+ * Null when neither CRON_BASE_URL nor NEXT_PUBLIC_ROOT_DOMAIN is set: callers
+ * then dispatch nothing and report it.
+ */
+export function cronBaseUrl(env: Record<string, string | undefined> = process.env): string | null {
   const override = env.CRON_BASE_URL?.trim();
   if (override) return override.replace(/\/+$/, "");
   const root = env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
-  if (!root) return fallbackOrigin;
+  if (!root) return null;
   const local = root.includes("localtest") || root.includes("localhost") || root.startsWith("127.");
   return `${local ? "http" : "https"}://${root}`;
 }
