@@ -45,7 +45,10 @@ export async function addCustomer(formData: FormData): Promise<AddCustomerResult
   if ("error" in parsed) return parsed;
   const { fullName, email, phone } = parsed.data;
 
-  const { data, error } = await ctx.supabase
+  // Service-role write after the permission check above: the API roles have
+  // read-only RLS on customers (migration 20261205120000), so every write goes
+  // through a server action that has done its own authorisation.
+  const { data, error } = await createAdminClient()
     .from("customers")
     .insert({
       organization_id: ctx.organization.id,
