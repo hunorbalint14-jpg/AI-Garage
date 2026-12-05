@@ -4,6 +4,7 @@ import { bayCapacityAt } from "@/lib/bay-availability";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { logAudit } from "@/lib/audit";
 import { candidateSlots, freeSlots, formatSlotLabel, type SlotBooking } from "./slots";
+import { resolveCallerVehicle } from "./vehicle";
 import {
   resolveHoursForDate,
   formatWeeklySummary,
@@ -209,18 +210,17 @@ async function createBooking(
     customerId = (created as { id: string }).id;
   }
 
-  let vehicleId: string | null = null;
-  if (registration) {
-    const { data: vehicle } = await admin
-      .from("vehicles")
-      .upsert(
-        { location_id: ctx.locationId, customer_id: customerId, registration },
-        { onConflict: "location_id,registration", ignoreDuplicates: false },
-      )
-      .select("id")
-      .maybeSingle();
-    vehicleId = (vehicle as { id: string } | null)?.id ?? null;
-  }
+  // Never reassigns an existing vehicle to the caller (AI Scan alert #36).
+  const vehicle = await resolveCallerVehicle(admin, {
+    organizationId: ctx.organizationId,
+    locationId: ctx.locationId,
+    customerId,
+    registration,
+  });
+  const vehicleId = vehicle.vehicleId;
+  const bookingNotes = vehicle.onFileForSomeoneElse
+    ? `Booked by AI receptionist. Caller gave registration ${registration}, which is on file for a different customer: confirm the vehicle with them.`
+    : "Booked by AI receptionist";
 
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
@@ -232,7 +232,7 @@ async function createBooking(
       duration_minutes: duration,
       type: (service as { category: string }).category || "service",
       status: "scheduled",
-      notes: "Booked by AI receptionist",
+      notes: bookingNotes,
     })
     .select("id")
     .single();
@@ -266,8 +266,13 @@ async function createBooking(
     entityId: bookingId,
   });
 
+  // Don't reveal that the plate belongs to someone else, just that the garage
+  // will confirm the vehicle.
+  const vehicleNote = vehicle.onFileForSomeoneElse
+    ? " Tell them the garage will confirm the vehicle details before the appointment."
+    : "";
   return {
-    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(new Date(scheduledAt))} for ${fullName}. Confirm this to the customer.`,
+    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(new Date(scheduledAt))} for ${fullName}. Confirm this to the customer.${vehicleNote}`,
     bookingId,
   };
 }

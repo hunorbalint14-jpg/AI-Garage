@@ -231,7 +231,6 @@ export function StaffManager({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showInvite, setShowInvite] = useState(false);
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [resetLink, setResetLink] = useState<{ email: string; link: string } | null>(null);
   const [setPasswordFor, setSetPasswordFor] = useState<{ userId: string; name: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -342,8 +341,8 @@ export function StaffManager({
         setError(result.error);
       } else {
         setShowInvite(false);
-        setInviteLink(result.inviteLink);
-        if (result.notice) flash(result.notice);
+        // The invite link goes only to the invitee's inbox; never shown here.
+        flash(result.notice);
         setInvite({
           email: "",
           fullName: "",
@@ -1083,28 +1082,6 @@ export function StaffManager({
         </form>
       )}
 
-      {inviteLink && (
-        <div className="rounded-lg border border-ws-amber-border dark:border-amber-800 bg-ws-amber-bg dark:bg-amber-950/30 p-4 flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-ws-amber dark:text-amber-300">Invite sent — share this link as a backup</p>
-              <p className="text-xs text-ws-amber dark:text-amber-400 mt-0.5">An email was sent. If it doesn&apos;t arrive, share this link directly. Single-use, expires in 24h.</p>
-            </div>
-            <button onClick={() => setInviteLink(null)} className="text-xs text-ws-amber underline shrink-0">Dismiss</button>
-          </div>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 rounded bg-ws-amber-bg dark:bg-amber-900/40 px-2 py-1.5 text-xs break-all font-mono text-amber-900 dark:text-amber-200">
-              {inviteLink}
-            </code>
-            <button
-              onClick={() => copyText(inviteLink)}
-              className="shrink-0 rounded border border-ws-amber-border dark:border-amber-700 px-2 py-1 text-xs text-ws-amber dark:text-amber-300 hover:bg-ws-amber-bg dark:hover:bg-amber-900/40"
-            >
-              Copy
-            </button>
-          </div>
-        </div>
-      )}
 
       {resetLink && (
         <div className="rounded-lg border border-ws-blue-border dark:border-blue-800 bg-ws-blue-bg dark:bg-blue-950/30 p-4 flex flex-col gap-2">

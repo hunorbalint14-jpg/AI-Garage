@@ -89,6 +89,16 @@ async function clearStash() {
   store.delete(STASH_COOKIE);
 }
 
+// Minting a session redeems a magic link, and redeeming a magic link for an
+// UNCONFIRMED account confirms its email. Impersonating one would confirm an
+// address on behalf of someone who never proved they own it (AI Scan alert
+// #28), so unconfirmed accounts are refused.
+function refuseUnconfirmed(user: { email_confirmed_at?: string | null }): { error: string } | null {
+  return user.email_confirmed_at
+    ? null
+    : { error: "This account hasn't confirmed its email yet, so it can't be impersonated." };
+}
+
 async function mintSessionForEmail(email: string): Promise<{ error: string } | { success: true }> {
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.generateLink({
@@ -157,10 +167,8 @@ export async function impersonateStaff(targetUserId: string): Promise<Impersonat
 
   const denied = await authorizeTarget(ctx, { id: user.id, email }, "staff", user.id);
   if (denied) return denied;
-
-  if (!user.email_confirmed_at) {
-    await admin.auth.admin.updateUserById(user.id, { email_confirm: true });
-  }
+  const unconfirmed = refuseUnconfirmed(user);
+  if (unconfirmed) return unconfirmed;
 
   const stash = await snapshotAuthCookies();
   await clearAuthCookies();
@@ -213,26 +221,13 @@ export async function impersonateCustomer(customerId: string): Promise<Impersona
     return { error: "Customer not in this organisation." };
   }
 
-  let userId = customer.user_id as string | null;
+  const userId = customer.user_id as string | null;
 
+  // No login yet: don't create one. A login made here would be confirmed by
+  // the session we mint, not by the customer, letting the caller pre-claim the
+  // customer's email identity everywhere it's trusted (AI Scan alert #28).
   if (!userId) {
-    // No login yet. Check the email's reach BEFORE creating anything, so we
-    // never mint an account for an address that belongs to another tenant.
-    const denied = await authorizeTarget(ctx, { id: null, email: customer.email }, "customer", customer.id);
-    if (denied) return denied;
-
-    const { data: newUser, error: createErr } = await admin.auth.admin.createUser({
-      email: customer.email,
-      email_confirm: true,
-      user_metadata: { full_name: customer.full_name },
-    });
-    // An existing account with this email is NOT adopted: linking it would hand
-    // the caller someone else's login (staff elsewhere, a platform operator...).
-    if (createErr || !newUser?.user) {
-      return { error: `Could not create a login for this customer: ${createErr?.message ?? "unknown error"}` };
-    }
-    userId = newUser.user.id;
-    await admin.from("customers").update({ user_id: userId }).eq("id", customerId);
+    return { error: "This customer hasn't created a login yet, so there's nothing to log in as." };
   }
 
   // Mint for the LINKED account's real email, never customers.email: staff can
@@ -244,6 +239,8 @@ export async function impersonateCustomer(customerId: string): Promise<Impersona
 
   const denied = await authorizeTarget(ctx, { id: target.id, email: targetEmail }, "customer", customer.id);
   if (denied) return denied;
+  const unconfirmed = refuseUnconfirmed(target);
+  if (unconfirmed) return unconfirmed;
 
   const stash = await snapshotAuthCookies();
   await clearAuthCookies();

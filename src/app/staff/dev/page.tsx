@@ -8,6 +8,8 @@ export type DevCustomer = {
   fullName: string | null;
   email: string | null;
   hasAuth: boolean;
+  // The linked login has confirmed its email (impersonation requires it).
+  loginConfirmed: boolean;
 };
 
 export type DevStaff = {
@@ -15,6 +17,9 @@ export type DevStaff = {
   email: string;
   fullName: string | null;
   role: string;
+  // False until they confirm their email (accept their invite); impersonating
+  // an unconfirmed account is refused, so the UI shows that instead.
+  confirmed: boolean;
 };
 
 export default async function DevPage() {
@@ -73,6 +78,7 @@ export default async function DevPage() {
         email: authUser.email,
         fullName: (authUser.user_metadata?.full_name as string | null) ?? null,
         role: orgUser?.role ?? locUser?.role ?? "staff",
+        confirmed: !!authUser.email_confirmed_at,
       };
     })
     .filter(Boolean) as DevStaff[];
@@ -87,6 +93,7 @@ export default async function DevPage() {
     fullName: c.full_name,
     email: c.email,
     hasAuth: !!c.user_id,
+    loginConfirmed: !!(c.user_id && userMap.get(c.user_id)?.email_confirmed_at),
   }));
 
   return (

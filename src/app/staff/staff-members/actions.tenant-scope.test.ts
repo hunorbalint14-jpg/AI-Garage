@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockStaffContext } from "@/test/helpers/staff-context-mock";
 import { createTableFake } from "@/test/helpers/table-fake";
 
@@ -37,6 +37,7 @@ const {
 
 const ORG = "o_test";
 const OTHER_ORG = "o_other";
+const CONFIRMED = "2026-01-01T00:00:00Z";
 
 function world() {
   return createTableFake(
@@ -59,6 +60,8 @@ function world() {
         { user_id: "u_multi", location_id: "l_other", role: "mechanic" },
         { user_id: "u_foreign", location_id: "l_other", role: "mechanic" },
         { user_id: "u_operator", location_id: "l_test", role: "mechanic" },
+        // Invited to this branch but hasn't clicked the invite yet.
+        { user_id: "u_pending", location_id: "l_test", role: "mechanic" },
       ],
       platform_admins: [{ user_id: "u_operator" }],
       customers: [{ user_id: null, organization_id: OTHER_ORG, email: "known-customer@example.com" }],
@@ -66,12 +69,15 @@ function world() {
     },
     {
       users: [
-        { id: "u_test", email: "test@garage.test" },
-        { id: "u_coadmin", email: "coadmin@garage.test" },
-        { id: "u_staff", email: "staff@garage.test", factors: [{ id: "f_staff" }] },
-        { id: "u_multi", email: "multi@garage.test", factors: [{ id: "f_multi" }] },
-        { id: "u_foreign", email: "foreign@other.test" },
-        { id: "u_operator", email: "ops@aigarage.test" },
+        { id: "u_test", email: "test@garage.test", email_confirmed_at: CONFIRMED },
+        { id: "u_coadmin", email: "coadmin@garage.test", email_confirmed_at: CONFIRMED },
+        { id: "u_staff", email: "staff@garage.test", email_confirmed_at: CONFIRMED, factors: [{ id: "f_staff" }] },
+        { id: "u_multi", email: "multi@garage.test", email_confirmed_at: CONFIRMED, factors: [{ id: "f_multi" }] },
+        { id: "u_foreign", email: "foreign@other.test", email_confirmed_at: CONFIRMED },
+        { id: "u_operator", email: "ops@aigarage.test", email_confirmed_at: CONFIRMED },
+        // An unconfirmed account, e.g. one someone registered with this email
+        // and a password of their choosing (AI Scan alert #28).
+        { id: "u_pending", email: "pending@example.com", email_confirmed_at: null },
       ],
     },
   );
@@ -177,12 +183,9 @@ describe("branch-scoped staff updates (#6): the branch must belong to the caller
   });
 });
 
-describe("inviteStaffMember (#7): the login link only goes to the invitee", () => {
-  const ORIGINAL = process.env.PLATFORM_ADMIN_EMAILS;
-  afterEach(() => {
-    process.env.PLATFORM_ADMIN_EMAILS = ORIGINAL;
-  });
-
+// #7 and #28: the invite's login link goes only to the invitee's inbox, and
+// nothing here marks an email confirmed on its owner's behalf.
+describe("inviteStaffMember: the link only goes to the invitee, nothing is pre-confirmed", () => {
   function inviteForm(email: string) {
     const fd = new FormData();
     fd.set("email", email);
@@ -192,34 +195,52 @@ describe("inviteStaffMember (#7): the login link only goes to the invitee", () =
     return fd;
   }
 
-  it("shows the backup link for a brand-new account whose email reaches nothing else", async () => {
-    const res = await inviteStaffMember(inviteForm("new-hire@example.com"));
-    expect(res).toEqual({
-      success: true,
-      inviteLink: expect.stringContaining("new-hire%40example.com"),
-      notice: null,
+  const confirmFlips = () =>
+    db.admin.auth.admin.updateUserById.mock.calls.filter((call) => {
+      const attrs = (call as unknown[])[1] as Record<string, unknown> | undefined;
+      return attrs?.email_confirm === true;
     });
+
+  it("creates a brand-new invitee UNCONFIRMED and emails them the link, never returning it", async () => {
+    const res = await inviteStaffMember(inviteForm("new-hire@example.com"));
+    expect(res).toEqual({ success: true, notice: expect.stringMatching(/invite emailed to new-hire@example\.com/i) });
+    expect(res).not.toHaveProperty("inviteLink");
+    expect(db.admin.auth.admin.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: "new-hire@example.com", email_confirm: false }),
+    );
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "new-hire@example.com", text: expect.stringContaining("new-hire%40example.com") }),
+    );
   });
 
-  it("never returns a login link for an existing account, but still emails the invitee", async () => {
+  it("does NOT confirm an existing unconfirmed account it invites (#28)", async () => {
+    const res = await inviteStaffMember(inviteForm("pending@example.com"));
+    expect(res).toEqual({ success: true, notice: expect.stringMatching(/fresh link/i) });
+    expect(confirmFlips()).toEqual([]);
+    expect(db.users.get("u_pending")?.email_confirmed_at).toBeNull();
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "pending@example.com" }));
+  });
+
+  it("emails an existing confirmed account without creating anything", async () => {
     const res = await inviteStaffMember(inviteForm("foreign@other.test"));
-    expect(res).toEqual({
-      success: true,
-      inviteLink: null,
-      notice: expect.stringMatching(/already have an AI Garage account/i),
-    });
+    expect(res).toEqual({ success: true, notice: expect.stringMatching(/already have an AI Garage account/i) });
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "foreign@other.test" }));
     expect(db.admin.auth.admin.createUser).not.toHaveBeenCalled();
+    expect(confirmFlips()).toEqual([]);
+  });
+});
+
+describe("credentials on an unconfirmed account (#28)", () => {
+  it("Reset login refuses, rather than handing the caller a link that would confirm it", async () => {
+    expect(await resetStaffPassword("pending@example.com")).toEqual({ error: expect.stringMatching(/accepted their invite/i) });
+    expect(db.admin.auth.admin.generateLink).not.toHaveBeenCalled();
+    expect(db.admin.auth.admin.updateUserById).not.toHaveBeenCalled();
   });
 
-  it("withholds the link when a new account's email is already a customer at another garage", async () => {
-    const res = await inviteStaffMember(inviteForm("known-customer@example.com"));
-    expect(res).toEqual({ success: true, inviteLink: null, notice: expect.stringMatching(/invite emailed/i) });
-  });
-
-  it("withholds the link when the email is on the platform-admin allowlist", async () => {
-    process.env.PLATFORM_ADMIN_EMAILS = "future-ops@aigarage.test";
-    const res = await inviteStaffMember(inviteForm("future-ops@aigarage.test"));
-    expect(res).toEqual({ success: true, inviteLink: null, notice: expect.stringMatching(/invite emailed/i) });
+  it("Set password refuses, so a caller-chosen password can't open it once confirmed", async () => {
+    expect(await setStaffPassword("u_pending", "a-long-password")).toEqual({
+      error: expect.stringMatching(/accepted their invite/i),
+    });
+    expect(db.admin.auth.admin.updateUserById).not.toHaveBeenCalled();
   });
 });
