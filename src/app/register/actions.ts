@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mintEmailLinkToken, sendCustomerConfirmationEmail } from "@/lib/email-confirmation";
 import { handoffUrl } from "@/lib/staff-tenant-handoff";
 import { emailSchema, nameSchema, phoneSchema, passwordSchema, parseOrError } from "@/lib/validation";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -33,6 +34,9 @@ export async function registerCustomer(
   const headersList = await headers();
   const slug = headersList.get("x-tenant-slug");
   if (!slug) return { error: "Could not identify your garage. Please use your garage's URL." };
+
+  const limited = await enforceRateLimit("register");
+  if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
 
   const admin = createAdminClient();
 
@@ -122,7 +126,7 @@ export async function registerCustomer(
     garage: { orgName: org.name, locationName: homeLocation.name, address: homeLocation.address },
     primaryColor: org.primary_color,
     logoUrl: org.logo_url,
-    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type),
+    confirmUrl: handoffUrl(org.slug, token.tokenHash, "/dashboard", token.type, { confirm: true }),
   });
 
   return { success: true, checkEmail: true, email };

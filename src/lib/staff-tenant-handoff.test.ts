@@ -61,12 +61,16 @@ describe("createStaffTenantHandoff", () => {
     expect(generateLink).toHaveBeenCalledWith({ type: "magiclink", email: "mechanic@acme.test" });
     expect(result).toEqual({
       url: handoffUrl("acme-north", "hash for mechanic@acme.test", "/staff/select-branch"),
+      tokenHash: "hash for mechanic@acme.test",
     });
   });
 
   it("routes org-level members to their org's first branch", async () => {
     const result = await createStaffTenantHandoff("owner-1");
-    expect(result).toEqual({ url: handoffUrl("acme", "hash for owner@acme.test", "/staff/select-branch") });
+    expect(result).toEqual({
+      url: handoffUrl("acme", "hash for owner@acme.test", "/staff/select-branch"),
+      tokenHash: "hash for owner@acme.test",
+    });
   });
 
   it("mints nothing for an account with no garage membership", async () => {

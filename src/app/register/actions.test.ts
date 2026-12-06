@@ -9,6 +9,11 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-tenant-slug": "smith-motors" }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+const enforceRateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  tooManyAttemptsError: (await importOriginal<typeof import("@/lib/rate-limit")>()).tooManyAttemptsError,
+  enforceRateLimit,
+}));
 vi.mock("@/lib/email-confirmation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email-confirmation")>()),
   sendCustomerConfirmationEmail: vi.fn(async () => true),
@@ -43,6 +48,22 @@ beforeEach(() => {
     customers: [],
   });
   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+  enforceRateLimit.mockResolvedValue({ ok: true });
+});
+
+// AI Scan alert #73: unauthenticated account creation that sends an email.
+describe("registerCustomer rate limit", () => {
+  it("counts registrations per IP", async () => {
+    await registerCustomer(form());
+    expect(enforceRateLimit).toHaveBeenCalledWith("register");
+  });
+
+  it("creates nothing and sends nothing once the IP is over the limit", async () => {
+    enforceRateLimit.mockResolvedValue({ ok: false, retryAfter: 30 });
+    expect(await registerCustomer(form())).toEqual({ error: "Too many attempts. Please try again in a moment." });
+    expect(db.admin.auth.admin.createUser).not.toHaveBeenCalled();
+    expect(sendCustomerConfirmationEmail).not.toHaveBeenCalled();
+  });
 });
 
 describe("registerCustomer", () => {
@@ -62,7 +83,7 @@ describe("registerCustomer", () => {
         to: "jo@example.com",
         garage: { orgName: "Smith Motors", locationName: "Camden", address: "12 High St" },
         confirmUrl: expect.stringMatching(
-          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Ajo%40example\.com&next=%2Fdashboard$/,
+          /^https?:\/\/smith-motors\.[^/]+\/auth\/handoff\?token_hash=hash%3Ajo%40example\.com&next=%2Fdashboard&intent=confirm$/,
         ),
       }),
     );

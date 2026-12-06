@@ -59,6 +59,15 @@ export async function deleteFleetCompany(companyId: string): Promise<FleetResult
   if (!hasPermission(ctx, "fleet")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
+  // Only this branch's fleet: check before unlinking anyone from it.
+  const { data: company } = await admin
+    .from("fleet_companies")
+    .select("id")
+    .eq("id", companyId)
+    .eq("location_id", ctx.location.id)
+    .maybeSingle();
+  if (!company) return { error: "Fleet company not found." };
+
   // Unlink customers first
   await admin.from("customers").update({ fleet_company_id: null })
     .eq("fleet_company_id", companyId).eq("organization_id", ctx.organization.id);
@@ -80,12 +89,27 @@ export async function assignCustomerToFleet(
   if (!hasPermission(ctx, "fleet")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const { error } = await admin.from("customers")
+  // The fleet must be this branch's own: its detail page lists customers by
+  // fleet_company_id alone, so a foreign id would put this garage's customers
+  // and vehicles in another garage's fleet (AI Scan alert #58).
+  if (fleetCompanyId) {
+    const { data: company } = await admin
+      .from("fleet_companies")
+      .select("id")
+      .eq("id", fleetCompanyId)
+      .eq("location_id", ctx.location.id)
+      .maybeSingle();
+    if (!company) return { error: "Fleet company not found." };
+  }
+
+  const { data: updated, error } = await admin.from("customers")
     .update({ fleet_company_id: fleetCompanyId })
     .eq("id", customerId)
-    .eq("organization_id", ctx.organization.id);
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
 
   if (error) return { error: error.message };
+  if (!updated?.length) return { error: "Customer not found." };
 
   revalidatePath("/staff/fleet");
   revalidatePath("/staff/customers");

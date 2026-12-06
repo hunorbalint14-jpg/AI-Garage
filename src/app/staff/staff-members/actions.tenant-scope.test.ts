@@ -230,6 +230,50 @@ describe("inviteStaffMember: the link only goes to the invitee, nothing is pre-c
   });
 });
 
+// #61: the org-role upsert used to overwrite the owner's row, so an admin
+// could re-invite the owner as admin/accountant and then take over the
+// account (password + MFA resets are refused only while they are owner).
+describe("inviteStaffMember never changes the owner's membership (#61)", () => {
+  function orgInvite(email: string, role: string) {
+    const fd = new FormData();
+    fd.set("email", email);
+    fd.set("scope", "org");
+    fd.set("role", role);
+    return fd;
+  }
+
+  it("refuses an admin re-inviting the owner as accountant, before any link or write", async () => {
+    asCaller("admin", "u_coadmin");
+    const res = await inviteStaffMember(orgInvite("test@garage.test", "accountant"));
+    expect(res).toEqual({ error: expect.stringMatching(/owns the organisation/i) });
+    expect(db.tables.org_users).toContainEqual({ user_id: "u_test", organization_id: ORG, role: "owner" });
+    expect(db.writes.filter((w) => w.table === "org_users" || w.table === "location_users")).toEqual([]);
+    expect(db.admin.auth.admin.generateLink).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses a branch-scoped invite of the owner too", async () => {
+    asCaller("admin", "u_coadmin");
+    const fd = orgInvite("TEST@garage.test", "mechanic");
+    fd.set("scope", "location");
+    fd.set("locationId", "l_test");
+    expect(await inviteStaffMember(fd)).toEqual({ error: expect.stringMatching(/owns the organisation/i) });
+    expect(db.writes.filter((w) => w.table === "location_users")).toEqual([]);
+  });
+
+  it("still re-invites an existing admin with a new org role", async () => {
+    const res = await inviteStaffMember(orgInvite("coadmin@garage.test", "accountant"));
+    expect(res).toMatchObject({ success: true });
+    expect(db.writes).toContainEqual(
+      expect.objectContaining({
+        table: "org_users",
+        op: "upsert",
+        values: { organization_id: ORG, user_id: "u_coadmin", role: "accountant" },
+      }),
+    );
+  });
+});
+
 describe("credentials on an unconfirmed account (#28)", () => {
   it("Reset login refuses, rather than handing the caller a link that would confirm it", async () => {
     expect(await resetStaffPassword("pending@example.com")).toEqual({ error: expect.stringMatching(/accepted their invite/i) });

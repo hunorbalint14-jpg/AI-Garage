@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 import { emailSchema, parseOrError } from "@/lib/validation";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
+import { mintEmailLinkToken } from "@/lib/email-confirmation";
 
 const ROOT = process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
 const ROOT_HOST = ROOT.split(":")[0];
@@ -17,16 +18,18 @@ const PROTO =
 
 // Mint a one-time cross-subdomain sign-in link for `email` that lands on `host`
 // at `next` (via the /auth/handoff OTP-verify route — which, unlike
-// /auth/callback, does not rewrite the destination to /staff).
+// /auth/callback, does not rewrite the destination to /staff). For an
+// unconfirmed account Supabase may issue a signup token, which verifyOtp needs
+// to be told about.
 async function mintHandoff(email: string, host: string, next: string): Promise<string | null> {
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const tokenHash = data?.properties?.hashed_token;
-  if (error || !tokenHash) return null;
-  return `${PROTO}://${host}${PORT}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}`;
+  const token = await mintEmailLinkToken(email);
+  if (!token) return null;
+  const typeParam = token.type === "magiclink" ? "" : `&type=${token.type}`;
+  return `${PROTO}://${host}${PORT}/auth/handoff?token_hash=${encodeURIComponent(token.tokenHash)}&next=${encodeURIComponent(next)}${typeParam}`;
 }
 
-export type InviteResult = { error: string } | { success: true; inviteLink: string };
+// The sign-in link goes only to the invitee's inbox, never back to the inviter.
+export type InviteResult = { error: string } | { success: true };
 
 // Invite a new platform admin. Creates (or reuses) the Supabase user, adds the
 // platform_admins row immediately, and emails a branded one-time link to the
@@ -40,21 +43,22 @@ export async function invitePlatformAdmin(formData: FormData): Promise<InviteRes
 
   const admin = createAdminClient();
 
-  // Find an existing auth user, else create one (email pre-confirmed so the
-  // magic link works) — same approach as staff invites.
+  // Find an existing auth user, else create one. Never mark the address
+  // confirmed here (AI Scan alert #60): confirming an existing unconfirmed
+  // account made the password of whoever registered it valid, and that person
+  // then held platform-admin access. Redeeming the emailed link confirms the
+  // address, and replaces any password set before confirmation
+  // (lib/unverified-password). Same rule as staff invites.
   const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const existing = list?.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
 
   let userId: string;
   if (existing) {
     userId = existing.id;
-    if (!existing.email_confirmed_at) {
-      await admin.auth.admin.updateUserById(userId, { email_confirm: true });
-    }
   } else {
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
       email,
-      email_confirm: true,
+      email_confirm: false,
     });
     if (createErr || !created.user) return { error: createErr?.message ?? "Could not create user." };
     userId = created.user.id;
@@ -84,7 +88,7 @@ export async function invitePlatformAdmin(formData: FormData): Promise<InviteRes
   });
 
   revalidatePath("/admin/admins");
-  return { success: true, inviteLink: link };
+  return { success: true };
 }
 
 export async function revokePlatformAdmin(userId: string): Promise<void> {

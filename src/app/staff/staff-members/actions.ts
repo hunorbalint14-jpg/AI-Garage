@@ -163,6 +163,19 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
 
   if (existingUser) {
     userId = existingUser.id;
+    // An invite never changes an owner's membership (AI Scan alert #61). The
+    // org-role upsert below would overwrite it: an admin could re-invite the
+    // owner as admin or accountant, then reset their password and MFA, which
+    // the account-control guard refuses only while they are owner.
+    const { data: current } = await admin
+      .from("org_users")
+      .select("role")
+      .eq("organization_id", ctx.organization.id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if ((current as { role: string } | null)?.role === "owner") {
+      return { error: "This person owns the organisation. An invite can't change their role." };
+    }
   } else {
     const { data: newUser, error: createErr } = await admin.auth.admin.createUser({
       email,

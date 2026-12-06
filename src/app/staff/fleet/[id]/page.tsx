@@ -54,6 +54,8 @@ export default async function FleetDetailPage({
     .from("customers")
     .select("id, full_name, email, phone")
     .eq("fleet_company_id", id)
+    // Only this garage's customers, whatever was linked to the fleet id.
+    .eq("organization_id", ctx.organization.id)
     .order("full_name", { ascending: true });
 
   const customerIds = (customers ?? []).map((cu) => cu.id);
@@ -63,6 +65,7 @@ export default async function FleetDetailPage({
         .from("vehicles")
         .select("id, customer_id, registration, make, model, year, mot_expiry, service_due")
         .in("customer_id", customerIds)
+        .eq("organization_id", ctx.organization.id)
         .order("registration", { ascending: true })
     : { data: [] };
 

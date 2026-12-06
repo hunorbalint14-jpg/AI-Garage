@@ -8,6 +8,7 @@ import { handoffUrl, STAFF_LANDING_PATH } from "@/lib/staff-tenant-handoff";
 import { validateSlug } from "@/lib/slug";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { emailSchema, nameSchema, passwordSchema, parseOrError } from "@/lib/validation";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const signupSchema = z.object({
@@ -36,6 +37,9 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
 
   const slugError = validateSlug(slugInput);
   if (slugError) return { error: slugError };
+
+  const limited = await enforceRateLimit("signup");
+  if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
 
   const admin = createAdminClient();
 
@@ -121,7 +125,9 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   // carries the confirm-your-email button. Fire after the response so a slow
   // Resend call never delays the reply; best-effort, because a lost or expired
   // link is recovered at sign-in (signInStaff re-sends on email_not_confirmed).
-  const confirmUrl = handoffUrl(slugInput, confirmToken.tokenHash, STAFF_LANDING_PATH, confirmToken.type);
+  const confirmUrl = handoffUrl(slugInput, confirmToken.tokenHash, STAFF_LANDING_PATH, confirmToken.type, {
+    confirm: true,
+  });
   after(() => sendOrgWelcomeEmail({ ownerName, email, orgName: businessName, slug: slugInput, confirmUrl }));
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";

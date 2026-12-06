@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockStaffContextMember } from "@/test/helpers/staff-context-mock";
+import { createTableFake } from "@/test/helpers/table-fake";
 
 vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
@@ -31,6 +32,7 @@ vi.mock("@/lib/quote-reminders", () => ({
 vi.mock("../bookings/actions", () => ({ createBooking: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
+const { createAdminClient } = await import("@/lib/supabase/admin");
 const {
   prepareStandaloneQuoteUpload,
   createStandaloneQuote,
@@ -115,6 +117,47 @@ describe("reviseQuote", () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ quotes_send: true }));
     const res = await reviseQuote({ ...validArgs, items: [] });
     expect(res).toEqual({ error: "Add at least one line item." });
+  });
+});
+
+// AI Scan alert #57: a quote line's product_id is read back with the
+// service-role client on approval (cost price into the job), so it must be a
+// product in this branch's own catalogue.
+describe("line products must be the branch's own", () => {
+  const foreignLine = { description: "Pads", type: "part" as const, quantity: 1, unit_price: 10, product_id: "p_foreign" };
+  const fake = (quotes: Record<string, unknown>[] = []) => {
+    const db = createTableFake({
+      quotes,
+      products: [
+        { id: "p_own", location_id: "l_test" },
+        { id: "p_foreign", location_id: "l_other" },
+      ],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    vi.mocked(requireStaffContext).mockResolvedValue(
+      mockStaffContextMember({ quotes_draft: true, quotes_send: true }),
+    );
+    return db;
+  };
+  const refused = { error: expect.stringMatching(/isn't in this branch's catalogue/) };
+
+  it("createStandaloneQuote refuses another branch's product", async () => {
+    const db = fake();
+    expect(await createStandaloneQuote({ customerId: "c", items: [foreignLine] })).toEqual(refused);
+    expect(db.writes).toEqual([]);
+  });
+
+  it("reviseQuote refuses another branch's product", async () => {
+    const db = fake([{ id: "q_1", location_id: "l_test", status: "pending", revision_number: 1, vat_rate: 20 }]);
+    const res = await reviseQuote({ quoteId: "q_1", items: [foreignLine], revisionNote: "Pads", channels: ["email"] });
+    expect(res).toEqual(refused);
+    expect(db.writes).toEqual([]);
+  });
+
+  it("updateStandaloneQuoteDraft refuses another branch's product", async () => {
+    const db = fake([{ id: "q_1", location_id: "l_test", status: "draft" }]);
+    expect(await updateStandaloneQuoteDraft({ quoteId: "q_1", items: [foreignLine] })).toEqual(refused);
+    expect(db.writes).toEqual([]);
   });
 });
 

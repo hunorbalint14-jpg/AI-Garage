@@ -11,9 +11,11 @@ const getUser = vi.fn();
 const createStaffTenantHandoff = vi.fn();
 const resendStaffConfirmation = vi.fn();
 const enforceRateLimit = vi.fn();
+const setCookie = vi.fn();
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: host.value }),
+  cookies: async () => ({ set: setCookie }),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signInWithPassword, getUser } }),
@@ -31,12 +33,16 @@ vi.mock("@/lib/email-confirmation", async (importOriginal) => ({
 }));
 
 const actions = await import("./actions");
+const { handoffBindingCookie } = await import("@/lib/handoff-binding");
 
 beforeEach(() => {
   vi.clearAllMocks();
   signInWithPassword.mockResolvedValue({ error: null });
   getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "mechanic@acme.test" } } });
-  createStaffTenantHandoff.mockResolvedValue({ url: "https://acme.ai-garage.test/auth/handoff?token_hash=x" });
+  createStaffTenantHandoff.mockResolvedValue({
+    url: "https://acme.ai-garage.test/auth/handoff?token_hash=x",
+    tokenHash: "x",
+  });
   resendStaffConfirmation.mockResolvedValue(true);
   enforceRateLimit.mockResolvedValue({ ok: true });
 });
@@ -84,7 +90,25 @@ describe("staff login server actions", () => {
     host.value = "ai-garage.test";
     const result = await actions.signInStaff("mechanic@acme.test", "pw");
     expect(createStaffTenantHandoff).toHaveBeenCalledWith("user-1");
+    // The token hash stays server-side: the client gets only the URL.
     expect(result).toEqual({ url: "https://acme.ai-garage.test/auth/handoff?token_hash=x" });
+  });
+
+  // AI Scan alert #69: this browser asked for the link, so /auth/handoff may
+  // redeem it straight away. Any other browser gets "Continue as <email>".
+  it("binds the handoff to this browser", async () => {
+    host.value = "ai-garage.test";
+    await actions.signInStaff("mechanic@acme.test", "pw");
+    const bind = handoffBindingCookie("x");
+    expect(setCookie).toHaveBeenCalledWith(bind.name, bind.value, bind.options);
+    expect(bind.options).toMatchObject({ path: "/auth/handoff", httpOnly: true, maxAge: 120 });
+  });
+
+  it("sets no binding cookie when the handoff can't be minted", async () => {
+    host.value = "ai-garage.test";
+    createStaffTenantHandoff.mockResolvedValue({ error: "No garage membership." });
+    expect(await actions.signInStaff("mechanic@acme.test", "pw")).toEqual({ error: "No garage membership." });
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("mints nothing when the password is wrong", async () => {

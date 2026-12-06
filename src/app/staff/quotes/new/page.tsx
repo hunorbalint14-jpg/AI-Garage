@@ -5,6 +5,7 @@ import { cachedActiveProducts } from "@/lib/location-cache";
 import { QuoteBuilder } from "./quote-builder";
 import { notFound } from "next/navigation";
 import { canDraftQuotes } from "@/lib/staff-access";
+import { hasPermission } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function NewQuotePage() {
       <QuoteBuilder
         products={products}
         defaultValidityDays={validityDays}
+        canSend={hasPermission(ctx, "quotes_send")}
       />
     </div>
   );
