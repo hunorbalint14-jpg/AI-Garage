@@ -112,7 +112,17 @@ async function findOrCreateAuthUser(email: string, fullName: string): Promise<st
     user_metadata: { full_name: fullName },
   });
   if (created.error) throw new Error(created.error.message);
-  return created.data.user.id;
+  const id = created.data.user.id;
+  // GoTrue inserts the row unconfirmed and confirms it afterwards, so the
+  // private.flag_unverified_password trigger flags DEMO_PASSWORD as unverified
+  // (the createUser response doesn't show it). The first sign-in link the demo
+  // account redeems would then replace it with a random password. We chose this
+  // password, so clear the flag; the trigger only fires on encrypted_password.
+  const cleared = await db.auth.admin.updateUserById(id, {
+    app_metadata: { password_unverified: null },
+  });
+  if (cleared.error) throw new Error(cleared.error.message);
+  return id;
 }
 
 // ── main ─────────────────────────────────────────────────────────────────────
