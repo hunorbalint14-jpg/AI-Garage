@@ -15,7 +15,7 @@ export default async function StaffMfaPage() {
   const hasPasskey = (count ?? 0) > 0;
 
   const applies = mfaAppliesToRole(ctx.orgRole);
-  const enforced = isOwnerMfaEnforced();
+  const enforced = await isOwnerMfaEnforced();
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-6 px-6 py-10 text-center">

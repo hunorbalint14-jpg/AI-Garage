@@ -1,34 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
+import { requireOrgAdminForRoute } from "@/lib/org-admin-route";
 
 // Stripe redirects here once the garage finishes (or pauses) Express
 // onboarding. We pull the live account status and persist the flags before
 // sending the user back to the settings page.
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.redirect(new URL("/staff/login", request.url));
-  }
-
-  const admin = createAdminClient();
-  // Owners and admins only, same gate as the refresh route (AI Scan #41).
-  const { data: orgUser } = await admin
-    .from("org_users")
-    .select("organization_id, role")
-    .eq("user_id", user.id)
-    .in("role", ["owner", "admin"])
-    .maybeSingle();
-
-  const orgId = orgUser?.organization_id;
-  if (!orgId) {
+  // Same gate as the refresh route: owner/admin of this tenant, step-up done
+  // (AI Scan #41, #68).
+  const ctx = await requireOrgAdminForRoute();
+  if (!ctx) {
     return NextResponse.redirect(new URL("/staff/settings", request.url));
   }
+  const orgId = ctx.organization.id;
+  const admin = createAdminClient();
 
   const { data: org } = await admin
     .from("organizations")
@@ -49,8 +36,8 @@ export async function GET(request: NextRequest) {
         .eq("id", orgId);
       await logAudit({
         organizationId: orgId,
-        actorUserId: user.id,
-        actorEmail: user.email ?? null,
+        actorUserId: ctx.user.id,
+        actorEmail: ctx.user.email ?? null,
         action: "stripe.connect_complete",
         entityType: "stripe_account",
         entityId: account.id,

@@ -90,6 +90,9 @@ export async function invalidateStaffLocationCacheForOrg(organizationId: string)
 
 export type StaffContext = {
   user: { id: string; email: string | undefined; fullName: string | null };
+  // The Supabase session (the access token's session_id claim). The MFA cookie
+  // and the mfa_verified_sessions row are bound to it (AI Scan alert 71).
+  sessionId: string | null;
   organization: { id: string; slug: string; name: string; primary_location_id: string | null };
   // The active branch (operational scope). Defaults to the first accessible
   // location when no valid cookie is set. Kept non-null so the many
@@ -144,6 +147,7 @@ const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
     email: claims.email as string | undefined,
     user_metadata: claims.user_metadata as { full_name?: string } | undefined,
   };
+  const sessionId = typeof claims.session_id === "string" && claims.session_id ? claims.session_id : null;
 
   const headersList = await headers();
   const slug =
@@ -256,6 +260,7 @@ const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
       email: user.email,
       fullName: (user.user_metadata?.full_name as string | undefined) ?? null,
     },
+    sessionId,
     organization: { id: org.id, slug: org.slug, name: org.name, primary_location_id: org.primary_location_id },
     location: activeLocation,
     activeLocation,
@@ -281,7 +286,7 @@ const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
   };
 });
 
-// MFA (AI Scan alerts #9, #29): when OWNER_MFA_ENFORCED is on, an owner /
+// MFA (AI Scan alerts #9, #29): when owner MFA is enforced, an owner /
 // admin / accountant who has not passed a passkey step-up this session gets no
 // staff context. The layout's redirect to /staff/mfa only guards page renders;
 // server actions and route handlers are called directly, so the check has to

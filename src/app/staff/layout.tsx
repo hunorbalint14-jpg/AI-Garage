@@ -133,7 +133,7 @@ export default async function StaffLayout({
   let launcher: React.ReactNode;
   let mfaVerified: boolean;
   if (streaming) {
-    mfaVerified = mfaApplies ? await hasVerifiedMfa(ctx.user.id) : true;
+    mfaVerified = mfaApplies ? await hasVerifiedMfa(ctx.user.id, ctx.sessionId) : true;
     bell = (
       <Suspense fallback={<NotificationsBellFallback />}>
         <StreamedNotificationsBell
@@ -154,7 +154,7 @@ export default async function StaffLayout({
       await Promise.all([
         unreadNotificationCount(ctx.location.id, { excludeKinds: TICKET_NOTIFICATION_KINDS }),
         listRecentNotifications(ctx.location.id, 8, { excludeKinds: TICKET_NOTIFICATION_KINDS }),
-        mfaApplies ? hasVerifiedMfa(ctx.user.id) : Promise.resolve(true),
+        mfaApplies ? hasVerifiedMfa(ctx.user.id, ctx.sessionId) : Promise.resolve(true),
         countUnreadTicketNotifications(ctx.user.id),
         latestUnreadTicketReply(ctx.user.id),
         countLiveOrgTickets(ctx.organization.id),
@@ -177,7 +177,7 @@ export default async function StaffLayout({
   // session into the garage's own log (dedup'd; no-op for members).
   await recordPlatformTenantAccess(ctx);
 
-  // Owner/admin MFA gate. When OWNER_MFA_ENFORCED is on, owners/admins who
+  // Owner/admin MFA gate. When owner MFA is enforced, owners/admins who
   // haven't cleared a passkey step-up this session go to /staff/mfa. It runs
   // before the DPA and onboarding gates: those pages need a verified session
   // (requireStaffContext), so sending an unverified user there first would
@@ -188,7 +188,7 @@ export default async function StaffLayout({
   // query).
   let showMfaNudge = false;
   if (mfaApplies && !mfaVerified) {
-    if (isOwnerMfaEnforced()) redirect("/staff/mfa");
+    if (await isOwnerMfaEnforced()) redirect("/staff/mfa");
     if (!(await isMfaNudgeDismissed(ctx.user.id))) {
       const { count } = await admin
         .from("webauthn_credentials")

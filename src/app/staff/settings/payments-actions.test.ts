@@ -3,7 +3,11 @@ import { mockStaffContextMember } from "@/test/helpers/staff-context-mock";
 
 vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
-vi.mock("@/lib/stripe", () => ({ stripe: { accounts: { retrieve: vi.fn() } }, publicOrigin: vi.fn(() => "https://x") }));
+vi.mock("@/lib/stripe", () => ({
+  stripe: { accounts: { retrieve: vi.fn() } },
+  publicOrigin: vi.fn(() => "https://x"),
+  connectOnboardingUrls: vi.fn(() => ({ refresh_url: "https://x/r", return_url: "https://x/t" })),
+}));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));

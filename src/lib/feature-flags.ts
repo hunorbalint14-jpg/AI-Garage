@@ -54,6 +54,12 @@ export const FEATURE_FLAGS = {
       "Day 1/3/7 onboarding sequence for new orgs (#506). Sends to the org owner and stops on the first real (non-demo) booking or invoice. Off = the activation cron no-ops; nothing else is affected.",
     default: false,
   },
+  owner_mfa_enforced: {
+    label: "Enforce passkey step-up for owners, admins and accountants",
+    description:
+      "On = an owner, admin or accountant must pass a passkey step-up each session before using the staff portal, and the database refuses their Data API reads until they have. A first passkey then needs a code emailed to the account. Off = a nudge banner only. Make sure owners have enrolled before turning it on.",
+    default: false,
+  },
 } as const satisfies Record<string, FeatureFlagDef>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

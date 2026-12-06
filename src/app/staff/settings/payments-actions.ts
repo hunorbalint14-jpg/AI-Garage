@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { stripe, publicOrigin } from "@/lib/stripe";
+import { stripe, connectOnboardingUrls } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
 
 type StartConnectResult = { error: string } | { url: string };
@@ -67,8 +67,7 @@ export async function startStripeConnect(): Promise<StartConnectResult> {
   try {
     const link = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${publicOrigin()}/api/stripe/connect/refresh`,
-      return_url: `${publicOrigin()}/api/stripe/connect/return`,
+      ...connectOnboardingUrls(ctx.organization.slug),
       type: "account_onboarding",
     });
     await logAudit({

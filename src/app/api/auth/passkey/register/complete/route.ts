@@ -3,7 +3,8 @@ import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consumeChallenge } from "@/lib/webauthn/challenge";
-import { mayChangePasskeys, STEP_UP_REQUIRED_MESSAGE } from "@/lib/webauthn/passkey-change";
+import { checkPasskeyChange, passkeyChangeRefusal } from "@/lib/webauthn/passkey-change";
+import { spendEnrolmentProof } from "@/lib/webauthn/enrolment-code";
 import { getRpId, isOriginAllowed } from "@/lib/webauthn/config";
 import { logAudit } from "@/lib/audit";
 
@@ -43,9 +44,11 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
 
   // Checked again here: begin's check does not bind this request.
-  // A second passkey needs a step-up with an existing one (AI Scan alert #43).
-  if (!(await mayChangePasskeys(admin, ctx.user.id))) {
-    return NextResponse.json({ error: STEP_UP_REQUIRED_MESSAGE, stepUpRequired: true }, { status: 403 });
+  // A second passkey needs a step-up with an existing one (AI Scan alert #43);
+  // a first one, while MFA is enforced, the emailed code (alert 72).
+  const check = await checkPasskeyChange(admin, { userId: ctx.user.id, sessionId: ctx.sessionId });
+  if (!check.ok) {
+    return NextResponse.json(passkeyChangeRefusal(check), { status: 403 });
   }
 
   const { error } = await admin.from("webauthn_credentials").insert({
@@ -59,6 +62,8 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+  // An emailed-code proof is good for one passkey.
+  await spendEnrolmentProof(admin, ctx.user.id);
 
   await logAudit({
     organizationId: ctx.organization.id,

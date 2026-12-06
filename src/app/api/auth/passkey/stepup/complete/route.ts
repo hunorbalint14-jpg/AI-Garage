@@ -24,11 +24,17 @@ function publicKeyToUint8(input: unknown): Uint8Array {
   return new Uint8Array(0);
 }
 
-// Verify a step-up assertion for the current staff user and set the signed,
-// user-bound ai_mfa_verified cookie. Does NOT mint a session — the user is
-// already authenticated; this only records that they cleared MFA this session.
+// Verify a step-up assertion for the current staff user, record the session
+// in mfa_verified_sessions (what RLS checks, AI Scan alerts 56, 66) and set
+// the signed ai_mfa_verified cookie bound to the same user and session (alert
+// 71). Does NOT mint a session — the user is already authenticated; this only
+// records that they cleared MFA this session.
 export async function POST(req: NextRequest) {
   const ctx = await requireStaffContext({ allowMfaPending: true });
+  const sessionId = ctx.sessionId;
+  if (!sessionId) {
+    return NextResponse.json({ error: "Sign in again to continue." }, { status: 401 });
+  }
 
   const body = await req.json();
   const assertion = body.assertion;
@@ -90,6 +96,25 @@ export async function POST(req: NextRequest) {
     })
     .eq("credential_id", credential.credential_id);
 
+  // The database's record of this step-up. If it can't be written, fail:
+  // the app would let the user in while RLS kept refusing their reads.
+  const now = Date.now();
+  const { error: recordError } = await admin
+    .from("mfa_verified_sessions")
+    .upsert(
+      { session_id: sessionId, user_id: ctx.user.id, verified_at: new Date(now).toISOString() },
+      { onConflict: "session_id" },
+    );
+  if (recordError) {
+    console.error("[stepup/complete] could not record the verified session", recordError);
+    return NextResponse.json({ error: "Couldn't complete verification. Please try again." }, { status: 500 });
+  }
+  // Prune: a row is worth nothing after the 12-hour cap.
+  await admin
+    .from("mfa_verified_sessions")
+    .delete()
+    .lt("verified_at", new Date(now - 12 * 60 * 60 * 1000).toISOString());
+
   await logAudit({
     organizationId: ctx.organization.id,
     actorUserId: ctx.user.id,
@@ -98,9 +123,8 @@ export async function POST(req: NextRequest) {
     metadata: { method: "passkey", role: ctx.orgRole },
   });
 
-
   const res = NextResponse.json({ success: true });
-  res.cookies.set(MFA_COOKIE, await makeMfaValue(ctx.user.id, Date.now()), {
+  res.cookies.set(MFA_COOKIE, await makeMfaValue(ctx.user.id, sessionId, now), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
