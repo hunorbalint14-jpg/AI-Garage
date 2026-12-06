@@ -103,6 +103,8 @@ export type AuditAction =
   // Passkeys
   | "passkey.register"
   | "passkey.revoke"
+  | "passkey.enrolment_code_sent"
+  | "passkey.enrolment_code_verified"
   // Customers (GDPR-sensitive)
   | "customer.create"
   | "customer.update"

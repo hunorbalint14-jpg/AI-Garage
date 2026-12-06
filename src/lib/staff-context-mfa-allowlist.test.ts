@@ -16,6 +16,9 @@ const ALLOWED = new Set([
   "src/app/api/auth/passkey/register/complete/route.ts",
   "src/app/api/auth/passkey/stepup/begin/route.ts",
   "src/app/api/auth/passkey/stepup/complete/route.ts",
+  // A first passkey needs an emailed code while MFA is enforced (alert 72).
+  "src/app/api/auth/passkey/enrolment-code/send/route.ts",
+  "src/app/api/auth/passkey/enrolment-code/verify/route.ts",
 ]);
 
 const ROOT = path.resolve(__dirname, "../..");

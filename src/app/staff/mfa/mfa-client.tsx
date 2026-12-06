@@ -4,6 +4,11 @@ import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { startRegistration } from "@simplewebauthn/browser";
 import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
+import { PasskeyEnrolmentCode } from "@/components/staff/passkey-enrolment-code";
+
+// register/begin answered { enrolmentCodeRequired: true }: MFA is enforced and
+// a first passkey needs the emailed code (AI Scan alert 72).
+class EnrolmentCodeRequired extends Error {}
 
 async function postJson(url: string, body?: unknown): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
@@ -12,13 +17,18 @@ async function postJson(url: string, body?: unknown): Promise<Record<string, unk
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new Error((data.error as string) ?? "Something went wrong.");
+  if (!res.ok) {
+    if (data.enrolmentCodeRequired) throw new EnrolmentCodeRequired(String(data.error ?? ""));
+    throw new Error((data.error as string) ?? "Something went wrong.");
+  }
   return data;
 }
 
 export function MfaClient({ hasPasskey, canSkip }: { hasPasskey: boolean; canSkip: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [needCode, setNeedCode] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function enroll() {
     const options = await postJson("/api/auth/passkey/register/begin");
@@ -30,6 +40,7 @@ export function MfaClient({ hasPasskey, canSkip }: { hasPasskey: boolean; canSki
 
   function run() {
     setError(null);
+    setNotice(null);
     startTransition(async () => {
       try {
         if (!hasPasskey) await enroll();
@@ -37,13 +48,35 @@ export function MfaClient({ hasPasskey, canSkip }: { hasPasskey: boolean; canSki
         // Full reload so the layout re-runs with the freshly-set MFA cookie.
         window.location.href = "/staff";
       } catch (e) {
+        if (e instanceof EnrolmentCodeRequired) {
+          setNeedCode(true);
+          return;
+        }
         setError((e as Error).message || "Something went wrong. Please try again.");
       }
     });
   }
 
+  if (needCode) {
+    return (
+      <PasskeyEnrolmentCode
+        onVerified={() => {
+          // The passkey prompt needs a fresh click (browsers want a user
+          // gesture for it), so hand back to the button.
+          setNeedCode(false);
+          setNotice("Email confirmed. Now set up your passkey.");
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex w-full flex-col gap-3">
+      {notice && (
+        <p className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-600 dark:text-green-400">
+          {notice}
+        </p>
+      )}
       {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
 
       <button

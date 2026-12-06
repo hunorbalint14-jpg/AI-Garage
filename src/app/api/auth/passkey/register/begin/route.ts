@@ -3,16 +3,18 @@ import { generateRegistrationOptions } from "@simplewebauthn/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setChallenge } from "@/lib/webauthn/challenge";
-import { mayChangePasskeys, STEP_UP_REQUIRED_MESSAGE } from "@/lib/webauthn/passkey-change";
+import { checkPasskeyChange, passkeyChangeRefusal } from "@/lib/webauthn/passkey-change";
 import { getRpId, getRpName } from "@/lib/webauthn/config";
 
 export async function POST(_req: NextRequest) {
   const ctx = await requireStaffContext({ allowMfaPending: true });
   const admin = createAdminClient();
 
-  // A second passkey needs a step-up with an existing one (AI Scan alert #43).
-  if (!(await mayChangePasskeys(admin, ctx.user.id))) {
-    return NextResponse.json({ error: STEP_UP_REQUIRED_MESSAGE, stepUpRequired: true }, { status: 403 });
+  // A second passkey needs a step-up with an existing one (AI Scan alert #43);
+  // a first one, while MFA is enforced, the emailed code (alert 72).
+  const check = await checkPasskeyChange(admin, { userId: ctx.user.id, sessionId: ctx.sessionId });
+  if (!check.ok) {
+    return NextResponse.json(passkeyChangeRefusal(check), { status: 403 });
   }
 
   const { data: existing } = await admin

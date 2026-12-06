@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { deletePasskey } from "./passkeys-actions";
 import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 import { useConfirm } from "@/components/confirm-provider";
+import { PasskeyEnrolmentCode } from "@/components/staff/passkey-enrolment-code";
 
 export type PasskeyRow = {
   credential_id: string;
@@ -23,6 +24,9 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
   const [pending, startTrans] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // MFA enforced and no passkey yet: the first one needs the emailed code
+  // (AI Scan alert 72).
+  const [needCode, setNeedCode] = useState(false);
 
   async function handleAdd() {
     setError(null);
@@ -38,7 +42,12 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
 
     try {
       let beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
-      if (beginRes.status === 403 && (await beginRes.clone().json().catch(() => ({}))).stepUpRequired) {
+      const refusal = beginRes.status === 403 ? await beginRes.clone().json().catch(() => ({})) : {};
+      if (refusal.enrolmentCodeRequired) {
+        setNeedCode(true);
+        return;
+      }
+      if (refusal.stepUpRequired) {
         // Adding a second passkey needs a step-up with an existing one first.
         await passkeyStepUp();
         beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
@@ -139,6 +148,17 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
           ))
         )}
       </div>
+
+      {needCode && (
+        <div className="mt-3 max-w-md">
+          <PasskeyEnrolmentCode
+            onVerified={() => {
+              setNeedCode(false);
+              setSuccess("Email confirmed. Click Add a passkey to finish.");
+            }}
+          />
+        </div>
+      )}
 
       <div className="mt-3 flex items-center gap-3">
         <Button onClick={handleAdd} variant="outline">

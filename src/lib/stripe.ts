@@ -36,6 +36,18 @@ export function tenantOrigin(slug: string): string {
   return `https://${slug}.${ROOT_HOST}`;
 }
 
+// Where Stripe sends a garage back to from Connect onboarding. On the tenant's
+// own subdomain, not the apex: the refresh/return routes need the staff
+// session AND the passkey step-up cookie, which both live on the subdomain
+// (AI Scan alert #68).
+export function connectOnboardingUrls(slug: string): { refresh_url: string; return_url: string } {
+  const origin = tenantOrigin(slug);
+  return {
+    refresh_url: `${origin}/api/stripe/connect/refresh`,
+    return_url: `${origin}/api/stripe/connect/return`,
+  };
+}
+
 export function tenantPayUrl(invoiceId: string): string {
   return `${PUBLIC_ORIGIN}/pay/${invoiceId}`;
 }
