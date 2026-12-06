@@ -122,7 +122,7 @@ describe.each([
   it("signs the state for this tenant's organisation and user", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext());
     const res = await begin(req(path));
-    expect(res.headers.get("location")).toMatch(new RegExp(`^${provider.replace(/[.]/g, "\\.")}`));
+    expect(res.headers.get("location")?.startsWith(provider)).toBe(true);
     expect(signOAuthState).toHaveBeenCalledWith({ orgId: "o_test", userId: "u_test" });
   });
 });
