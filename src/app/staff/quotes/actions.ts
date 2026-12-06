@@ -28,7 +28,11 @@ import {
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service";
 import { decrypt } from "@/lib/encryption";
 import { dispatchQuoteReminder, encryptLinkToken } from "@/lib/quote-reminders";
+import { checkQuoteLineRefs } from "@/lib/quote-line-refs";
 import { createBooking } from "../bookings/actions";
+
+// These quotes store only product links; findings belong to job quotes.
+const productRefs = (items: StandaloneQuoteItemInput[]) => items.map((i) => ({ product_id: i.product_id }));
 
 export type StandaloneQuoteItemInput = {
   description: string;
@@ -106,6 +110,9 @@ export async function createStandaloneQuote(args: {
     if (!Number.isFinite(it.quantity) || it.quantity <= 0) return { error: "Quantity must be greater than 0." };
     if (!Number.isFinite(it.unit_price) || it.unit_price < 0) return { error: "Unit price must be 0 or greater." };
   }
+
+  const refErr = await checkQuoteLineRefs(admin, productRefs(args.items), { locationId: ctx.location.id });
+  if (refErr) return { error: refErr };
 
   // Verify customer + vehicle belong to this org (both are org-global now).
   const { data: customer } = await admin
@@ -634,6 +641,8 @@ export async function reviseQuote(args: {
   if (q.status !== "pending" && q.status !== "expired") {
     return { error: "Only pending or expired quotes can be revised." };
   }
+  const refErr = await checkQuoteLineRefs(admin, productRefs(args.items), { locationId: ctx.location.id });
+  if (refErr) return { error: refErr };
 
   const customer = q.quote_type === "job" ? q.job?.customer ?? null : q.customer;
   const vehicleReg = (q.quote_type === "job" ? q.job?.vehicle : q.vehicle)?.registration ?? null;
@@ -978,6 +987,8 @@ export async function updateStandaloneQuoteDraft(args: {
       if (!Number.isFinite(it.quantity) || it.quantity <= 0) return { error: "Quantity must be > 0." };
       if (!Number.isFinite(it.unit_price) || it.unit_price < 0) return { error: "Unit price must be >= 0." };
     }
+    const refErr = await checkQuoteLineRefs(admin, productRefs(args.items), { locationId: ctx.location.id });
+    if (refErr) return { error: refErr };
     const { subtotal, vat, total } = computeTotals(args.items);
     updates.subtotal = subtotal;
     updates.vat_amount = vat;

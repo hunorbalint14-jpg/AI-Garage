@@ -8,6 +8,7 @@ import { handoffUrl, STAFF_LANDING_PATH } from "@/lib/staff-tenant-handoff";
 import { validateSlug } from "@/lib/slug";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { emailSchema, nameSchema, passwordSchema, parseOrError } from "@/lib/validation";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const signupSchema = z.object({
@@ -36,6 +37,9 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
 
   const slugError = validateSlug(slugInput);
   if (slugError) return { error: slugError };
+
+  const limited = await enforceRateLimit("signup");
+  if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
 
   const admin = createAdminClient();
 

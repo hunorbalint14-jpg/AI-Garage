@@ -11,7 +11,7 @@ import { vi } from "vitest";
 //   expect(db.writes).toContainEqual(expect.objectContaining({ table: "location_users", op: "update" }));
 //
 // Supported: select (incl. { count: "exact", head: true }), eq, neq, in, is,
-// lt, ilike (literal match after unescaping), order/limit (ignored), update,
+// lt, gt, ilike (literal match after unescaping), order/limit (ignored), update,
 // delete, insert, upsert, maybeSingle, single, and awaiting the builder.
 // `failOn` makes every query on that table error.
 
@@ -79,6 +79,7 @@ export function createTableFake(
       in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
       is: (col: string, val: unknown) => (filters.push((r) => (r[col] ?? null) === val), chain),
       lt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) < val), chain),
+      gt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) > val), chain),
       ilike: (col: string, pattern: string) => {
         const literal = pattern.replace(/\\([\\%_])/g, "$1").toLowerCase();
         filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);

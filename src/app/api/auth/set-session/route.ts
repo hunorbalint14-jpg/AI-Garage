@@ -4,6 +4,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { resolvePortalForUser } from "@/lib/tenant-data";
 import { settleUnverifiedPassword } from "@/lib/unverified-password";
+import { isSameOriginRequest } from "@/lib/same-origin";
 
 // Bridge endpoint used by the /auth/callback HTML shim. Receives the access +
 // refresh tokens the magiclink left in the URL fragment, calls supabase.setSession
@@ -14,6 +15,13 @@ import { settleUnverifiedPassword } from "@/lib/unverified-password";
 // flow (#access_token=...). The hash never reaches the server, so we bridge it
 // here client-side. PKCE (?code=) handled separately in /auth/callback GET.
 export async function POST(request: NextRequest) {
+  // Only the bridge page on this host may call this. A cross-site form post
+  // (text/plain bodies parse as JSON too) could otherwise sign the visitor in
+  // to the sender's account (AI Scan alert #69).
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const limited = await enforceRateLimit("token");
   if (!limited.ok) {
     return NextResponse.json(

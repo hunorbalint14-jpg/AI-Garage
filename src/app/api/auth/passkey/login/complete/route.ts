@@ -8,6 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { createStaffTenantHandoff } from "@/lib/staff-tenant-handoff";
+import { handoffBindingCookie } from "@/lib/handoff-binding";
 
 function publicKeyToUint8(input: unknown): Uint8Array {
   if (input instanceof Uint8Array) return input;
@@ -162,7 +163,11 @@ export async function POST(req: NextRequest) {
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 500 });
     }
-    return NextResponse.json({ success: true, redirect: result.url });
+    // This browser is the one the link is for (AI Scan alert #69).
+    const res = NextResponse.json({ success: true, redirect: result.url });
+    const bind = handoffBindingCookie(result.tokenHash);
+    res.cookies.set(bind.name, bind.value, bind.options);
+    return res;
   }
 
   // Same-subdomain flow: mint session inline

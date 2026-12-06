@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Video, CheckCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalContext, requireOwnedQuote } from "@/lib/portal-auth";
+import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { PortalShell } from "../../portal-shell";
 import { QuoteResponseOwner } from "./quote-response-owner";
@@ -68,9 +68,11 @@ export default async function PortalQuoteDetailPage({
   const items = (itemsRes.data ?? []) as Item[];
 
   const videoUrl = detail.video_path ? await createSignedReadUrl(detail.video_path, 1800) : null;
-  const isPending = detail.status === "pending";
+  // Past its expiry but not yet swept: show it as expired, with no response buttons.
+  const expired = detail.status === "pending" && isQuoteExpired(quote.expires_at);
+  const isPending = detail.status === "pending" && !expired;
   const justPaid = deposit === "success";
-  const banner = STATUS_BANNER[detail.status];
+  const banner = STATUS_BANNER[expired ? "expired" : detail.status];
 
   return (
     <PortalShell org={org}>

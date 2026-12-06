@@ -71,12 +71,15 @@ export function JobDetail({
   products,
   services,
   quotes,
+  canSendQuotes,
 }: {
   job: Job;
   items: JobItem[];
   products: Product[];
   services: Service[];
   quotes: QuoteSummary[];
+  /** quotes_send: without it the quote builder only saves drafts. */
+  canSendQuotes: boolean;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -318,6 +321,7 @@ export function JobDetail({
         <QuoteBuilder
           jobId={job.id}
           products={products}
+          canSend={canSendQuotes}
           vehicleDescription={[job.vehicle?.year, job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ") || undefined}
         />
       )}

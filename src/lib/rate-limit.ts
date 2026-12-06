@@ -66,6 +66,11 @@ const LIMITERS = {
   // (scope "global"), so the widget can't be used to text one number
   // repeatedly at the platform's expense.
   bookingSms: makeLimiter("bookingSms", 3, "86400 s"),
+  // Account creation (per IP). Garage sign-up makes an auth user, an org, a
+  // branch and a Stripe-ready tenant, and both forms send a confirmation
+  // email, so a script mustn't be able to loop them (AI Scan #73).
+  signup: makeLimiter("signup", 5, "3600 s"),
+  register: makeLimiter("register", 10, "3600 s"),
 } as const;
 
 export type RateLimitBucket = keyof typeof LIMITERS;
