@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import { logAudit } from "@/lib/audit";
+import { handoffBindingCookie } from "@/lib/handoff-binding";
 
 const ROOT = process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
 const ROOT_HOST = ROOT.split(":")[0];
@@ -55,5 +56,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   });
 
   const target = `${PROTO}://${org.slug}.${ROOT_HOST}${PORT}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent("/staff")}`;
-  return NextResponse.redirect(target);
+  // This browser is the one the link is for (AI Scan alert #69).
+  const res = NextResponse.redirect(target);
+  const bind = handoffBindingCookie(tokenHash);
+  res.cookies.set(bind.name, bind.value, bind.options);
+  return res;
 }

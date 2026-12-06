@@ -1,7 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalContext, requireOwnedQuote } from "@/lib/portal-auth";
+import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { applyApprovedItems } from "@/lib/quote-apply";
 import { getQuoteVatRate } from "@/lib/quote-service";
 import { bankQuoteLines } from "@/lib/deferred-work";
@@ -19,6 +19,8 @@ import { effectiveFeePercent } from "@/lib/tenant-plans";
 // Stripe deposit metadata (so the existing webhook applies items on payment).
 // We reuse applyApprovedItems() from lib/quote-apply; the rest is replicated
 // here on purpose so the token path is never touched.
+
+const EXPIRED = "This quote has expired. Contact the garage to renew it.";
 
 export type OwnerApproveResult = { error: string } | { success: true; depositUrl?: string };
 export type OwnerDeclineResult = { error: string } | { success: true };
@@ -122,6 +124,7 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
 
   const quote = await requireOwnedQuote(customer.id, quoteId);
   if (quote.status !== "pending") return { error: "This quote has already been responded to." };
+  if (isQuoteExpired(quote.expires_at)) return { error: EXPIRED };
 
   const admin = createAdminClient();
   const org = await loadOrg(location.id);
@@ -143,8 +146,8 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
 
   const quotesTable = "quotes";
 
-  // Atomic claim: only a row still `pending` flips, so a concurrent token-path
-  // response can't double-apply.
+  // Atomic claim: only a row still `pending` and unexpired flips, so a
+  // concurrent token-path response can't double-apply.
   const { data: claimed, error: claimErr } = await admin
     .from(quotesTable)
     .update({
@@ -157,6 +160,7 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
     })
     .eq("id", quote.id)
     .eq("status", "pending")
+    .gt("expires_at", new Date().toISOString())
     .select("id, location_id, total, created_by")
     .maybeSingle();
   if (claimErr) return { error: claimErr.message };
@@ -250,6 +254,7 @@ export async function declineQuoteAsOwner(quoteId: string, reason: string | null
 
   const quote = await requireOwnedQuote(customer.id, quoteId);
   if (quote.status !== "pending") return { error: "This quote has already been responded to." };
+  if (isQuoteExpired(quote.expires_at)) return { error: EXPIRED };
 
   const admin = createAdminClient();
   const cleanReason = reason?.trim().slice(0, 1000) || null;
@@ -260,6 +265,7 @@ export async function declineQuoteAsOwner(quoteId: string, reason: string | null
     .update({ status: "declined", responded_at: new Date().toISOString(), decline_reason: cleanReason })
     .eq("id", quote.id)
     .eq("status", "pending")
+    .gt("expires_at", new Date().toISOString())
     .select("id, location_id, total, created_by")
     .maybeSingle();
   if (claimErr) return { error: claimErr.message };

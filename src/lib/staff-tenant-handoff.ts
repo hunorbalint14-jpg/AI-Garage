@@ -85,10 +85,15 @@ export async function findTenantSlugForUser(userId: string): Promise<string | nu
 // Mint the handoff for an ALREADY-AUTHENTICATED user. Takes only the user id:
 // the email the token is minted for comes from that user's own auth record, so
 // a caller can never point the token at a different account.
+//
+// The caller redirects THIS browser to the URL, so it must also set
+// handoffBindingCookie(tokenHash) on its response: /auth/handoff redeems
+// straight away only for the browser holding it (AI Scan alert #69). Never
+// return tokenHash to the client.
 export async function createStaffTenantHandoff(
   userId: string,
   next: string = STAFF_LANDING_PATH,
-): Promise<{ url: string } | { error: string }> {
+): Promise<{ url: string; tokenHash: string } | { error: string }> {
   const admin = createAdminClient();
 
   const { data: userRes, error: userErr } = await admin.auth.admin.getUserById(userId);
@@ -105,5 +110,5 @@ export async function createStaffTenantHandoff(
   if (error || !tokenHash) {
     return { error: error?.message ?? "Failed to generate handoff token." };
   }
-  return { url: handoffUrl(slug, tokenHash, next) };
+  return { url: handoffUrl(slug, tokenHash, next), tokenHash };
 }

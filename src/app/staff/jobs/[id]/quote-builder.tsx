@@ -37,10 +37,13 @@ export function QuoteBuilder({
   jobId,
   products,
   vehicleDescription,
+  canSend,
 }: {
   jobId: string;
   products: Product[];
   vehicleDescription?: string;
+  /** quotes_send: without it only "Save draft" is offered (the action refuses a send). */
+  canSend: boolean;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -370,9 +373,11 @@ export function QuoteBuilder({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => handleSubmit("send")} disabled={pending}>
-              <Send className="mr-2 h-4 w-4" /> Send to customer
-            </Button>
+            {canSend && (
+              <Button onClick={() => handleSubmit("send")} disabled={pending}>
+                <Send className="mr-2 h-4 w-4" /> Send to customer
+              </Button>
+            )}
             <Button variant="outline" onClick={() => handleSubmit("draft")} disabled={pending}>
               Save draft
             </Button>

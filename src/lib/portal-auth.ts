@@ -227,7 +227,15 @@ export type PortalQuote = {
   location_id: string;
   customer_id: string;
   status: string;
+  expires_at: string | null;
 };
+
+// Same rule as the token path (verifyQuoteAccess): a quote with no expiry, or
+// one past it, can't be answered, even before the expiry sweep flips its
+// status (AI Scan alert #70).
+export function isQuoteExpired(expiresAt: string | null, now: number = Date.now()): boolean {
+  return !expiresAt || new Date(expiresAt).getTime() <= now;
+}
 
 // Resolve a unified quote by id and assert this customer owns it. Job quotes
 // are owned via their parent job's customer; standalone quotes carry
@@ -242,7 +250,7 @@ export async function requireOwnedQuote(
 
   const { data } = await admin
     .from("quotes")
-    .select("id, quote_type, job_id, location_id, customer_id, status, job:jobs(customer_id, location_id)")
+    .select("id, quote_type, job_id, location_id, customer_id, status, expires_at, job:jobs(customer_id, location_id)")
     .eq("id", quoteId)
     .maybeSingle();
   if (!data) notFound();
@@ -255,6 +263,7 @@ export async function requireOwnedQuote(
     location_id: string;
     customer_id: string | null;
     status: string;
+    expires_at: string | null;
     job: { customer_id: string | null; location_id: string } | null;
   };
 
@@ -268,5 +277,6 @@ export async function requireOwnedQuote(
     location_id: row.location_id,
     customer_id: customerId,
     status: row.status,
+    expires_at: row.expires_at,
   };
 }

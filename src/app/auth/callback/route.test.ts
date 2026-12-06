@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+// @ts-expect-error -- jsdom ships no type declarations (no @types/jsdom here)
+import { JSDOM, VirtualConsole } from "jsdom";
 
 // The no-code branch returns an inline HTML bridge that embeds `next` (from
 // the URL) and a fallback built from the Host header. AI Scan alert #10: a
@@ -109,5 +111,63 @@ describe("/auth/callback code exchange", () => {
   it("leaves an ordinary account's password alone", async () => {
     await exchange();
     expect(updateUserById).not.toHaveBeenCalled();
+  });
+});
+
+// AI Scan alert #69 (login CSRF): anyone can build a bridge URL with tokens for
+// their own account and send it to someone else. The bridge must name the
+// account and wait for the visitor to continue before it sets a session.
+describe("/auth/callback bridge asks before signing in", () => {
+  const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const jwt = (claims: unknown) => `${b64url({ alg: "none" })}.${b64url(claims)}.sig`;
+
+  async function load(hash: string) {
+    const { res, html } = await bridge("next=/dashboard");
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const virtualConsole = new VirtualConsole(); // jsdom can't navigate; swallow that
+    const dom = new JSDOM(html, {
+      url: `https://smith-motors.ai-garage.test/auth/callback?next=/dashboard#${hash}`,
+      runScripts: "dangerously",
+      virtualConsole,
+      beforeParse(window: { fetch: unknown }) {
+        window.fetch = fetchMock;
+      },
+    });
+    return { res, dom, doc: dom.window.document, fetchMock };
+  }
+
+  it("names the account and sets no session until the visitor continues", async () => {
+    const at = jwt({ sub: "u_attacker", email: "attacker@example.com" });
+    const { res, dom, doc, fetchMock } = await load(`access_token=${at}&refresh_token=rt`);
+    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+
+    expect(doc.getElementById("ask")!.hidden).toBe(false);
+    expect(doc.getElementById("who")!.textContent).toBe("attacker@example.com");
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The tokens leave the address bar straight away.
+    expect(dom.window.location.hash).toBe("");
+
+    doc.getElementById("go")!.click();
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/set-session", expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ access_token: at, refresh_token: "rt" }),
+    }));
+  });
+
+  it("shows the email as text, never as markup", async () => {
+    const at = jwt({ sub: "u_1", email: "<img src=x onerror=alert(1)>@example.com" });
+    const { doc } = await load(`access_token=${at}&refresh_token=rt`);
+    const who = doc.getElementById("who")!;
+    expect(who.textContent).toBe("<img src=x onerror=alert(1)>@example.com");
+    expect(who.children).toHaveLength(0);
+  });
+
+  it("still asks when the token carries no readable email", async () => {
+    const { doc, fetchMock } = await load("access_token=not-a-jwt&refresh_token=rt");
+    expect(doc.getElementById("ask")!.hidden).toBe(false);
+    expect(doc.getElementById("who")!.textContent).toBe("the account it was sent to");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

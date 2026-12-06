@@ -29,11 +29,12 @@ vi.mock("@/lib/tenant-data", () => ({
 
 const { POST } = await import("./route");
 
-const post = () =>
+const SAME_ORIGIN = { origin: "https://smith-motors.example", "x-forwarded-host": "smith-motors.example" };
+const post = (headers: Record<string, string> = SAME_ORIGIN) =>
   POST(
     new Request("https://smith-motors.example/api/auth/set-session", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify({ access_token: "at", refresh_token: "rt" }),
     }) as never,
   );
@@ -72,5 +73,20 @@ describe("/api/auth/set-session", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("set-cookie")).toContain("sb-access-token=session");
     expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  // AI Scan alert #69: another site could POST someone else's tokens here and
+  // sign the visitor in as that account.
+  it("refuses tokens posted from another site", async () => {
+    const res = await post({ origin: "https://evil.example", "x-forwarded-host": "smith-motors.example" });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("refuses a POST with no Origin", async () => {
+    const res = await post({ "x-forwarded-host": "smith-motors.example" });
+    expect(res.status).toBe(403);
+    expect(setSession).not.toHaveBeenCalled();
   });
 });

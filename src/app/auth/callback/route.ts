@@ -29,11 +29,30 @@ export async function GET(request: NextRequest) {
     // go through jsonForScript: plain JSON.stringify leaves "</script>" intact
     // and an attacker-crafted link could close this script and run their own
     // (AI Scan alert #10).
+    //
+    // Login CSRF (AI Scan alert #69): anyone can build this URL with tokens
+    // for their OWN account and send it to someone else. So the page names
+    // the account (the email claim in the access token) and signs in only
+    // when the visitor chooses to continue.
     const fallback = `${origin}/login?error=auth-callback-failed`;
     const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>Signing you in…</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Continue signing in</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+  main{max-width:380px;margin:24px;padding:32px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.03)}
+  h1{margin:0 0 8px;font-size:22px;color:#fff} p{margin:0 0 16px;font-size:14px;line-height:1.5;color:#9ca3af} strong{color:#fff;word-break:break-all}
+  button{width:100%;padding:11px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  small{display:block;margin-top:14px;font-size:12px;color:#6b7280}
+</style></head>
 <body>
-<p style="font-family:system-ui;padding:24px">Signing you in…</p>
+<main id="ask" hidden>
+  <h1>Continue signing in</h1>
+  <p>This link signs you in as <strong id="who">the account it was sent to</strong>.</p>
+  <button id="go" type="button">Continue</button>
+  <small>Not your account? Close this page. Nothing happens unless you continue.</small>
+</main>
+<p id="busy" hidden>Signing you in…</p>
 <script>
 (function () {
   var hash = (window.location.hash || "").replace(/^#/, "");
@@ -42,22 +61,42 @@ export async function GET(request: NextRequest) {
   var at = p.get("access_token");
   var rt = p.get("refresh_token");
   if (!at || !rt) { window.location.replace(${jsonForScript(fallback)}); return; }
-  fetch("/api/auth/set-session", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ access_token: at, refresh_token: rt }),
-  }).then(function (r) {
-    if (!r.ok) { window.location.replace(${jsonForScript(fallback)}); return; }
-    window.location.replace(${jsonForScript(next)});
-  }).catch(function () {
-    window.location.replace(${jsonForScript(fallback)});
+  // Keep the tokens out of the address bar and history.
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  try {
+    var b64 = at.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    var claims = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (claims && typeof claims.email === "string" && claims.email) {
+      document.getElementById("who").textContent = claims.email;
+    }
+  } catch (e) {}
+  document.getElementById("ask").hidden = false;
+  document.getElementById("go").addEventListener("click", function () {
+    document.getElementById("ask").hidden = true;
+    document.getElementById("busy").hidden = false;
+    fetch("/api/auth/set-session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ access_token: at, refresh_token: rt }),
+    }).then(function (r) {
+      if (!r.ok) { window.location.replace(${jsonForScript(fallback)}); return; }
+      window.location.replace(${jsonForScript(next)});
+    }).catch(function () {
+      window.location.replace(${jsonForScript(fallback)});
+    });
   });
 })();
 </script>
 </body></html>`;
     return new NextResponse(html, {
       status: 200,
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "x-frame-options": "DENY",
+        "content-security-policy": "frame-ancestors 'none'",
+      },
     });
   }
 

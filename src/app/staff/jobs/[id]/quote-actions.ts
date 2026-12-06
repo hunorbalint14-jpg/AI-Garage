@@ -24,6 +24,7 @@ import {
 } from "@/lib/quote-storage";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service";
 import { encryptLinkToken } from "@/lib/quote-reminders";
+import { checkQuoteLineRefs } from "@/lib/quote-line-refs";
 
 export type QuoteItemInput = {
   description: string;
@@ -107,7 +108,10 @@ export async function createQuote(args: {
   asDraft?: boolean;
 }): Promise<CreateQuoteResult> {
   const ctx = await requireStaffContext();
-  if (!hasPermission(ctx, "quotes_draft")) return { error: "Permission denied." };
+  // A non-draft quote is created pending with a live customer link, so it
+  // needs the send permission; drafting alone isn't enough (AI Scan alert #59).
+  const needed = args.asDraft ? "quotes_draft" : "quotes_send";
+  if (!hasPermission(ctx, needed)) return { error: "Permission denied." };
   const admin = createAdminClient();
 
   if (!args.items.length) return { error: "Add at least one item to the quote." };
@@ -129,6 +133,9 @@ export async function createQuote(args: {
   if ((job as { status: string }).status !== "open") {
     return { error: "Cannot raise a quote on a closed job." };
   }
+
+  const refErr = await checkQuoteLineRefs(admin, args.items, { locationId: ctx.location.id, jobId: args.jobId });
+  if (refErr) return { error: refErr };
 
   // Optional video — verify the upload only when one was attached. It must be
   // the path prepareQuoteUpload issued for this branch, job and quote id: the

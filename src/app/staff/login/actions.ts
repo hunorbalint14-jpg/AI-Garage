@@ -1,11 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { createStaffTenantHandoff } from "@/lib/staff-tenant-handoff";
+import { handoffBindingCookie } from "@/lib/handoff-binding";
 import { isEmailNotConfirmed, resendStaffConfirmation } from "@/lib/email-confirmation";
 
 const ROOT =
@@ -82,5 +83,11 @@ export async function signInStaff(
 
   // The token minter lives in a plain lib module, never in this "use server"
   // file: every export here is a public server action.
-  return createStaffTenantHandoff(user.id);
+  const handoff = await createStaffTenantHandoff(user.id);
+  if ("error" in handoff) return handoff;
+  // Mark this browser as the one the link is for, so the tenant subdomain
+  // signs it in without asking (AI Scan alert #69).
+  const bind = handoffBindingCookie(handoff.tokenHash);
+  (await cookies()).set(bind.name, bind.value, bind.options);
+  return { url: handoff.url };
 }

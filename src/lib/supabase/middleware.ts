@@ -14,12 +14,19 @@ const MAX_SESSION_MS = 12 * 60 * 60 * 1000; // 12 hours (absolute cap)
 // fires. GoTrue's [auth.sessions] timebox is the server-authoritative backstop.
 const SESSION_COOKIE_MAX_AGE_S = 7 * 24 * 60 * 60; // 7 days
 
+// Request headers the proxy sets for the app to trust (tenant, admin host,
+// path). A client can send its own copies, and the proxy only sets each one
+// when its condition matches, so every incoming copy is dropped first: only
+// the proxy's values reach the app (AI Scan alert #63).
+export const INTERNAL_REQUEST_HEADERS = ["x-tenant-slug", "x-platform-host", "x-pathname"] as const;
+
 export async function updateSession(
   request: NextRequest,
   extraRequestHeaders?: Record<string, string>,
 ) {
   const buildForwardHeaders = () => {
     const h = new Headers(request.headers);
+    for (const name of INTERNAL_REQUEST_HEADERS) h.delete(name);
     if (extraRequestHeaders) {
       for (const [k, v] of Object.entries(extraRequestHeaders)) {
         h.set(k, v);
@@ -96,20 +103,18 @@ export async function updateSession(
         const isStaff = pathname.startsWith("/staff");
 
         try {
-          // Resolve org from the tenant slug injected by the proxy.
-          const tenantSlug =
-            extraRequestHeaders?.["x-tenant-slug"] ??
-            request.headers.get("x-tenant-slug") ??
-            null;
+          // Resolve org from the tenant slug the proxy set (never a client
+          // copy of the header). The subdomain is the organisation's slug.
+          const tenantSlug = extraRequestHeaders?.["x-tenant-slug"] ?? null;
           let organizationId: string | null = null;
           if (tenantSlug) {
             const admin = createAdminClient();
-            const { data: loc } = await admin
-              .from("locations")
-              .select("organization_id")
+            const { data: org } = await admin
+              .from("organizations")
+              .select("id")
               .eq("slug", tenantSlug)
               .maybeSingle();
-            organizationId = loc?.organization_id ?? null;
+            organizationId = (org as { id: string } | null)?.id ?? null;
           }
           await logAudit({
             action: "auth.logout",
