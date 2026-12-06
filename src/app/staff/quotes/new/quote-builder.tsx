@@ -51,9 +51,12 @@ type Phase = "idle" | "uploading" | "sending" | "sent" | "error";
 export function QuoteBuilder({
   products,
   defaultValidityDays,
+  canSend,
 }: {
   products: Product[];
   defaultValidityDays: number;
+  /** quotes_send: without it only "Save as draft" is offered (the action refuses a send). */
+  canSend: boolean;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -579,9 +582,11 @@ export function QuoteBuilder({
 
       {/* Actions */}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={handleSendNow} disabled={pending || phase === "uploading"}>
-          <Send className="mr-2 h-4 w-4" /> {phase === "sending" ? "Sending…" : "Send to customer"}
-        </Button>
+        {canSend && (
+          <Button onClick={handleSendNow} disabled={pending || phase === "uploading"}>
+            <Send className="mr-2 h-4 w-4" /> {phase === "sending" ? "Sending…" : "Send to customer"}
+          </Button>
+        )}
         <Button variant="outline" onClick={handleSaveDraft} disabled={pending || phase === "uploading"}>
           <Save className="mr-2 h-4 w-4" /> Save as draft
         </Button>

@@ -376,7 +376,14 @@ export default async function JobDetailPage({
         );
       })()}
 
-      <JobDetail job={job} items={items} products={productOptions} services={services} quotes={quotes} />
+      <JobDetail
+        job={job}
+        items={items}
+        products={productOptions}
+        services={services}
+        quotes={quotes}
+        canSendQuotes={hasPermission(ctx, "quotes_send")}
+      />
     </div>
   );
 }

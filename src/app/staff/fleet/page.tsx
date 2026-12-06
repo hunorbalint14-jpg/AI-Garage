@@ -32,11 +32,12 @@ export default async function FleetPage() {
     (companies ?? []).map(async (c) => {
       const [custRes, vehRes] = await Promise.all([
         admin.from("customers").select("id", { count: "exact", head: true })
-          .eq("fleet_company_id", c.id),
+          .eq("fleet_company_id", c.id)
+          .eq("organization_id", ctx.organization.id),
         admin.from("vehicles").select("id", { count: "exact", head: true })
           .eq("organization_id", ctx.organization.id)
           .in("customer_id",
-            (await admin.from("customers").select("id").eq("fleet_company_id", c.id)).data?.map((r) => r.id) ?? []
+            (await admin.from("customers").select("id").eq("fleet_company_id", c.id).eq("organization_id", ctx.organization.id)).data?.map((r) => r.id) ?? []
           ),
       ]);
       return { ...c, customerCount: custRes.count ?? 0, vehicleCount: vehRes.count ?? 0 };

@@ -9,6 +9,11 @@ vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/slug-availability", () => ({ findSlugConflict: vi.fn(async () => null) }));
 vi.mock("@/lib/signup-welcome", () => ({ sendOrgWelcomeEmail: vi.fn(async () => undefined) }));
+const enforceRateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  tooManyAttemptsError: (await importOriginal<typeof import("@/lib/rate-limit")>()).tooManyAttemptsError,
+  enforceRateLimit,
+}));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { sendOrgWelcomeEmail } = await import("@/lib/signup-welcome");
@@ -33,6 +38,23 @@ beforeEach(() => {
   vi.clearAllMocks();
   db = createTableFake({ organizations: [], locations: [], org_users: [] });
   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+  enforceRateLimit.mockResolvedValue({ ok: true });
+});
+
+// AI Scan alert #73: each sign-up creates a user, an org and a branch and sends
+// an email; nothing stopped a script looping it.
+describe("signUpGarage rate limit", () => {
+  it("counts sign-ups per IP", async () => {
+    await signUpGarage(form());
+    expect(enforceRateLimit).toHaveBeenCalledWith("signup");
+  });
+
+  it("creates nothing once the IP is over the limit", async () => {
+    enforceRateLimit.mockResolvedValue({ ok: false, retryAfter: 1800 });
+    expect(await signUpGarage(form())).toEqual({ error: "Too many attempts. Please try again in 30 minutes." });
+    expect(db.admin.auth.admin.createUser).not.toHaveBeenCalled();
+    expect(db.writes).toEqual([]);
+  });
 });
 
 describe("signUpGarage", () => {
