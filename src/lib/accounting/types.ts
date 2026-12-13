@@ -87,6 +87,11 @@ export type CreditNotePayload = {
   creditNumber: string | null;
   contactExternalId: string;
   /**
+   * Provider-side id of the invoice this credit note refunds, when that
+   * invoice was synced. Sage Accounting Start requires it.
+   */
+  originalInvoiceExternalId?: string | null;
+  /**
    * Net lines carrying the refund's actual VAT mix (built by
    * buildCreditNoteLines from the credit note's stored net + VAT — a
    * refund against a 0%-VAT invoice must not gain 20% provider-side).

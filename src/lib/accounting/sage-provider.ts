@@ -137,9 +137,16 @@ async function sageApi<T>(
     try {
       const parsed = JSON.parse(text) as unknown;
       if (Array.isArray(parsed)) {
-        const first = parsed[0] as { message?: string; $dataCode?: string; $source?: string };
-        if (first?.message) {
-          detail = `${first.message}${first.$source ? ` (${first.$source})` : ""}${first.$dataCode ? ` [${first.$dataCode}]` : ""}`;
+        const first = parsed[0] as {
+          message?: string;
+          $message?: string;
+          $dataCode?: string;
+          $source?: string;
+        };
+        // The live API sends `$message`; older docs show `message`.
+        const msg = first?.$message ?? first?.message;
+        if (msg) {
+          detail = `${msg}${first.$source ? ` (${first.$source})` : ""}${first.$dataCode ? ` [${first.$dataCode}]` : ""}`;
         }
       } else if (parsed && typeof parsed === "object") {
         const obj = parsed as { error?: string; error_description?: string; message?: string };
@@ -168,6 +175,89 @@ export async function fetchSageBusinesses(
     "/businesses",
   );
   return (res.$items ?? []).map((b) => ({ id: b.id, displayedAs: b.displayed_as ?? null }));
+}
+
+// Fields Sage refused because the business is on a plan (Accounting
+// Start) that doesn't allow them, e.g. "…restricted for Start in United
+// Kingdom [due_date]" or "[credit_note_lines:quantity]". `a:b` names
+// field b inside each element of array a. Empty when the error is
+// anything else. Exported for tests.
+export function startRestrictedFields(err: unknown): string[] {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!/ 422: /.test(msg)) return [];
+  const m = /restricted for Start[^[]*\[([^\]]+)\]/i.exec(msg);
+  if (!m) return [];
+  return m[1].split(",").map((f) => f.trim()).filter(Boolean);
+}
+
+// Drop the restricted fields from the artefact. Returns null when none of
+// them were present, so a refusal we can't adapt to is rethrown rather
+// than retried.
+function withoutFields(
+  body: Record<string, unknown>,
+  fields: string[],
+): Record<string, unknown> | null {
+  const next: Record<string, unknown> = { ...body };
+  let removed = false;
+  for (const field of fields) {
+    const [parent, child] = field.split(":");
+    if (child === undefined) {
+      if (parent in next) {
+        delete next[parent];
+        removed = true;
+      }
+    } else if (Array.isArray(next[parent])) {
+      next[parent] = (next[parent] as Record<string, unknown>[]).map((el) => {
+        if (!(child in el)) return el;
+        removed = true;
+        const { [child]: _omit, ...rest } = el;
+        void _omit;
+        return rest;
+      });
+    }
+  }
+  return removed ? next : null;
+}
+
+// Sage requires an address on every sales invoice / credit note ("Invoice
+// Address is required") and copies it from the contact when it has one.
+// We hold no customer postal address, so a contact we created has none;
+// fall back to a placeholder line the accountant can see and edit.
+export const SAGE_ADDRESS_PLACEHOLDER = "Address not recorded";
+
+export function isMissingAddress(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return / 422: /.test(msg) && /Address is required/i.test(msg);
+}
+
+// POST a sales invoice / credit note, adapting to plan- and
+// contact-specific validation, only after Sage asks: Sage Accounting
+// Start (UK) refuses some fields (due_date on invoices — derived from the
+// contact's credit terms instead — and quantity on credit-note lines),
+// and a contact without an address needs main_address on the artefact.
+async function postSalesArtefact(
+  auth: SageAuth,
+  path: "/sales_invoices" | "/sales_credit_notes",
+  key: "sales_invoice" | "sales_credit_note",
+  artefact: Record<string, unknown>,
+): Promise<{ id?: string }> {
+  let body = { ...artefact };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await sageApi<{ id?: string }>(auth, "POST", path, { [key]: body });
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      const restricted = startRestrictedFields(err);
+      const stripped = restricted.length ? withoutFields(body, restricted) : null;
+      if (stripped) {
+        body = stripped;
+      } else if (!("main_address" in body) && isMissingAddress(err)) {
+        body = { ...body, main_address: { address_line_1: SAGE_ADDRESS_PLACEHOLDER } };
+      } else {
+        throw err;
+      }
+    }
+  }
 }
 
 // Sage UI validation caps reference fields around 25 characters (the
@@ -332,14 +422,12 @@ export const sageProvider: AccountingProvider = {
       resolveTaxRates(auth),
       resolveSalesLedgerAccount(auth),
     ]);
-    const res = await sageApi<{ id?: string }>(auth, "POST", "/sales_invoices", {
-      sales_invoice: {
-        contact_id: payload.contactExternalId,
-        date: payload.issuedAt.split("T")[0],
-        due_date: payload.dueAt.split("T")[0],
-        reference: sageReference("AIG-", payload.ourInvoiceId),
-        invoice_lines: payload.lines.map((l) => toInvoiceLine(l, ledgerAccountId, tax)),
-      },
+    const res = await postSalesArtefact(auth, "/sales_invoices", "sales_invoice", {
+      contact_id: payload.contactExternalId,
+      date: payload.issuedAt.split("T")[0],
+      due_date: payload.dueAt.split("T")[0],
+      reference: sageReference("AIG-", payload.ourInvoiceId),
+      invoice_lines: payload.lines.map((l) => toInvoiceLine(l, ledgerAccountId, tax)),
     });
     if (!res.id) throw new Error("Sage sales invoice create returned no id");
     return res.id;
@@ -385,23 +473,29 @@ export const sageProvider: AccountingProvider = {
       resolveTaxRates(auth),
       resolveSalesLedgerAccount(auth),
     ]);
-    const res = await sageApi<{ id?: string }>(auth, "POST", "/sales_credit_notes", {
-      sales_credit_note: {
-        contact_id: payload.contactExternalId,
-        date: new Date().toISOString().split("T")[0],
-        reference: sageReference("AIGCN-", payload.ourCreditNoteId),
-        credit_note_lines: payload.lines.map((l) => toInvoiceLine(l, ledgerAccountId, tax)),
-      },
+    const res = await postSalesArtefact(auth, "/sales_credit_notes", "sales_credit_note", {
+      contact_id: payload.contactExternalId,
+      date: new Date().toISOString().split("T")[0],
+      reference: sageReference("AIGCN-", payload.ourCreditNoteId),
+      // Mandatory on Sage Accounting Start (UK); links the credit note to
+      // the invoice it refunds on every plan.
+      ...(payload.originalInvoiceExternalId
+        ? { invoice_id: payload.originalInvoiceExternalId }
+        : {}),
+      credit_note_lines: payload.lines.map((l) => toInvoiceLine(l, ledgerAccountId, tax)),
     });
     if (!res.id) throw new Error("Sage sales credit note create returned no id");
     return res.id;
   },
 
-  // Sage has no void — DELETE removes an unallocated, unpaid sales
+  // DELETE with a void_reason voids an unallocated, unpaid sales
   // invoice; the API rejects it once payments/allocations exist.
   async voidInvoice(conn: AccountingConnection, externalInvoiceId: string): Promise<void> {
     const auth = authOf(conn);
-    const res = await fetch(`${API_BASE}/sales_invoices/${externalInvoiceId}`, {
+    // A posted invoice can only be voided with a reason; without one
+    // Sage answers 422.
+    const reason = encodeURIComponent("Voided in AI Garage");
+    const res = await fetch(`${API_BASE}/sales_invoices/${externalInvoiceId}?void_reason=${reason}`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${auth.accessToken}`,
