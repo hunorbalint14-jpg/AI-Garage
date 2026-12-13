@@ -60,6 +60,12 @@ export const FEATURE_FLAGS = {
       "On = an owner, admin or accountant must pass a passkey step-up each session before using the staff portal, and the database refuses their Data API reads until they have. A first passkey then needs a code emailed to the account. Off = a nudge banner only. Make sure owners have enrolled before turning it on.",
     default: false,
   },
+  setup_copilot: {
+    label: "Setup copilot for new garages",
+    description:
+      "First-login setup as a chat (Phase 1): the copilot asks plain questions and turns answers into settings changes. Hours, bays, MOT arrangement and the AI profile save straight away with Undo while the branch is prelive; VAT and business structure always wait for the owner's Apply. Off = owners get the existing AI setup survey.",
+    default: false,
+  },
 } as const satisfies Record<string, FeatureFlagDef>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

@@ -1,0 +1,270 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Sparkles, Check, Undo2, X } from "lucide-react";
+import { AigSpinner } from "@/components/ui/aig-spinner";
+import type { Proposal, TranscriptEntry } from "@/lib/setup-copilot-shared";
+import {
+  applyCopilotProposal,
+  undoCopilotProposal,
+  dismissCopilotProposal,
+  skipCopilotSetup,
+  type CopilotActionResult,
+} from "./copilot-actions";
+
+// First-run setup as a chat (setup_copilot flag). The copilot asks questions;
+// each answer becomes a card. Auto-tier cards arrive already saved with Undo;
+// confirm-tier cards wait for Apply. The forms stay one link away.
+
+export function CopilotChat({
+  orgName,
+  brandColor,
+  initialSessionId,
+  initialTranscript,
+  initialProposals,
+}: {
+  orgName: string;
+  brandColor: string;
+  initialSessionId: string | null;
+  initialTranscript: TranscriptEntry[];
+  initialProposals: Proposal[];
+}) {
+  const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
+  const [transcript, setTranscript] = useState<TranscriptEntry[]>(initialTranscript);
+  const [proposals, setProposals] = useState<Proposal[]>(initialProposals);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cardPending, startCard] = useTransition();
+  const kicked = useRef(false);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const finished = transcript.some((t) => t.finished);
+
+  async function send(message: string) {
+    setBusy(true);
+    setError(null);
+    if (message) setTranscript((t) => [...t, { role: "owner", text: message }]);
+    try {
+      const res = await fetch("/api/setup-copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, message }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        sessionId?: string;
+        reply?: TranscriptEntry;
+        proposals?: Proposal[];
+      };
+      if (data.sessionId) setSessionId(data.sessionId);
+      if (!res.ok || !data.reply) {
+        setError(data.error ?? "Something went wrong.");
+        // The server drops a failed line, so take it back out and let them resend.
+        if (message) {
+          setTranscript((t) => t.slice(0, -1));
+          setInput(message);
+        }
+        return;
+      }
+      setTranscript((t) => [...t, data.reply!]);
+      if (data.proposals) setProposals(data.proposals);
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // The copilot speaks first in a brand-new chat.
+  useEffect(() => {
+    if (kicked.current || initialTranscript.length > 0) return;
+    kicked.current = true;
+    void send("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [transcript, proposals, busy]);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const m = input.trim();
+    if (!m || busy || finished) return;
+    setInput("");
+    void send(m);
+  }
+
+  function cardAction(fn: (s: string, p: string) => Promise<CopilotActionResult>, proposalId: string) {
+    if (!sessionId) return;
+    setError(null);
+    startCard(async () => {
+      const res = await fn(sessionId, proposalId);
+      if ("error" in res) setError(res.error);
+      else setProposals(res.proposals);
+    });
+  }
+
+  function skip() {
+    startCard(async () => {
+      const res = await skipCopilotSetup();
+      if ("error" in res) setError(res.error);
+      // Hard navigation, as in the survey form: this page is shell-bypassed and
+      // RSC navigation out of it can glitch.
+      else window.location.assign("/staff");
+    });
+  }
+
+  const byId = new Map(proposals.map((p) => [p.id, p]));
+
+  return (
+    <div className="min-h-screen bg-[#0e1014] text-[#e6e8eb] dark">
+      <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-10">
+        <div className="mb-1 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#5a6170]">
+          <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
+          {orgName}
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight">Let&apos;s set up {orgName}</h1>
+        <p className="mt-1.5 text-sm text-[#9aa1ad]">
+          Answer a few questions and I&apos;ll fill in your settings as we go. Nothing is sent to customers until you go
+          live.{" "}
+          <a href="/staff/onboarding?mode=forms" className="underline hover:text-[#e6e8eb]">
+            Use the forms instead
+          </a>
+          {" · "}
+          <button type="button" onClick={skip} disabled={cardPending} className="underline hover:text-[#e6e8eb]">
+            Skip to dashboard
+          </button>
+        </p>
+
+        <div className="mt-6 flex flex-1 flex-col gap-3" aria-live="polite">
+          {transcript.map((t, i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <div
+                className={
+                  t.role === "owner"
+                    ? "self-end max-w-[85%] rounded-xl bg-white/[0.08] px-3.5 py-2 text-sm"
+                    : "self-start max-w-[90%] whitespace-pre-line rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-[#c2c7cf]"
+                }
+              >
+                {t.text}
+              </div>
+              {t.proposalIds?.map((id) => {
+                const p = byId.get(id);
+                return p ? (
+                  <ProposalCardView
+                    key={id}
+                    proposal={p}
+                    brandColor={brandColor}
+                    disabled={cardPending}
+                    onApply={() => cardAction(applyCopilotProposal, id)}
+                    onDismiss={() => cardAction(dismissCopilotProposal, id)}
+                    onUndo={() => cardAction(undoCopilotProposal, id)}
+                  />
+                ) : null;
+              })}
+            </div>
+          ))}
+          {busy && (
+            <div className="self-start flex items-center gap-2 text-xs text-[#5a6170]">
+              <AigSpinner className="h-3.5 w-3.5" /> Thinking…
+            </div>
+          )}
+          <div ref={bottom} />
+        </div>
+
+        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+
+        {finished ? (
+          <button
+            type="button"
+            onClick={() => window.location.assign("/staff")}
+            className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold text-black"
+            style={{ backgroundColor: brandColor }}
+          >
+            Go to your dashboard
+          </button>
+        ) : (
+          <form onSubmit={submit} className="sticky bottom-0 mt-5 flex gap-2 bg-[#0e1014] py-2">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) submit(e);
+              }}
+              rows={2}
+              maxLength={1000}
+              placeholder="Type your answer…"
+              aria-label="Your answer"
+              disabled={busy}
+              className="flex-1 resize-none rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm placeholder:text-[#5a6170] focus:border-white/30 focus:outline-none disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              className="rounded-lg px-4 text-sm font-semibold text-black disabled:opacity-40"
+              style={{ backgroundColor: brandColor }}
+            >
+              Send
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProposalCardView({
+  proposal: p,
+  brandColor,
+  disabled,
+  onApply,
+  onDismiss,
+  onUndo,
+}: {
+  proposal: Proposal;
+  brandColor: string;
+  disabled: boolean;
+  onApply: () => void;
+  onDismiss: () => void;
+  onUndo: () => void;
+}) {
+  const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+  return (
+    <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{p.card.title}</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">
+          {p.status === "applied" ? "Saved" : p.status === "undone" ? "Undone" : p.status === "dismissed" ? "Dismissed" : "Check and apply"}
+        </span>
+      </div>
+      <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-1 text-[13px]">
+        {p.card.lines.map((l) => (
+          <div key={l.label} className="contents">
+            <dt className="text-[#9aa1ad]">{l.label}</dt>
+            <dd className="text-[#e6e8eb]">{l.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {p.error && <p className="mt-2 text-xs text-red-400">Couldn&apos;t save automatically: {p.error}</p>}
+      <div className="mt-3 flex gap-2">
+        {p.status === "pending" && (
+          <>
+            <button type="button" onClick={onApply} disabled={disabled} className={`${btn} text-black`} style={{ backgroundColor: brandColor }}>
+              <Check className="h-3.5 w-3.5" /> Apply
+            </button>
+            <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+              <X className="h-3.5 w-3.5" /> Dismiss
+            </button>
+          </>
+        )}
+        {p.status === "applied" && (
+          <button type="button" onClick={onUndo} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+            <Undo2 className="h-3.5 w-3.5" /> Undo
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

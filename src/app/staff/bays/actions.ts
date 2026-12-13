@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
+import { insertBays } from "@/lib/settings-writes";
 
 export type BayResult = { error: string } | { success: true };
 
@@ -19,18 +20,8 @@ export async function createBay(formData: FormData): Promise<BayResult> {
   if (!name) return { error: "Bay name is required." };
 
   const admin = createAdminClient();
-  const { count } = await admin
-    .from("bays")
-    .select("id", { count: "exact", head: true })
-    .eq("location_id", ctx.location.id);
-
-  const { error } = await admin.from("bays").insert({
-    location_id: ctx.location.id,
-    name,
-    description,
-    sort_order: (count ?? 0),
-  });
-  if (error) return { error: error.message };
+  const inserted = await insertBays(admin, ctx.location.id, [{ name, description }]);
+  if ("error" in inserted) return inserted;
 
   revalidatePath("/staff/bays");
   revalidatePath("/staff");

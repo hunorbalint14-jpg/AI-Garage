@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isLikelyUkVatNumber } from "@/lib/vat";
+import { normaliseVatRegistration } from "@/lib/settings-validation";
+import { writeVatRegistration } from "@/lib/settings-writes";
 import { logAudit } from "@/lib/audit";
 
 export type VatSettingsResult = { error: string } | { success: true };
-
-const BUSINESS_STRUCTURES = ["sole_trader", "partnership", "limited_company"] as const;
 
 // Org-level VAT registration + business structure, and the active branch's
 // invoice prefix + MOT arrangement (#451, MTD readiness). Owner only —
@@ -19,26 +18,21 @@ export async function updateVatSettings(formData: FormData): Promise<VatSettings
   const admin = createAdminClient();
 
   const vatRegistered = formData.get("vatRegistered") !== "false";
-  const vatNumberRaw = (formData.get("vatNumber") as string | null)?.trim() ?? "";
-  const vatNumber = vatRegistered && vatNumberRaw ? vatNumberRaw.slice(0, 20) : null;
   // Format-only check (9/12 digits or GD/HA body, optional GB prefix) — a
   // wrong VAT number on invoices is a legal problem, not a cosmetic one.
-  if (vatNumber && !isLikelyUkVatNumber(vatNumber)) {
-    return { error: "That doesn't look like a UK VAT number (e.g. GB123456789)." };
-  }
-  const structureRaw = (formData.get("businessStructure") as string | null)?.trim() ?? "";
-  const businessStructure = (BUSINESS_STRUCTURES as readonly string[]).includes(structureRaw)
-    ? structureRaw
-    : null;
+  const vat = normaliseVatRegistration({
+    vatRegistered,
+    vatNumber: formData.get("vatNumber") as string | null,
+    businessStructure: formData.get("businessStructure") as string | null,
+  });
+  if ("error" in vat) return vat;
+  const { vatNumber, businessStructure } = vat.value;
   const prefixRaw = (formData.get("invoicePrefix") as string | null)?.trim() ?? "";
   const invoicePrefix = prefixRaw ? prefixRaw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : null;
   const motSubcontracted = formData.get("motSubcontracted") === "true";
 
-  const { error: orgErr } = await admin
-    .from("organizations")
-    .update({ vat_registered: vatRegistered, vat_number: vatNumber, business_structure: businessStructure })
-    .eq("id", ctx.organization.id);
-  if (orgErr) return { error: orgErr.message };
+  const orgWrite = await writeVatRegistration(admin, ctx.organization.id, vat.value);
+  if ("error" in orgWrite) return orgWrite;
 
   const { error: locErr } = await admin
     .from("locations")

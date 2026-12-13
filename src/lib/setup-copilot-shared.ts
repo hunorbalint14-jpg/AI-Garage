@@ -1,0 +1,237 @@
+// Setup copilot (first-run chat on /staff/onboarding) — the client-safe half:
+// proposal types, risk tiers, tool-input parsing and the card text. No
+// server-only imports: the chat component renders cards from these types, and
+// everything here is unit-tested without a database or the Claude API.
+//
+// The copilot never writes on its own. Each tool call becomes a Proposal. The
+// tier decides what happens next:
+//   auto    — applied straight away and shown with Undo. Only while the branch
+//             is prelive, so nothing reaches a customer before Go live.
+//   confirm — waits for the owner's Apply. Legal/tax details (printed on
+//             invoices) are always here, and every kind is once the branch is live.
+
+import {
+  WEEKDAY_FULL,
+  WEEKDAY_ORDER,
+  formatDayHours,
+  type WeeklyHours,
+} from "@/lib/business-hours";
+import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type VatRegistration } from "@/lib/settings-validation";
+import { coerceAiProfileAnswers, type AiProfileAnswers } from "@/lib/ai-profile-shared";
+
+export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile";
+export type ProposalTier = "auto" | "confirm";
+export type ProposalStatus = "pending" | "applied" | "dismissed" | "undone";
+
+export const BASE_TIER: Record<ProposalKind, ProposalTier> = {
+  business_details: "confirm",
+  opening_hours: "auto",
+  bays: "auto",
+  mot_arrangement: "auto",
+  ai_profile: "auto",
+};
+
+/** Live branches confirm everything: hours and bays then shape real bookings. */
+export function tierFor(kind: ProposalKind, branchLive: boolean): ProposalTier {
+  return branchLive ? "confirm" : BASE_TIER[kind];
+}
+
+export type ProposalPayload =
+  | { kind: "business_details"; value: VatRegistration }
+  | { kind: "opening_hours"; weekly: WeeklyHours }
+  | { kind: "bays"; names: string[] }
+  | { kind: "mot_arrangement"; motSubcontracted: boolean }
+  | { kind: "ai_profile"; answers: Partial<AiProfileAnswers> };
+
+export type ProposalCard = { title: string; lines: { label: string; value: string }[] };
+
+export type Proposal = {
+  id: string;
+  kind: ProposalKind;
+  tier: ProposalTier;
+  status: ProposalStatus;
+  payload: ProposalPayload;
+  card: ProposalCard;
+  /** What an undo restores. Set when applied. */
+  before?: unknown;
+  error?: string;
+  createdAt: string;
+};
+
+export type TranscriptEntry = {
+  role: "owner" | "copilot";
+  text: string;
+  proposalIds?: string[];
+  /** The copilot called finish_setup on this turn. */
+  finished?: boolean;
+};
+
+// ---------------------------------------------------------------------------
+// Tool input → payload. Anything invalid returns an error string that goes
+// back to the model as an is_error tool result, so it can ask again.
+// ---------------------------------------------------------------------------
+
+const DAY_NAMES: Record<string, number> = {
+  sunday: 0, sun: 0,
+  monday: 1, mon: 1,
+  tuesday: 2, tue: 2, tues: 2,
+  wednesday: 3, wed: 3,
+  thursday: 4, thu: 4, thur: 4, thurs: 4,
+  friday: 5, fri: 5,
+  saturday: 6, sat: 6,
+};
+
+/** "08:00" / "8:30" / "17:30" → minutes from midnight; "24:00" allowed as close. */
+export function parseClock(v: unknown): number | null {
+  if (typeof v !== "string") return null;
+  const m = v.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (min > 59 || h > 24 || (h === 24 && min !== 0)) return null;
+  return h * 60 + min;
+}
+
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export const PROPOSAL_TOOL_KINDS: Record<string, ProposalKind> = {
+  propose_business_details: "business_details",
+  set_opening_hours: "opening_hours",
+  add_bays: "bays",
+  set_mot_arrangement: "mot_arrangement",
+  update_ai_profile: "ai_profile",
+};
+
+export function parseProposalInput(toolName: string, input: unknown): { error: string } | { payload: ProposalPayload } {
+  const kind = PROPOSAL_TOOL_KINDS[toolName];
+  if (!kind) return { error: `Unknown tool ${toolName}.` };
+  const r = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+
+  switch (kind) {
+    case "business_details": {
+      if (typeof r.vat_registered !== "boolean") return { error: "vat_registered must be true or false." };
+      const vat = normaliseVatRegistration({
+        vatRegistered: r.vat_registered,
+        vatNumber: typeof r.vat_number === "string" ? r.vat_number : null,
+        businessStructure: typeof r.business_structure === "string" ? r.business_structure : null,
+      });
+      if ("error" in vat) return vat;
+      if (!vat.value.businessStructure) {
+        return { error: "business_structure must be sole_trader, partnership or limited_company." };
+      }
+      return { payload: { kind, value: vat.value } };
+    }
+    case "opening_hours": {
+      if (!Array.isArray(r.days) || r.days.length === 0) return { error: "Give at least one open day." };
+      const raw: Record<number, { open: number | null; close: number | null }> = {};
+      for (const d of r.days) {
+        const row = (d && typeof d === "object" ? d : {}) as Record<string, unknown>;
+        const wd = DAY_NAMES[str(row.day, 12).toLowerCase()];
+        if (wd === undefined) return { error: `Unknown day "${String(row.day)}". Use monday … sunday.` };
+        if (wd in raw) return { error: `${WEEKDAY_FULL[wd]} is listed twice.` };
+        raw[wd] = { open: parseClock(row.open), close: parseClock(row.close) };
+      }
+      for (const [wd, h] of Object.entries(raw)) {
+        if (h.open === null || h.close === null || h.open >= h.close) {
+          return { error: `${WEEKDAY_FULL[Number(wd)]} needs an opening time before its closing time, as HH:MM.` };
+        }
+      }
+      const weekly = normaliseWeeklyHours(raw);
+      if (!weekly) return { error: "Those hours aren't valid." };
+      return { payload: { kind, weekly } };
+    }
+    case "bays": {
+      const count = typeof r.count === "number" && Number.isInteger(r.count) ? r.count : NaN;
+      if (!(count >= 1 && count <= 20)) return { error: "count must be a whole number from 1 to 20." };
+      const given = Array.isArray(r.names) ? r.names.map((n) => str(n, 40)).filter(Boolean) : [];
+      const names = Array.from({ length: count }, (_, i) => given[i] || `Bay ${i + 1}`);
+      return { payload: { kind, names } };
+    }
+    case "mot_arrangement": {
+      if (typeof r.mot_subcontracted !== "boolean") return { error: "mot_subcontracted must be true or false." };
+      return { payload: { kind, motSubcontracted: r.mot_subcontracted } };
+    }
+    case "ai_profile": {
+      // Only keys the model actually sent are kept, coerced to the survey's
+      // shapes; apply merges them over the saved profile.
+      const coerced = coerceAiProfileAnswers(r);
+      const answers: Partial<AiProfileAnswers> = {};
+      for (const key of Object.keys(coerced) as (keyof AiProfileAnswers)[]) {
+        if (key in r) (answers as Record<string, unknown>)[key] = coerced[key];
+      }
+      if (Object.keys(answers).length === 0) return { error: "Send at least one profile field." };
+      return { payload: { kind, answers } };
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Card text the owner sees (and the model is told what was saved).
+// ---------------------------------------------------------------------------
+
+const AI_PROFILE_LABELS: Record<keyof AiProfileAnswers, string> = {
+  specialisms: "Specialisms",
+  marques: "Marques",
+  tone: "Tone of voice",
+  services: "Services",
+  signatureServices: "Services to promote",
+  amenities: "Amenities",
+  leadTime: "Booking lead time",
+  diagnostics: "Diagnostics",
+  doesNotDo: "Doesn't do",
+  partsPolicy: "Parts policy",
+  tyres: "Tyres",
+  bookingPreference: "How customers book",
+  promotions: "Promotions",
+  receptionistStyle: "Receptionist style",
+  escalation: "Hand off to a person when",
+  neverSay: "Never say",
+  extraNotes: "Other notes",
+};
+
+export function describeProposal(payload: ProposalPayload): ProposalCard {
+  switch (payload.kind) {
+    case "business_details": {
+      const v = payload.value;
+      return {
+        title: "Business and VAT details",
+        lines: [
+          { label: "Business type", value: v.businessStructure ? BUSINESS_STRUCTURE_LABELS[v.businessStructure] : "Not set" },
+          { label: "VAT registered", value: v.vatRegistered ? "Yes" : "No" },
+          ...(v.vatRegistered ? [{ label: "VAT number", value: v.vatNumber ?? "Not given yet" }] : []),
+        ],
+      };
+    }
+    case "opening_hours":
+      return {
+        title: "Opening hours",
+        lines: WEEKDAY_ORDER.map((wd) => {
+          const h = payload.weekly[wd];
+          return { label: WEEKDAY_FULL[wd], value: h ? formatDayHours(h) : "Closed" };
+        }),
+      };
+    case "bays":
+      return {
+        title: payload.names.length === 1 ? "Add 1 workshop bay" : `Add ${payload.names.length} workshop bays`,
+        lines: [{ label: "Bays", value: payload.names.join(", ") }],
+      };
+    case "mot_arrangement":
+      return {
+        title: "MOT arrangement",
+        lines: [{ label: "MOTs", value: payload.motSubcontracted ? "Subcontracted to another garage" : "Tested here" }],
+      };
+    case "ai_profile":
+      return {
+        title: "How the AI talks about your garage",
+        lines: (Object.keys(payload.answers) as (keyof AiProfileAnswers)[]).map((k) => {
+          const v = payload.answers[k];
+          return { label: AI_PROFILE_LABELS[k], value: Array.isArray(v) ? v.join(", ") || "None" : v || "None" };
+        }),
+      };
+  }
+}
+
+/** One line per card, for telling the model what the owner now has. */
+export function cardAsText(card: ProposalCard): string {
+  return `${card.title}: ${card.lines.map((l) => `${l.label} ${l.value}`).join("; ")}`;
+}
