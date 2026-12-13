@@ -65,6 +65,13 @@ CI runs the first two rows plus the authed E2E in the `local-stack` job.
   through it and the dev server's HMR websocket fails, so the page never
   hydrates and forms submit as plain GETs. Run Playwright with
   `PLAYWRIGHT_LAUNCH_ARGS=--no-proxy-server`; `PLAYWRIGHT_CHROMIUM_PATH` points
-  at a preinstalled Chromium if the pinned build isn't downloaded.
+  at a preinstalled Chromium if the pinned build isn't downloaded. The server
+  side needs `NODE_USE_ENV_PROXY=1 npm run dev` there too, or outbound calls
+  (Resend, Anthropic, Stripe) fail with "Unable to fetch data".
+- **Real email keys locally:** the seed's addresses (`*.demo`, `*.example`)
+  don't exist, so sending to them bounces and hurts the sending domain. Before
+  setting `RESEND_API_KEY`, point seeded customer/supplier emails at
+  `delivered+…@resend.dev` and add the demo staff logins to
+  `email_suppressions`.
 - `mot-delta` and `mot-reconcile` return 502 without DVSA keys on purpose (so
   `/admin/health` alerts); the cron spec expects that locally.
