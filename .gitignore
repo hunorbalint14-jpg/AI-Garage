@@ -61,3 +61,4 @@ coverage/
 # the specs are throwaway per-PR and screenshots publish to assets/pr-screenshots)
 /.pr-shots/
 /e2e/screenshots/pr-*.spec.ts
+/e2e/authed/.auth/

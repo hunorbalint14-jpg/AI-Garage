@@ -700,13 +700,14 @@ export async function pushCreditNoteToAccounting(creditNoteId: string): Promise<
   const admin = createAdminClient();
   const { data } = await admin
     .from("credit_notes")
-    .select("id, organization_id, customer_id, credit_number, reason, subtotal, vat_amount, accounting_credit_note_id")
+    .select("id, organization_id, customer_id, invoice_id, credit_number, reason, subtotal, vat_amount, accounting_credit_note_id")
     .eq("id", creditNoteId)
     .maybeSingle();
   type Row = {
     id: string;
     organization_id: string | null;
     customer_id: string | null;
+    invoice_id: string | null;
     credit_number: string | null;
     reason: string | null;
     subtotal: number;
@@ -725,11 +726,22 @@ export async function pushCreditNoteToAccounting(creditNoteId: string): Promise<
   try {
     const contactExternalId = await ensureContactForCustomer(conn, cn.customer_id);
     const orgVatRegistered = await orgIsVatRegistered(cn.organization_id);
+    let originalInvoiceExternalId: string | null = null;
+    if (cn.invoice_id) {
+      const { data: inv } = await admin
+        .from("invoices")
+        .select("accounting_invoice_id")
+        .eq("id", cn.invoice_id)
+        .maybeSingle();
+      originalInvoiceExternalId =
+        (inv as { accounting_invoice_id: string | null } | null)?.accounting_invoice_id ?? null;
+    }
     const payload = {
       ourCreditNoteId: cn.id,
       referenceTag: `AIG-CN-${cn.id}`,
       creditNumber: cn.credit_number,
       contactExternalId,
+      originalInvoiceExternalId,
       lines: buildCreditNoteLines({
         description: cn.reason
           ? `Refund — ${cn.reason}`
