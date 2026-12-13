@@ -15,7 +15,9 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   // The user-manual screenshot capture (e2e/screenshots) needs a seeded local
   // tenant + login — it runs via playwright.screenshots.config.ts, never here.
-  testIgnore: "screenshots/**",
+  // The seeded, authenticated suite (e2e/authed) needs a local Supabase stack
+  // and runs via playwright.authed.config.ts.
+  testIgnore: ["screenshots/**", "authed/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

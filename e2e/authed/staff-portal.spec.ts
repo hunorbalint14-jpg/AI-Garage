@@ -1,0 +1,58 @@
+import { test, expect } from "@playwright/test";
+import { STAFF_STATE, CRASH_TEXT, watchForCrashes } from "./helpers";
+
+test.use({ storageState: STAFF_STATE });
+
+// Every top-level staff section renders for the seeded owner: no redirect to
+// login, no error boundary, no uncaught client error. Catches regressions like
+// the #676–#695 security sweep breaking a page's data access or gating.
+const SECTIONS = [
+  "/staff",
+  "/staff/jobs",
+  "/staff/bookings",
+  "/staff/bookings/new",
+  "/staff/customers",
+  "/staff/customers/new",
+  "/staff/quotes",
+  "/staff/quotes/new",
+  "/staff/invoices",
+  "/staff/finance",
+  "/staff/revenue",
+  "/staff/reports",
+  "/staff/reminders",
+  "/staff/campaigns",
+  "/staff/automations",
+  "/staff/win-back",
+  "/staff/plans",
+  "/staff/services",
+  "/staff/products",
+  "/staff/purchase-orders",
+  "/staff/suppliers",
+  "/staff/bays",
+  "/staff/courtesy-cars",
+  "/staff/fleet",
+  "/staff/tyre-care",
+  "/staff/deferred",
+  "/staff/receptionist",
+  "/staff/notifications",
+  "/staff/staff-members",
+  "/staff/audit-log",
+  "/staff/settings",
+  "/staff/settings/team-roles",
+  "/staff/settings/billing",
+  "/staff/go-live",
+  "/staff/support",
+  "/staff/account",
+  "/staff/whats-new",
+];
+
+for (const path of SECTIONS) {
+  test(`staff section renders: ${path}`, async ({ page }) => {
+    const errors = watchForCrashes(page);
+    const res = await page.goto(path);
+    expect(res?.status(), `HTTP status for ${path}`).toBeLessThan(400);
+    await expect(page).not.toHaveURL(/\/staff\/login/);
+    await expect(page.locator("body")).not.toContainText(CRASH_TEXT);
+    expect(errors, `client errors on ${path}`).toEqual([]);
+  });
+}
