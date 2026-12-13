@@ -1,0 +1,260 @@
+/*
+ * Row-level security, exercised against a real Postgres (local Supabase).
+ *
+ *   supabase start && supabase db reset && npm run help:seed
+ *   npm run test:db
+ *
+ * The unit suite only reads migration source (rls-read-only-guard). This signs
+ * in as real users through the Data API, exactly as an attacker with a valid
+ * session could, and checks what comes back:
+ *   - a garage's staff never see another organisation's rows,
+ *   - API roles (anon, authenticated) can't insert, update or delete anything,
+ *   - customers see only their own records,
+ *   - the owner MFA flag closes org-wide reads until the session steps up.
+ *
+ * Fixtures for the second tenant (green-auto, from supabase/seed.sql) are
+ * created with the service role and removed afterwards.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+function loadEnv() {
+  const p = path.join(process.cwd(), ".env.local");
+  if (!fs.existsSync(p)) return;
+  for (const line of fs.readFileSync(p, "utf-8").split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+}
+loadEnv();
+
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+
+// Hard guard, same as scripts/seed-demo.ts: this creates and deletes users.
+const host = (() => {
+  try {
+    return new URL(URL_).hostname;
+  } catch {
+    return "";
+  }
+})();
+if (!["127.0.0.1", "localhost", "::1"].includes(host)) {
+  throw new Error(`rls.db.test refuses to run against non-local Supabase (${host || "unset"}).`);
+}
+
+const PASSWORD = "DemoPassw0rd!";
+const SMITH_OWNER = "owner@smith-motors.demo";
+const SMITH_CUSTOMER = "demo.customer@smith-motors.demo";
+const GREEN_OWNER = "rls-owner@green-auto.test";
+const GREEN_CUSTOMER_EMAIL = "rls-customer@green-auto.test";
+
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(URL_, SERVICE, opts);
+const anon = createClient(URL_, ANON, opts);
+
+async function signedIn(email: string): Promise<SupabaseClient> {
+  const c = createClient(URL_, ANON, opts);
+  const { error } = await c.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error) throw new Error(`sign-in ${email}: ${error.message}`);
+  return c;
+}
+
+let smithOrg = "";
+let greenOrg = "";
+let greenLocation = "";
+let greenOwnerId = "";
+let greenCustomerId = "";
+let smithCustomerId = "";
+let smithOwner: SupabaseClient;
+let greenOwner: SupabaseClient;
+let smithCustomer: SupabaseClient;
+
+// Every table/view PostgREST exposes, read from its OpenAPI document.
+let exposed: Record<string, { properties?: Record<string, unknown> }> = {};
+
+beforeAll(async () => {
+  const orgs = await admin.from("organizations").select("id, slug").in("slug", ["smith-motors", "green-auto"]);
+  smithOrg = orgs.data!.find((o) => o.slug === "smith-motors")!.id;
+  greenOrg = orgs.data!.find((o) => o.slug === "green-auto")!.id;
+  if (!smithOrg || !greenOrg) throw new Error("Run supabase db reset + npm run help:seed first.");
+  const loc = await admin.from("locations").select("id").eq("organization_id", greenOrg).limit(1).single();
+  greenLocation = loc.data!.id;
+
+  // green-auto owner (idempotent across runs).
+  const list = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const existing = list.data.users.find((u) => u.email === GREEN_OWNER);
+  if (existing) {
+    greenOwnerId = existing.id;
+  } else {
+    const created = await admin.auth.admin.createUser({ email: GREEN_OWNER, password: PASSWORD, email_confirm: true });
+    if (created.error) throw created.error;
+    greenOwnerId = created.data.user.id;
+  }
+  await admin.from("org_users").upsert({ user_id: greenOwnerId, organization_id: greenOrg, role: "owner" }, { onConflict: "user_id,organization_id" });
+
+  // A green-auto customer + vehicle that smith-motors must never see.
+  await admin.from("customers").delete().eq("organization_id", greenOrg).eq("email", GREEN_CUSTOMER_EMAIL);
+  const cust = await admin
+    .from("customers")
+    .insert({ organization_id: greenOrg, preferred_location_id: greenLocation, full_name: "Gina Green", email: GREEN_CUSTOMER_EMAIL })
+    .select("id")
+    .single();
+  if (cust.error) throw cust.error;
+  greenCustomerId = cust.data.id;
+  const veh = await admin
+    .from("vehicles")
+    .insert({ organization_id: greenOrg, location_id: greenLocation, customer_id: greenCustomerId, registration: "GR33 NAA" });
+  if (veh.error) throw veh.error;
+
+  const sc = await admin.from("customers").select("id").eq("organization_id", smithOrg).eq("email", SMITH_CUSTOMER).single();
+  smithCustomerId = sc.data!.id;
+
+  smithOwner = await signedIn(SMITH_OWNER);
+  greenOwner = await signedIn(GREEN_OWNER);
+  smithCustomer = await signedIn(SMITH_CUSTOMER);
+
+  const res = await fetch(`${URL_}/rest/v1/`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+  exposed = (await res.json()).definitions ?? {};
+});
+
+afterAll(async () => {
+  await admin.from("feature_flags").update({ enabled: false }).eq("key", "owner_mfa_enforced");
+  if (greenCustomerId) {
+    await admin.from("vehicles").delete().eq("customer_id", greenCustomerId);
+    await admin.from("customers").delete().eq("id", greenCustomerId);
+  }
+});
+
+// Tables whose rows name their tenant: by organization_id, or (operational
+// tables such as bays and services) only by location_id.
+function scopedTables(): { table: string; by: "organization_id" | "location_id" }[] {
+  return Object.entries(exposed)
+    .filter(([, def]) => def.properties && ("organization_id" in def.properties || "location_id" in def.properties))
+    .map(([table, def]) => ({
+      table,
+      by: "organization_id" in def.properties! ? ("organization_id" as const) : ("location_id" as const),
+    }))
+    .sort((a, b) => a.table.localeCompare(b.table));
+}
+
+async function locationIds(orgId: string): Promise<string[]> {
+  const { data } = await admin.from("locations").select("id").eq("organization_id", orgId);
+  return (data ?? []).map((r) => r.id as string);
+}
+
+describe("tenant isolation (staff)", () => {
+  it("smith-motors owner sees smith customers but not green-auto's", async () => {
+    const { data, error } = await smithOwner.from("customers").select("id, organization_id");
+    expect(error).toBeNull();
+    expect(data!.some((r) => r.id === smithCustomerId)).toBe(true);
+    expect(data!.filter((r) => r.organization_id !== smithOrg)).toEqual([]);
+  });
+
+  it("green-auto owner sees its own customer and nothing of smith-motors", async () => {
+    const { data } = await greenOwner.from("customers").select("id, organization_id");
+    expect(data!.some((r) => r.id === greenCustomerId)).toBe(true);
+    expect(data!.filter((r) => r.organization_id !== greenOrg)).toEqual([]);
+  });
+
+  it("no tenant-scoped table or view leaks the other organisation's rows", async () => {
+    const tables = scopedTables();
+    expect(tables.length).toBeGreaterThan(30);
+    const locs = { [smithOrg]: await locationIds(smithOrg), [greenOrg]: await locationIds(greenOrg) };
+    const leaks: string[] = [];
+    for (const { table, by } of tables) {
+      for (const [client, who, other] of [
+        [smithOwner, "smith", greenOrg],
+        [greenOwner, "green", smithOrg],
+      ] as const) {
+        const q = client.from(table).select(by).limit(1);
+        const { data, error } = await (by === "organization_id" ? q.eq(by, other) : q.in(by, locs[other]));
+        if (!error && data && data.length > 0) leaks.push(`${table} (as ${who} owner)`);
+      }
+    }
+    expect(leaks).toEqual([]);
+  });
+
+  it("platform-wide views return nothing to a garage owner", async () => {
+    for (const view of ["platform_org_overview", "platform_tenant_health", "platform_admins"]) {
+      if (!(view in exposed)) continue;
+      const { data } = await smithOwner.from(view).select("*").limit(1);
+      expect(data ?? [], view).toEqual([]);
+    }
+  });
+});
+
+describe("customers", () => {
+  it("a customer sees only their own customer record", async () => {
+    const { data } = await smithCustomer.from("customers").select("id");
+    expect((data ?? []).map((r) => r.id)).toEqual(data && data.length ? [smithCustomerId] : []);
+  });
+
+  it("a customer cannot read other customers' vehicles", async () => {
+    const { data } = await smithCustomer.from("vehicles").select("customer_id");
+    expect((data ?? []).filter((r) => r.customer_id !== smithCustomerId)).toEqual([]);
+  });
+
+  it("anonymous callers read no customer data", async () => {
+    for (const t of ["customers", "vehicles", "invoices", "jobs", "bookings", "quotes"]) {
+      const { data } = await anon.from(t).select("*").limit(1);
+      expect(data ?? [], t).toEqual([]);
+    }
+  });
+});
+
+describe("API roles are read-only (migration 20261205120000)", () => {
+  it("authenticated staff cannot insert into any exposed table", async () => {
+    const writable: string[] = [];
+    for (const t of Object.keys(exposed)) {
+      const { error } = await smithOwner.from(t).insert({});
+      // 42501 = RLS/privilege refusal; 55000 = a view that isn't insertable.
+      // Anything else (success, or a NOT NULL error raised after the RLS check
+      // passed) means the write got through RLS.
+      if (!error || !["42501", "55000"].includes(error.code)) writable.push(`${t}: ${error?.code ?? "inserted"} ${error?.message ?? ""}`.trim());
+    }
+    expect(writable).toEqual([]);
+  });
+
+  it("authenticated staff cannot update their own org's customer", async () => {
+    const { data } = await smithOwner.from("customers").update({ full_name: "Pwned" }).eq("id", smithCustomerId).select("id");
+    expect(data ?? []).toEqual([]);
+    const check = await admin.from("customers").select("full_name").eq("id", smithCustomerId).single();
+    expect(check.data!.full_name).not.toBe("Pwned");
+  });
+
+  it("authenticated staff cannot delete their own org's rows", async () => {
+    const before = await admin.from("vehicles").select("id", { count: "exact", head: true }).eq("organization_id", smithOrg);
+    const { data } = await smithOwner.from("vehicles").delete().eq("organization_id", smithOrg).select("id");
+    expect(data ?? []).toEqual([]);
+    const after = await admin.from("vehicles").select("id", { count: "exact", head: true }).eq("organization_id", smithOrg);
+    expect(after.count).toBe(before.count);
+  });
+
+  it("a customer cannot edit their own record through the Data API", async () => {
+    const { data } = await smithCustomer.from("customers").update({ full_name: "Self edit" }).eq("id", smithCustomerId).select("id");
+    expect(data ?? []).toEqual([]);
+  });
+});
+
+describe("owner MFA enforcement reaches RLS (migration 20261206120000)", () => {
+  it("with the flag on, an owner without a passkey step-up reads no org data", async () => {
+    await admin.from("feature_flags").update({ enabled: true }).eq("key", "owner_mfa_enforced");
+    try {
+      const fresh = await signedIn(SMITH_OWNER);
+      const { data } = await fresh.from("customers").select("id").limit(5);
+      expect(data ?? []).toEqual([]);
+    } finally {
+      await admin.from("feature_flags").update({ enabled: false }).eq("key", "owner_mfa_enforced");
+    }
+  });
+
+  it("with the flag off, the same owner reads normally", async () => {
+    const fresh = await signedIn(SMITH_OWNER);
+    const { data } = await fresh.from("customers").select("id").limit(5);
+    expect((data ?? []).length).toBeGreaterThan(0);
+  });
+});

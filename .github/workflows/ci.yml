@@ -76,3 +76,52 @@ jobs:
           name: playwright-report-${{ github.sha }}
           path: playwright-report/
           retention-days: 14
+
+  # Local-stack tests: a real Supabase (Postgres + Auth) in Docker, all
+  # migrations, the demo seed, then the RLS suite (supabase/tests) and the
+  # seeded, authenticated Playwright suite (e2e/authed). No third-party keys.
+  # Advisory for now — promote to required once it has been stable for a while.
+  local-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      # Pinned to 2.x: CLI 3 rejects the [inbucket] section in supabase/config.toml.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Start Supabase (migrations + seed.sql)
+        run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta
+      - name: Write .env.local from the local stack
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_ROOT_DOMAIN=localtest.me:3000"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "CRON_SECRET=ci-$(openssl rand -hex 16)"
+            echo "RESET_TOKEN_SECRET=ci-$(openssl rand -hex 16)"
+            echo "PLATFORM_ADMIN_EMAILS=owner@smith-motors.demo"
+          } > .env.local
+      - name: Seed the demo tenant
+        run: npm run help:seed
+      - name: RLS tests (real Postgres)
+        run: npm run test:db
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Authenticated E2E
+        run: npm run test:e2e:authed
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-authed-report-${{ github.sha }}
+          path: playwright-report/
+          retention-days: 14
