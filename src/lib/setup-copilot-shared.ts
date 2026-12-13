@@ -18,6 +18,7 @@ import {
 } from "@/lib/business-hours";
 import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type VatRegistration } from "@/lib/settings-validation";
 import { coerceAiProfileAnswers, type AiProfileAnswers } from "@/lib/ai-profile-shared";
+import type { SetupQuestion } from "@/lib/setup-copilot-questions";
 
 export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile";
 export type ProposalTier = "auto" | "confirm";
@@ -64,6 +65,8 @@ export type TranscriptEntry = {
   proposalIds?: string[];
   /** The copilot called finish_setup on this turn. */
   finished?: boolean;
+  /** A question with tappable answers that ended this turn. */
+  question?: SetupQuestion;
 };
 
 // ---------------------------------------------------------------------------

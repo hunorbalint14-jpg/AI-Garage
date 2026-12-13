@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Sparkles, Check, Undo2, X } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import type { Proposal, TranscriptEntry } from "@/lib/setup-copilot-shared";
+import { answerText, type SetupQuestion } from "@/lib/setup-copilot-questions";
 import {
   applyCopilotProposal,
   undoCopilotProposal,
@@ -49,6 +50,9 @@ export function CopilotChat({
   const bottom = useRef<HTMLDivElement>(null);
 
   const finished = transcript.some((t) => t.finished);
+  // Only the copilot's latest question takes taps; older ones are answered.
+  const lastEntry = transcript[transcript.length - 1];
+  const openQuestion = !busy && lastEntry?.role === "copilot" ? lastEntry.question : undefined;
 
   async function send(message: string) {
     setBusy(true);
@@ -150,6 +154,7 @@ export function CopilotChat({
         <div className="mt-6 flex flex-1 flex-col gap-3" aria-live="polite">
           {transcript.map((t, i) => (
             <div key={i} className="flex flex-col gap-2">
+              {t.text && (
               <div
                 className={
                   t.role === "owner"
@@ -159,6 +164,7 @@ export function CopilotChat({
               >
                 {t.text}
               </div>
+              )}
               {t.proposalIds?.map((id) => {
                 const p = byId.get(id);
                 return p ? (
@@ -173,6 +179,14 @@ export function CopilotChat({
                   />
                 ) : null;
               })}
+              {t.question && (
+                <QuestionView
+                  question={t.question}
+                  open={t === lastEntry && openQuestion !== undefined}
+                  brandColor={brandColor}
+                  onAnswer={(picked) => void send(answerText(t.question!, picked))}
+                />
+              )}
             </div>
           ))}
           {busy && (
@@ -204,7 +218,7 @@ export function CopilotChat({
               }}
               rows={2}
               maxLength={1000}
-              placeholder="Type your answer…"
+              placeholder={openQuestion?.otherPlaceholder ?? (openQuestion ? "Or type your own answer…" : "Type your answer…")}
               aria-label="Your answer"
               disabled={busy}
               className="flex-1 resize-none rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm placeholder:text-[#5a6170] focus:border-white/30 focus:outline-none disabled:opacity-50"
@@ -274,6 +288,71 @@ function ProposalCardView({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+// A question with tappable answers. Single choice sends on tap; pick-all-that-
+// apply toggles chips and sends with Done. Typing in the box below still works.
+function QuestionView({
+  question: q,
+  open,
+  brandColor,
+  onAnswer,
+}: {
+  question: SetupQuestion;
+  open: boolean;
+  brandColor: string;
+  onAnswer: (picked: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const toggle = (label: string) =>
+    setPicked((p) => (p.includes(label) ? p.filter((x) => x !== label) : [...p, label]));
+
+  return (
+    <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
+      <p className="text-sm font-semibold text-[#e6e8eb]">{q.prompt}</p>
+      {open && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2" role={q.mode === "multi" ? "group" : "radiogroup"} aria-label={q.prompt}>
+            {q.choices.map((c) => {
+              const on = picked.includes(c.label);
+              return (
+                <button
+                  key={c.label}
+                  type="button"
+                  role={q.mode === "multi" ? "checkbox" : "radio"}
+                  aria-checked={on}
+                  onClick={() => (q.mode === "multi" ? toggle(c.label) : onAnswer([c.label]))}
+                  className="rounded-full border px-3 py-1.5 text-[13px] transition-colors hover:border-white/40"
+                  // Selected chips use white, not the brand colour: the default
+                  // brand colour is a dark grey that vanishes on this background.
+                  style={
+                    on
+                      ? { backgroundColor: "rgba(255,255,255,0.14)", borderColor: "rgba(255,255,255,0.7)", color: "#fff" }
+                      : { borderColor: "rgba(255,255,255,0.15)", color: "#e6e8eb" }
+                  }
+                >
+                  {on && <Check className="-ml-0.5 mr-1 inline h-3.5 w-3.5" />}
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+          {q.mode === "multi" && (
+            <button
+              type="button"
+              onClick={() => onAnswer(picked)}
+              disabled={picked.length === 0}
+              className="mt-3 rounded-md border border-white/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+              style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
+            >
+              Done{picked.length > 0 ? ` (${picked.length})` : ""}
+            </button>
+          )}
+        </>
+      )}
+      {open && q.help && <p className="mt-3 text-xs leading-relaxed text-[#9aa1ad]">{q.help}</p>}
     </div>
   );
 }

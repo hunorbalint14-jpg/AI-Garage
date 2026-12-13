@@ -1,0 +1,199 @@
+// Setup copilot: the fixed questions it asks with tappable answers.
+//
+// Owners answer setup questions more accurately when they pick from specific,
+// mutually exclusive choices than when they describe things in their own words
+// ("8 till 6", "we do most stuff"), and the answers map straight onto settings.
+// So the model doesn't write the choices: it picks a question from this bank by
+// id, and the wording, choices and help text come from here. The choices for
+// the AI profile reuse the onboarding form's option sets, so both routes record
+// the same values. Every question can still be answered in free text, and
+// "Not sure" choices come with help on how to find out, so nobody is pushed
+// into guessing an answer that prints on an invoice.
+//
+// Pure module: the chat renders these and the server turns them into tool text.
+
+import {
+  AMENITY_OPTIONS,
+  BOOKING_PREFERENCE_OPTIONS,
+  DIAGNOSTIC_OPTIONS,
+  SERVICE_OPTIONS,
+  SPECIALISM_OPTIONS,
+  TONE_OPTIONS,
+} from "@/lib/ai-profile-shared";
+
+export type QuestionMode = "single" | "multi";
+
+export type QuestionChoice = {
+  label: string;
+  /** What the model should do with this choice. Not shown to the owner. */
+  meaning?: string;
+};
+
+export type SetupQuestion = {
+  id: string;
+  prompt: string;
+  mode: QuestionMode;
+  choices: QuestionChoice[];
+  /** Shown under the choices, e.g. where to find a VAT number. */
+  help?: string;
+  /** Placeholder for the free-text box while this question is open. */
+  otherPlaceholder?: string;
+};
+
+const NONE_OF_THESE = "None of these";
+
+const plain = (labels: readonly string[]): QuestionChoice[] => labels.map((label) => ({ label }));
+
+const BANK = {
+  business_structure: {
+    prompt: "How is the business set up?",
+    mode: "single",
+    choices: [
+      { label: "Sole trader", meaning: "business_structure sole_trader" },
+      { label: "Partnership", meaning: "business_structure partnership" },
+      { label: "Limited company (Ltd)", meaning: "business_structure limited_company" },
+      { label: "Not sure", meaning: "do not record; explain how to check and move on to VAT" },
+    ],
+    help: "A limited company has Ltd at the end of its name and is listed on Companies House. If you file a Self Assessment return for the garage's profits, you're a sole trader or partnership.",
+  },
+  vat_status: {
+    prompt: "Is the business VAT registered?",
+    mode: "single",
+    choices: [
+      { label: "Yes, and I have the number", meaning: "ask for the number next, in free text" },
+      { label: "Yes, but not to hand", meaning: "record vat_registered true with vat_number null; say it can be added in Settings" },
+      { label: "No", meaning: "record vat_registered false" },
+      { label: "Not sure", meaning: "do not record VAT; explain how to check and move on" },
+    ],
+    help: "Registration is required once taxable turnover passes £90,000 in any 12 months. If you're registered, your number is on your VAT certificate and in your HMRC business tax account: GB followed by 9 digits.",
+  },
+  vat_number: {
+    prompt: "What's your VAT number?",
+    mode: "single",
+    choices: [{ label: "I'll add it later", meaning: "record vat_registered true with vat_number null" }],
+    help: "Type it below exactly as it appears on your VAT certificate, e.g. GB123456789. It prints on every invoice, so you'll check it before it's saved.",
+    otherPlaceholder: "GB123456789",
+  },
+  opening_hours: {
+    prompt: "Which is closest to your usual opening hours?",
+    mode: "single",
+    choices: [
+      { label: "Mon–Fri 8:00–17:30", meaning: "monday to friday 08:00-17:30; saturday and sunday closed" },
+      { label: "Mon–Fri 8:00–18:00, Sat 8:00–12:00", meaning: "monday to friday 08:00-18:00; saturday 08:00-12:00; sunday closed" },
+      { label: "Mon–Fri 8:30–17:30, Sat 9:00–13:00", meaning: "monday to friday 08:30-17:30; saturday 09:00-13:00; sunday closed" },
+      { label: "Mon–Sat 8:00–17:30", meaning: "monday to saturday 08:00-17:30; sunday closed" },
+      { label: "Something else", meaning: "ask them to type their hours, day by day" },
+    ],
+    help: "Pick the closest and you can adjust any day afterwards, or type your hours, e.g. Mon–Thu 8–6, Fri 8–4, Sat closed.",
+    otherPlaceholder: "e.g. Mon–Thu 8–6, Fri 8–4, Sat closed",
+  },
+  bay_count: {
+    prompt: "How many workshop bays or ramps do you have?",
+    mode: "single",
+    choices: [
+      { label: "1" },
+      { label: "2" },
+      { label: "3" },
+      { label: "4" },
+      { label: "5" },
+      { label: "6 or more", meaning: "ask for the exact number in free text" },
+    ],
+    help: "Count every space a car can be worked on at once, including an MOT bay. This sets how many jobs the diary can book side by side.",
+    otherPlaceholder: "Exact number, or names like Ramp 1, MOT bay",
+  },
+  mot: {
+    prompt: "Do you do MOTs?",
+    mode: "single",
+    choices: [
+      { label: "Yes, we test here", meaning: "set_mot_arrangement mot_subcontracted false" },
+      { label: "Yes, we take them to another test centre", meaning: "set_mot_arrangement mot_subcontracted true" },
+      { label: "No, we don't offer MOTs", meaning: "do not call set_mot_arrangement; add MOTs to doesNotDo with update_ai_profile" },
+    ],
+    help: "Testing here means you're an approved MOT test centre with your own tester.",
+  },
+  specialisms: {
+    prompt: "What does the garage specialise in? Pick all that apply.",
+    mode: "multi",
+    choices: plain(SPECIALISM_OPTIONS),
+    help: "If you pick Marque specialist, tell me which makes.",
+    otherPlaceholder: "Anything else, or the makes you specialise in",
+  },
+  services: {
+    prompt: "Which of these jobs do you take on? Pick all that apply.",
+    mode: "multi",
+    choices: plain(SERVICE_OPTIONS),
+    otherPlaceholder: "Anything else you do",
+  },
+  does_not_do: {
+    prompt: "Is there any work you turn away?",
+    mode: "multi",
+    choices: [
+      ...plain(["Bodywork & paint", "Tyres", "Air-con", "EV / hybrid high-voltage work", "Commercial vehicles", "Motorbikes"]),
+      { label: "Nothing in particular", meaning: "record nothing" },
+    ],
+    help: "The AI receptionist uses this to say no politely instead of booking work you can't do.",
+    otherPlaceholder: "Anything else you don't do",
+  },
+  diagnostics: {
+    prompt: "Which of these can you do in-house?",
+    mode: "multi",
+    choices: [...plain(DIAGNOSTIC_OPTIONS), { label: NONE_OF_THESE, meaning: "record an empty list" }],
+  },
+  amenities: {
+    prompt: "What do you offer customers while their car is in?",
+    mode: "multi",
+    choices: [...plain(AMENITY_OPTIONS), { label: NONE_OF_THESE, meaning: "record an empty list" }],
+  },
+  lead_time: {
+    prompt: "How soon can you usually fit in a new job?",
+    mode: "single",
+    choices: plain(["Same or next day", "Within 2–3 days", "Within a week", "More than a week"]),
+    help: "A typical week, not your quietest. The AI quotes this when customers ask.",
+  },
+  parts_policy: {
+    prompt: "Do you fit parts that customers bring in?",
+    mode: "single",
+    choices: plain(["No, we supply all parts", "Yes, without a warranty on the part", "Case by case"]),
+  },
+  tone: {
+    prompt: "How should messages to your customers sound?",
+    mode: "single",
+    choices: plain(TONE_OPTIONS),
+  },
+  booking_preference: {
+    prompt: "How would you like new customers to book?",
+    mode: "single",
+    choices: plain(BOOKING_PREFERENCE_OPTIONS),
+  },
+} satisfies Record<string, Omit<SetupQuestion, "id"> & { mode: QuestionMode }>;
+
+export type QuestionId = keyof typeof BANK;
+export const QUESTION_IDS = Object.keys(BANK) as QuestionId[];
+
+export function getQuestion(id: string): SetupQuestion | null {
+  if (!Object.hasOwn(BANK, id)) return null;
+  return { id, ...(BANK[id as QuestionId] as Omit<SetupQuestion, "id">) };
+}
+
+/** For a follow-up the bank doesn't cover, e.g. "Which day do you close early?". */
+export function customQuestion(input: unknown): { error: string } | { question: SetupQuestion } {
+  const r = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const prompt = typeof r.prompt === "string" ? r.prompt.trim().slice(0, 200) : "";
+  const mode: QuestionMode = r.mode === "multi" ? "multi" : "single";
+  const raw = Array.isArray(r.choices) ? r.choices : [];
+  const labels = [...new Set(raw.filter((c): c is string => typeof c === "string").map((c) => c.trim().slice(0, 60)).filter(Boolean))];
+  if (!prompt) return { error: "A custom question needs a prompt." };
+  if (labels.length < 2 || labels.length > 6) return { error: "A custom question needs 2 to 6 distinct choices." };
+  return { question: { id: "custom", prompt, mode, choices: plain(labels) } };
+}
+
+/** What the model hears after asking: the exact choices and what each means. */
+export function questionAsToolText(q: SetupQuestion): string {
+  const choices = q.choices.map((c) => `"${c.label}"${c.meaning ? ` (${c.meaning})` : ""}`).join("; ");
+  return `Shown to the owner as ${q.mode === "multi" ? "a pick-all-that-apply list" : "a single choice"}: "${q.prompt}" Choices: ${choices}. They can also type an answer. Stop here and wait for their reply.`;
+}
+
+/** The text sent as the owner's message when they tap choices. */
+export function answerText(q: Pick<SetupQuestion, "mode">, picked: string[]): string {
+  return q.mode === "multi" ? picked.join(", ") : (picked[0] ?? "");
+}
