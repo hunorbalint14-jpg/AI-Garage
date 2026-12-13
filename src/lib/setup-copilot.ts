@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { StaffContext } from "@/lib/staff-context";
 import { invalidateStaffLocationCacheForOrg } from "@/lib/staff-context";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -265,7 +265,7 @@ async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<stri
   return [
     `Garage: ${ctx.organization.name}. Branch: ${ctx.location.name} (${isLocationLive(ctx.activeLocation) ? "live" : "prelive"}).`,
     `Business type: ${vat.businessStructure ? BUSINESS_STRUCTURE_LABELS[vat.businessStructure] : "not set"}. VAT registered: ${vat.businessStructure ? (vat.vatRegistered ? `yes${vat.vatNumber ? `, ${vat.vatNumber}` : ", number not set"}` : "no") : "not confirmed"}.`,
-    `Opening hours: ${hours && Object.keys(hours).length > 0 ? formatWeeklySummary(hours) : "not set"}.`,
+    `Opening hours: ${Object.keys(hours).length > 0 ? formatWeeklySummary(hours) : "not set"}.`,
     `Bays: ${bays}.`,
     `MOTs: ${mot ? "subcontracted" : "tested here or not answered"}.`,
     `AI profile fields with answers: ${filled.length > 0 ? filled.join(", ") : "none"}.`,
@@ -276,13 +276,16 @@ async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<stri
 // Apply / undo
 // ---------------------------------------------------------------------------
 
+// Runs from the chat route (auto-applied changes) as well as from server
+// actions, so it uses revalidateTag: updateTag throws outside a server action.
+// expire 0 = the next read is fresh, as with updateTag.
 function revalidateFor(ctx: StaffContext, kind: Proposal["kind"]): void {
   revalidatePath("/staff");
   revalidatePath("/staff/settings");
-  if (kind === "opening_hours") updateTag(locationCacheTag("hours", ctx.location.id));
+  if (kind === "opening_hours") revalidateTag(locationCacheTag("hours", ctx.location.id), { expire: 0 });
   if (kind === "bays") {
     revalidatePath("/staff/bays");
-    updateTag(locationCacheTag("bays", ctx.location.id));
+    revalidateTag(locationCacheTag("bays", ctx.location.id), { expire: 0 });
   }
 }
 
@@ -376,7 +379,7 @@ export async function undoProposal(admin: Admin, ctx: StaffContext, proposal: Pr
       result = await writeVatRegistration(admin, ctx.organization.id, proposal.before as VatRegistration);
       break;
     case "opening_hours":
-      result = await writeBusinessHours(admin, ctx.location.id, (proposal.before as WeeklyHours | null) ?? null);
+      result = await writeBusinessHours(admin, ctx.location.id, (proposal.before as WeeklyHours | null) ?? {});
       break;
     case "bays":
       result = await deleteBays(admin, ctx.location.id, (proposal.before as { addedIds?: string[] } | null)?.addedIds ?? []);

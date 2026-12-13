@@ -12,6 +12,15 @@ import {
   type CopilotActionResult,
 } from "./copilot-actions";
 
+// Text colour that stays readable on the org's brand colour (the default brand
+// colour is a dark grey, where black text disappears).
+function onBrand(hex: string): string {
+  const m = hex.replace("#", "").match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return "#000";
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5 ? "#000" : "#fff";
+}
+
 // First-run setup as a chat (setup_copilot flag). The copilot asks questions;
 // each answer becomes a card. Auto-tier cards arrive already saved with Undo;
 // confirm-tier cards wait for Apply. The forms stay one link away.
@@ -180,8 +189,8 @@ export function CopilotChat({
           <button
             type="button"
             onClick={() => window.location.assign("/staff")}
-            className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold text-black"
-            style={{ backgroundColor: brandColor }}
+            className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold"
+            style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
           >
             Go to your dashboard
           </button>
@@ -203,8 +212,8 @@ export function CopilotChat({
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              className="rounded-lg px-4 text-sm font-semibold text-black disabled:opacity-40"
-              style={{ backgroundColor: brandColor }}
+              className="rounded-lg px-4 text-sm font-semibold disabled:opacity-40"
+              style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
             >
               Send
             </button>
@@ -251,7 +260,7 @@ function ProposalCardView({
       <div className="mt-3 flex gap-2">
         {p.status === "pending" && (
           <>
-            <button type="button" onClick={onApply} disabled={disabled} className={`${btn} text-black`} style={{ backgroundColor: brandColor }}>
+            <button type="button" onClick={onApply} disabled={disabled} className={btn} style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}>
               <Check className="h-3.5 w-3.5" /> Apply
             </button>
             <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>

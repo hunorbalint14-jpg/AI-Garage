@@ -53,15 +53,16 @@ export async function writeMotSubcontracted(
   return error ? { error: error.message } : { ok: true };
 }
 
-export async function readBusinessHours(admin: Admin, locationId: string): Promise<WeeklyHours | null> {
+// business_hours is NOT NULL, default {} (= not set up yet).
+export async function readBusinessHours(admin: Admin, locationId: string): Promise<WeeklyHours> {
   const { data } = await admin.from("locations").select("business_hours").eq("id", locationId).maybeSingle();
-  return ((data as { business_hours: WeeklyHours | null } | null)?.business_hours ?? null) as WeeklyHours | null;
+  return ((data as { business_hours: WeeklyHours | null } | null)?.business_hours ?? {}) as WeeklyHours;
 }
 
-// `weekly` null clears the hours (used by the copilot's undo when the branch
-// had none before).
-export async function writeBusinessHours(admin: Admin, locationId: string, weekly: WeeklyHours | null): Promise<WriteResult> {
-  const mirror = weekly && Object.keys(weekly).length > 0 ? hoursMirror(weekly) : null;
+// An empty object puts the branch back to "hours not set" (the copilot's undo
+// when it had none before); the scalar mirror is left as it was.
+export async function writeBusinessHours(admin: Admin, locationId: string, weekly: WeeklyHours): Promise<WriteResult> {
+  const mirror = Object.keys(weekly).length > 0 ? hoursMirror(weekly) : null;
   const { error } = await admin
     .from("locations")
     .update({
