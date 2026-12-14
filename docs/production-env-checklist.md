@@ -31,6 +31,7 @@ Grouped; see `npm run check:env` output for the per-var failure mode.
 
 - **Payments (Stripe)** — `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (missing → webhook 500s, payments never confirmed), `STRIPE_TENANT_PRICE_PRO_MONTHLY`, `STRIPE_TENANT_PRICE_GROWTH_ANNUAL`. Optional: `STRIPE_PLATFORM_FEE_PERCENT` (default 2).
 - **AI (Anthropic)** — `ANTHROPIC_API_KEY` (read implicitly by the SDK; assist, drafting, receptionist).
+- **Setup lookups** — `COMPANIES_HOUSE_API_KEY` (Companies House REST key: company search in the setup copilot), `HMRC_CLIENT_ID` + `HMRC_CLIENT_SECRET` (HMRC Developer Hub app subscribed to "Check a UK VAT number" v2.0). Optional `HMRC_API_BASE` (default production; `https://test-api.service.hmrc.gov.uk` for the sandbox). Missing → the copilot skips the lookup and the VAT card says it couldn't check.
 - **Email (Resend)** — `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_SENDER_NAME`, `RESEND_WEBHOOK_SECRET`.
 - **Rate limiting (Upstash)** — one of the pairs `UPSTASH_REDIS_REST_URL`+`UPSTASH_REDIS_REST_TOKEN` **or** `UPSTASH_KV_REST_API_URL`+`UPSTASH_KV_REST_API_TOKEN`. Missing → **auth endpoints unthrottled**.
 - **Vehicle data (DVLA/DVSA)** — `DVLA_VES_API_KEY`, `DVSA_CLIENT_ID`, `DVSA_CLIENT_SECRET`, `DVSA_API_KEY` (the legacy name `DVSA_MOT_API_KEY` is also accepted), `DVSA_TOKEN_URL`, `DVSA_SCOPE`. `DVLA_VES_API_KEY` is the DVLA Vehicle Enquiry Service (tax/fuel); the five `DVSA_*` vars are the MOT History API — MOT lookups, recalls and the nightly MOT sync + reconcile crons.

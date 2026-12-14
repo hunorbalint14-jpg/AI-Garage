@@ -26,6 +26,9 @@ export type VatRegistration = {
 
 // Normalise + validate. A VAT number only survives when registered; a wrong
 // number on invoices is a legal problem, so the format check is enforced.
+/** Companies House details of a company or LLP. */
+export type CompanyDetails = { companyNumber: string; legalName: string; registeredOffice: string };
+
 export function normaliseVatRegistration(
   input: { vatRegistered: boolean; vatNumber?: string | null; businessStructure?: string | null },
 ): { error: string } | { value: VatRegistration } {

@@ -1,7 +1,7 @@
 import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { WeeklyHours } from "@/lib/business-hours";
-import { hoursMirror, type BusinessStructure, type VatRegistration } from "@/lib/settings-validation";
+import { hoursMirror, type BusinessStructure, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
 
 // Typed write cores for settings that both the Settings forms and the setup
 // copilot change. Callers do their own authorisation (requireStaffContext +
@@ -30,6 +30,30 @@ export async function writeVatRegistration(admin: Admin, organizationId: string,
   const { error } = await admin
     .from("organizations")
     .update({ vat_registered: v.vatRegistered, vat_number: v.vatNumber, business_structure: v.businessStructure })
+    .eq("id", organizationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
+export async function readCompanyDetails(admin: Admin, organizationId: string): Promise<CompanyDetails | null> {
+  const { data } = await admin
+    .from("organizations")
+    .select("company_number, legal_name, registered_office")
+    .eq("id", organizationId)
+    .maybeSingle();
+  const row = data as { company_number: string | null; legal_name: string | null; registered_office: string | null } | null;
+  if (!row?.company_number) return null;
+  return { companyNumber: row.company_number, legalName: row.legal_name ?? "", registeredOffice: row.registered_office ?? "" };
+}
+
+/** null clears them (e.g. undoing a lookup on a garage that had none). */
+export async function writeCompanyDetails(admin: Admin, organizationId: string, c: CompanyDetails | null): Promise<WriteResult> {
+  const { error } = await admin
+    .from("organizations")
+    .update({
+      company_number: c?.companyNumber ?? null,
+      legal_name: c ? c.legalName.slice(0, 200) || null : null,
+      registered_office: c ? c.registeredOffice.slice(0, 300) || null : null,
+    })
     .eq("id", organizationId);
   return error ? { error: error.message } : { ok: true };
 }
