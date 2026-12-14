@@ -108,3 +108,23 @@ describe("describeProposal", () => {
     expect(card.lines.map((l) => l.label)).toEqual(["Business type", "VAT registered"]);
   });
 });
+
+describe("business details card with lookups", () => {
+  const value = { vatRegistered: true, vatNumber: "GB123456789", businessStructure: "limited_company" as const };
+  it("shows Companies House details and the HMRC result", () => {
+    const card = describeProposal({
+      kind: "business_details",
+      value,
+      company: { companyNumber: "01234567", legalName: "OAKFIELD MOTORS LIMITED", registeredOffice: "1 Station Road, OK1 2AB" },
+      vatCheck: { status: "registered", name: "OAKFIELD MOTORS LTD", postcode: "OK1 2AB" },
+    });
+    const lines = Object.fromEntries(card.lines.map((l) => [l.label, l.value]));
+    expect(lines["Registered name"]).toBe("OAKFIELD MOTORS LIMITED");
+    expect(lines["Company number"]).toBe("01234567");
+    expect(lines["HMRC check"]).toBe("Registered to OAKFIELD MOTORS LTD, OK1 2AB");
+  });
+  it("warns when HMRC has no record", () => {
+    const card = describeProposal({ kind: "business_details", value, vatCheck: { status: "not_found" } });
+    expect(card.lines.find((l) => l.label === "HMRC check")?.value).toMatch(/no record/);
+  });
+});

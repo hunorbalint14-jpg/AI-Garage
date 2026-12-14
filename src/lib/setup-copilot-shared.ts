@@ -16,7 +16,7 @@ import {
   formatDayHours,
   type WeeklyHours,
 } from "@/lib/business-hours";
-import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type VatRegistration } from "@/lib/settings-validation";
+import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
 import { coerceAiProfileAnswers, type AiProfileAnswers } from "@/lib/ai-profile-shared";
 import type { SetupQuestion } from "@/lib/setup-copilot-questions";
 
@@ -38,11 +38,23 @@ export function tierFor(kind: ProposalKind, branchLive: boolean): ProposalTier {
 }
 
 export type ProposalPayload =
-  | { kind: "business_details"; value: VatRegistration }
+  | {
+      kind: "business_details";
+      value: VatRegistration;
+      /** From a Companies House lookup. Absent = leave the saved company details alone. */
+      company?: CompanyDetails;
+      /** What HMRC said about the VAT number, shown on the card. */
+      vatCheck?: VatCheckSummary;
+    }
   | { kind: "opening_hours"; weekly: WeeklyHours }
   | { kind: "bays"; names: string[] }
   | { kind: "mot_arrangement"; motSubcontracted: boolean }
   | { kind: "ai_profile"; answers: Partial<AiProfileAnswers> };
+
+export type VatCheckSummary =
+  | { status: "registered"; name: string; postcode: string | null }
+  | { status: "not_found" }
+  | { status: "unavailable" };
 
 export type ProposalCard = { title: string; lines: { label: string; value: string }[] };
 
@@ -192,6 +204,12 @@ const AI_PROFILE_LABELS: Record<keyof AiProfileAnswers, string> = {
   extraNotes: "Other notes",
 };
 
+export function describeVatCheck(c: VatCheckSummary): string {
+  if (c.status === "registered") return `Registered to ${c.name}${c.postcode ? `, ${c.postcode}` : ""}`;
+  if (c.status === "not_found") return "HMRC has no record of this number. Check it before you apply.";
+  return "Couldn't check with HMRC just now";
+}
+
 export function describeProposal(payload: ProposalPayload): ProposalCard {
   switch (payload.kind) {
     case "business_details": {
@@ -201,7 +219,15 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
         lines: [
           { label: "Business type", value: v.businessStructure ? BUSINESS_STRUCTURE_LABELS[v.businessStructure] : "Not set" },
           { label: "VAT registered", value: v.vatRegistered ? "Yes" : "No" },
+          ...(payload.company
+            ? [
+                { label: "Registered name", value: payload.company.legalName },
+                { label: "Company number", value: payload.company.companyNumber },
+                { label: "Registered office", value: payload.company.registeredOffice || "Not listed" },
+              ]
+            : []),
           ...(v.vatRegistered ? [{ label: "VAT number", value: v.vatNumber ?? "Not given yet" }] : []),
+          ...(v.vatRegistered && v.vatNumber && payload.vatCheck ? [{ label: "HMRC check", value: describeVatCheck(payload.vatCheck) }] : []),
         ],
       };
     }

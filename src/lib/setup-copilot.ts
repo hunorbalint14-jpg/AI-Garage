@@ -10,11 +10,15 @@ import { recordAiUsage } from "@/lib/ai-usage";
 import { generateAiBrief, coerceAiProfileAnswers, emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
 import { formatWeeklySummary, type WeeklyHours } from "@/lib/business-hours";
 import { isLocationLive } from "@/lib/prelive";
-import { BUSINESS_STRUCTURE_LABELS, type VatRegistration } from "@/lib/settings-validation";
+import { BUSINESS_STRUCTURE_LABELS, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
+import { checkVatNumber, hmrcVatCheckConfigured } from "@/lib/hmrc-vat-check";
+import { companiesHouseConfigured, getCompany, searchCompanies } from "@/lib/companies-house";
 import { QUESTION_IDS, customQuestion, getQuestion, questionAsToolText, type SetupQuestion } from "@/lib/setup-copilot-questions";
 import {
   readVatRegistration,
   writeVatRegistration,
+  readCompanyDetails,
+  writeCompanyDetails,
   readMotSubcontracted,
   writeMotSubcontracted,
   readBusinessHours,
@@ -30,6 +34,7 @@ import {
   cardAsText,
   tierFor,
   type Proposal,
+  type ProposalPayload,
   type TranscriptEntry,
 } from "@/lib/setup-copilot-shared";
 
@@ -52,7 +57,7 @@ const MAX_STORED_MESSAGES = 160;
 const SYSTEM = `You are the setup copilot for AI Garage, software for UK garages. You are talking to the owner of a garage that has just signed up, in their first session. Your job is to set up their account by asking specific questions and recording the answers with your tools, the way an onboarding specialist would on a call.
 
 Ask every question with ask_question, which shows the owner tappable choices. Use these question ids, in this order, skipping any whose answer is already set:
-1. business_structure, then vat_status, then vat_number only if they have the number. Record with propose_business_details once you have both answers.
+1. business_structure. If it's a limited company or partnership and company lookups are available (see CONTEXT), ask company_name, call find_company with what they type, and show the matches with a custom question (each choice the company name as Companies House lists it, plus "None of these"). Then vat_status, then vat_number only if they have the number. Record everything with one propose_business_details call, passing company_number when they picked a company. If the company they pick has a different business type from the one they told you, go with Companies House and say so.
 2. opening_hours. Record with set_opening_hours.
 3. bay_count. Record with add_bays.
 4. mot. Record with set_mot_arrangement, unless they don't offer MOTs.
@@ -66,7 +71,9 @@ How to work:
 - If a typed answer is ambiguous or incomplete (for example "8 till 6" without days, or "a few bays"), ask one specific follow-up instead of guessing: re-ask the same question id, or use a custom question with 2 to 6 short choices (for example the days they might close early).
 - When the owner picks "Not sure", don't record anything for that question. Give the help in one sentence and move on; they can fill it in later in Settings.
 - Record each answer as soon as you have it. Tool results tell you whether a change was saved straight away (with an Undo button for the owner) or put on a card for the owner to check and apply. Say which, briefly. Never say something is saved when the result says it is waiting for the owner.
-- Never invent a VAT number, a price or a fact about the garage.
+- Never invent a VAT number, a company number, a price or a fact about the garage. Company numbers come only from find_company results.
+- propose_business_details checks the VAT number with HMRC when it can. If HMRC has no record of it, don't move on: say so plainly in your text and ask a custom question, "Is GB… the right number?", with the choices "I'll retype it", "Yes, it's right" and "I'll add it later". Retype: ask vat_number again and propose again. Add it later: propose again with vat_number null. If the registered name HMRC gives looks like a different business, point that out the same way.
+- Whenever a result goes on a card that waits for Apply, say so in one short sentence, so the owner knows to check it.
 - You can't set up services and prices, Stripe, accounting, the team or the logo yet. If asked, say these come next on the setup checklist, and carry on.
 - Plain text, no markdown. British English. Friendly and practical, not salesy.
 - Never ask for passwords, bank details or card numbers.
@@ -82,7 +89,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "propose_business_details",
     description:
-      "Record the business type and VAT registration. Always goes on a card the owner must apply, because it prints on invoices.",
+      "Record the business type, VAT registration and, for a company found with find_company, its Companies House details. Checks the VAT number with HMRC when possible. Always goes on a card the owner must apply, because it prints on invoices.",
     input_schema: {
       type: "object",
       properties: {
@@ -91,6 +98,10 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
         vat_number: {
           type: ["string", "null"],
           description: "UK VAT number exactly as the owner gave it, e.g. GB123456789. Null when not registered or not known yet.",
+        },
+        company_number: {
+          type: "string",
+          description: "Companies House number of the company the owner picked from find_company results. Fills in the registered name and office. Leave out otherwise.",
         },
       },
       required: ["business_structure", "vat_registered", "vat_number"],
@@ -169,6 +180,17 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
         neverSay: { type: "string" },
         extraNotes: { type: "string" },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "find_company",
+    description:
+      "Search Companies House for the owner's company by name or company number. Returns up to 5 matches with their numbers, status and registered address. Only use when CONTEXT says company lookups are available.",
+    input_schema: {
+      type: "object",
+      properties: { query: { type: "string", description: "Company name or number as the owner typed it." } },
+      required: ["query"],
       additionalProperties: false,
     },
   },
@@ -270,12 +292,13 @@ async function readAiProfile(admin: Admin, organizationId: string): Promise<{ pr
 }
 
 async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<string> {
-  const [vat, hours, bays, mot, ai] = await Promise.all([
+  const [vat, hours, bays, mot, ai, company] = await Promise.all([
     readVatRegistration(admin, ctx.organization.id),
     readBusinessHours(admin, ctx.location.id),
     countBays(admin, ctx.location.id),
     readMotSubcontracted(admin, ctx.location.id),
     readAiProfile(admin, ctx.organization.id),
+    readCompanyDetails(admin, ctx.organization.id),
   ]);
   const filled = ai.profile
     ? (Object.entries(ai.profile) as [string, unknown][])
@@ -285,6 +308,7 @@ async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<stri
   return [
     `Garage: ${ctx.organization.name}. Branch: ${ctx.location.name} (${isLocationLive(ctx.activeLocation) ? "live" : "prelive"}).`,
     `Business type: ${vat.businessStructure ? BUSINESS_STRUCTURE_LABELS[vat.businessStructure] : "not set"}. VAT registered: ${vat.businessStructure ? (vat.vatRegistered ? `yes${vat.vatNumber ? `, ${vat.vatNumber}` : ", number not set"}` : "no") : "not confirmed"}.`,
+    `Companies House details: ${company ? `${company.legalName}, number ${company.companyNumber}` : "not set"}.`,
     `Opening hours: ${Object.keys(hours).length > 0 ? formatWeeklySummary(hours) : "not set"}.`,
     `Bays: ${bays}.`,
     `MOTs: ${mot ? "subcontracted" : "tested here or not answered"}.`,
@@ -324,6 +348,9 @@ async function writeAiProfile(
   return { ok: true };
 }
 
+/** What applying business details replaced. `company` is present only when the proposal set company details. */
+type BusinessDetailsBefore = { vat: VatRegistration; company?: CompanyDetails | null };
+
 /** Apply one proposal. Returns the prior value for undo. Caller has checked the owner. */
 export async function applyProposal(
   admin: Admin,
@@ -336,10 +363,16 @@ export async function applyProposal(
   let result: { error: string } | { ok: true };
 
   switch (p.kind) {
-    case "business_details":
-      before = await readVatRegistration(admin, ctx.organization.id);
+    case "business_details": {
+      const [vat, company] = await Promise.all([
+        readVatRegistration(admin, ctx.organization.id),
+        p.company ? readCompanyDetails(admin, ctx.organization.id) : Promise.resolve(undefined),
+      ]);
+      before = { vat, ...(p.company ? { company } : {}) } satisfies BusinessDetailsBefore;
       result = await writeVatRegistration(admin, ctx.organization.id, p.value);
+      if (!("error" in result) && p.company) result = await writeCompanyDetails(admin, ctx.organization.id, p.company);
       break;
+    }
     case "opening_hours":
       before = await readBusinessHours(admin, ctx.location.id);
       result = await writeBusinessHours(admin, ctx.location.id, p.weekly);
@@ -395,9 +428,14 @@ export async function undoProposal(admin: Admin, ctx: StaffContext, proposal: Pr
   const p = proposal.payload;
   let result: { error: string } | { ok: true };
   switch (p.kind) {
-    case "business_details":
-      result = await writeVatRegistration(admin, ctx.organization.id, proposal.before as VatRegistration);
+    case "business_details": {
+      // Phase 1 stored the VatRegistration itself as `before`.
+      const raw = proposal.before as BusinessDetailsBefore | VatRegistration;
+      const prev: BusinessDetailsBefore = "vat" in raw ? raw : { vat: raw };
+      result = await writeVatRegistration(admin, ctx.organization.id, prev.vat);
+      if (!("error" in result) && "company" in prev) result = await writeCompanyDetails(admin, ctx.organization.id, prev.company ?? null);
       break;
+    }
     case "opening_hours":
       result = await writeBusinessHours(admin, ctx.location.id, (proposal.before as WeeklyHours | null) ?? {});
       break;
@@ -480,7 +518,7 @@ export async function runCopilotTurn(
   }
   if (ownerText) transcript.push({ role: "owner", text: ownerText });
 
-  const context = `CONTEXT: garage "${ctx.organization.name}", branch "${ctx.location.name}", which is ${branchLive ? "LIVE: every change waits for the owner's Apply" : "PRELIVE: hours, bays, MOT arrangement and AI profile save straight away with Undo; business and VAT details wait for Apply"}.`;
+  const context = `CONTEXT: garage "${ctx.organization.name}", branch "${ctx.location.name}", which is ${branchLive ? "LIVE: every change waits for the owner's Apply" : "PRELIVE: hours, bays, MOT arrangement and AI profile save straight away with Undo; business and VAT details wait for Apply"}. Company lookups (Companies House) are ${companiesHouseConfigured() ? "available" : "NOT available: don't ask company_name or call find_company"}. HMRC VAT number checks are ${hmrcVatCheckConfigured() ? "available" : "not available"}.`;
 
   const replyText: string[] = [];
   const newProposalIds: string[] = [];
@@ -527,7 +565,13 @@ export async function runCopilotTurn(
         if (tu.type !== "tool_use") continue;
         const out = await executeTool(admin, ctx, tu.name, tu.input, branchLive);
         if (out.proposal) {
-          proposals = [...proposals, out.proposal];
+          // A newer card of the same kind replaces one still waiting for
+          // Apply (e.g. a retyped VAT number), so the owner can't apply the old one.
+          const kind = out.proposal.kind;
+          proposals = [
+            ...proposals.map((p) => (p.kind === kind && p.status === "pending" ? { ...p, status: "dismissed" as const } : p)),
+            out.proposal,
+          ];
           newProposalIds.push(out.proposal.id);
         }
         if (out.finished) finished = true;
@@ -574,6 +618,41 @@ export async function runCopilotTurn(
   return { session: { ...session, ...fields }, reply };
 }
 
+/**
+ * Fill business details from Companies House (when the model passes a company
+ * number from find_company) and check the VAT number with HMRC. Lookups that
+ * are unavailable never block the card: the owner checks it before Apply.
+ */
+async function enrichBusinessDetails(
+  payload: Extract<ProposalPayload, { kind: "business_details" }>,
+  input: unknown,
+): Promise<{ error: string } | { payload: Extract<ProposalPayload, { kind: "business_details" }>; notes: string[] }> {
+  const notes: string[] = [];
+  const next = { ...payload };
+  const rawNumber = (input as { company_number?: unknown } | null)?.company_number;
+  if (typeof rawNumber === "string" && rawNumber.trim()) {
+    const found = await getCompany(rawNumber);
+    if (found.status === "not_found") return { error: `Companies House has no company number ${rawNumber}. Use a number from find_company, or leave company_number out.` };
+    if (found.status === "unavailable") return { error: `Company lookup unavailable: ${found.reason} Leave company_number out and carry on.` };
+    const c = found.value;
+    next.company = { companyNumber: c.number, legalName: c.legalName, registeredOffice: c.registeredOffice };
+    if (c.businessStructure && c.businessStructure !== next.value.businessStructure) {
+      notes.push(`Companies House lists this as a ${BUSINESS_STRUCTURE_LABELS[c.businessStructure].toLowerCase()}, so the card uses that.`);
+      next.value = { ...next.value, businessStructure: c.businessStructure };
+    }
+    if (c.status !== "active") notes.push(`Companies House shows this company as ${c.status}; check with the owner that it's the right one.`);
+  }
+  if (next.value.vatRegistered && next.value.vatNumber) {
+    const check = await checkVatNumber(next.value.vatNumber);
+    next.vatCheck =
+      check.status === "registered" ? { status: "registered", name: check.name, postcode: check.postcode } : { status: check.status };
+    if (check.status === "registered") notes.push(`HMRC says ${next.value.vatNumber} is registered to ${check.name}${check.postcode ? ` (${check.postcode})` : ""}.`);
+    else if (check.status === "not_found") notes.push(`HMRC has no record of VAT number ${next.value.vatNumber}. Tell the owner.`);
+    else notes.push(`The VAT number couldn't be checked with HMRC (${check.reason}). Don't describe it as checked.`);
+  }
+  return { payload: next, notes };
+}
+
 // The owner sees the wording and choices; what each choice means is for the model.
 function withoutMeanings(q: SetupQuestion): SetupQuestion {
   return { ...q, choices: q.choices.map(({ label }) => ({ label })) };
@@ -587,6 +666,14 @@ async function executeTool(
   branchLive: boolean,
 ): Promise<{ text: string; isError?: boolean; proposal?: Proposal; finished?: boolean; question?: SetupQuestion }> {
   if (name === "get_setup_state") return { text: await describeSetupState(admin, ctx) };
+  if (name === "find_company") {
+    const query = typeof (input as { query?: unknown } | null)?.query === "string" ? (input as { query: string }).query : "";
+    const found = await searchCompanies(query, 5);
+    if (found.status === "unavailable") return { text: `Company lookup unavailable: ${found.reason} Carry on without it.`, isError: true };
+    if (found.status === "not_found") return { text: `Companies House has no company matching "${query}". Ask the owner to check the spelling, or carry on without it.` };
+    const lines = found.value.map((c, i) => `${i + 1}. ${c.name} (number ${c.number}, ${c.status}${c.address ? `, ${c.address}` : ""})`);
+    return { text: `Companies House matches:\n${lines.join("\n")}\nShow these to the owner as choices (company names only) plus "None of these". Pass the picked company's number to propose_business_details.` };
+  }
   if (name === "ask_question") {
     const id = (input as { question_id?: unknown } | null)?.question_id;
     const built = id === "custom" ? customQuestion(input) : (() => {
@@ -601,6 +688,13 @@ async function executeTool(
 
   const parsed = parseProposalInput(name, input);
   if ("error" in parsed) return { text: parsed.error, isError: true };
+  const notes: string[] = [];
+  if (parsed.payload.kind === "business_details") {
+    const enriched = await enrichBusinessDetails(parsed.payload, input);
+    if ("error" in enriched) return { text: enriched.error, isError: true };
+    parsed.payload = enriched.payload;
+    notes.push(...enriched.notes);
+  }
 
   const kind = parsed.payload.kind;
   const proposal: Proposal = {
@@ -614,7 +708,7 @@ async function executeTool(
   };
 
   if (proposal.tier === "confirm") {
-    return { text: `Put on a card for the owner to check and apply. Not saved yet. ${cardAsText(proposal.card)}`, proposal };
+    return { text: [`Put on a card for the owner to check and apply. Not saved yet. ${cardAsText(proposal.card)}`, ...notes].join(" "), proposal };
   }
 
   const applied = await applyProposal(admin, ctx, proposal, "auto");

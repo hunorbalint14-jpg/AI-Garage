@@ -56,6 +56,13 @@ const BANK = {
     ],
     help: "A limited company has Ltd at the end of its name and is listed on Companies House. If you file a Self Assessment return for the garage's profits, you're a sole trader or partnership.",
   },
+  company_name: {
+    prompt: "What's the company's registered name?",
+    mode: "single",
+    choices: [{ label: "Skip this", meaning: "don't look the company up; move on to VAT" }],
+    help: "Type it as it appears on Companies House, or your company number. I'll look it up and fill in the registered details for you to check.",
+    otherPlaceholder: "e.g. Oakfield Motors Ltd, or 01234567",
+  },
   vat_status: {
     prompt: "Is the business VAT registered?",
     mode: "single",

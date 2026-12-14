@@ -36,6 +36,11 @@ export const ENV_VARS: EnvVar[] = [
   // ── AI (Anthropic) — read implicitly by the SDK ───────────────────────────
   { name: "ANTHROPIC_API_KEY", level: "feature", group: "AI (Anthropic)", ifMissing: "Support assist, message drafting, diagnostics and the receptionist all fail." },
 
+  // ── Setup copilot lookups ─────────────────────────────────────────────────
+  { name: "COMPANIES_HOUSE_API_KEY", level: "feature", group: "Setup lookups", ifMissing: "The setup copilot can't look up a company's registered name, number and office; owners enter business details without it." },
+  { name: "HMRC_CLIENT_ID", level: "feature", group: "Setup lookups", ifMissing: "VAT numbers entered in the setup copilot aren't checked with HMRC (card says 'Couldn't check')." },
+  { name: "HMRC_CLIENT_SECRET", level: "feature", group: "Setup lookups", ifMissing: "As HMRC_CLIENT_ID: no HMRC VAT number checks." },
+
   // ── Email (Resend) ────────────────────────────────────────────────────────
   { name: "RESEND_API_KEY", level: "feature", group: "Email (Resend)", ifMissing: "All transactional email (confirmations, quotes, invoices, reminders) silently fails." },
   { name: "RESEND_FROM_EMAIL", level: "feature", group: "Email (Resend)", ifMissing: "No verified sender address — deliverability/branding suffer." },
