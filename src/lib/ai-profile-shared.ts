@@ -108,3 +108,33 @@ export function aiBriefSystemBlock(brief: string | null | undefined): string {
   if (!brief || !brief.trim()) return "";
   return `\n\n--- ABOUT THIS GARAGE (use to tailor tone, services and what you can/can't offer; never contradict it) ---\n${brief.trim()}\n--- END ---`;
 }
+
+// Normalise client input into the AiProfileAnswers shape — never trust the raw
+// object. Arrays are string[], strings are trimmed + length-capped.
+export function coerceAiProfileAnswers(raw: unknown): AiProfileAnswers {
+  const base = emptyAnswers();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Record<string, unknown>;
+  const arr = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((s) => s.slice(0, 120)).slice(0, 40) : [];
+  const str = (v: unknown): string => (typeof v === "string" ? v.trim().slice(0, 1000) : "");
+  return {
+    specialisms: arr(r.specialisms),
+    marques: str(r.marques),
+    tone: str(r.tone) || base.tone,
+    services: arr(r.services),
+    signatureServices: str(r.signatureServices),
+    amenities: arr(r.amenities),
+    leadTime: str(r.leadTime),
+    diagnostics: arr(r.diagnostics),
+    doesNotDo: str(r.doesNotDo),
+    partsPolicy: str(r.partsPolicy),
+    tyres: str(r.tyres),
+    bookingPreference: str(r.bookingPreference) || base.bookingPreference,
+    promotions: str(r.promotions),
+    receptionistStyle: str(r.receptionistStyle),
+    escalation: str(r.escalation),
+    neverSay: str(r.neverSay),
+    extraNotes: str(r.extraNotes),
+  };
+}

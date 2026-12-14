@@ -1,0 +1,58 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getStaffContext } from "@/lib/staff-context";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
+import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
+import { createSession, loadSession, runCopilotTurn } from "@/lib/setup-copilot";
+
+export const runtime = "nodejs";
+// A turn can take several model rounds plus a brief generation.
+export const maxDuration = 120;
+
+// One setup-copilot chat turn. Body: { sessionId?: string, message?: string }.
+// An empty message is only allowed to open a brand-new session (the copilot
+// speaks first). Responds with the session id, the copilot's reply and every
+// proposal card, so the client can re-render all of them.
+export async function POST(request: NextRequest) {
+  // requireStaffContext() would redirect(); a fetch() caller needs JSON.
+  const ctx = await getStaffContext();
+  if (!ctx) return NextResponse.json({ error: "Session expired — sign in again." }, { status: 401 });
+  const refusal = await setupCopilotRefusal(ctx);
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
+
+  const limit = await enforceRateLimit("setupCopilot", ctx.user.id);
+  if (!limit.ok) return NextResponse.json(tooManyAttemptsError(limit.retryAfter), { status: 429 });
+
+  let body: { sessionId?: unknown; message?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  }
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (message.length > 1000) return NextResponse.json({ error: "Keep each message under 1,000 characters." }, { status: 400 });
+
+  const admin = createAdminClient();
+  let session;
+  if (typeof body.sessionId === "string" && body.sessionId) {
+    session = await loadSession(admin, ctx.organization.id, body.sessionId);
+    if (!session) return NextResponse.json({ error: "Setup chat not found." }, { status: 404 });
+  } else {
+    const created = await createSession(admin, ctx);
+    if ("error" in created) return NextResponse.json({ error: created.error }, { status: 500 });
+    session = created;
+  }
+  if (!message && session.messages.length > 0) {
+    return NextResponse.json({ error: "Type a message first." }, { status: 400 });
+  }
+
+  const turn = await runCopilotTurn(admin, ctx, session, message);
+  if ("error" in turn) return NextResponse.json({ error: turn.error, sessionId: session.id }, { status: 502 });
+
+  return NextResponse.json({
+    sessionId: turn.session.id,
+    reply: turn.reply,
+    proposals: turn.session.proposals,
+    completed: !!turn.session.completed_at,
+  });
+}

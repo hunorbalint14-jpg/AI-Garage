@@ -59,6 +59,8 @@ const LIMITERS = {
   ticketReply: makeLimiter("ticketReply", 60, "3600 s"),
   // Support-widget manual-answering Claude endpoint (per user).
   assist: makeLimiter("assist", 20, "3600 s"),
+  // Setup copilot chat turns (per user). A full first-run setup is ~20 turns.
+  setupCopilot: makeLimiter("setupCopilot", 80, "3600 s"),
   // Public booking widget submissions (per IP). The widget is anonymous and
   // each submission sends an email and SMS and takes a slot (AI Scan #37).
   booking: makeLimiter("booking", 6, "3600 s"),

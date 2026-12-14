@@ -1,0 +1,109 @@
+import "server-only";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import type { WeeklyHours } from "@/lib/business-hours";
+import { hoursMirror, type BusinessStructure, type VatRegistration } from "@/lib/settings-validation";
+
+// Typed write cores for settings that both the Settings forms and the setup
+// copilot change. Callers do their own authorisation (requireStaffContext +
+// role check) and their own audit/revalidation; these only write and read back,
+// so both surfaces share one write path. Inputs must already be
+// normalised through lib/settings-validation.
+
+type Admin = ReturnType<typeof createAdminClient>;
+export type WriteResult = { error: string } | { ok: true };
+
+export async function readVatRegistration(admin: Admin, organizationId: string): Promise<VatRegistration> {
+  const { data } = await admin
+    .from("organizations")
+    .select("vat_registered, vat_number, business_structure")
+    .eq("id", organizationId)
+    .maybeSingle();
+  const row = data as { vat_registered: boolean | null; vat_number: string | null; business_structure: string | null } | null;
+  return {
+    vatRegistered: row?.vat_registered ?? true,
+    vatNumber: row?.vat_number ?? null,
+    businessStructure: (row?.business_structure as BusinessStructure | null) ?? null,
+  };
+}
+
+export async function writeVatRegistration(admin: Admin, organizationId: string, v: VatRegistration): Promise<WriteResult> {
+  const { error } = await admin
+    .from("organizations")
+    .update({ vat_registered: v.vatRegistered, vat_number: v.vatNumber, business_structure: v.businessStructure })
+    .eq("id", organizationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
+export async function readMotSubcontracted(admin: Admin, locationId: string): Promise<boolean> {
+  const { data } = await admin.from("locations").select("mot_subcontracted").eq("id", locationId).maybeSingle();
+  return !!(data as { mot_subcontracted: boolean | null } | null)?.mot_subcontracted;
+}
+
+export async function writeMotSubcontracted(
+  admin: Admin,
+  organizationId: string,
+  locationId: string,
+  motSubcontracted: boolean,
+): Promise<WriteResult> {
+  const { error } = await admin
+    .from("locations")
+    .update({ mot_subcontracted: motSubcontracted })
+    .eq("id", locationId)
+    .eq("organization_id", organizationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
+// business_hours is NOT NULL, default {} (= not set up yet).
+export async function readBusinessHours(admin: Admin, locationId: string): Promise<WeeklyHours> {
+  const { data } = await admin.from("locations").select("business_hours").eq("id", locationId).maybeSingle();
+  return ((data as { business_hours: WeeklyHours | null } | null)?.business_hours ?? {}) as WeeklyHours;
+}
+
+// An empty object puts the branch back to "hours not set" (the copilot's undo
+// when it had none before); the scalar mirror is left as it was.
+export async function writeBusinessHours(admin: Admin, locationId: string, weekly: WeeklyHours): Promise<WriteResult> {
+  const mirror = Object.keys(weekly).length > 0 ? hoursMirror(weekly) : null;
+  const { error } = await admin
+    .from("locations")
+    .update({
+      business_hours: weekly,
+      ...(mirror ? { business_hours_start: mirror.start, business_hours_end: mirror.end } : {}),
+    })
+    .eq("id", locationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
+export async function countBays(admin: Admin, locationId: string): Promise<number> {
+  const { count } = await admin.from("bays").select("id", { count: "exact", head: true }).eq("location_id", locationId);
+  return count ?? 0;
+}
+
+// Appends bays after the branch's existing ones; returns the new ids so an
+// undo can remove exactly what was added.
+export async function insertBays(
+  admin: Admin,
+  locationId: string,
+  bays: { name: string; description?: string | null }[],
+): Promise<{ error: string } | { ids: string[] }> {
+  if (bays.length === 0) return { ids: [] };
+  const start = await countBays(admin, locationId);
+  const { data, error } = await admin
+    .from("bays")
+    .insert(
+      bays.map((b, i) => ({
+        location_id: locationId,
+        name: b.name,
+        description: b.description ?? null,
+        sort_order: start + i,
+      })),
+    )
+    .select("id");
+  if (error) return { error: error.message };
+  return { ids: ((data ?? []) as { id: string }[]).map((r) => r.id) };
+}
+
+export async function deleteBays(admin: Admin, locationId: string, ids: string[]): Promise<WriteResult> {
+  if (ids.length === 0) return { ok: true };
+  const { error } = await admin.from("bays").delete().eq("location_id", locationId).in("id", ids);
+  return error ? { error: error.message } : { ok: true };
+}

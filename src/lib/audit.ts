@@ -38,6 +38,9 @@ export type AuditAction =
   | "site.unpublished"
   | "site.updated"
   | "settings.ai_profile_update"
+  // Setup copilot (first-run chat): every change it applies or undoes
+  | "setup_copilot.apply"
+  | "setup_copilot.undo"
   | "settings.business_hours_update"
   | "settings.special_hours_add"
   | "settings.special_hours_remove"

@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { logAudit } from "@/lib/audit";
+import { normaliseWeeklyHours } from "@/lib/settings-validation";
+import { writeBusinessHours } from "@/lib/settings-writes";
 import { httpUrlOrNull } from "@/lib/safe-url";
 import { invalidateTenantCacheForOrg } from "@/lib/tenant-data";
 import { invalidateStaffLocationCacheForOrg } from "@/lib/staff-context";
@@ -94,27 +96,11 @@ export type UpdateHoursResult = { error: string } | { success: true };
 // object (minutes). Returns null on anything malformed/empty.
 function parseSubmittedWeekly(raw: string | null): WeeklyHours | null {
   if (!raw) return null;
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    return normaliseWeeklyHours(JSON.parse(raw));
   } catch {
     return null;
   }
-  if (!parsed || typeof parsed !== "object") return null;
-  const out: WeeklyHours = {};
-  for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-    const wd = Number(k);
-    const open = (v as { open?: unknown })?.open;
-    const close = (v as { close?: unknown })?.close;
-    if (
-      Number.isInteger(wd) && wd >= 0 && wd <= 6 &&
-      Number.isInteger(open) && Number.isInteger(close) &&
-      (open as number) >= 0 && (close as number) <= 1440 && (open as number) < (close as number)
-    ) {
-      out[wd] = { open: open as number, close: close as number };
-    }
-  }
-  return Object.keys(out).length === 0 ? null : out;
 }
 
 export async function updateBusinessHours(
@@ -130,21 +116,11 @@ export async function updateBusinessHours(
     return { error: "Set valid hours for at least one open day." };
   }
 
-  // Keep the legacy scalar columns as a coarse mirror (week's min-open hour /
-  // max-close hour) â€” the dashboard_stats RPC still reads them for the today
-  // grid. business_hours (jsonb) is the source of truth everywhere else.
-  const opens = Object.values(weekly).map((h) => h.open);
-  const closes = Object.values(weekly).map((h) => h.close);
-  const hoursStart = Math.floor(Math.min(...opens) / 60);
-  const hoursEnd = Math.ceil(Math.max(...closes) / 60);
-
+  // business_hours (jsonb) is the source of truth; the write core also keeps
+  // the legacy scalar start/end mirror the dashboard_stats RPC reads.
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("locations")
-    .update({ business_hours: weekly, business_hours_start: hoursStart, business_hours_end: hoursEnd })
-    .eq("id", ctx.location.id);
-
-  if (error) return { error: error.message };
+  const written = await writeBusinessHours(admin, ctx.location.id, weekly);
+  if ("error" in written) return written;
 
   await logAudit({
     organizationId: ctx.organization.id,

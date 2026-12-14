@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { QUESTION_IDS, answerText, customQuestion, getQuestion, questionAsToolText } from "./setup-copilot-questions";
+import { SPECIALISM_OPTIONS, TONE_OPTIONS } from "./ai-profile-shared";
+
+describe("setup copilot question bank", () => {
+  it("every question has a prompt and distinct choices", () => {
+    for (const id of QUESTION_IDS) {
+      const q = getQuestion(id)!;
+      expect(q.prompt.length).toBeGreaterThan(5);
+      expect(q.choices.length).toBeGreaterThan(0);
+      const labels = q.choices.map((c) => c.label);
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+  });
+
+  it("reuses the onboarding form's option sets for the AI profile", () => {
+    expect(getQuestion("specialisms")!.choices.map((c) => c.label)).toEqual(SPECIALISM_OPTIONS);
+    expect(getQuestion("tone")!.choices.map((c) => c.label)).toEqual(TONE_OPTIONS);
+  });
+
+  it("offers Not sure, with help, where a wrong answer would print on invoices", () => {
+    for (const id of ["business_structure", "vat_status"]) {
+      const q = getQuestion(id)!;
+      expect(q.choices.some((c) => c.label === "Not sure")).toBe(true);
+      expect(q.help).toBeTruthy();
+    }
+    expect(getQuestion("vat_status")!.help).toContain("£90,000");
+  });
+
+  it("unknown ids return null", () => {
+    expect(getQuestion("nope")).toBeNull();
+    expect(getQuestion("toString")).toBeNull();
+  });
+
+  it("tells the model what each choice means", () => {
+    const text = questionAsToolText(getQuestion("mot")!);
+    expect(text).toContain("mot_subcontracted true");
+    expect(text).toContain("wait for their reply");
+  });
+
+  it("validates custom questions", () => {
+    expect(customQuestion({ prompt: "Which day?", choices: ["Fri"] })).toHaveProperty("error");
+    expect(customQuestion({ prompt: "", choices: ["a", "b"] })).toHaveProperty("error");
+    expect(customQuestion({ prompt: "Which day?", choices: ["a", "b", "c", "d", "e", "f", "g"] })).toHaveProperty("error");
+    const ok = customQuestion({ prompt: "Which day do you close early?", mode: "single", choices: ["Friday", "Friday", "Saturday"] });
+    expect("question" in ok && ok.question.choices.map((c) => c.label)).toEqual(["Friday", "Saturday"]);
+  });
+
+  it("joins multi-select answers", () => {
+    expect(answerText({ mode: "multi" }, ["MOT", "Brakes"])).toBe("MOT, Brakes");
+    expect(answerText({ mode: "single" }, ["2"])).toBe("2");
+  });
+});
