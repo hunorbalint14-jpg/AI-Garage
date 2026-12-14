@@ -14,6 +14,14 @@ describe("normaliseVatRegistration", () => {
     });
   });
 
+  it("stores one canonical form however the number was typed", () => {
+    for (const typed of ["GB 987 6543 21", "gb987654321", "987 654 321"]) {
+      expect(normaliseVatRegistration({ vatRegistered: true, vatNumber: typed })).toMatchObject({
+        value: { vatNumber: "GB987654321" },
+      });
+    }
+  });
+
   it("rejects a malformed number", () => {
     expect(normaliseVatRegistration({ vatRegistered: true, vatNumber: "12345" })).toEqual({
       error: "That doesn't look like a UK VAT number (e.g. GB123456789).",

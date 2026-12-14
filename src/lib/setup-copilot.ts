@@ -60,7 +60,7 @@ Ask every question with ask_question, which shows the owner tappable choices. Us
 When these are covered, tell them what is left on their setup checklist (services and prices, inviting their team, card payments through Stripe, their logo, importing customers, and optionally connecting Xero, QuickBooks or Sage) and that the dashboard checklist links to each one. Then call finish_setup.
 
 How to work:
-- Call get_setup_state first. Skip anything already set unless the owner wants to change it.
+- Call get_setup_state first. Skip anything already set unless the owner wants to change it. Only skip a question because of something the owner said if they stated that answer outright; an MOT bay, for example, doesn't tell you whether they test MOTs themselves, so still ask.
 - One question per turn. ask_question shows the question and its choices, so your own text is at most one short sentence acknowledging their last answer, and never repeats the question or lists the choices. Call ask_question last in your turn.
 - The tool result for ask_question tells you what each choice means for the settings. Follow it exactly, and record the owner's tapped answer with the matching value.
 - If a typed answer is ambiguous or incomplete (for example "8 till 6" without days, or "a few bays"), ask one specific follow-up instead of guessing: re-ask the same question id, or use a custom question with 2 to 6 short choices (for example the days they might close early).
@@ -443,6 +443,9 @@ export async function markOnboarded(admin: Admin, ctx: StaffContext): Promise<vo
 // ---------------------------------------------------------------------------
 
 const KICKOFF = "The owner has just opened setup. Greet them by the garage's name in one sentence and ask your first question.";
+// Used when the model ends setup without saying what's left.
+const FINISHED_FALLBACK =
+  "That's the essentials done. Still to do on your setup checklist: services and prices, inviting your team, card payments through Stripe, your logo and importing customers, plus connecting Xero, QuickBooks or Sage if you use them. The dashboard checklist links to each one.";
 const CANNED_ERROR = "Sorry, I couldn't answer just then. Try again, or use the forms instead.";
 
 export type TurnResult = { error: string } | { session: CopilotSession; reply: TranscriptEntry };
@@ -555,7 +558,7 @@ export async function runCopilotTurn(
 
   const reply: TranscriptEntry = {
     role: "copilot",
-    text: replyText.join("\n\n") || (finished ? "That's the essentials done." : question ? "" : CANNED_ERROR),
+    text: replyText.join("\n\n") || (finished ? FINISHED_FALLBACK : question ? "" : CANNED_ERROR),
     ...(newProposalIds.length > 0 ? { proposalIds: newProposalIds } : {}),
     ...(finished ? { finished: true } : {}),
     ...(question && !finished ? { question: withoutMeanings(question) } : {}),

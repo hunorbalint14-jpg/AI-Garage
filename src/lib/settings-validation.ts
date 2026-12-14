@@ -29,7 +29,10 @@ export type VatRegistration = {
 export function normaliseVatRegistration(
   input: { vatRegistered: boolean; vatNumber?: string | null; businessStructure?: string | null },
 ): { error: string } | { value: VatRegistration } {
-  const raw = (input.vatNumber ?? "").trim();
+  // Store one canonical form (GB123456789) however it was typed: it prints on
+  // invoices and is matched against HMRC records.
+  const compact = (input.vatNumber ?? "").toUpperCase().replace(/\s/g, "");
+  const raw = /^\d/.test(compact) ? `GB${compact}` : compact;
   const vatNumber = input.vatRegistered && raw ? raw.slice(0, 20) : null;
   if (vatNumber && !isLikelyUkVatNumber(vatNumber)) {
     return { error: "That doesn't look like a UK VAT number (e.g. GB123456789)." };
