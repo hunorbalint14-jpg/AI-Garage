@@ -4,7 +4,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { applyProposal, loadSession, markOnboarded, saveSession, undoProposal } from "@/lib/setup-copilot";
-import { cardAsText, type Proposal } from "@/lib/setup-copilot-shared";
+import { applyServiceEdits, cardAsText, describeProposal, type Proposal } from "@/lib/setup-copilot-shared";
 
 // The owner's buttons on setup-copilot cards. Each one re-checks the owner and
 // the flag, acts on a proposal from the org's own session, and leaves a note
@@ -39,9 +39,20 @@ async function withProposal(
   return { proposals };
 }
 
-export async function applyCopilotProposal(sessionId: string, proposalId: string): Promise<CopilotActionResult> {
-  return withProposal(sessionId, proposalId, async (p, { admin, ctx }) => {
-    if (p.status !== "pending") return { error: "That change has already been handled." };
+/**
+ * `edits` is only for price-list cards: the prices the owner typed and the rows
+ * they kept ({ rows: [{ price, include }] } in card order). They're validated
+ * here and saved as the card's payload, so the card shows what was saved.
+ */
+export async function applyCopilotProposal(sessionId: string, proposalId: string, edits?: unknown): Promise<CopilotActionResult> {
+  return withProposal(sessionId, proposalId, async (original, { admin, ctx }) => {
+    if (original.status !== "pending") return { error: "That change has already been handled." };
+    let p = original;
+    if (p.payload.kind === "services" && edits !== undefined) {
+      const edited = applyServiceEdits(p.payload, edits);
+      if ("error" in edited) return edited;
+      p = { ...p, payload: edited.payload, card: describeProposal(edited.payload) };
+    }
     const applied = await applyProposal(admin, ctx, p, "owner");
     if ("error" in applied) return applied;
     return {

@@ -19,8 +19,10 @@ import {
 import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
 import { coerceAiProfileAnswers, type AiProfileAnswers } from "@/lib/ai-profile-shared";
 import type { SetupQuestion } from "@/lib/setup-copilot-questions";
+import { getServiceTemplate } from "@/lib/service-templates";
+import { isVatTreatment, type VatTreatment } from "@/lib/vat";
 
-export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile";
+export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile" | "services";
 export type ProposalTier = "auto" | "confirm";
 export type ProposalStatus = "pending" | "applied" | "dismissed" | "undone";
 
@@ -30,6 +32,8 @@ export const BASE_TIER: Record<ProposalKind, ProposalTier> = {
   bays: "auto",
   mot_arrangement: "auto",
   ai_profile: "auto",
+  // Prices reach customers (booking page, quotes, invoices): always the owner's Apply.
+  services: "confirm",
 };
 
 /** Live branches confirm everything: hours and bays then shape real bookings. */
@@ -49,7 +53,23 @@ export type ProposalPayload =
   | { kind: "opening_hours"; weekly: WeeklyHours }
   | { kind: "bays"; names: string[] }
   | { kind: "mot_arrangement"; motSubcontracted: boolean }
-  | { kind: "ai_profile"; answers: Partial<AiProfileAnswers> };
+  | { kind: "ai_profile"; answers: Partial<AiProfileAnswers> }
+  | {
+      kind: "services";
+      /** Whether the prices include VAT. Null when the garage isn't VAT registered (stored as included). */
+      pricesIncludeVat: boolean | null;
+      items: ServiceDraft[];
+    };
+
+/** One row of a proposed price list. price null = quoted per job / still to add. */
+export type ServiceDraft = {
+  name: string;
+  category: string;
+  price: number | null;
+  durationMinutes: number;
+  vatTreatment: VatTreatment;
+  hint?: string;
+};
 
 export type VatCheckSummary =
   | { status: "registered"; name: string; postcode: string | null }
@@ -115,7 +135,79 @@ export const PROPOSAL_TOOL_KINDS: Record<string, ProposalKind> = {
   add_bays: "bays",
   set_mot_arrangement: "mot_arrangement",
   update_ai_profile: "ai_profile",
+  propose_services: "services",
 };
+
+/** Categories the Services page offers, lower-case as stored. */
+export const SERVICE_CATEGORIES = [
+  "mot", "servicing", "brakes", "tyres", "exhausts", "clutch & gearbox",
+  "electrics", "air conditioning", "diagnostics", "bodywork", "general",
+] as const;
+
+export const MAX_SERVICE_PRICE = 100_000;
+const MAX_SERVICES_PER_CARD = 20;
+
+/**
+ * A price as the model or the owner gave it: a number, or text like "£180",
+ * "180.00" or "1,250". Blank / null = no price (quoted per job).
+ */
+export function parsePrice(v: unknown): { price: number | null } | { error: string } {
+  if (v === null || v === undefined) return { price: null };
+  let n: number;
+  if (typeof v === "number") n = v;
+  else if (typeof v === "string") {
+    const t = v.trim().replace(/^£\s*/, "").replace(/,/g, "");
+    if (t === "") return { price: null };
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return { error: `"${v}" isn't a price. Use pounds, e.g. 180 or 54.85.` };
+    n = Number(t);
+  } else return { error: "Prices must be numbers in pounds." };
+  if (!Number.isFinite(n) || n < 0 || n > MAX_SERVICE_PRICE) return { error: `Prices must be between £0 and £${MAX_SERVICE_PRICE.toLocaleString("en-GB")}.` };
+  return { price: Math.round(n * 100) / 100 };
+}
+
+function parseServiceItem(raw: unknown, i: number): { error: string } | { item: ServiceDraft } {
+  const row = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const templateId = str(row.template_id, 40);
+  const template = templateId && templateId !== "custom" ? getServiceTemplate(templateId) : null;
+  if (templateId && templateId !== "custom" && !template) return { error: `Service ${i + 1}: unknown template_id "${templateId}".` };
+  const name = str(row.name, 80) || template?.name || "";
+  if (!name) return { error: `Service ${i + 1}: a custom service needs a name.` };
+  const categoryRaw = str(row.category, 40).toLowerCase();
+  const category = (SERVICE_CATEGORIES as readonly string[]).includes(categoryRaw) ? categoryRaw : template?.category ?? "general";
+  const price = parsePrice(row.price);
+  if ("error" in price) return { error: `${name}: ${price.error}` };
+  let durationMinutes: number = template?.durationMinutes ?? 60;
+  if (row.duration_minutes !== undefined && row.duration_minutes !== null) {
+    const d = row.duration_minutes;
+    if (typeof d !== "number" || !Number.isInteger(d) || d < 5 || d > 1440) return { error: `${name}: duration_minutes must be a whole number from 5 to 1440.` };
+    durationMinutes = d;
+  }
+  const vatTreatment: VatTreatment = template?.vatTreatment ?? (isVatTreatment(row.vat_treatment) ? row.vat_treatment : "standard");
+  return { item: { name, category, price: price.price, durationMinutes, vatTreatment, ...(template?.hint ? { hint: template.hint } : {}) } };
+}
+
+/**
+ * The owner's changes on a price-list card before Apply: a price (text from
+ * the box) and whether to keep each row, in card order. At least one row must
+ * stay. Returns the payload that gets saved.
+ */
+export function applyServiceEdits(
+  payload: Extract<ProposalPayload, { kind: "services" }>,
+  edits: unknown,
+): { error: string } | { payload: Extract<ProposalPayload, { kind: "services" }> } {
+  const rows = Array.isArray((edits as { rows?: unknown } | null)?.rows) ? ((edits as { rows: unknown[] }).rows) : null;
+  if (!rows || rows.length !== payload.items.length) return { error: "The price list changed. Reload and try again." };
+  const items: ServiceDraft[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = (rows[i] && typeof rows[i] === "object" ? rows[i] : {}) as Record<string, unknown>;
+    if (r.include === false) continue;
+    const price = parsePrice(r.price);
+    if ("error" in price) return { error: `${payload.items[i].name}: ${price.error}` };
+    items.push({ ...payload.items[i], price: price.price });
+  }
+  if (items.length === 0) return { error: "Keep at least one service, or dismiss the card." };
+  return { payload: { ...payload, items } };
+}
 
 export function parseProposalInput(toolName: string, input: unknown): { error: string } | { payload: ProposalPayload } {
   const kind = PROPOSAL_TOOL_KINDS[toolName];
@@ -176,6 +268,24 @@ export function parseProposalInput(toolName: string, input: unknown): { error: s
       }
       if (Object.keys(answers).length === 0) return { error: "Send at least one profile field." };
       return { payload: { kind, answers } };
+    }
+    case "services": {
+      if (!Array.isArray(r.services) || r.services.length === 0) return { error: "Give at least one service." };
+      if (r.services.length > MAX_SERVICES_PER_CARD) return { error: `Up to ${MAX_SERVICES_PER_CARD} services per card.` };
+      if (r.prices_include_vat !== null && typeof r.prices_include_vat !== "boolean") {
+        return { error: "prices_include_vat must be true, false, or null when the garage isn't VAT registered." };
+      }
+      const items: ServiceDraft[] = [];
+      const seen = new Set<string>();
+      for (let i = 0; i < r.services.length; i++) {
+        const parsed = parseServiceItem(r.services[i], i);
+        if ("error" in parsed) return parsed;
+        const key = parsed.item.name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push(parsed.item);
+      }
+      return { payload: { kind, pricesIncludeVat: r.prices_include_vat, items } };
     }
   }
 }
@@ -257,7 +367,30 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
           return { label: AI_PROFILE_LABELS[k], value: Array.isArray(v) ? v.join(", ") || "None" : v || "None" };
         }),
       };
+    case "services":
+      return {
+        title: payload.items.length === 1 ? "Add 1 service to your price list" : `Add ${payload.items.length} services to your price list`,
+        lines: [
+          ...payload.items.map((it) => ({ label: it.name, value: `${formatServicePrice(it.price)} · ${formatDuration(it.durationMinutes)}` })),
+          ...(payload.pricesIncludeVat === null
+            ? []
+            : [{ label: "VAT on prices", value: payload.pricesIncludeVat ? "Prices include VAT" : "VAT added on top" }]),
+        ],
+      };
   }
+}
+
+const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+
+export function formatServicePrice(price: number | null): string {
+  return price === null ? "Price to add" : gbp.format(price);
+}
+
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
 /** One line per card, for telling the model what the owner now has. */

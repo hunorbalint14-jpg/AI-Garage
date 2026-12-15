@@ -95,4 +95,46 @@ describe("copilot card actions", () => {
     expect(await dismissCopilotProposal("s1", "p1")).toEqual({ proposals: [expect.objectContaining({ status: "dismissed" })] });
     expect(copilot.applyProposal).not.toHaveBeenCalled();
   });
+
+  it("apply a price list with the owner's typed prices, saving them on the card", async () => {
+    const priceList: Proposal = {
+      id: "p1",
+      kind: "services",
+      tier: "confirm",
+      status: "pending",
+      payload: {
+        kind: "services",
+        pricesIncludeVat: true,
+        items: [
+          { name: "Full service", category: "servicing", price: null, durationMinutes: 180, vatTreatment: "standard" },
+          { name: "Air-con regas", category: "air conditioning", price: null, durationMinutes: 60, vatTreatment: "standard" },
+        ],
+      },
+      card: { title: "Add 2 services to your price list", lines: [] },
+      createdAt: "2026-12-15T00:00:00Z",
+    };
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(priceList));
+    vi.mocked(copilot.applyProposal).mockResolvedValue({ before: { addedIds: ["svc-1"] } });
+
+    const res = await applyCopilotProposal("s1", "p1", { rows: [{ price: "£185", include: true }, { price: "", include: false }] });
+
+    const applied = vi.mocked(copilot.applyProposal).mock.calls[0][2];
+    expect(applied.payload).toMatchObject({ kind: "services", items: [{ name: "Full service", price: 185 }] });
+    expect(applied.card.title).toBe("Add 1 service to your price list");
+    expect(res).toEqual({ proposals: [expect.objectContaining({ status: "applied", payload: applied.payload })] });
+    expect(vi.mocked(copilot.saveSession).mock.calls[0][2].pending_notes?.[0]).toMatch(/Full service £185\.00/);
+  });
+
+  it("refuse a price list with a bad typed price without saving anything", async () => {
+    const p = proposal("pending");
+    const priceList: Proposal = {
+      ...p,
+      kind: "services",
+      payload: { kind: "services", pricesIncludeVat: null, items: [{ name: "MOT test (class 4)", category: "mot", price: null, durationMinutes: 60, vatTreatment: "outside_scope" }] },
+    };
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(priceList));
+    expect(await applyCopilotProposal("s1", "p1", { rows: [{ price: "fifty", include: true }] })).toMatchObject({ error: /isn't a price/ });
+    expect(copilot.applyProposal).not.toHaveBeenCalled();
+    expect(copilot.saveSession).not.toHaveBeenCalled();
+  });
 });

@@ -141,6 +141,24 @@ const BANK = {
     help: "The AI receptionist uses this to say no politely instead of booking work you can't do.",
     otherPlaceholder: "Anything else you don't do",
   },
+  price_list: {
+    prompt: "Shall we start your price list now?",
+    mode: "single",
+    choices: [
+      { label: "Yes, let's do it", meaning: "if VAT registered ask prices_include_vat, then call propose_services" },
+      { label: "Later, in Settings", meaning: "skip the price list; it stays on the setup checklist" },
+    ],
+    help: "I'll list the jobs you said you do with typical times. You type your prices on the card before anything is saved, and leave a price blank for work you quote per job.",
+  },
+  prices_include_vat: {
+    prompt: "Do the prices you quote customers include VAT?",
+    mode: "single",
+    choices: [
+      { label: "Yes, VAT included", meaning: "prices_include_vat true" },
+      { label: "No, VAT added on top", meaning: "prices_include_vat false" },
+    ],
+    help: "Most garages quote private customers prices that include VAT. MOT fees never carry VAT either way.",
+  },
   diagnostics: {
     prompt: "Which of these can you do in-house?",
     mode: "multi",
