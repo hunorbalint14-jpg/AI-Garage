@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Sparkles, Check, Undo2, X } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
-import type { Proposal, TranscriptEntry } from "@/lib/setup-copilot-shared";
+import { formatDuration, parsePrice, type Proposal, type ServiceDraft, type TranscriptEntry } from "@/lib/setup-copilot-shared";
 import { answerText, type SetupQuestion } from "@/lib/setup-copilot-questions";
 import {
   applyCopilotProposal,
@@ -109,11 +109,15 @@ export function CopilotChat({
     void send(m);
   }
 
-  function cardAction(fn: (s: string, p: string) => Promise<CopilotActionResult>, proposalId: string) {
+  function cardAction(
+    fn: (s: string, p: string, edits?: unknown) => Promise<CopilotActionResult>,
+    proposalId: string,
+    edits?: unknown,
+  ) {
     if (!sessionId) return;
     setError(null);
     startCard(async () => {
-      const res = await fn(sessionId, proposalId);
+      const res = await fn(sessionId, proposalId, edits);
       if ("error" in res) setError(res.error);
       else setProposals(res.proposals);
     });
@@ -173,7 +177,7 @@ export function CopilotChat({
                     proposal={p}
                     brandColor={brandColor}
                     disabled={cardPending}
-                    onApply={() => cardAction(applyCopilotProposal, id)}
+                    onApply={(edits) => cardAction(applyCopilotProposal, id, edits)}
                     onDismiss={() => cardAction(dismissCopilotProposal, id)}
                     onUndo={() => cardAction(undoCopilotProposal, id)}
                   />
@@ -249,11 +253,25 @@ function ProposalCardView({
   proposal: Proposal;
   brandColor: string;
   disabled: boolean;
-  onApply: () => void;
+  onApply: (edits?: unknown) => void;
   onDismiss: () => void;
   onUndo: () => void;
 }) {
   const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+  if (p.payload.kind === "services" && p.status === "pending") {
+    return (
+      <PriceListCard
+        title={p.card.title}
+        items={p.payload.items}
+        pricesIncludeVat={p.payload.pricesIncludeVat}
+        brandColor={brandColor}
+        disabled={disabled}
+        error={p.error}
+        onApply={onApply}
+        onDismiss={onDismiss}
+      />
+    );
+  }
   return (
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -353,6 +371,94 @@ function QuestionView({
         </>
       )}
       {open && q.help && <p className="mt-3 text-xs leading-relaxed text-[#9aa1ad]">{q.help}</p>}
+    </div>
+  );
+}
+
+// A proposed price list the owner fills in before Apply: a price box per row
+// (blank = quoted per job) and a tick to keep or drop it. The copilot never
+// fills a price the owner didn't give, so most boxes start empty.
+function PriceListCard({
+  title,
+  items,
+  pricesIncludeVat,
+  brandColor,
+  disabled,
+  error,
+  onApply,
+  onDismiss,
+}: {
+  title: string;
+  items: ServiceDraft[];
+  pricesIncludeVat: boolean | null;
+  brandColor: string;
+  disabled: boolean;
+  error?: string;
+  onApply: (edits: { rows: { price: string; include: boolean }[] }) => void;
+  onDismiss: () => void;
+}) {
+  const [rows, setRows] = useState(() => items.map((it) => ({ price: it.price === null ? "" : it.price.toFixed(2), include: true })));
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
+  const bad = rows.map((r) => r.include && "error" in parsePrice(r.price));
+  const kept = rows.filter((r) => r.include).length;
+  const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+
+  return (
+    <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">Add prices and apply</span>
+      </div>
+      <p className="mb-3 text-xs text-[#9aa1ad]">
+        Type what you charge{pricesIncludeVat === null ? "" : pricesIncludeVat ? ", including VAT" : ", before VAT"}. Leave a
+        price blank for work you quote per job. You can change times and prices later on the Services page.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {items.map((it, i) => (
+          <li key={it.name} className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${rows[i].include ? "" : "opacity-45"}`}>
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+              <input
+                type="checkbox"
+                checked={rows[i].include}
+                onChange={(e) => set(i, { include: e.target.checked })}
+                disabled={disabled}
+                className="h-3.5 w-3.5 accent-white"
+              />
+              <span className="truncate text-[#e6e8eb]">{it.name}</span>
+              <span className="shrink-0 text-xs text-[#5a6170]">{formatDuration(it.durationMinutes)}</span>
+            </label>
+            <div className="flex items-center gap-1">
+              <span className="text-sm text-[#9aa1ad]">£</span>
+              <input
+                inputMode="decimal"
+                value={rows[i].price}
+                onChange={(e) => set(i, { price: e.target.value })}
+                disabled={disabled || !rows[i].include}
+                placeholder="Quote"
+                aria-label={`Price for ${it.name}`}
+                aria-invalid={bad[i] || undefined}
+                className={`w-24 rounded-md border bg-white/[0.04] px-2 py-1 text-right text-sm placeholder:text-[#5a6170] focus:outline-none ${bad[i] ? "border-red-400" : "border-white/12 focus:border-white/30"}`}
+              />
+            </div>
+            {it.hint && <p className="w-full pl-5 text-[11px] text-[#5a6170]">{it.hint}</p>}
+          </li>
+        ))}
+      </ul>
+      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          onClick={() => onApply({ rows })}
+          disabled={disabled || kept === 0 || bad.some(Boolean)}
+          className={btn}
+          style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
+        >
+          <Check className="h-3.5 w-3.5" /> Apply{kept > 0 && kept < items.length ? ` (${kept})` : ""}
+        </button>
+        <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+          <X className="h-3.5 w-3.5" /> Dismiss
+        </button>
+      </div>
     </div>
   );
 }

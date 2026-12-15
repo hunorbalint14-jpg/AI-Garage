@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER } from "./setup-copilot-shared";
+import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER, parsePrice, applyServiceEdits } from "./setup-copilot-shared";
 
 describe("tierFor", () => {
   it("auto-applies low-risk settings only while prelive", () => {
@@ -126,5 +126,118 @@ describe("business details card with lookups", () => {
   it("warns when HMRC has no record", () => {
     const card = describeProposal({ kind: "business_details", value, vatCheck: { status: "not_found" } });
     expect(card.lines.find((l) => l.label === "HMRC check")?.value).toMatch(/no record/);
+  });
+});
+
+describe("price list (propose_services)", () => {
+  const parse = (input: unknown) => parseProposalInput("propose_services", input);
+
+  it("always waits for the owner's Apply", () => {
+    expect(BASE_TIER.services).toBe("confirm");
+    expect(tierFor("services", false)).toBe("confirm");
+  });
+
+  it("fills name, category, time and VAT treatment from the starter template", () => {
+    const out = parse({ prices_include_vat: true, services: [{ template_id: "mot" }, { template_id: "full_service", price: 189.999 }] });
+    if (!("payload" in out) || out.payload.kind !== "services") throw new Error("expected services");
+    expect(out.payload.pricesIncludeVat).toBe(true);
+    expect(out.payload.items[0]).toMatchObject({ name: "MOT test (class 4)", category: "mot", price: null, durationMinutes: 60, vatTreatment: "outside_scope" });
+    expect(out.payload.items[0].hint).toBeTruthy();
+    expect(out.payload.items[1]).toMatchObject({ name: "Full service", category: "servicing", price: 190, durationMinutes: 180, vatTreatment: "standard" });
+  });
+
+  it("takes custom entries, defaulting what's missing, and drops duplicate names", () => {
+    const out = parse({
+      prices_include_vat: null,
+      services: [
+        { template_id: "custom", name: "DPF clean", category: "diagnostics", price: 120, duration_minutes: 120 },
+        { template_id: "custom", name: "Headlight restore", category: "made-up" },
+        { template_id: "custom", name: "dpf clean" },
+      ],
+    });
+    if (!("payload" in out) || out.payload.kind !== "services") throw new Error("expected services");
+    expect(out.payload.pricesIncludeVat).toBeNull();
+    expect(out.payload.items).toHaveLength(2);
+    expect(out.payload.items[1]).toMatchObject({ name: "Headlight restore", category: "general", durationMinutes: 60, price: null });
+  });
+
+  it.each([
+    [{ prices_include_vat: true, services: [] }, /at least one/],
+    [{ prices_include_vat: "yes", services: [{ template_id: "mot" }] }, /prices_include_vat/],
+    [{ prices_include_vat: true, services: [{ template_id: "nope" }] }, /unknown template_id/],
+    [{ prices_include_vat: true, services: [{ template_id: "custom" }] }, /needs a name/],
+    [{ prices_include_vat: true, services: [{ template_id: "mot", price: -5 }] }, /between/],
+    [{ prices_include_vat: true, services: [{ template_id: "mot", duration_minutes: 2 }] }, /duration_minutes/],
+    [{ prices_include_vat: true, services: Array.from({ length: 21 }, (_, i) => ({ template_id: "custom", name: `S${i}` })) }, /Up to 20/],
+  ])("rejects %j", (input, msg) => {
+    const out = parse(input);
+    expect("error" in out && out.error).toMatch(msg);
+  });
+
+  it("describes the card with prices, times and the VAT basis", () => {
+    const out = parse({ prices_include_vat: false, services: [{ template_id: "interim_service", price: 99 }, { template_id: "diagnostic_check" }] });
+    if (!("payload" in out)) throw new Error(out.error);
+    const card = describeProposal(out.payload);
+    expect(card.title).toBe("Add 2 services to your price list");
+    expect(card.lines).toEqual([
+      { label: "Interim service", value: "£99.00 · 1 h 30 min" },
+      { label: "Diagnostic check", value: "Price to add · 1 h" },
+      { label: "VAT on prices", value: "VAT added on top" },
+    ]);
+  });
+});
+
+describe("parsePrice", () => {
+  it.each([
+    ["£180", 180],
+    [" 54.85 ", 54.85],
+    ["1,250", 1250],
+    ["", null],
+    [null, null],
+    [45, 45],
+  ])("%j → %j", (v, want) => {
+    expect(parsePrice(v)).toEqual({ price: want });
+  });
+
+  it.each(["abc", "12.345", "-3", 200000])("rejects %j", (v) => {
+    expect("error" in parsePrice(v)).toBe(true);
+  });
+});
+
+describe("applyServiceEdits", () => {
+  const out = parseProposalInput("propose_services", {
+    prices_include_vat: true,
+    services: [{ template_id: "mot" }, { template_id: "full_service" }, { template_id: "aircon_regas" }],
+  });
+  if (!("payload" in out) || out.payload.kind !== "services") throw new Error("expected services");
+  const payload = out.payload;
+
+  it("saves the owner's typed prices and drops unticked rows", () => {
+    const res = applyServiceEdits(payload, {
+      rows: [
+        { price: "45", include: true },
+        { price: "£199.50", include: true },
+        { price: "", include: false },
+      ],
+    });
+    if ("error" in res) throw new Error(res.error);
+    expect(res.payload.items.map((i) => [i.name, i.price])).toEqual([
+      ["MOT test (class 4)", 45],
+      ["Full service", 199.5],
+    ]);
+    expect(res.payload.pricesIncludeVat).toBe(true);
+  });
+
+  it("keeps a blank price as quoted per job", () => {
+    const res = applyServiceEdits(payload, { rows: payload.items.map(() => ({ price: "", include: true })) });
+    if ("error" in res) throw new Error(res.error);
+    expect(res.payload.items.every((i) => i.price === null)).toBe(true);
+  });
+
+  it("refuses a bad price, a mismatched list or nothing kept", () => {
+    expect(applyServiceEdits(payload, { rows: [{ price: "lots", include: true }, { price: "" }, { price: "" }] })).toMatchObject({ error: /MOT test.*isn't a price/ });
+    expect(applyServiceEdits(payload, { rows: [{ price: "1" }] })).toMatchObject({ error: /changed/ });
+    expect(applyServiceEdits(payload, null)).toMatchObject({ error: /changed/ });
+    expect(applyServiceEdits(payload, { rows: payload.items.map(() => ({ price: "", include: false })) })).toMatchObject({ error: /at least one/ });
   });
 });

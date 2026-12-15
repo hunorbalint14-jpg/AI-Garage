@@ -1,6 +1,7 @@
 import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { WeeklyHours } from "@/lib/business-hours";
+import type { VatTreatment } from "@/lib/vat";
 import { hoursMirror, type BusinessStructure, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
 
 // Typed write cores for settings that both the Settings forms and the setup
@@ -129,5 +130,55 @@ export async function insertBays(
 export async function deleteBays(admin: Admin, locationId: string, ids: string[]): Promise<WriteResult> {
   if (ids.length === 0) return { ok: true };
   const { error } = await admin.from("bays").delete().eq("location_id", locationId).in("id", ids);
+  return error ? { error: error.message } : { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Services (the branch's price list). Same columns the Services page writes.
+// ---------------------------------------------------------------------------
+
+export type ServiceInsert = {
+  name: string;
+  category: string;
+  price: number | null;
+  durationMinutes: number;
+  vatIncluded: boolean;
+  vatTreatment: VatTreatment;
+};
+
+/** Names of the branch's active services, for skipping ones it already has. */
+export async function listServiceNames(admin: Admin, locationId: string): Promise<string[]> {
+  const { data } = await admin.from("services").select("name").eq("location_id", locationId).eq("active", true).order("name");
+  return ((data ?? []) as { name: string }[]).map((r) => r.name);
+}
+
+// Returns the new ids so an undo can remove exactly what was added.
+export async function insertServices(
+  admin: Admin,
+  locationId: string,
+  rows: ServiceInsert[],
+): Promise<{ error: string } | { ids: string[] }> {
+  if (rows.length === 0) return { ids: [] };
+  const { data, error } = await admin
+    .from("services")
+    .insert(
+      rows.map((r) => ({
+        location_id: locationId,
+        name: r.name,
+        category: r.category,
+        price: r.price,
+        duration_minutes: r.durationMinutes,
+        vat_included: r.vatIncluded,
+        vat_treatment: r.vatTreatment,
+      })),
+    )
+    .select("id");
+  if (error) return { error: error.message };
+  return { ids: ((data ?? []) as { id: string }[]).map((r) => r.id) };
+}
+
+export async function deleteServices(admin: Admin, locationId: string, ids: string[]): Promise<WriteResult> {
+  if (ids.length === 0) return { ok: true };
+  const { error } = await admin.from("services").delete().eq("location_id", locationId).in("id", ids);
   return error ? { error: error.message } : { ok: true };
 }
