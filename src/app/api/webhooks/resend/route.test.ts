@@ -29,7 +29,10 @@ vi.mock("@/lib/email-suppression", async (importOriginal) => ({
   suppressEmails: vi.fn(),
 }));
 
+vi.mock("@/lib/signup-cleanup", () => ({ discardBouncedSignups: vi.fn(async () => []) }));
+
 const { suppressEmails } = await import("@/lib/email-suppression");
+const { discardBouncedSignups } = await import("@/lib/signup-cleanup");
 const { POST } = await import("./route");
 
 // A valid svix secret is base64 after the `whsec_` prefix.
@@ -84,6 +87,27 @@ describe("resend webhook route", () => {
 
     expect(res.status).toBe(200);
     expect(suppressEmails).toHaveBeenCalledOnce();
+  });
+
+  // A garage sign-up whose welcome email hard-bounced can never be confirmed.
+  it("removes an abandoned sign-up for a hard-bounced address", async () => {
+    const req = signedRequest({
+      type: "email.bounced",
+      data: { email_id: "em_5", bounce: { type: "Permanent" }, to: ["Dead@Example.com"] },
+    });
+
+    await POST(req as never);
+
+    expect(discardBouncedSignups).toHaveBeenCalledWith(expect.anything(), ["dead@example.com"]);
+  });
+
+  it("leaves sign-ups alone on a soft bounce or a complaint", async () => {
+    await POST(
+      signedRequest({ type: "email.bounced", data: { email_id: "em_6", bounce: { type: "Transient" }, to: ["a@example.com"] } }) as never,
+    );
+    await POST(signedRequest({ type: "email.complained", data: { email_id: "em_7", to: ["b@example.com"] } }) as never);
+
+    expect(discardBouncedSignups).not.toHaveBeenCalled();
   });
 
   it("rejects a payload signed with a different secret", async () => {

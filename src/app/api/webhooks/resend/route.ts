@@ -3,6 +3,7 @@ import { Webhook } from "svix";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordWebhookDelivery } from "@/lib/platform/webhooks";
 import { parseSuppression, suppressEmails, type ResendWebhookEvent } from "@/lib/email-suppression";
+import { discardBouncedSignups } from "@/lib/signup-cleanup";
 
 export const runtime = "nodejs";
 
@@ -88,6 +89,14 @@ export async function POST(request: NextRequest) {
   if (toSuppress.length > 0) {
     await suppressEmails(admin, toSuppress, emailId);
     console.log("[resend-webhook] suppressed", { type: event.type, count: toSuppress.length });
+
+    // A garage sign-up whose welcome email hard-bounced can never be confirmed:
+    // remove it so the subdomain is free again.
+    const bounced = toSuppress.filter((s) => s.reason === "hard_bounce").map((s) => s.email);
+    if (bounced.length > 0) {
+      const removed = await discardBouncedSignups(admin, bounced);
+      if (removed.length > 0) console.log("[resend-webhook] removed bounced sign-ups", { slugs: removed });
+    }
   }
 
   await recordWebhookDelivery(admin, { provider: "resend", eventType: event.type, ok: true, statusCode: 200 });

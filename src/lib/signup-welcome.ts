@@ -20,8 +20,11 @@ import { CONFIRM_LINK_TTL_TEXT } from "@/lib/email-confirmation";
 // canonical onboarding email; paid-tier subscribers get a separate billing
 // receipt, not a second getting-started.
 //
-// Best-effort: never throws (callers fire it via after() so it can't block the
-// signup redirect).
+// Never throws. Returns whether Resend accepted it: signUpGarage awaits this and
+// undoes the whole sign-up when it fails, because an owner who never gets the
+// confirm link can't sign in to the garage it just created.
+export type WelcomeEmailResult = { ok: true } | { ok: false; error: string; suppressed?: boolean };
+
 export async function sendOrgWelcomeEmail(input: {
   ownerName: string;
   email: string;
@@ -33,7 +36,7 @@ export async function sendOrgWelcomeEmail(input: {
    * sign in until they click it, so it's the primary call to action.
    */
   confirmUrl: string;
-}): Promise<void> {
+}): Promise<WelcomeEmailResult> {
   try {
     const { ownerName, email, orgName, slug, confirmUrl } = input;
     const first = ownerName.trim().split(/\s+/)[0] || "there";
@@ -118,9 +121,12 @@ export async function sendOrgWelcomeEmail(input: {
       html,
     });
     if (!sent.success) {
-      console.error("[welcome] org: sendEmail failed", { to: email, slug, error: sent.error });
+      console.error("[welcome] org: sendEmail failed", { slug, error: sent.error });
+      return { ok: false, error: sent.error, suppressed: sent.suppressed };
     }
+    return { ok: true };
   } catch (err) {
     console.error("[welcome] sendOrgWelcomeEmail threw", err);
+    return { ok: false, error: err instanceof Error ? err.message : "Unknown email error" };
   }
 }
