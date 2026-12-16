@@ -15,6 +15,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/oauth-state", () => ({
   signOAuthState: vi.fn(() => ({ state: "signed-state", nonce: "nonce" })),
   oauthBindingCookie: vi.fn(() => ({ name: "ai_oauth_bind", value: "nonce" })),
+  rootCookieDomain: vi.fn(() => undefined),
 }));
 vi.mock("@/lib/accounting/quickbooks-provider", () => ({
   quickBooksAuthUrl: (state: string) => `https://appcenter.intuit.test/connect?state=${state}`,
@@ -124,6 +125,14 @@ describe.each([
     const res = await begin(req(path));
     expect(res.headers.get("location")?.startsWith(provider)).toBe(true);
     expect(signOAuthState).toHaveBeenCalledWith({ orgId: "o_test", userId: "u_test" });
+    // Started from Settings: any setup-chat return marker is cleared.
+    expect(res.cookies.get("ai_setup_return")?.value).toBe("");
+  });
+
+  it("marks the way back to the setup chat when opened from it", async () => {
+    vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext());
+    const res = await begin(req(`${path}?from=setup`));
+    expect(res.cookies.get("ai_setup_return")?.value).toBe("test-garage");
   });
 });
 

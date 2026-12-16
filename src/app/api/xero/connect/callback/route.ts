@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { makeXeroClient } from "@/lib/accounting/xero-provider";
 import { saveAccountingConnection } from "@/lib/accounting/connection";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 // userId that started the flow on a tenant subdomain — we don't have
 // the user's session cookie here because cookies are host-scoped, so
 // the signed state is the trust anchor instead.
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state");
   const errParam = url.searchParams.get("error");
@@ -124,3 +125,6 @@ export async function GET(request: NextRequest) {
     : new URL("/staff/settings?tab=integrations&accounting=connected", request.url).toString();
   return NextResponse.redirect(target);
 }
+
+// Started from the setup chat? Land back in it instead of Settings.
+export const GET = withSetupReturn("accounting", handle);

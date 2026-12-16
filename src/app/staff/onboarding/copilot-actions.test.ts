@@ -11,12 +11,30 @@ vi.mock("@/lib/setup-copilot", () => ({
   applyProposal: vi.fn(),
   undoProposal: vi.fn(),
   markOnboarded: vi.fn(),
+  readHandoffState: vi.fn(async () => ({ stripe: "none", accounting: null, logo: false, customers: 7 })),
 }));
+const cookieJar = { set: vi.fn() };
+vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieJar) }));
+vi.mock("@/app/staff/settings/payments-actions", () => ({ startStripeConnect: vi.fn() }));
+vi.mock("@/app/staff/settings/logo-actions", () => ({ uploadOrgLogo: vi.fn() }));
+vi.mock("@/app/staff/staff-members/actions", () => ({ inviteStaffMember: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { setupCopilotRefusal } = await import("@/lib/setup-copilot-access");
 const copilot = await import("@/lib/setup-copilot");
-const { applyCopilotProposal, undoCopilotProposal, dismissCopilotProposal, skipCopilotSetup } = await import("./copilot-actions");
+const { startStripeConnect } = await import("@/app/staff/settings/payments-actions");
+const { uploadOrgLogo } = await import("@/app/staff/settings/logo-actions");
+const { inviteStaffMember } = await import("@/app/staff/staff-members/actions");
+const {
+  applyCopilotProposal,
+  undoCopilotProposal,
+  dismissCopilotProposal,
+  skipCopilotSetup,
+  startCopilotHandoff,
+  uploadCopilotLogo,
+  sendCopilotInvite,
+  skipCopilotInvite,
+} = await import("./copilot-actions");
 
 const proposal = (status: Proposal["status"]): Proposal => ({
   id: "p1",
@@ -136,5 +154,135 @@ describe("copilot card actions", () => {
     expect(await applyCopilotProposal("s1", "p1", { rows: [{ price: "fifty", include: true }] })).toMatchObject({ error: /isn't a price/ });
     expect(copilot.applyProposal).not.toHaveBeenCalled();
     expect(copilot.saveSession).not.toHaveBeenCalled();
+  });
+});
+
+const handoff = (payload: Extract<Proposal["payload"], { kind: "handoff" }>): Proposal => ({
+  ...proposal("pending"),
+  kind: "handoff",
+  payload,
+  card: { title: "Hand-off", lines: [] },
+});
+
+const invites = (): Proposal => ({
+  ...proposal("pending"),
+  kind: "team_invites",
+  payload: {
+    kind: "team_invites",
+    invites: [
+      { name: "Sam", email: "sam@example.co.uk", role: "mechanic", status: "draft" },
+      { name: null, email: "acc@example.co.uk", role: "accountant", status: "draft" },
+    ],
+  },
+  card: { title: "Invite 2 people", lines: [] },
+});
+
+describe("copilot hand-offs", () => {
+  it("starts Stripe through the Settings action and marks the way back to the chat", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "stripe" })));
+    vi.mocked(startStripeConnect).mockResolvedValue({ url: "https://connect.stripe.com/setup/abc" });
+
+    const res = await startCopilotHandoff("s1", "p1");
+
+    expect(res).toMatchObject({ url: "https://connect.stripe.com/setup/abc" });
+    expect(cookieJar.set).toHaveBeenCalledWith(expect.objectContaining({ name: "ai_setup_return", value: "test-garage" }));
+    const saved = vi.mocked(copilot.saveSession).mock.calls[0][2];
+    expect(saved.proposals?.[0].payload).toMatchObject({ target: "stripe", startedAt: expect.any(String) });
+    expect(saved.proposals?.[0].status).toBe("pending");
+  });
+
+  it("doesn't mark Stripe started when Stripe refuses", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "stripe" })));
+    vi.mocked(startStripeConnect).mockResolvedValue({ error: "Stripe account create failed." });
+    expect(await startCopilotHandoff("s1", "p1")).toEqual({ error: "Stripe account create failed." });
+    expect(copilot.saveSession).not.toHaveBeenCalled();
+    expect(cookieJar.set).not.toHaveBeenCalled();
+  });
+
+  it("sends accounting through the begin route, only on a plan that includes it", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "accounting", provider: "quickbooks" })));
+    expect(await startCopilotHandoff("s1", "p1")).toMatchObject({ url: "/api/quickbooks/connect/begin?from=setup" });
+
+    vi.clearAllMocks();
+    vi.mocked(requireStaffContext).mockResolvedValue(
+      mockStaffContext({ tenantBilling: { tenant_plan: "starter", tenant_subscription_status: "active", tenant_current_period_end: null, tenant_trial_end: null } }),
+    );
+    vi.mocked(setupCopilotRefusal).mockResolvedValue(null);
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "accounting", provider: "xero" })));
+    expect(await startCopilotHandoff("s1", "p1")).toMatchObject({ error: /Pro feature/ });
+  });
+
+  it("remembers the customer count when the import opens", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "import" })));
+    expect(await startCopilotHandoff("s1", "p1")).toMatchObject({ url: "/staff/customers/import?from=setup" });
+    expect(vi.mocked(copilot.saveSession).mock.calls[0][2].proposals?.[0].payload).toMatchObject({ customersBefore: 7 });
+  });
+
+  it("uploads the logo through the Settings action", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "logo" })));
+    vi.mocked(uploadOrgLogo).mockResolvedValue({ success: true, url: "https://x/logo.png" });
+    const fd = new FormData();
+    const res = await uploadCopilotLogo("s1", "p1", fd);
+    expect(uploadOrgLogo).toHaveBeenCalledWith(fd);
+    expect(res).toEqual({ proposals: [expect.objectContaining({ status: "applied" })] });
+    expect(vi.mocked(copilot.saveSession).mock.calls[0][2].pending_notes).toEqual(["uploaded their logo."]);
+  });
+});
+
+describe("copilot team invites", () => {
+  it("sends one invite only, with the owner's edits and the role's permissions", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(invites()));
+    vi.mocked(inviteStaffMember).mockResolvedValue({ success: true, notice: "ok" });
+
+    const res = await sendCopilotInvite("s1", "p1", 0, { name: "Sam B", email: "samb@example.co.uk", role: "mechanic" });
+
+    expect(inviteStaffMember).toHaveBeenCalledTimes(1);
+    const fd = vi.mocked(inviteStaffMember).mock.calls[0][0];
+    expect(fd.get("email")).toBe("samb@example.co.uk");
+    expect(fd.get("scope")).toBe("location");
+    expect(fd.get("locationId")).toBe("l_test");
+    expect(fd.get("perm_bookings")).toBe("on");
+    expect(fd.get("perm_staff_manage")).toBeNull();
+    expect(res).toMatchObject({ proposals: [{ status: "pending", payload: { invites: [{ status: "sent", email: "samb@example.co.uk" }, { status: "draft" }] } }] });
+    expect(vi.mocked(copilot.saveSession).mock.calls[0][2].pending_notes?.[0]).toBe("sent an invite to Sam B (samb@example.co.uk) as Technician.");
+  });
+
+  it("invites an accountant at organisation level, and the card is done once every row is handled", async () => {
+    const p = invites();
+    if (p.payload.kind === "team_invites") p.payload.invites[0].status = "skipped";
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(p));
+    vi.mocked(inviteStaffMember).mockResolvedValue({ success: true, notice: "ok" });
+
+    const res = await sendCopilotInvite("s1", "p1", 1);
+
+    const fd = vi.mocked(inviteStaffMember).mock.calls[0][0];
+    expect(fd.get("scope")).toBe("org");
+    expect(fd.get("role")).toBe("accountant");
+    expect(res).toMatchObject({ proposals: [{ status: "applied" }] });
+  });
+
+  it("keeps a failed invite as a draft with the reason", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(invites()));
+    vi.mocked(inviteStaffMember).mockResolvedValue({ error: "This person owns the organisation." });
+    const res = await sendCopilotInvite("s1", "p1", 0);
+    expect(res).toMatchObject({ proposals: [{ payload: { invites: [{ status: "draft", error: "This person owns the organisation." }, {}] } }] });
+  });
+
+  it("won't send a bad address, a handled row or a row that isn't there", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(invites()));
+    expect(await sendCopilotInvite("s1", "p1", 0, { email: "sam" })).toMatchObject({ error: /doesn't look right/ });
+    expect(await sendCopilotInvite("s1", "p1", 5)).toMatchObject({ error: /isn't on the card/ });
+    const p = invites();
+    if (p.payload.kind === "team_invites") p.payload.invites[0].status = "sent";
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(p));
+    expect(await sendCopilotInvite("s1", "p1", 0)).toMatchObject({ error: /already been handled/ });
+    expect(inviteStaffMember).not.toHaveBeenCalled();
+  });
+
+  it("skips a row without emailing", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(invites()));
+    const res = await skipCopilotInvite("s1", "p1", 0);
+    expect(res).toMatchObject({ proposals: [{ payload: { invites: [{ status: "skipped" }, { status: "draft" }] } }] });
+    expect(inviteStaffMember).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeSageCode, fetchSageBusinesses } from "@/lib/accounting/sage-provider";
 import { saveAccountingConnection } from "@/lib/accounting/connection";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 // id on the URL — the business is discovered via GET /businesses and
 // the first one is bound to the connection (v1; a picker can come later
 // if multi-business Sage users show up).
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
@@ -115,3 +116,6 @@ export async function GET(request: NextRequest) {
     : new URL("/staff/settings?tab=integrations&accounting=connected", request.url).toString();
   return NextResponse.redirect(target);
 }
+
+// Started from the setup chat? Land back in it instead of Settings.
+export const GET = withSetupReturn("accounting", handle);

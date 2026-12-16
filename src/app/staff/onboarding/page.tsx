@@ -5,7 +5,7 @@ import { emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
 import { OnboardingForm } from "./onboarding-form";
 import { CopilotChat } from "./copilot-chat";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
-import { loadOpenSession } from "@/lib/setup-copilot";
+import { loadOpenSession, settleReturnedHandoffs } from "@/lib/setup-copilot";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +16,24 @@ export const dynamic = "force-dynamic";
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; result?: string }>;
 }) {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner") redirect("/staff");
 
   const admin = createAdminClient();
-  const { mode } = await searchParams;
+  const { mode, result } = await searchParams;
 
   if (mode !== "forms" && (await setupCopilotRefusal(ctx)) === null) {
-    const session = await loadOpenSession(admin, ctx.organization.id);
+    let session = await loadOpenSession(admin, ctx.organization.id);
+    // Back from Stripe, an accounting sign-in or the import? Check what really
+    // changed (the URL only says which flow it was) and let the chat pick up.
+    let resume = false;
+    if (session) {
+      const settled = await settleReturnedHandoffs(admin, session, typeof result === "string" && /^[a-z-]{1,30}$/.test(result) ? result : null);
+      session = settled.session;
+      resume = settled.resume;
+    }
     return (
       <CopilotChat
         orgName={ctx.organization.name}
@@ -33,6 +41,7 @@ export default async function OnboardingPage({
         initialSessionId={session?.id ?? null}
         initialTranscript={session?.transcript ?? []}
         initialProposals={session?.proposals ?? []}
+        resumeOnLoad={resume}
       />
     );
   }

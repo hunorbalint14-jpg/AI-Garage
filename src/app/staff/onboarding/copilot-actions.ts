@@ -1,25 +1,33 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { applyProposal, loadSession, markOnboarded, saveSession, undoProposal } from "@/lib/setup-copilot";
-import { applyServiceEdits, cardAsText, describeProposal, type Proposal } from "@/lib/setup-copilot-shared";
+import { applyServiceEdits, applyInviteEdits, cardAsText, describeProposal, TEAM_ROLES, type InviteDraft, type Proposal } from "@/lib/setup-copilot-shared";
+import { readHandoffState } from "@/lib/setup-copilot";
+import { setupReturnCookie } from "@/lib/setup-copilot-return";
+import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
+import { startStripeConnect } from "@/app/staff/settings/payments-actions";
+import { uploadOrgLogo } from "@/app/staff/settings/logo-actions";
+import { inviteStaffMember } from "@/app/staff/staff-members/actions";
+import { DEFAULT_PERMISSIONS } from "@/app/staff/staff-members/constants";
 
 // The owner's buttons on setup-copilot cards. Each one re-checks the owner and
 // the flag, acts on a proposal from the org's own session, and leaves a note
 // the copilot reads at the start of its next turn.
 
 export type CopilotActionResult = { error: string } | { proposals: Proposal[] };
+/** A hand-off button: where to send the owner. */
+export type HandoffStartResult = { error: string } | { proposals: Proposal[]; url: string };
 
-async function withProposal(
-  sessionId: string,
-  proposalId: string,
-  act: (
-    p: Proposal,
-    deps: { admin: ReturnType<typeof createAdminClient>; ctx: Awaited<ReturnType<typeof requireStaffContext>> },
-  ) => Promise<{ error: string } | { next: Proposal; note: string }>,
-): Promise<CopilotActionResult> {
+type Act = (
+  p: Proposal,
+  deps: { admin: ReturnType<typeof createAdminClient>; ctx: Awaited<ReturnType<typeof requireStaffContext>> },
+) => Promise<{ error: string } | { next: Proposal; note?: string; url?: string }>;
+
+async function withProposal(sessionId: string, proposalId: string, act: Act): Promise<{ error: string } | { proposals: Proposal[]; url?: string }> {
   const ctx = await requireStaffContext();
   const refusal = await setupCopilotRefusal(ctx);
   if (refusal) return { error: refusal };
@@ -34,9 +42,12 @@ async function withProposal(
   if ("error" in out) return out;
 
   const proposals = session.proposals.map((p) => (p.id === proposalId ? out.next : p));
-  const saved = await saveSession(admin, session, { proposals, pending_notes: [...session.pending_notes, out.note] });
+  const saved = await saveSession(admin, session, {
+    proposals,
+    pending_notes: out.note ? [...session.pending_notes, out.note] : session.pending_notes,
+  });
   if ("error" in saved) return saved;
-  return { proposals };
+  return out.url ? { proposals, url: out.url } : { proposals };
 }
 
 /**
@@ -86,4 +97,122 @@ export async function skipCopilotSetup(): Promise<{ error: string } | { success:
   if (refusal) return { error: refusal };
   await markOnboarded(createAdminClient(), ctx);
   return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Hand-offs. The copilot only shows the button; these run on the owner's
+// click, through the same actions and routes Settings uses.
+// ---------------------------------------------------------------------------
+
+/**
+ * Stripe, accounting or import: mark the card as started and return where to
+ * send the owner. Stripe and accounting come back to the chat through the
+ * return cookie; the import page links back. On return the onboarding page
+ * checks what changed (settleReturnedHandoffs).
+ */
+export async function startCopilotHandoff(sessionId: string, proposalId: string): Promise<HandoffStartResult> {
+  const out = await withProposal(sessionId, proposalId, async (p, { admin, ctx }) => {
+    if (p.payload.kind !== "handoff" || p.status !== "pending") return { error: "That button has already been used." };
+    const h = p.payload;
+    const startedAt = new Date().toISOString();
+    switch (h.target) {
+      case "stripe": {
+        const started = await startStripeConnect();
+        if ("error" in started) return started;
+        (await cookies()).set(setupReturnCookie(ctx.organization.slug));
+        return { next: { ...p, payload: { ...h, startedAt } }, url: started.url };
+      }
+      case "accounting": {
+        if (!entitledTo(ctx.tenantBilling, "accounting")) return { error: UPGRADE_MESSAGE.accounting };
+        // The begin route sets the return cookie for ?from=setup.
+        return { next: { ...p, payload: { ...h, startedAt } }, url: `/api/${h.provider ?? "xero"}/connect/begin?from=setup` };
+      }
+      case "import": {
+        const { customers } = await readHandoffState(admin, ctx.organization.id);
+        return { next: { ...p, payload: { ...h, startedAt, customersBefore: customers } }, url: "/staff/customers/import?from=setup" };
+      }
+      case "logo":
+        return { error: "Upload the logo on the card." };
+    }
+  });
+  if ("error" in out) return out;
+  if (!out.url) return { error: "Couldn't start that." };
+  return { proposals: out.proposals, url: out.url };
+}
+
+/** The logo card's upload. formData carries "logo", as in Settings. */
+export async function uploadCopilotLogo(sessionId: string, proposalId: string, formData: FormData): Promise<CopilotActionResult> {
+  return withProposal(sessionId, proposalId, async (p) => {
+    if (p.payload.kind !== "handoff" || p.payload.target !== "logo") return { error: "That card isn't for a logo." };
+    if (p.status === "dismissed") return { error: "That card was dismissed." };
+    const uploaded = await uploadOrgLogo(formData);
+    if ("error" in uploaded) return uploaded;
+    return { next: { ...p, status: "applied" }, note: "uploaded their logo." };
+  });
+}
+
+function inviteForm(d: InviteDraft, locationId: string): FormData {
+  const fd = new FormData();
+  fd.set("email", d.email);
+  if (d.name) fd.set("fullName", d.name);
+  if (d.role === "admin" || d.role === "accountant") {
+    fd.set("scope", "org");
+    fd.set("role", d.role);
+  } else {
+    fd.set("scope", "location");
+    fd.set("locationId", locationId);
+    fd.set("role", d.role);
+    // The role's standard permissions, as the Team page preselects them.
+    for (const [k, on] of Object.entries(DEFAULT_PERMISSIONS[d.role] ?? {})) if (on) fd.set(`perm_${k}`, "on");
+  }
+  return fd;
+}
+
+function withInvite(p: Proposal, index: number, draft: InviteDraft): Proposal {
+  if (p.payload.kind !== "team_invites") return p;
+  const invites = p.payload.invites.map((d, i) => (i === index ? draft : d));
+  const payload = { ...p.payload, invites };
+  return {
+    ...p,
+    payload,
+    card: describeProposal(payload),
+    // Done once nothing is left to send.
+    status: invites.every((d) => d.status !== "draft") ? "applied" : "pending",
+  };
+}
+
+/**
+ * Send one drafted invite, after the owner's own click on its Send. `edits`
+ * are the row's boxes ({ name, email, role }) so a wrong address or role can be
+ * fixed first. Goes through the Team page's invite action.
+ */
+export async function sendCopilotInvite(sessionId: string, proposalId: string, index: number, edits?: unknown): Promise<CopilotActionResult> {
+  return withProposal(sessionId, proposalId, async (p, { ctx }) => {
+    if (p.payload.kind !== "team_invites") return { error: "That card isn't for invites." };
+    const draft = p.payload.invites[index];
+    if (!draft) return { error: "That invite isn't on the card." };
+    if (draft.status !== "draft") return { error: "That invite has already been handled." };
+    const edited = applyInviteEdits(draft, edits ?? {});
+    if ("error" in edited) return edited;
+    const res = await inviteStaffMember(inviteForm(edited.draft, ctx.location.id));
+    if ("error" in res) {
+      // Keep the edits and show why on the row, so they can fix and resend.
+      return { next: withInvite(p, index, { ...edited.draft, error: res.error }), note: undefined };
+    }
+    const sent: InviteDraft = { ...edited.draft, status: "sent", error: undefined };
+    return {
+      next: withInvite(p, index, sent),
+      note: `sent an invite to ${sent.name ? `${sent.name} (${sent.email})` : sent.email} as ${TEAM_ROLES[sent.role]}.`,
+    };
+  });
+}
+
+/** Leave one drafted invite unsent. */
+export async function skipCopilotInvite(sessionId: string, proposalId: string, index: number): Promise<CopilotActionResult> {
+  return withProposal(sessionId, proposalId, async (p) => {
+    if (p.payload.kind !== "team_invites") return { error: "That card isn't for invites." };
+    const draft = p.payload.invites[index];
+    if (!draft || draft.status !== "draft") return { error: "That invite has already been handled." };
+    return { next: withInvite(p, index, { ...draft, status: "skipped", error: undefined }), note: `chose not to invite ${draft.email} for now.` };
+  });
 }

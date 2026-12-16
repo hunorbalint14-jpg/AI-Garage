@@ -217,6 +217,68 @@ const BANK = {
     ],
     help: "After this a customer can't accept the quote online, which protects you when parts prices change.",
   },
+  other_branches: {
+    prompt: "Do you run any other sites under this business?",
+    mode: "single",
+    choices: [
+      { label: "Just this one", meaning: "nothing to record" },
+      { label: "Yes, I have more sites", meaning: "ask them to type each site's name, and address if handy, in free text; then propose_branches" },
+      { label: "Not yet", meaning: "nothing to record; they can add sites later in Settings > Locations" },
+    ],
+    help: "Each site gets its own hours, bays, team and booking page, and starts prelive like this one. Your plan decides how many sites are included.",
+  },
+  team: {
+    prompt: "Who else will use AI Garage?",
+    mode: "single",
+    choices: [
+      { label: "Just me for now", meaning: "nothing to record" },
+      { label: "I'll add people now", meaning: "ask them to type each person's name, email and job in free text; then draft_team_invites" },
+      { label: "Later", meaning: "nothing to record; they can invite people from the Team page" },
+    ],
+    help: "Each person gets an email to set their own password, and their role decides what they can see. Nothing is sent until you press Send on each invite.",
+  },
+  card_payments: {
+    prompt: "Do you want customers to be able to pay by card online?",
+    mode: "single",
+    choices: [
+      { label: "Yes, set it up now", meaning: "offer_handoff target stripe" },
+      { label: "Later", meaning: "nothing to record; it's on the setup checklist" },
+      { label: "No", meaning: "nothing to record" },
+    ],
+    help: "Payments go through Stripe, straight to your bank. Paying invoices online, deposits and no-show fees all need it. Stripe checks your ID and bank details, so that part is yours to do.",
+  },
+  logo: {
+    prompt: "Do you have a logo to add?",
+    mode: "single",
+    choices: [
+      { label: "Yes, I'll upload it", meaning: "offer_handoff target logo" },
+      { label: "Later", meaning: "nothing to record" },
+      { label: "I don't have one", meaning: "nothing to record; the garage name is shown instead" },
+    ],
+    help: "It goes on your booking page, emails, quotes and invoices.",
+  },
+  customer_import: {
+    prompt: "Do you have customers in another system to bring over?",
+    mode: "single",
+    choices: [
+      { label: "Yes, import them now", meaning: "offer_handoff target import" },
+      { label: "Later", meaning: "nothing to record" },
+      { label: "No, starting fresh", meaning: "nothing to record" },
+    ],
+    help: "Most garage systems can export a spreadsheet (CSV or Excel). You see a preview before anything is saved, and while you're prelive nobody is messaged.",
+  },
+  accounting_software: {
+    prompt: "Which accounting software do you use?",
+    mode: "single",
+    choices: [
+      { label: "Xero", meaning: "offer_handoff target accounting, provider xero" },
+      { label: "QuickBooks", meaning: "offer_handoff target accounting, provider quickbooks" },
+      { label: "Sage", meaning: "offer_handoff target accounting, provider sage" },
+      { label: "None of these", meaning: "nothing to record" },
+      { label: "Later", meaning: "nothing to record; it's in Settings > Integrations" },
+    ],
+    help: "Connecting it sends your invoices and payments across, so you don't type them in twice.",
+  },
   diagnostics: {
     prompt: "Which of these can you do in-house?",
     mode: "multi",
