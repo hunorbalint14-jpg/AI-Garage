@@ -100,7 +100,12 @@ function confirmPage(p: Params & { tokenHash: string }, email: string | null): N
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
+      // same-origin, NOT no-referrer: under no-referrer browsers send
+      // "Origin: null" on the form's POST (Fetch spec, "append a request
+      // Origin header"), so isSameOriginRequest refused every Continue with
+      // 403 Forbidden. same-origin still keeps the token out of any Referer
+      // sent to another site.
+      "referrer-policy": "same-origin",
       "x-frame-options": "DENY",
       "content-security-policy": "frame-ancestors 'none'",
     },

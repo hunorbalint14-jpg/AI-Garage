@@ -150,7 +150,9 @@ describe("/auth/handoff", () => {
       expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
       expect(res.headers.get("x-frame-options")).toBe("DENY");
       expect(res.headers.get("cache-control")).toBe("no-store");
-      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      // Not no-referrer: that makes the browser send "Origin: null" on the
+      // Continue POST, which the same-origin check refuses (403).
+      expect(res.headers.get("referrer-policy")).toBe("same-origin");
     });
 
     it("escapes what it echoes into the page", async () => {
@@ -198,6 +200,11 @@ describe("/auth/handoff", () => {
       );
       expect(res.status).toBe(403);
       expect(verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it("refuses a POST whose Origin is null", async () => {
+      const res = await post({ token_hash: "t20", next: "/staff" }, { origin: "null", "x-forwarded-host": "smith-motors.example" });
+      expect(res.status).toBe(403);
     });
 
     it("refuses a POST with no Origin", async () => {
