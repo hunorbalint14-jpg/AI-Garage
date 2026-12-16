@@ -46,15 +46,15 @@ describe("sendOrgWelcomeEmail", () => {
     expect(arg.text).not.toMatch(/unlimited/i);
   });
 
-  it("logs (does not throw) when delivery fails", async () => {
+  it("reports (does not throw) when delivery fails", async () => {
     vi.mocked(sendEmail).mockResolvedValueOnce({ success: false, error: "Resend rejected" });
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await expect(sendOrgWelcomeEmail(input)).resolves.toBeUndefined();
+    await expect(sendOrgWelcomeEmail(input)).resolves.toEqual({ ok: false, error: "Resend rejected", suppressed: undefined });
 
     expect(errSpy).toHaveBeenCalledWith(
       "[welcome] org: sendEmail failed",
-      expect.objectContaining({ to: "owner@smith.example", slug: "smith-motors", error: "Resend rejected" }),
+      expect.objectContaining({ slug: "smith-motors", error: "Resend rejected" }),
     );
     errSpy.mockRestore();
   });
