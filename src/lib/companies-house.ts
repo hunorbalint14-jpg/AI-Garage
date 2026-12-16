@@ -71,7 +71,10 @@ export function formatCompanyAddress(a: RawAddress | null | undefined): string {
 
 async function get(path: string): Promise<{ status: number; body: unknown } | { error: string }> {
   const key = process.env.COMPANIES_HOUSE_API_KEY?.trim();
-  if (!key) return { error: "Companies House lookups aren't set up (no API key)." };
+  if (!key) {
+    console.warn("[companies-house] COMPANIES_HOUSE_API_KEY not set");
+    return { error: "Companies House lookups aren't set up (no API key)." };
+  }
   try {
     const res = await fetch(base() + path, {
       headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`, Accept: "application/json" },
@@ -87,6 +90,9 @@ async function get(path: string): Promise<{ status: number; body: unknown } | { 
 }
 
 function failed(status: number): LookupResult<never> {
+  // Logged so a lookup that fails in production can be diagnosed from the
+  // runtime logs (401 = key rejected, 429 = rate limited). Never logs the key.
+  if (status !== 404) console.warn("[companies-house] lookup failed", { status });
   if (status === 404) return { status: "not_found" };
   if (status === 429) return { status: "unavailable", reason: "Companies House is busy. Try again in a few minutes." };
   return { status: "unavailable", reason: `Companies House returned an error (${status}).` };
