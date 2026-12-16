@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   exchangeQuickBooksCode,
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 // with ?code=...&state=<signed-token>&realmId=<company-id>. The signed
 // state carries the orgId + userId that started the flow on a tenant
 // subdomain (sessions are host-scoped, so no cookie here).
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
@@ -112,3 +113,6 @@ export async function GET(request: NextRequest) {
     : new URL("/staff/settings?tab=integrations&accounting=connected", request.url).toString();
   return NextResponse.redirect(target);
 }
+
+// Started from the setup chat? Land back in it instead of Settings.
+export const GET = withSetupReturn("accounting", handle);

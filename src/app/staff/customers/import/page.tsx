@@ -4,8 +4,10 @@ import { PageHeader } from "@/components/staff/page-header";
 import { ImportWizard } from "./import-wizard";
 import { isLocationLive } from "@/lib/prelive";
 
-export default async function ImportPage() {
+export default async function ImportPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const ctx = await requireStaffContext();
+  // Opened from the setup chat's import button: the way back is the chat.
+  const fromSetup = (await searchParams).from === "setup";
   // The import writes the very dates the reminder cron scans, so whether this
   // branch is live decides whether tomorrow morning is quiet or a mass send
   // (#585).
@@ -14,9 +16,16 @@ export default async function ImportPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/staff/customers" className="text-sm text-muted-foreground underline">
-          ← Back to customers
-        </Link>
+        {fromSetup ? (
+          // Full page load: the setup chat renders outside the staff shell.
+          <a href="/staff/onboarding?handoff=import" className="text-sm text-muted-foreground underline">
+            ← Back to setup
+          </a>
+        ) : (
+          <Link href="/staff/customers" className="text-sm text-muted-foreground underline">
+            ← Back to customers
+          </Link>
+        )}
       </div>
       <PageHeader
         title="Import data"

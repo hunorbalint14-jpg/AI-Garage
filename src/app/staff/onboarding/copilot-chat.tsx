@@ -1,15 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Sparkles, Check, Undo2, X } from "lucide-react";
+import { Sparkles, Check, Undo2, X, ExternalLink, Send, Upload } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
-import { formatDuration, parsePrice, type Proposal, type ServiceDraft, type TranscriptEntry } from "@/lib/setup-copilot-shared";
+import {
+  ACCOUNTING_PROVIDERS,
+  TEAM_ROLES,
+  TEAM_ROLE_IDS,
+  UNDOABLE_KINDS,
+  formatDuration,
+  parsePrice,
+  type HandoffPayload,
+  type InviteDraft,
+  type Proposal,
+  type ServiceDraft,
+  type TeamRole,
+  type TranscriptEntry,
+} from "@/lib/setup-copilot-shared";
 import { answerText, type SetupQuestion } from "@/lib/setup-copilot-questions";
 import {
   applyCopilotProposal,
   undoCopilotProposal,
   dismissCopilotProposal,
   skipCopilotSetup,
+  startCopilotHandoff,
+  uploadCopilotLogo,
+  sendCopilotInvite,
+  skipCopilotInvite,
   type CopilotActionResult,
 } from "./copilot-actions";
 
@@ -32,12 +49,15 @@ export function CopilotChat({
   initialSessionId,
   initialTranscript,
   initialProposals,
+  resumeOnLoad = false,
 }: {
   orgName: string;
   brandColor: string;
   initialSessionId: string | null;
   initialTranscript: TranscriptEntry[];
   initialProposals: Proposal[];
+  /** Back from a hand-off with news for the copilot: let it take a turn. */
+  resumeOnLoad?: boolean;
 }) {
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>(initialTranscript);
@@ -54,7 +74,7 @@ export function CopilotChat({
   const lastEntry = transcript[transcript.length - 1];
   const openQuestion = !busy && lastEntry?.role === "copilot" ? lastEntry.question : undefined;
 
-  async function send(message: string) {
+  async function send(message: string, resume = false) {
     setBusy(true);
     setError(null);
     if (message) setTranscript((t) => [...t, { role: "owner", text: message }]);
@@ -62,7 +82,7 @@ export function CopilotChat({
       const res = await fetch("/api/setup-copilot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, message }),
+        body: JSON.stringify({ sessionId, message, ...(resume ? { resume: true } : {}) }),
       });
       const data = (await res.json()) as {
         error?: string;
@@ -89,11 +109,15 @@ export function CopilotChat({
     }
   }
 
-  // The copilot speaks first in a brand-new chat.
+  // The copilot speaks first in a brand-new chat, and again when the owner is
+  // back from a hand-off (Stripe, accounting, the import).
+  const kickoff = initialTranscript.length === 0 ? "start" : resumeOnLoad ? "resume" : null;
   useEffect(() => {
-    if (kicked.current || initialTranscript.length > 0) return;
+    // Drop ?handoff=… so a reload doesn't look like another return.
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    if (kicked.current || !kickoff) return;
     kicked.current = true;
-    void send("");
+    void send("", kickoff === "resume");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -120,6 +144,31 @@ export function CopilotChat({
       const res = await fn(sessionId, proposalId, edits);
       if ("error" in res) setError(res.error);
       else setProposals(res.proposals);
+    });
+  }
+
+  function run(fn: () => Promise<CopilotActionResult>) {
+    if (!sessionId) return;
+    setError(null);
+    startCard(async () => {
+      const res = await fn();
+      if ("error" in res) setError(res.error);
+      else setProposals(res.proposals);
+    });
+  }
+
+  function startHandoff(proposalId: string) {
+    if (!sessionId) return;
+    setError(null);
+    startCard(async () => {
+      const res = await startCopilotHandoff(sessionId, proposalId);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
+      setProposals(res.proposals);
+      // Full navigation: Stripe and the accounting sign-in are other sites.
+      window.location.assign(res.url);
     });
   }
 
@@ -180,6 +229,10 @@ export function CopilotChat({
                     onApply={(edits) => cardAction(applyCopilotProposal, id, edits)}
                     onDismiss={() => cardAction(dismissCopilotProposal, id)}
                     onUndo={() => cardAction(undoCopilotProposal, id)}
+                    onStartHandoff={() => startHandoff(id)}
+                    onUploadLogo={(fd) => run(() => uploadCopilotLogo(sessionId!, id, fd))}
+                    onSendInvite={(i, edits) => run(() => sendCopilotInvite(sessionId!, id, i, edits))}
+                    onSkipInvite={(i) => run(() => skipCopilotInvite(sessionId!, id, i))}
                   />
                 ) : null;
               })}
@@ -249,6 +302,10 @@ function ProposalCardView({
   onApply,
   onDismiss,
   onUndo,
+  onStartHandoff,
+  onUploadLogo,
+  onSendInvite,
+  onSkipInvite,
 }: {
   proposal: Proposal;
   brandColor: string;
@@ -256,8 +313,39 @@ function ProposalCardView({
   onApply: (edits?: unknown) => void;
   onDismiss: () => void;
   onUndo: () => void;
+  onStartHandoff: () => void;
+  onUploadLogo: (fd: FormData) => void;
+  onSendInvite: (index: number, edits: { name: string; email: string; role: TeamRole }) => void;
+  onSkipInvite: (index: number) => void;
 }) {
   const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+  if (p.payload.kind === "handoff") {
+    return (
+      <HandoffCard
+        proposal={p}
+        handoff={p.payload}
+        brandColor={brandColor}
+        disabled={disabled}
+        onStart={onStartHandoff}
+        onUpload={onUploadLogo}
+        onLater={onDismiss}
+      />
+    );
+  }
+  if (p.payload.kind === "team_invites") {
+    return (
+      <InvitesCard
+        title={p.card.title}
+        status={p.status}
+        invites={p.payload.invites}
+        brandColor={brandColor}
+        disabled={disabled}
+        onSend={onSendInvite}
+        onSkip={onSkipInvite}
+        onDismiss={onDismiss}
+      />
+    );
+  }
   if (p.payload.kind === "services" && p.status === "pending") {
     return (
       <PriceListCard
@@ -300,7 +388,10 @@ function ProposalCardView({
             </button>
           </>
         )}
-        {p.status === "applied" && (
+        {p.status === "applied" && !UNDOABLE_KINDS.has(p.kind) && (
+          <p className="text-xs text-[#5a6170]">Change or remove it in Settings &gt; Locations.</p>
+        )}
+        {p.status === "applied" && UNDOABLE_KINDS.has(p.kind) && (
           <button type="button" onClick={onUndo} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
             <Undo2 className="h-3.5 w-3.5" /> Undo
           </button>
@@ -459,6 +550,191 @@ function PriceListCard({
           <X className="h-3.5 w-3.5" /> Dismiss
         </button>
       </div>
+    </div>
+  );
+}
+
+const cardBox = "self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5";
+const smallBtn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+
+function CardHeader({ title, tag }: { title: string; tag: string }) {
+  return (
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <span className="text-sm font-semibold">{title}</span>
+      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">{tag}</span>
+    </div>
+  );
+}
+
+// A step only the owner can do. Stripe, accounting and the import leave the
+// chat and come back to it; the logo uploads right here.
+function HandoffCard({
+  proposal: p,
+  handoff: h,
+  brandColor,
+  disabled,
+  onStart,
+  onUpload,
+  onLater,
+}: {
+  proposal: Proposal;
+  handoff: HandoffPayload;
+  brandColor: string;
+  disabled: boolean;
+  onStart: () => void;
+  onUpload: (fd: FormData) => void;
+  onLater: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const pending = p.status === "pending";
+  const tag = p.status === "applied" ? "Done" : p.status === "dismissed" ? "Later" : "Your step";
+  const label =
+    h.target === "stripe"
+      ? "Connect Stripe"
+      : h.target === "accounting"
+        ? `Connect ${ACCOUNTING_PROVIDERS[h.provider ?? "xero"]}`
+        : h.target === "import"
+          ? "Open the import"
+          : "Upload logo";
+  return (
+    <div className={cardBox}>
+      <CardHeader title={p.card.title} tag={tag} />
+      {p.card.lines.map((l) => (
+        <p key={l.label} className="text-[13px] text-[#c2c7cf]">
+          {l.value}
+        </p>
+      ))}
+      {pending && h.target === "logo" && (
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          aria-label="Logo file"
+          disabled={disabled}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          className="mt-3 block w-full text-xs text-[#9aa1ad] file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-transparent file:px-2.5 file:py-1 file:text-xs file:text-[#e6e8eb]"
+        />
+      )}
+      {pending && (
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            disabled={disabled || (h.target === "logo" && !file)}
+            onClick={() => {
+              if (h.target !== "logo") return onStart();
+              if (!file) return;
+              const fd = new FormData();
+              fd.set("logo", file);
+              onUpload(fd);
+            }}
+            className={smallBtn}
+            style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
+          >
+            {h.target === "logo" ? <Upload className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />} {label}
+          </button>
+          <button type="button" onClick={onLater} disabled={disabled} className={`${smallBtn} border border-white/15 text-[#c2c7cf]`}>
+            Later
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Drafted team invites. Nothing is emailed until the owner presses a row's
+// Send; they can fix the name, address or role first.
+function InvitesCard({
+  title,
+  status,
+  invites,
+  brandColor,
+  disabled,
+  onSend,
+  onSkip,
+  onDismiss,
+}: {
+  title: string;
+  status: Proposal["status"];
+  invites: InviteDraft[];
+  brandColor: string;
+  disabled: boolean;
+  onSend: (index: number, edits: { name: string; email: string; role: TeamRole }) => void;
+  onSkip: (index: number) => void;
+  onDismiss: () => void;
+}) {
+  const [rows, setRows] = useState(() => invites.map((d) => ({ name: d.name ?? "", email: d.email, role: d.role })));
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
+  const open = status === "pending";
+  const input = "rounded-md border border-white/12 bg-white/[0.04] px-2 py-1 text-[13px] placeholder:text-[#5a6170] focus:border-white/30 focus:outline-none";
+  return (
+    <div className={cardBox}>
+      <CardHeader title={title} tag={status === "applied" ? "Done" : status === "dismissed" ? "Dismissed" : "Send each one"} />
+      <p className="mb-3 text-xs text-[#9aa1ad]">Nothing is emailed until you press Send. Each person gets a link to set their own password.</p>
+      <ul className="flex flex-col gap-3">
+        {invites.map((d, i) => {
+          const editable = open && d.status === "draft";
+          return (
+            <li key={`${d.email}-${i}`} className={`flex flex-col gap-1.5 ${d.status === "skipped" ? "opacity-45" : ""}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={rows[i].name}
+                  onChange={(e) => set(i, { name: e.target.value })}
+                  disabled={!editable || disabled}
+                  placeholder="Name"
+                  aria-label={`Name for invite ${i + 1}`}
+                  className={`${input} w-32`}
+                />
+                <input
+                  value={rows[i].email}
+                  onChange={(e) => set(i, { email: e.target.value })}
+                  disabled={!editable || disabled}
+                  type="email"
+                  aria-label={`Email for invite ${i + 1}`}
+                  className={`${input} min-w-0 flex-1`}
+                />
+                <select
+                  value={rows[i].role}
+                  onChange={(e) => set(i, { role: e.target.value as TeamRole })}
+                  disabled={!editable || disabled}
+                  aria-label={`Role for invite ${i + 1}`}
+                  className={`${input} bg-[#14171c]`}
+                >
+                  {TEAM_ROLE_IDS.map((r) => (
+                    <option key={r} value={r}>
+                      {TEAM_ROLES[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                {editable ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onSend(i, rows[i])}
+                      disabled={disabled || !rows[i].email.trim()}
+                      className={smallBtn}
+                      style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
+                    >
+                      <Send className="h-3.5 w-3.5" /> Send invite
+                    </button>
+                    <button type="button" onClick={() => onSkip(i)} disabled={disabled} className={`${smallBtn} border border-white/15 text-[#c2c7cf]`}>
+                      Skip
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-[#9aa1ad]">{d.status === "sent" ? "Invite sent" : d.status === "skipped" ? "Skipped" : "Not sent"}</span>
+                )}
+                {d.error && <span className="text-xs text-red-400">{d.error}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {open && invites.every((d) => d.status === "draft") && (
+        <button type="button" onClick={onDismiss} disabled={disabled} className={`${smallBtn} mt-3 border border-white/15 text-[#c2c7cf]`}>
+          <X className="h-3.5 w-3.5" /> Dismiss all
+        </button>
+      )}
     </div>
   );
 }

@@ -9,9 +9,10 @@ export const runtime = "nodejs";
 // A turn can take several model rounds plus a brief generation.
 export const maxDuration = 120;
 
-// One setup-copilot chat turn. Body: { sessionId?: string, message?: string }.
+// One setup-copilot chat turn. Body: { sessionId?: string, message?: string, resume?: boolean }.
 // An empty message is only allowed to open a brand-new session (the copilot
-// speaks first). Responds with the session id, the copilot's reply and every
+// speaks first), or with resume when the owner is back from a hand-off and
+// there's news for the copilot (pending notes). Responds with the session id, the copilot's reply and every
 // proposal card, so the client can re-render all of them.
 export async function POST(request: NextRequest) {
   // requireStaffContext() would redirect(); a fetch() caller needs JSON.
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   const limit = await enforceRateLimit("setupCopilot", ctx.user.id);
   if (!limit.ok) return NextResponse.json(tooManyAttemptsError(limit.retryAfter), { status: 429 });
 
-  let body: { sessionId?: unknown; message?: unknown };
+  let body: { sessionId?: unknown; message?: unknown; resume?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -42,7 +43,8 @@ export async function POST(request: NextRequest) {
     if ("error" in created) return NextResponse.json({ error: created.error }, { status: 500 });
     session = created;
   }
-  if (!message && session.messages.length > 0) {
+  const resuming = body.resume === true && session.pending_notes.length > 0;
+  if (!message && session.messages.length > 0 && !resuming) {
     return NextResponse.json({ error: "Type a message first." }, { status: 400 });
   }
 

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
@@ -7,7 +8,7 @@ import { requireOrgAdminForRoute } from "@/lib/org-admin-route";
 // Stripe redirects here once the garage finishes (or pauses) Express
 // onboarding. We pull the live account status and persist the flags before
 // sending the user back to the settings page.
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   // Same gate as the refresh route: owner/admin of this tenant, step-up done
   // (AI Scan #41, #68).
   const ctx = await requireOrgAdminForRoute();
@@ -54,3 +55,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.redirect(new URL("/staff/settings?stripe=return", request.url));
 }
+
+// Started from the setup chat? Land back in it instead of Settings.
+export const GET = withSetupReturn("stripe", handle);

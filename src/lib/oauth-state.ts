@@ -44,7 +44,7 @@ function b64urlDecode(s: string): Buffer {
 // top-level redirect.
 export const OAUTH_BINDING_COOKIE = "ai_oauth_bind";
 
-function rootCookieDomain(env: Record<string, string | undefined> = process.env): string | undefined {
+export function rootCookieDomain(env: Record<string, string | undefined> = process.env): string | undefined {
   const host = (env.NEXT_PUBLIC_ROOT_DOMAIN ?? "").split(":")[0].trim().toLowerCase();
   if (!host || host === "localhost" || /^[\d.]+$/.test(host)) return undefined; // host-only cookie
   return host;

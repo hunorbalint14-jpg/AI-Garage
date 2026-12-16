@@ -209,7 +209,10 @@ export default async function StaffLayout({
   // generates their per-org AI brief) before reaching the dashboard. Owners
   // only; checked after DPA so legal acceptance comes first. Not for platform
   // operators (owner by proxy) — the brief is the garage's to write.
-  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage && !onMfaPage) {
+  // The setup chat's import hand-off opens the customer import mid-setup, so
+  // that page stays reachable (it links back to the chat).
+  const onSetupHandoffPage = pathname.startsWith("/staff/customers/import");
+  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage && !onMfaPage && !onSetupHandoffPage) {
     const { data: orgRow } = await admin
       .from("organizations")
       .select("ai_onboarded_at")

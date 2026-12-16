@@ -5,7 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
-import { findSlugConflict } from "@/lib/slug-availability";
+import { generateLocationSlug } from "@/lib/branch-create";
 import { logAudit } from "@/lib/audit";
 import { normaliseWeeklyHours } from "@/lib/settings-validation";
 import { writeBusinessHours } from "@/lib/settings-writes";
@@ -274,32 +274,6 @@ export type AddLocationResult =
   // confirm_overage after showing the price.
   | { overageConfirmRequired: true; pricePence: number; included: number }
   | { success: true; name: string };
-
-// Derive a URL-safe slug fragment from a branch name.
-function slugifyName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 30);
-}
-
-// Find a unique slug for a new branch â€” owners no longer type a subdomain; we
-// generate one from the org slug + branch name and de-dupe against the shared
-// slug namespace (orgs + locations + retired slugs).
-async function generateLocationSlug(
-  admin: ReturnType<typeof createAdminClient>,
-  orgSlug: string,
-  name: string,
-): Promise<string> {
-  const namePart = slugifyName(name) || "branch";
-  const base = `${orgSlug}-${namePart}`.replace(/^-+|-+$/g, "").slice(0, 50) || namePart;
-  let candidate = base;
-  for (let n = 2; await findSlugConflict(admin, candidate); n++) {
-    candidate = `${base}-${n}`;
-  }
-  return candidate;
-}
 
 export async function addLocation(
   formData: FormData,

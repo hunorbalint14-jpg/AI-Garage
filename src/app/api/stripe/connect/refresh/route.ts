@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, connectOnboardingUrls } from "@/lib/stripe";
 import { requireOrgAdminForRoute } from "@/lib/org-admin-route";
@@ -10,7 +11,7 @@ import { requireOrgAdminForRoute } from "@/lib/org-admin-route";
 // "Connect Stripe" action requires (AI Scan #41), and only once any owed
 // passkey step-up is done: a fresh link opens the payout account's hosted
 // onboarding, where business and bank details can change (AI Scan #68).
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const ctx = await requireOrgAdminForRoute();
   if (!ctx) {
     return NextResponse.redirect(new URL("/staff/settings", request.url));
@@ -39,3 +40,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/staff/settings?stripe=link-failed", request.url));
   }
 }
+
+// Started from the setup chat? Land back in it instead of Settings.
+export const GET = withSetupReturn("stripe", handle);

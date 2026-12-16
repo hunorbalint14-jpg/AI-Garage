@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { clearedSetupReturnCookie } from "@/lib/setup-copilot-return";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -78,6 +80,9 @@ export async function startStripeConnect(): Promise<StartConnectResult> {
       entityType: "stripe_account",
       entityId: accountId,
     });
+    // A Connect started here ends in Settings, even if an earlier setup-chat
+    // hand-off left its return marker (the copilot's own start sets it again).
+    (await cookies()).set(clearedSetupReturnCookie());
     return { url: link.url };
   } catch (err) {
     return {
