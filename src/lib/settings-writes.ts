@@ -182,3 +182,46 @@ export async function deleteServices(admin: Admin, locationId: string, ids: stri
   const { error } = await admin.from("services").delete().eq("location_id", locationId).in("id", ids);
   return error ? { error: error.message } : { ok: true };
 }
+
+/**
+ * Pricing and quote policies, as stored on the organization. The setup copilot
+ * reads them before writing so an undo can put back exactly what was there.
+ */
+export type PolicyColumns = {
+  labour_charge_rate: number | null;
+  parts_markup_rules: unknown;
+  quote_deposit_pct: number | null;
+  no_show_fee_pence: number | null;
+  quote_validity_days: number | null;
+};
+export const POLICY_COLUMNS = ["labour_charge_rate", "parts_markup_rules", "quote_deposit_pct", "no_show_fee_pence", "quote_validity_days"] as const;
+
+export async function readPolicies(admin: Admin, organizationId: string): Promise<PolicyColumns> {
+  const { data } = await admin.from("organizations").select(POLICY_COLUMNS.join(", ")).eq("id", organizationId).maybeSingle();
+  const row = (data ?? {}) as Partial<PolicyColumns>;
+  return {
+    labour_charge_rate: row.labour_charge_rate ?? null,
+    parts_markup_rules: row.parts_markup_rules ?? null,
+    quote_deposit_pct: row.quote_deposit_pct ?? null,
+    no_show_fee_pence: row.no_show_fee_pence ?? null,
+    quote_validity_days: row.quote_validity_days ?? null,
+  };
+}
+
+/** Writes only the columns given. Values must already be normalised. */
+export async function writePolicies(admin: Admin, organizationId: string, patch: Partial<PolicyColumns>): Promise<WriteResult> {
+  if (Object.keys(patch).length === 0) return { ok: true };
+  const { error } = await admin.from("organizations").update(patch).eq("id", organizationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
+/**
+ * The labour charge-out rate, or null when unset. Read on its own (not part of
+ * a wider select) so pages still load before migration 20261216220000 runs.
+ */
+export async function readLabourChargeRate(admin: Admin, organizationId: string): Promise<number | null> {
+  const { data, error } = await admin.from("organizations").select("labour_charge_rate").eq("id", organizationId).maybeSingle();
+  if (error) return null;
+  const v = (data as { labour_charge_rate: number | string | null } | null)?.labour_charge_rate;
+  return v === null || v === undefined ? null : Number(v);
+}

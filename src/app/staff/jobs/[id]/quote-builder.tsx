@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { prepareQuoteUpload, createQuote, sendQuoteWithToken, type QuoteItemInput } from "./quote-actions";
 import { suggestLabourTime } from "../actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
+import { labourPrefillPrice } from "@/lib/labour-rate";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
@@ -38,10 +39,13 @@ export function QuoteBuilder({
   products,
   vehicleDescription,
   canSend,
+  labourRate,
 }: {
   jobId: string;
   products: Product[];
   vehicleDescription?: string;
+  /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
+  labourRate?: number | null;
   /** quotes_send: without it only "Save draft" is offered (the action refuses a send). */
   canSend: boolean;
 }) {
@@ -326,7 +330,11 @@ export function QuoteBuilder({
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_90px_110px_auto] gap-2 items-end">
                   <Input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, ai_note: undefined })} required disabled={pending} />
-                  <select value={it.type} onChange={(e) => updateItem(idx, { type: e.target.value as "part" | "labour" | "other" })} disabled={pending} className={inputClass}>
+                  <select value={it.type} onChange={(e) => {
+                    const type = e.target.value as "part" | "labour" | "other";
+                    const price = labourPrefillPrice(type, it.unit_price, labourRate);
+                    updateItem(idx, price === null ? { type } : { type, unit_price: price });
+                  }} disabled={pending} className={inputClass}>
                     <option value="part">Part</option>
                     <option value="labour">Labour</option>
                     <option value="other">Other</option>

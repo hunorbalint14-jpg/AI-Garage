@@ -16,13 +16,24 @@ import {
   formatDayHours,
   type WeeklyHours,
 } from "@/lib/business-hours";
-import { normaliseWeeklyHours, normaliseVatRegistration, BUSINESS_STRUCTURE_LABELS, type CompanyDetails, type VatRegistration } from "@/lib/settings-validation";
+import {
+  normaliseWeeklyHours,
+  normaliseVatRegistration,
+  normaliseDepositPct,
+  normaliseNoShowFee,
+  normaliseQuoteValidityDays,
+  normaliseHourlyRate,
+  normalisePartsMarkupPct,
+  BUSINESS_STRUCTURE_LABELS,
+  type CompanyDetails,
+  type VatRegistration,
+} from "@/lib/settings-validation";
 import { coerceAiProfileAnswers, type AiProfileAnswers } from "@/lib/ai-profile-shared";
 import type { SetupQuestion } from "@/lib/setup-copilot-questions";
 import { getServiceTemplate } from "@/lib/service-templates";
 import { isVatTreatment, type VatTreatment } from "@/lib/vat";
 
-export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile" | "services";
+export type ProposalKind = "business_details" | "opening_hours" | "bays" | "mot_arrangement" | "ai_profile" | "services" | "policies";
 export type ProposalTier = "auto" | "confirm";
 export type ProposalStatus = "pending" | "applied" | "dismissed" | "undone";
 
@@ -34,6 +45,8 @@ export const BASE_TIER: Record<ProposalKind, ProposalTier> = {
   ai_profile: "auto",
   // Prices reach customers (booking page, quotes, invoices): always the owner's Apply.
   services: "confirm",
+  // Deposits, fees and rates are money the customer pays: always the owner's Apply.
+  policies: "confirm",
 };
 
 /** Live branches confirm everything: hours and bays then shape real bookings. */
@@ -59,7 +72,25 @@ export type ProposalPayload =
       /** Whether the prices include VAT. Null when the garage isn't VAT registered (stored as included). */
       pricesIncludeVat: boolean | null;
       items: ServiceDraft[];
-    };
+    }
+  | { kind: "policies"; values: PricingPolicies };
+
+/**
+ * Pricing and quote policies the owner answered. Only the ones they gave are
+ * present; applying leaves the rest alone.
+ */
+export type PricingPolicies = {
+  /** What a customer pays per hour of labour, £ before VAT. */
+  labourRate?: number;
+  /** Flat markup on parts cost, whole percent (50 = cost × 1.5). */
+  partsMarkupPct?: number;
+  /** Deposit on quotes accepted online, percent of the quote. 0 = none. */
+  depositPct?: number;
+  /** Charged when a customer doesn't turn up, in pence. 0 = none. */
+  noShowFeePence?: number;
+  /** Days a quote stays open. */
+  quoteValidityDays?: number;
+};
 
 /** One row of a proposed price list. price null = quoted per job / still to add. */
 export type ServiceDraft = {
@@ -136,6 +167,7 @@ export const PROPOSAL_TOOL_KINDS: Record<string, ProposalKind> = {
   set_mot_arrangement: "mot_arrangement",
   update_ai_profile: "ai_profile",
   propose_services: "services",
+  propose_policies: "policies",
 };
 
 /** Categories the Services page offers, lower-case as stored. */
@@ -269,6 +301,24 @@ export function parseProposalInput(toolName: string, input: unknown): { error: s
       if (Object.keys(answers).length === 0) return { error: "Send at least one profile field." };
       return { payload: { kind, answers } };
     }
+    case "policies": {
+      const values: PricingPolicies = {};
+      const fields: [string, keyof PricingPolicies, (v: unknown) => { error: string } | { value: number }][] = [
+        ["labour_rate", "labourRate", normaliseHourlyRate],
+        ["parts_markup_pct", "partsMarkupPct", normalisePartsMarkupPct],
+        ["deposit_pct", "depositPct", normaliseDepositPct],
+        ["no_show_fee", "noShowFeePence", normaliseNoShowFee],
+        ["quote_validity_days", "quoteValidityDays", normaliseQuoteValidityDays],
+      ];
+      for (const [field, key, normalise] of fields) {
+        if (r[field] === undefined || r[field] === null) continue;
+        const v = normalise(r[field]);
+        if ("error" in v) return { error: `${field}: ${v.error}` };
+        values[key] = v.value;
+      }
+      if (Object.keys(values).length === 0) return { error: "Send at least one policy the owner answered." };
+      return { payload: { kind, values } };
+    }
     case "services": {
       if (!Array.isArray(r.services) || r.services.length === 0) return { error: "Give at least one service." };
       if (r.services.length > MAX_SERVICES_PER_CARD) return { error: `Up to ${MAX_SERVICES_PER_CARD} services per card.` };
@@ -367,6 +417,8 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
           return { label: AI_PROFILE_LABELS[k], value: Array.isArray(v) ? v.join(", ") || "None" : v || "None" };
         }),
       };
+    case "policies":
+      return { title: "Pricing and quote policies", lines: describePolicies(payload.values) };
     case "services":
       return {
         title: payload.items.length === 1 ? "Add 1 service to your price list" : `Add ${payload.items.length} services to your price list`,
@@ -381,6 +433,49 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
 }
 
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+
+/**
+ * The organization columns a policies proposal writes. Parts markup becomes a
+ * single catch-all band (what Settings shows as one row); bands by part price
+ * stay a Settings job.
+ */
+export function policyColumnsFor(v: PricingPolicies): {
+  labour_charge_rate?: number;
+  parts_markup_rules?: { upToCost: null; multiplier: number }[];
+  quote_deposit_pct?: number;
+  no_show_fee_pence?: number;
+  quote_validity_days?: number;
+} {
+  return {
+    ...(v.labourRate !== undefined ? { labour_charge_rate: v.labourRate } : {}),
+    ...(v.partsMarkupPct !== undefined
+      ? { parts_markup_rules: [{ upToCost: null, multiplier: Math.round((1 + v.partsMarkupPct / 100) * 100) / 100 }] }
+      : {}),
+    ...(v.depositPct !== undefined ? { quote_deposit_pct: v.depositPct } : {}),
+    ...(v.noShowFeePence !== undefined ? { no_show_fee_pence: v.noShowFeePence } : {}),
+    ...(v.quoteValidityDays !== undefined ? { quote_validity_days: v.quoteValidityDays } : {}),
+  };
+}
+
+/** Card lines for pricing policies, in the order the copilot asks them. */
+export function describePolicies(v: PricingPolicies): { label: string; value: string }[] {
+  const lines: { label: string; value: string }[] = [];
+  if (v.labourRate !== undefined) lines.push({ label: "Labour rate", value: `${gbp.format(v.labourRate)} an hour, before VAT` });
+  if (v.partsMarkupPct !== undefined) {
+    const mult = Math.round((1 + v.partsMarkupPct / 100) * 100) / 100;
+    lines.push({ label: "Parts markup", value: v.partsMarkupPct === 0 ? "Sold at cost" : `Cost + ${v.partsMarkupPct}% (cost × ${mult})` });
+  }
+  if (v.depositPct !== undefined) {
+    lines.push({ label: "Deposit on quotes", value: v.depositPct === 0 ? "None" : `${v.depositPct}% when a customer accepts online` });
+  }
+  if (v.noShowFeePence !== undefined) {
+    lines.push({ label: "No-show fee", value: v.noShowFeePence === 0 ? "None" : `${gbp.format(v.noShowFeePence / 100)}, card saved when booking online` });
+  }
+  if (v.quoteValidityDays !== undefined) {
+    lines.push({ label: "Quotes valid for", value: v.quoteValidityDays === 1 ? "1 day" : `${v.quoteValidityDays} days` });
+  }
+  return lines;
+}
 
 export function formatServicePrice(price: number | null): string {
   return price === null ? "Price to add" : gbp.format(price);

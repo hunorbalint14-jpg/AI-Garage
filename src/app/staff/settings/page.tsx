@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readLabourChargeRate } from "@/lib/settings-writes";
 import { SettingsForm } from "./settings-form";
 import { AddLocationForm } from "./add-location-form";
 import { LocationsManager } from "./locations-manager";
@@ -49,7 +50,7 @@ export default async function SettingsPage({
   const ctx = await requireStaffContext();
 
   const admin = createAdminClient();
-  const [orgRes, locationsRes, currentLocRes, passkeysRes, financeRes] = await Promise.all([
+  const [orgRes, locationsRes, currentLocRes, passkeysRes, financeRes, labourChargeRate] = await Promise.all([
     admin
       .from("organizations")
       .select("name, primary_color, logo_url, slug, phone, google_review_url, privacy_policy_url, dpa_version, dpa_accepted_at, stripe_account_id, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, quote_deposit_pct, quote_validity_days, quote_reminders_enabled, quote_reminder_days, quote_reminder_max, no_show_fee_pence, vat_registered, vat_number, business_structure, authorisation_terms, variation_threshold_pct, labour_cost_rate, parts_markup_rules, parts_target_margin_pct")
@@ -76,6 +77,7 @@ export default async function SettingsPage({
       .eq("organization_id", ctx.organization.id)
       .eq("provider", "bumper")
       .maybeSingle(),
+    readLabourChargeRate(admin, ctx.organization.id),
   ]);
 
   const org = orgRes.data;
@@ -317,6 +319,7 @@ export default async function SettingsPage({
 
           <CostingSection
             initialRate={((org as { labour_cost_rate?: number | null } | null)?.labour_cost_rate ?? null) as number | null}
+            initialChargeRate={labourChargeRate}
             canManage={isOwner}
           />
 

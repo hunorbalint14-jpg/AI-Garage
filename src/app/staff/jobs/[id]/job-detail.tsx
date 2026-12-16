@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { serviceNetUnitPrice, vatRateFor, isVatTreatment } from "@/lib/vat";
+import { labourPrefillPrice } from "@/lib/labour-rate";
 
 type Job = {
   id: string;
@@ -72,6 +73,7 @@ export function JobDetail({
   services,
   quotes,
   canSendQuotes,
+  labourRate,
 }: {
   job: Job;
   items: JobItem[];
@@ -80,6 +82,8 @@ export function JobDetail({
   quotes: QuoteSummary[];
   /** quotes_send: without it the quote builder only saves drafts. */
   canSendQuotes: boolean;
+  /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
+  labourRate: number | null;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -322,6 +326,7 @@ export function JobDetail({
           jobId={job.id}
           products={products}
           canSend={canSendQuotes}
+          labourRate={labourRate}
           vehicleDescription={[job.vehicle?.year, job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ") || undefined}
         />
       )}
@@ -501,7 +506,12 @@ export function JobDetail({
                   id="type"
                   name="type"
                   value={itemType}
-                  onChange={(e) => { setItemType(e.target.value); setLabourHint(null); }}
+                  onChange={(e) => {
+                    const price = labourPrefillPrice(e.target.value, itemUnitPrice, labourRate);
+                    setItemType(e.target.value);
+                    if (price !== null) setItemUnitPrice(price);
+                    setLabourHint(null);
+                  }}
                   disabled={pending}
                   className={inputClass}
                 >

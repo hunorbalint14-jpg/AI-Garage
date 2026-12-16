@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { normaliseVatRegistration, normaliseWeeklyHours, hoursMirror } from "./settings-validation";
+import { normaliseDepositPct, normaliseNoShowFee, normaliseQuoteValidityDays, normaliseHourlyRate, normalisePartsMarkupPct } from "./settings-validation";
 
 describe("normaliseVatRegistration", () => {
   it("keeps a valid number and structure when registered", () => {
@@ -50,5 +51,33 @@ describe("normaliseWeeklyHours", () => {
 describe("hoursMirror", () => {
   it("spans the earliest open and latest close hour", () => {
     expect(hoursMirror({ 1: { open: 510, close: 1050 }, 6: { open: 480, close: 750 } })).toEqual({ start: 8, end: 18 });
+  });
+});
+
+describe("pricing policy validators", () => {
+  it("deposit: 0 to 100, 2dp, numeric text allowed", () => {
+    expect(normaliseDepositPct("25%")).toEqual({ value: 25 });
+    expect(normaliseDepositPct(12.345)).toEqual({ value: 12.35 });
+    expect(normaliseDepositPct(101)).toHaveProperty("error");
+    expect(normaliseDepositPct("abc")).toHaveProperty("error");
+  });
+
+  it("no-show fee: pounds to pence, capped at £100", () => {
+    expect(normaliseNoShowFee("£25")).toEqual({ value: 2500 });
+    expect(normaliseNoShowFee(0)).toEqual({ value: 0 });
+    expect(normaliseNoShowFee(100.01)).toHaveProperty("error");
+  });
+
+  it("quote validity: whole days 1 to 365", () => {
+    expect(normaliseQuoteValidityDays("30")).toEqual({ value: 30 });
+    expect(normaliseQuoteValidityDays(0)).toHaveProperty("error");
+    expect(normaliseQuoteValidityDays(7.5)).toHaveProperty("error");
+  });
+
+  it("hourly rate and parts markup", () => {
+    expect(normaliseHourlyRate("72.50")).toEqual({ value: 72.5 });
+    expect(normaliseHourlyRate(-1)).toHaveProperty("error");
+    expect(normalisePartsMarkupPct("50%")).toEqual({ value: 50 });
+    expect(normalisePartsMarkupPct(301)).toHaveProperty("error");
   });
 });

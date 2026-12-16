@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readLabourChargeRate } from "@/lib/settings-writes";
 import { cachedActiveProducts } from "@/lib/location-cache";
 import { QuoteBuilder } from "./quote-builder";
 import { notFound } from "next/navigation";
@@ -16,13 +17,14 @@ export default async function NewQuotePage() {
 
   // Products + org default validity in parallel. Customers/vehicles come from
   // the typeahead picker on demand.
-  const [cachedProducts, orgRes] = await Promise.all([
+  const [cachedProducts, orgRes, labourRate] = await Promise.all([
     cachedActiveProducts(ctx.location.id),
     admin
       .from("organizations")
       .select("quote_validity_days")
       .eq("id", ctx.organization.id)
       .maybeSingle(),
+    readLabourChargeRate(admin, ctx.organization.id),
   ]);
 
   const products = cachedProducts.map((p) => ({
@@ -47,6 +49,7 @@ export default async function NewQuotePage() {
         products={products}
         defaultValidityDays={validityDays}
         canSend={hasPermission(ctx, "quotes_send")}
+        labourRate={labourRate}
       />
     </div>
   );
