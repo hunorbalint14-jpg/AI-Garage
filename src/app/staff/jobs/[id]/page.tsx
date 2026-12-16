@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readLabourChargeRate } from "@/lib/settings-writes";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { labourEstimateMinutes, liveActiveMinutes } from "@/lib/time-tracking";
 import { TechnicianSelector } from "@/components/staff/technician-selector";
@@ -142,7 +143,7 @@ export default async function JobDetailPage({
     isFeatureEnabled("tyre_care"),
   ]);
 
-  const [jobRes, itemsRes, products, cachedServices, quotesRes, staff, timeRes] = await Promise.all([
+  const [jobRes, itemsRes, products, cachedServices, quotesRes, staff, timeRes, labourRate] = await Promise.all([
     admin
       .from("jobs")
       .select(
@@ -170,6 +171,7 @@ export default async function JobDetailPage({
       .select("id, user_id, started_at, ended_at, duration_minutes, status, active_minutes, segment_started_at")
       .eq("job_id", id)
       .order("started_at", { ascending: true }),
+    readLabourChargeRate(admin, ctx.organization.id),
   ]);
 
   const job = jobRes.data as Job | null;
@@ -383,6 +385,7 @@ export default async function JobDetailPage({
         services={services}
         quotes={quotes}
         canSendQuotes={hasPermission(ctx, "quotes_send")}
+        labourRate={labourRate}
       />
     </div>
   );

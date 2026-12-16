@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { normaliseQuoteValidityDays } from "@/lib/settings-validation";
 
 export type SaveValidityResult = { error: string } | { success: true; days: number };
 
@@ -15,10 +16,9 @@ export async function saveQuoteValidityDays(formData: FormData): Promise<SaveVal
   }
 
   const raw = (formData.get("days") as string | null)?.trim() ?? "30";
-  const days = Number(raw);
-  if (!Number.isInteger(days) || days < 1 || days > 365) {
-    return { error: "Validity must be an integer between 1 and 365." };
-  }
+  const parsed = normaliseQuoteValidityDays(raw);
+  if ("error" in parsed) return parsed;
+  const days = parsed.value;
 
   const admin = createAdminClient();
   const { error } = await admin

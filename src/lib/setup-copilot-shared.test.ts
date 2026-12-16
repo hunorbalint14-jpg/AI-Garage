@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER, parsePrice, applyServiceEdits } from "./setup-copilot-shared";
+import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER, parsePrice, applyServiceEdits, policyColumnsFor } from "./setup-copilot-shared";
 
 describe("tierFor", () => {
   it("auto-applies low-risk settings only while prelive", () => {
@@ -239,5 +239,59 @@ describe("applyServiceEdits", () => {
     expect(applyServiceEdits(payload, { rows: [{ price: "1" }] })).toMatchObject({ error: /changed/ });
     expect(applyServiceEdits(payload, null)).toMatchObject({ error: /changed/ });
     expect(applyServiceEdits(payload, { rows: payload.items.map(() => ({ price: "", include: false })) })).toMatchObject({ error: /at least one/ });
+  });
+});
+
+describe("pricing policies", () => {
+  it("always waits for Apply, even while prelive", () => {
+    expect(tierFor("policies", false)).toBe("confirm");
+  });
+
+  it("keeps only the answers the model sent, normalised", () => {
+    expect(
+      parseProposalInput("propose_policies", { labour_rate: "£65", parts_markup_pct: 50, deposit_pct: 0, no_show_fee: 25, quote_validity_days: 30 }),
+    ).toEqual({
+      payload: { kind: "policies", values: { labourRate: 65, partsMarkupPct: 50, depositPct: 0, noShowFeePence: 2500, quoteValidityDays: 30 } },
+    });
+    expect(parseProposalInput("propose_policies", { quote_validity_days: 14 })).toEqual({
+      payload: { kind: "policies", values: { quoteValidityDays: 14 } },
+    });
+  });
+
+  it("rejects an empty call and out-of-range values", () => {
+    expect(parseProposalInput("propose_policies", {})).toHaveProperty("error");
+    expect(parseProposalInput("propose_policies", { no_show_fee: 150 })).toHaveProperty("error");
+    expect(parseProposalInput("propose_policies", { deposit_pct: 120 })).toHaveProperty("error");
+    expect(parseProposalInput("propose_policies", { quote_validity_days: 0 })).toHaveProperty("error");
+    expect(parseProposalInput("propose_policies", { parts_markup_pct: 33.5 })).toHaveProperty("error");
+  });
+
+  it("describes each policy on the card", () => {
+    const card = describeProposal({
+      kind: "policies",
+      values: { labourRate: 65, partsMarkupPct: 50, depositPct: 0, noShowFeePence: 2500, quoteValidityDays: 30 },
+    });
+    expect(card.title).toBe("Pricing and quote policies");
+    expect(card.lines).toEqual([
+      { label: "Labour rate", value: "£65.00 an hour, before VAT" },
+      { label: "Parts markup", value: "Cost + 50% (cost × 1.5)" },
+      { label: "Deposit on quotes", value: "None" },
+      { label: "No-show fee", value: "£25.00, card saved when booking online" },
+      { label: "Quotes valid for", value: "30 days" },
+    ]);
+  });
+});
+
+describe("policyColumnsFor", () => {
+  it("writes only the answered policies, markup as one catch-all band", () => {
+    expect(policyColumnsFor({ partsMarkupPct: 50, noShowFeePence: 2000 })).toEqual({
+      parts_markup_rules: [{ upToCost: null, multiplier: 1.5 }],
+      no_show_fee_pence: 2000,
+    });
+    expect(policyColumnsFor({ labourRate: 65, depositPct: 0, quoteValidityDays: 14 })).toEqual({
+      labour_charge_rate: 65,
+      quote_deposit_pct: 0,
+      quote_validity_days: 14,
+    });
   });
 });

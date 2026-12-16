@@ -79,3 +79,59 @@ export function hoursMirror(weekly: WeeklyHours): { start: number; end: number }
     end: Math.ceil(Math.max(...days.map((h) => h.close)) / 60),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Pricing policies (Settings → Payments & Quotes and Costing, and the setup
+// copilot). Each takes a number or numeric text and returns the stored value.
+// ---------------------------------------------------------------------------
+
+function toNumber(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  const t = v.trim().replace(/^£\s*/, "").replace(/%$/, "").replace(/,/g, "").trim();
+  if (t === "" || !/^-?\d+(\.\d+)?$/.test(t)) return null;
+  return Number(t);
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export const MAX_NO_SHOW_FEE_POUNDS = 100;
+export const MAX_LABOUR_RATE = 1000;
+export const MAX_PARTS_MARKUP_PCT = 300;
+
+/** Deposit taken when a customer accepts a quote online: percent of the quote, 0 = none. */
+export function normaliseDepositPct(v: unknown): { error: string } | { value: number } {
+  const n = toNumber(v);
+  if (n === null || n < 0 || n > 100) return { error: "Deposit must be between 0 and 100." };
+  return { value: round2(n) };
+}
+
+/** No-show fee in pounds → pence. 0 turns the card-save step off. Capped: a fee, not a fine. */
+export function normaliseNoShowFee(v: unknown): { error: string } | { value: number } {
+  const n = toNumber(v);
+  if (n === null || n < 0 || n > MAX_NO_SHOW_FEE_POUNDS) return { error: `Fee must be between £0 and £${MAX_NO_SHOW_FEE_POUNDS}.` };
+  return { value: Math.round(n * 100) };
+}
+
+/** How long a quote stays open, in whole days. */
+export function normaliseQuoteValidityDays(v: unknown): { error: string } | { value: number } {
+  const n = toNumber(v);
+  if (n === null || !Number.isInteger(n) || n < 1 || n > 365) return { error: "Validity must be an integer between 1 and 365." };
+  return { value: n };
+}
+
+/** An hourly rate in pounds (labour charge-out or cost), 2dp. */
+export function normaliseHourlyRate(v: unknown): { error: string } | { value: number } {
+  const n = toNumber(v);
+  if (n === null || n < 0 || n > MAX_LABOUR_RATE) return { error: `Rate must be between £0 and £${MAX_LABOUR_RATE} an hour.` };
+  return { value: round2(n) };
+}
+
+/** A flat parts markup on cost, as a whole percent (50 = cost × 1.5). */
+export function normalisePartsMarkupPct(v: unknown): { error: string } | { value: number } {
+  const n = toNumber(v);
+  if (n === null || !Number.isInteger(n) || n < 0 || n > MAX_PARTS_MARKUP_PCT) {
+    return { error: `Parts markup must be a whole percent from 0 to ${MAX_PARTS_MARKUP_PCT}.` };
+  }
+  return { value: n };
+}

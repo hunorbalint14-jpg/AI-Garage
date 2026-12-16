@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { normaliseDepositPct } from "@/lib/settings-validation";
 
 export type SaveDepositResult = { error: string } | { success: true; pct: number };
 
@@ -14,12 +15,10 @@ export async function saveQuoteDepositPct(formData: FormData): Promise<SaveDepos
     return { error: "Permission denied." };
   }
 
-  const raw = (formData.get("pct") as string | null)?.trim() ?? "0";
-  const pct = Number(raw);
-  if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
-    return { error: "Deposit must be between 0 and 100." };
-  }
-  const rounded = Math.round(pct * 100) / 100;
+  const raw = (formData.get("pct") as string | null)?.trim() || "0";
+  const parsed = normaliseDepositPct(raw);
+  if ("error" in parsed) return parsed;
+  const rounded = parsed.value;
 
   const admin = createAdminClient();
   const { error } = await admin

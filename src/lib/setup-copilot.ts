@@ -30,7 +30,11 @@ import {
   listServiceNames,
   insertServices,
   deleteServices,
+  readPolicies,
+  writePolicies,
+  type PolicyColumns,
 } from "@/lib/settings-writes";
+import { parseMarkupRules } from "@/lib/parts-pricing";
 import {
   PROPOSAL_TOOL_KINDS,
   parseProposalInput,
@@ -39,6 +43,7 @@ import {
   tierFor,
   type Proposal,
   type ProposalPayload,
+  policyColumnsFor,
   type TranscriptEntry,
 } from "@/lib/setup-copilot-shared";
 
@@ -67,7 +72,8 @@ Ask every question with ask_question, which shows the owner tappable choices. Us
 4. mot. Record with set_mot_arrangement, unless they don't offer MOTs.
 5. specialisms, services, does_not_do, tone and booking_preference. Record each answer with update_ai_profile as you get it. If the owner seems keen, also ask diagnostics, amenities, lead_time and parts_policy; otherwise leave them for Settings.
 6. price_list, unless the branch already has services (then skip it unless the owner asks). If they want to do it now: when the garage is VAT registered, ask prices_include_vat; then call propose_services once. Include the starter services below that match the jobs they picked for the services question (and an MOT test only if they test MOTs here or take them elsewhere and charge for them), plus a custom entry (template_id "custom" with a short name and category) for any other job they named. Usually 4 to 10 rows. Set a price only when the owner stated it in this chat; otherwise leave price out, and never suggest or estimate one. Then say in one short sentence that they type their prices on the card and press Apply, leaving a price blank for work they quote per job.
-When these are covered, tell them what is left on their setup checklist (services and prices if they skipped them, inviting their team, card payments through Stripe, their logo, importing customers, and optionally connecting Xero, QuickBooks or Sage) and that the dashboard checklist links to each one. Then call finish_setup.
+7. Pricing and quote policies: labour_rate, parts_markup, quote_deposit, no_show_fee and quote_validity. Skip labour_rate and parts_markup if get_setup_state shows them set; ask the other three unless the owner already answered them in this chat. For a VAT-registered garage the labour rate is before VAT; if they give a figure that includes VAT, divide by 1.2 and say so. Once they're answered, record them all with one propose_policies call, leaving out any the owner answered "Not sure" to. Say in one short sentence that the card waits for them to check and apply.
+When these are covered, tell them what is left on their setup checklist (services and prices if they skipped them, any pricing policies they weren't sure of, inviting their team, card payments through Stripe, their logo, importing customers, and optionally connecting Xero, QuickBooks or Sage) and that the dashboard checklist links to each one. Then call finish_setup.
 
 How to work:
 - Call get_setup_state first. Skip anything already set unless the owner wants to change it. Only skip a question because of something the owner said if they stated that answer outright; an MOT bay, for example, doesn't tell you whether they test MOTs themselves, so still ask.
@@ -76,7 +82,7 @@ How to work:
 - If a typed answer is ambiguous or incomplete (for example "8 till 6" without days, or "a few bays"), ask one specific follow-up instead of guessing: re-ask the same question id, or use a custom question with 2 to 6 short choices (for example the days they might close early).
 - When the owner picks "Not sure", don't record anything for that question. Give the help in one sentence and move on; they can fill it in later in Settings.
 - Record each answer as soon as you have it. Tool results tell you whether a change was saved straight away (with an Undo button for the owner) or put on a card for the owner to check and apply. Say which, briefly. Never say something is saved when the result says it is waiting for the owner.
-- Never invent a VAT number, a company number, a price or a fact about the garage. Company numbers come only from find_company results.
+- Never invent a VAT number, a company number, a price, a rate, a fee or a fact about the garage. Never suggest what they should charge. Company numbers come only from find_company results.
 - propose_business_details checks the VAT number with HMRC when it can. If HMRC has no record of it, don't move on: say so plainly in your text and ask a custom question, "Is GB… the right number?", with the choices "I'll retype it", "Yes, it's right" and "I'll add it later". Retype: ask vat_number again and propose again. Add it later: propose again with vat_number null. If the registered name HMRC gives looks like a different business, point that out the same way.
 - Whenever a result goes on a card that waits for Apply, say so in one short sentence, so the owner knows to check it.
 - You can't set up Stripe, accounting, the team or the logo yet. If asked, say these come next on the setup checklist, and carry on.
@@ -229,6 +235,22 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     },
   },
   {
+    name: "propose_policies",
+    description:
+      "Put the garage's pricing and quote policies on a card: labour charge-out rate, parts markup, deposit on quotes, no-show fee and quote validity. Send only the ones the owner answered. Always waits for the owner's Apply.",
+    input_schema: {
+      type: "object",
+      properties: {
+        labour_rate: { type: "number", description: "What a customer pays per hour of labour, in pounds before VAT." },
+        parts_markup_pct: { type: "integer", minimum: 0, maximum: 300, description: "Markup on parts cost as a whole percent: 50 means sell at cost × 1.5." },
+        deposit_pct: { type: "number", minimum: 0, maximum: 100, description: "Percent of a quote taken as a deposit when the customer accepts it online. 0 = no deposit." },
+        no_show_fee: { type: "number", minimum: 0, maximum: 100, description: "Pounds charged when a customer misses a booking. 0 = no fee." },
+        quote_validity_days: { type: "integer", minimum: 1, maximum: 365 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "find_company",
     description:
       "Search Companies House for the owner's company by name or company number. Returns up to 5 matches with their numbers, status and registered address. Only use when CONTEXT says company lookups are available.",
@@ -337,7 +359,7 @@ async function readAiProfile(admin: Admin, organizationId: string): Promise<{ pr
 }
 
 async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<string> {
-  const [vat, hours, bays, mot, ai, company, services] = await Promise.all([
+  const [vat, hours, bays, mot, ai, company, services, policies] = await Promise.all([
     readVatRegistration(admin, ctx.organization.id),
     readBusinessHours(admin, ctx.location.id),
     countBays(admin, ctx.location.id),
@@ -345,6 +367,7 @@ async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<stri
     readAiProfile(admin, ctx.organization.id),
     readCompanyDetails(admin, ctx.organization.id),
     listServiceNames(admin, ctx.location.id),
+    readPolicies(admin, ctx.organization.id),
   ]);
   const filled = ai.profile
     ? (Object.entries(ai.profile) as [string, unknown][])
@@ -360,7 +383,20 @@ async function describeSetupState(admin: Admin, ctx: StaffContext): Promise<stri
     `Services on the price list: ${services.length > 0 ? `${services.length} (${services.slice(0, 15).join(", ")}${services.length > 15 ? ", …" : ""})` : "none"}.`,
     `MOTs: ${mot ? "subcontracted" : "tested here or not answered"}.`,
     `AI profile fields with answers: ${filled.length > 0 ? filled.join(", ") : "none"}.`,
+    `Pricing policies: ${describePolicyState(policies)}.`,
   ].join("\n");
+}
+
+/** Which policies are set. Deposit, no-show fee and validity have defaults, so "not set" means the default. */
+function describePolicyState(p: PolicyColumns): string {
+  const bands = Array.isArray(p.parts_markup_rules) ? parseMarkupRules(p.parts_markup_rules) : null;
+  return [
+    `labour charge-out rate ${p.labour_charge_rate !== null ? `£${p.labour_charge_rate} an hour` : "not set"}`,
+    `parts markup ${bands ? bands.map((b) => `×${b.multiplier}${b.upToCost !== null ? ` up to £${b.upToCost}` : ""}`).join(", ") : "not set (default ×1.75)"}`,
+    `deposit on quotes ${p.quote_deposit_pct ? `${p.quote_deposit_pct}%` : "none"}`,
+    `no-show fee ${p.no_show_fee_pence ? `£${(p.no_show_fee_pence / 100).toFixed(2)}` : "none"}`,
+    `quote validity ${p.quote_validity_days ?? 30} days`,
+  ].join("; ");
 }
 
 // ---------------------------------------------------------------------------
@@ -398,6 +434,9 @@ async function writeAiProfile(
   await invalidateStaffLocationCacheForOrg(ctx.organization.id);
   return { ok: true };
 }
+
+/** Kinds that change the organization rather than the branch (for the audit log). */
+const ORG_KINDS = new Set<Proposal["kind"]>(["business_details", "ai_profile", "policies"]);
 
 /** What applying business details replaced. `company` is present only when the proposal set company details. */
 type BusinessDetailsBefore = { vat: VatRegistration; company?: CompanyDetails | null };
@@ -455,6 +494,14 @@ export async function applyProposal(
       result = { ok: true };
       break;
     }
+    case "policies": {
+      const patch = policyColumnsFor(p.values);
+      const current = await readPolicies(admin, ctx.organization.id);
+      // Only the columns this card changes, so undo leaves the rest alone.
+      before = Object.fromEntries(Object.keys(patch).map((k) => [k, current[k as keyof PolicyColumns]]));
+      result = await writePolicies(admin, ctx.organization.id, patch);
+      break;
+    }
     case "mot_arrangement":
       before = await readMotSubcontracted(admin, ctx.location.id);
       result = await writeMotSubcontracted(admin, ctx.organization.id, ctx.location.id, p.motSubcontracted);
@@ -486,8 +533,8 @@ export async function applyProposal(
     actorUserId: ctx.user.id,
     actorEmail: ctx.user.email ?? null,
     action: "setup_copilot.apply",
-    entityType: p.kind === "business_details" || p.kind === "ai_profile" ? "organization" : "location",
-    entityId: p.kind === "business_details" || p.kind === "ai_profile" ? ctx.organization.id : ctx.location.id,
+    entityType: ORG_KINDS.has(p.kind) ? "organization" : "location",
+    entityId: ORG_KINDS.has(p.kind) ? ctx.organization.id : ctx.location.id,
     metadata: { kind: p.kind, tier: proposal.tier, via, proposal_id: proposal.id, payload: p },
   });
   revalidateFor(ctx, p.kind);
@@ -516,6 +563,9 @@ export async function undoProposal(admin: Admin, ctx: StaffContext, proposal: Pr
     case "services":
       result = await deleteServices(admin, ctx.location.id, (proposal.before as { addedIds?: string[] } | null)?.addedIds ?? []);
       break;
+    case "policies":
+      result = await writePolicies(admin, ctx.organization.id, (proposal.before as Partial<PolicyColumns> | null) ?? {});
+      break;
     case "mot_arrangement":
       result = await writeMotSubcontracted(admin, ctx.organization.id, ctx.location.id, !!proposal.before);
       break;
@@ -532,8 +582,8 @@ export async function undoProposal(admin: Admin, ctx: StaffContext, proposal: Pr
     actorUserId: ctx.user.id,
     actorEmail: ctx.user.email ?? null,
     action: "setup_copilot.undo",
-    entityType: p.kind === "business_details" || p.kind === "ai_profile" ? "organization" : "location",
-    entityId: p.kind === "business_details" || p.kind === "ai_profile" ? ctx.organization.id : ctx.location.id,
+    entityType: ORG_KINDS.has(p.kind) ? "organization" : "location",
+    entityId: ORG_KINDS.has(p.kind) ? ctx.organization.id : ctx.location.id,
     metadata: { kind: p.kind, proposal_id: proposal.id },
   });
   revalidateFor(ctx, p.kind);

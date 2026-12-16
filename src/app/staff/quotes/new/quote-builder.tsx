@@ -18,6 +18,7 @@ import {
 import { suggestLabourTime } from "../../jobs/actions";
 import { seedQuoteFromDiagnostic, type SeedFromDiagnosticResult } from "../ai-actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
+import { labourPrefillPrice } from "@/lib/labour-rate";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
@@ -52,9 +53,12 @@ export function QuoteBuilder({
   products,
   defaultValidityDays,
   canSend,
+  labourRate,
 }: {
   products: Product[];
   defaultValidityDays: number;
+  /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
+  labourRate?: number | null;
   /** quotes_send: without it only "Save as draft" is offered (the action refuses a send). */
   canSend: boolean;
 }) {
@@ -509,7 +513,11 @@ export function QuoteBuilder({
               />
               <select
                 value={it.type}
-                onChange={(e) => updateItem(idx, { type: e.target.value as "part" | "labour" | "other" })}
+                onChange={(e) => {
+                  const type = e.target.value as "part" | "labour" | "other";
+                  const price = labourPrefillPrice(type, it.unit_price, labourRate);
+                  updateItem(idx, price === null ? { type } : { type, unit_price: price });
+                }}
                 disabled={pending}
                 className={inputClass}
               >
