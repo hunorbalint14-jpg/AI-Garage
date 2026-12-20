@@ -863,11 +863,13 @@ export async function runCopilotTurn(
   const replyText: string[] = [];
   const newProposalIds: string[] = [];
   let finished = false;
+  let needSummary = false;
   let question: SetupQuestion | undefined;
 
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const lastRound = round === MAX_TOOL_ROUNDS;
+      // The closing-message round after a bare finish_setup also goes without tools.
+      const lastRound = round === MAX_TOOL_ROUNDS || needSummary;
       const response = await anthropic.beta.messages.create({
         model: SETUP_COPILOT_MODEL,
         max_tokens: 4000,
@@ -878,8 +880,11 @@ export async function runCopilotTurn(
           { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
           { type: "text", text: context },
         ],
-        // Withhold tools on the last round so the model answers with what it has.
-        ...(lastRound ? {} : { tools: TOOLS }),
+        // On the last round the model may not call tools, so it answers with
+        // what it has. Tools stay defined: the history holds tool calls, and
+        // an unchanged tools list keeps the prompt cache.
+        tools: TOOLS,
+        ...(lastRound ? { tool_choice: { type: "none" as const } } : {}),
         messages: withCacheBreakpoint(messages),
       });
 
@@ -903,14 +908,17 @@ export async function runCopilotTurn(
       const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
       for (const tu of response.content) {
         if (tu.type !== "tool_use") continue;
-        if (tu.name === "finish_setup" && replyText.length === 0 && round < MAX_TOOL_ROUNDS - 1) {
-          // Closing without a word leaves the owner with only the generic
-          // fallback, which can't say what this garage has left to do.
+        if (tu.name === "finish_setup" && replyText.length === 0) {
+          // Closing without a word would leave the owner with only the generic
+          // fallback, which can't say what this garage has left. Close, and
+          // take one more round (without tools) for the closing message.
+          finished = true;
+          needSummary = true;
           results.push({
             type: "tool_result",
             tool_use_id: tu.id,
-            content: "Not closed yet: first tell the owner, in your text, what's left on their setup checklist and that the dashboard checklist links to each one. Then call finish_setup again.",
-            is_error: true,
+            content:
+              "Setup chat closes after your next message. Write it now: tell the owner what's left on their setup checklist for this garage and that the dashboard checklist links to each one. No more tool calls.",
           });
           continue;
         }
@@ -932,7 +940,7 @@ export async function runCopilotTurn(
       }
       messages.push({ role: "user", content: results });
       // A question hands the turn to the owner; their answer continues it.
-      if (question || finished) break;
+      if (question || (finished && !needSummary)) break;
     }
   } catch (e) {
     console.error("[setup-copilot] turn failed", e);
