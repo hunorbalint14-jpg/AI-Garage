@@ -918,7 +918,7 @@ export async function runCopilotTurn(
             type: "tool_result",
             tool_use_id: tu.id,
             content:
-              "Setup chat closes after your next message. Write it now: tell the owner what's left on their setup checklist for this garage and that the dashboard checklist links to each one. No more tool calls.",
+              "Setup chat closes after your next message. Write it now: tell the owner what's left on their setup checklist for this garage and that the dashboard checklist links to each one. Plain text as always: no markdown, bold or headings. No more tool calls.",
           });
           continue;
         }
