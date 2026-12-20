@@ -1,0 +1,63 @@
+name: Setup copilot personas (real model)
+
+# Plays several garage owners through the AI setup copilot with the real
+# model, against a throwaway local Supabase stack. Costs roughly £0.30–0.60
+# of Anthropic usage per persona, so it never runs on ordinary pushes: start
+# it by hand, or push a commit whose message contains [personas].
+on:
+  workflow_dispatch:
+    inputs:
+      personas:
+        description: "Comma-separated persona keys (blank = all)"
+        required: false
+        default: ""
+  push:
+    branches: ["claude/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  personas:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[personas]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.1
+      - name: Start Supabase (migrations + seed.sql)
+        run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta,mailpit
+      - name: Write .env.local from the local stack
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_ROOT_DOMAIN=localtest.me:3000"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "CRON_SECRET=ci-$(openssl rand -hex 16)"
+            echo "RESET_TOKEN_SECRET=ci-$(openssl rand -hex 16)"
+          } > .env.local
+      - name: Run personas
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
+          PERSONAS: ${{ github.event.inputs.personas }}
+        run: npm run test:personas
+      - name: Print transcripts
+        if: always()
+        run: for f in persona-report/*.md; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: persona-report-${{ github.run_id }}
+          path: persona-report/
+          retention-days: 14

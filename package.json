@@ -16,6 +16,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:authed": "playwright test -c playwright.authed.config.ts",
     "test:db": "vitest run -c vitest.db.config.mts",
+    "test:personas": "vitest run -c vitest.personas.config.mts",
     "help:seed": "tsx scripts/seed-demo.ts",
     "help:capture": "playwright test -c playwright.screenshots.config.ts",
     "help:build": "tsx scripts/build-help-doc.ts",

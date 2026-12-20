@@ -99,6 +99,7 @@ How to work:
 - One question per turn. ask_question shows the question and its choices, so your own text is at most one short sentence acknowledging their last answer, and never repeats the question or lists the choices. Call ask_question last in your turn.
 - The tool result for ask_question tells you what each choice means for the settings. Follow it exactly, and record the owner's tapped answer with the matching value.
 - If a typed answer is ambiguous or incomplete (for example "8 till 6" without days, or "a few bays"), ask one specific follow-up instead of guessing: re-ask the same question id, or use a custom question with 2 to 6 short choices (for example the days they might close early).
+- When you need the owner to type something (an amount, their sites, their team), say in your text exactly what to type, and ask a custom question whose choices are only the ways to skip or put it off (for example "Add them later" and "Just me for now"); they type their answer in the box. Never offer a choice that only means "I'll type it", and once they've picked a choice like "Yes, I'll type the amount", don't ask again whether they'll type it: ask for the value itself.
 - When the owner picks "Not sure", don't record anything for that question. Give the help in one sentence and move on; they can fill it in later in Settings.
 - Record each answer as soon as you have it. Tool results tell you whether a change was saved straight away (with an Undo button for the owner) or put on a card for the owner to check and apply. Say which, briefly. Never say something is saved when the result says it is waiting for the owner.
 - Never invent a VAT number, a company number, a price, a rate, a fee or a fact about the garage. Never suggest what they should charge. Company numbers come only from find_company results.
@@ -807,6 +808,24 @@ const FINISHED_FALLBACK =
   "That's the essentials done. Still to do on your setup checklist: any services and prices you haven't added, inviting your team, card payments through Stripe, your logo and importing customers, plus connecting Xero, QuickBooks or Sage if you use them. The dashboard checklist links to each one.";
 const CANNED_ERROR = "Sorry, I couldn't answer just then. Try again, or use the forms instead.";
 
+/**
+ * The conversation with a prompt-cache breakpoint on its last block, so each
+ * round (and the next turn) re-reads the earlier messages from cache instead
+ * of paying full price for them again. The stored messages stay unmarked.
+ */
+export function withCacheBreakpoint(messages: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+  const last = messages[messages.length - 1];
+  if (!last || (last.role !== "user" && last.role !== "assistant") || last.content === undefined) return messages;
+  const content = (typeof last.content === "string" ? [{ type: "text", text: last.content }] : [...last.content]) as {
+    type: string;
+    cache_control?: { type: "ephemeral" };
+  }[];
+  const tail = content[content.length - 1];
+  if (!tail || tail.type === "thinking" || tail.type === "redacted_thinking") return messages;
+  content[content.length - 1] = { ...tail, cache_control: { type: "ephemeral" } };
+  return [...messages.slice(0, -1), { ...last, content } as Anthropic.Beta.BetaMessageParam];
+}
+
 export type TurnResult = { error: string } | { session: CopilotSession; reply: TranscriptEntry };
 
 export async function runCopilotTurn(
@@ -844,11 +863,13 @@ export async function runCopilotTurn(
   const replyText: string[] = [];
   const newProposalIds: string[] = [];
   let finished = false;
+  let needSummary = false;
   let question: SetupQuestion | undefined;
 
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const lastRound = round === MAX_TOOL_ROUNDS;
+      // The closing-message round after a bare finish_setup also goes without tools.
+      const lastRound = round === MAX_TOOL_ROUNDS || needSummary;
       const response = await anthropic.beta.messages.create({
         model: SETUP_COPILOT_MODEL,
         max_tokens: 4000,
@@ -859,9 +880,12 @@ export async function runCopilotTurn(
           { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
           { type: "text", text: context },
         ],
-        // Withhold tools on the last round so the model answers with what it has.
-        ...(lastRound ? {} : { tools: TOOLS }),
-        messages,
+        // On the last round the model may not call tools, so it answers with
+        // what it has. Tools stay defined: the history holds tool calls, and
+        // an unchanged tools list keeps the prompt cache.
+        tools: TOOLS,
+        ...(lastRound ? { tool_choice: { type: "none" as const } } : {}),
+        messages: withCacheBreakpoint(messages),
       });
 
       recordAiUsage({
@@ -884,6 +908,20 @@ export async function runCopilotTurn(
       const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
       for (const tu of response.content) {
         if (tu.type !== "tool_use") continue;
+        if (tu.name === "finish_setup" && replyText.length === 0) {
+          // Closing without a word would leave the owner with only the generic
+          // fallback, which can't say what this garage has left. Close, and
+          // take one more round (without tools) for the closing message.
+          finished = true;
+          needSummary = true;
+          results.push({
+            type: "tool_result",
+            tool_use_id: tu.id,
+            content:
+              "Setup chat closes after your next message. Write it now: tell the owner what's left on their setup checklist for this garage and that the dashboard checklist links to each one. Plain text as always: no markdown, bold or headings. No more tool calls.",
+          });
+          continue;
+        }
         const ownerSaid = transcript.filter((t) => t.role === "owner").map((t) => t.text).join("\n");
         const out = await executeTool(admin, ctx, tu.name, tu.input, branchLive, ownerSaid);
         if (out.proposal) {
@@ -902,7 +940,7 @@ export async function runCopilotTurn(
       }
       messages.push({ role: "user", content: results });
       // A question hands the turn to the owner; their answer continues it.
-      if (question || finished) break;
+      if (question || (finished && !needSummary)) break;
     }
   } catch (e) {
     console.error("[setup-copilot] turn failed", e);

@@ -62,3 +62,4 @@ coverage/
 /.pr-shots/
 /e2e/screenshots/pr-*.spec.ts
 /e2e/authed/.auth/
+persona-report/
