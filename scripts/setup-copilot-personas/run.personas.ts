@@ -183,7 +183,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
         }
         session = turn.session;
         const r = turn.reply;
-        log.push(`**Copilot** (${((Date.now() - turnStart) / 1000).toFixed(1)}s): ${r.text}`);
+        log.push(`**Copilot** (${((Date.now() - turnStart) / 1000).toFixed(1)}s): ${r.text || "(no text bubble; only the cards and question below)"}`);
         for (const id of r.proposalIds ?? []) {
           const p = session.proposals.find((x) => x.id === id);
           if (p) log.push(`> card [${p.kind}, ${p.tier}, ${p.status}] ${shared.cardAsText(p.card)}`);
@@ -212,7 +212,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
         ].join("\n\n");
         const history = session.transcript
           .slice(-14)
-          .map((t) => `${t.role === "owner" ? "You" : "Copilot"}: ${t.text}`)
+          .map((t) => `${t.role === "owner" ? "You" : "Copilot"}: ${t.text || (t.question ? `[shows question: ${t.question.prompt}]` : "[no text]")}`)
           .join("\n");
 
         const { move, usage } = await ownerTurn(persona, history, screen);
@@ -297,6 +297,10 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
 
       const copilotCost = copilotUsage.slice(usageStart).reduce((s, u) => s + costPence(u.model, u.usage), 0);
       const ownerCost = ownerUsage.reduce((s, u) => s + costPence("claude-sonnet-5", u.usage), 0);
+      const cacheRead = copilotUsage.slice(usageStart).reduce((s, u) => s + (u.usage.cache_read_input_tokens ?? 0), 0);
+      const inputAll = copilotUsage
+        .slice(usageStart)
+        .reduce((s, u) => s + (u.usage.input_tokens ?? 0) + (u.usage.cache_read_input_tokens ?? 0) + (u.usage.cache_creation_input_tokens ?? 0), 0);
       const models = [...new Set(copilotUsage.slice(usageStart).map((u) => u.model))].join(", ");
       const calls = copilotUsage.length - usageStart;
       const secs = Math.round((Date.now() - t0) / 1000);
@@ -317,7 +321,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
         "## Owner's notes",
         ...(notes.length ? notes.map((n) => `- ${n}`) : ["- none"]),
         "",
-        `Copilot: ${calls} model calls (${models}), £${(copilotCost / 100).toFixed(2)}. Owner simulator: £${(ownerCost / 100).toFixed(2)}. ${turns} owner turns, ${secs}s.`,
+        `Copilot: ${calls} model calls (${models}), £${(copilotCost / 100).toFixed(2)}, ${Math.round((100 * cacheRead) / Math.max(inputAll, 1))}% of input tokens read from cache. Owner simulator: £${(ownerCost / 100).toFixed(2)}. ${turns} owner turns, ${secs}s.`,
       );
       mkdirSync(REPORT_DIR, { recursive: true });
       writeFileSync(`${REPORT_DIR}/${persona.key}.md`, log.join("\n"));
