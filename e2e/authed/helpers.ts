@@ -22,14 +22,16 @@ export const CREDS = {
   password: DEMO_PASSWORD,
 };
 
-// CRON_SECRET as the dev server sees it: the process env, else .env.local.
-export function cronSecret(): string {
-  if (process.env.CRON_SECRET) return process.env.CRON_SECRET;
+// A variable as the dev server sees it: the process env, else .env.local.
+export function localEnv(name: string): string {
+  if (process.env[name]) return process.env[name];
   const p = path.join(REPO, ".env.local");
   if (!fs.existsSync(p)) return "";
-  const m = /^CRON_SECRET=(.*)$/m.exec(fs.readFileSync(p, "utf-8"));
+  const m = new RegExp(`^${name}=(.*)$`, "m").exec(fs.readFileSync(p, "utf-8"));
   return m ? m[1].trim().replace(/^["']|["']$/g, "") : "";
 }
+
+export const cronSecret = () => localEnv("CRON_SECRET");
 
 // Fails the test on anything that looks like a crashed render: Next's error
 // boundary, the app's own error pages, or an uncaught page error.

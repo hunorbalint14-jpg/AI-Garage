@@ -8,16 +8,18 @@ import { signInStaff } from "./actions";
 export function StaffLoginForm({
   initialEmail = "",
   accentColor,
+  initialError = null,
 }: {
   initialEmail?: string;
   accentColor?: string;
+  initialError?: string | null;
 }) {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   // Which auth path is in flight, so only that button shows its spinner.
   const [pendingAction, setPendingAction] = useState<null | "password" | "passkey">(null);
   const pending = pendingAction !== null;
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const btnColor = accentColor ?? "#6366f1";
 

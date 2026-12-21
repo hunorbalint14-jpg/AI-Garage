@@ -30,7 +30,8 @@ export function ForgotPasswordForm() {
         </div>
         <h2 className="text-xl font-bold">Check your email</h2>
         <p className="mt-2 text-sm text-gray-400">
-          We sent a reset link to <span className="text-white font-medium">{email}</span>.
+          If <span className="text-white font-medium">{email}</span> has an account, a reset link is on its way.
+          It can take a minute, so check your spam folder too.
         </p>
         <p className="mt-4 text-xs text-gray-500">
           Didn&apos;t receive it?{" "}

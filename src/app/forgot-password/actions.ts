@@ -1,30 +1,28 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { after } from "next/server";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
+import { getCurrentTenant } from "@/lib/tenant-data";
+import { sendPasswordReset } from "@/lib/password-reset";
 
 export type ForgotPasswordResult = { ok: true } | { error: string };
 
 // Send a password-reset email, rate-limited per IP+email so the endpoint can't
-// be used to spam a victim's inbox or as an oracle. resetPasswordForEmail does
-// not reveal whether the address exists, so we surface a generic success.
+// be used to spam a victim's inbox. The lookup and send run after the response,
+// so neither the answer nor how long it takes reveals whether the address has
+// an account.
 export async function requestPasswordReset(
   email: string,
 ): Promise<ForgotPasswordResult> {
-  const limited = await enforceRateLimit("email", email);
+  const address = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!address.includes("@")) return { error: "Enter your email address." };
+
+  const limited = await enforceRateLimit("email", address);
   if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
 
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const protocol =
-    host.includes("localhost") || host.includes("localtest.me") ? "http" : "https";
-  const origin = `${protocol}://${host}`;
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?next=/reset-password`,
-  });
-  if (error) return { error: error.message };
+  const [h, tenant] = await Promise.all([headers(), getCurrentTenant()]);
+  const platformAdmin = h.get("x-platform-host") === "1";
+  after(() => sendPasswordReset(address, { tenant, platformAdmin }));
   return { ok: true };
 }

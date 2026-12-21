@@ -5,12 +5,16 @@ import { safeInternalPath } from "@/lib/safe-redirect";
 import { settleUnverifiedPassword } from "@/lib/unverified-password";
 import { HANDOFF_BIND_COOKIE, handoffBindingCookie, isBoundHandoff } from "@/lib/handoff-binding";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { signResetToken } from "@/lib/reset-token";
+import type { HandoffOtpType } from "@/lib/staff-tenant-handoff";
 
 // Redeem a one-time email-link token on THIS subdomain. Called with
 // ?token_hash=...&next=/staff[&type=signup]:
 //   - cross-subdomain staff sign-in (the user authenticated on the root domain);
 //   - email confirmation for new owners and customers, where verifying the
-//     token also confirms the address (see lib/email-confirmation).
+//     token also confirms the address (see lib/email-confirmation);
+//   - password reset (type=recovery, see lib/password-reset), which always ends
+//     on /reset-password with a signed token for the new-password form.
 // verifyOtp sets the auth cookies here, then we redirect to `next`.
 //
 // &intent=confirm marks the confirmation email sent straight after
@@ -24,21 +28,23 @@ import { isSameOriginRequest } from "@/lib/same-origin";
 
 // Only the token types we mint. "signup" is what Supabase may issue for an
 // unconfirmed account; anything else falls back to magiclink.
-const ALLOWED_TYPES = new Set(["magiclink", "signup"] as const);
-type HandoffType = "magiclink" | "signup";
+const ALLOWED_TYPES = new Set<HandoffOtpType>(["magiclink", "signup", "recovery"]);
+const RESET_PATH = "/reset-password";
 
-type Params = { tokenHash: string | null; next: string; type: HandoffType; confirm: boolean; loginPath: string };
+type Params = { tokenHash: string | null; next: string; type: HandoffOtpType; confirm: boolean; loginPath: string };
 
 function readParams(get: (k: string) => string | null): Params {
-  const next = safeInternalPath(get("next"), "/staff");
-  const rawType = get("type") ?? "magiclink";
+  const rawType = (get("type") ?? "magiclink") as HandoffOtpType;
+  const type = ALLOWED_TYPES.has(rawType) ? rawType : "magiclink";
+  const next = type === "recovery" ? RESET_PATH : safeInternalPath(get("next"), "/staff");
   return {
     tokenHash: get("token_hash"),
     next,
-    type: ALLOWED_TYPES.has(rawType as HandoffType) ? (rawType as HandoffType) : "magiclink",
+    type,
     confirm: get("intent") === "confirm",
-    // Send a failure back to the sign-in page for the portal they were heading to.
-    loginPath: next.startsWith("/staff") ? "/staff/login" : "/login",
+    // Send a failure back to the sign-in page for the portal they were heading
+    // to. A dead reset link goes to /reset-password, which offers a new one.
+    loginPath: type === "recovery" ? RESET_PATH : next.startsWith("/staff") ? "/staff/login" : "/login",
   };
 }
 
@@ -63,7 +69,8 @@ async function redeem(p: Params & { tokenHash: string }) {
     return seeOther(`${p.loginPath}?error=handoff-failed`);
   }
 
-  const res = seeOther(p.next);
+  if (p.type === "recovery" && !data.user) return seeOther(p.loginPath);
+  const res = seeOther(p.type === "recovery" ? `${RESET_PATH}?t=${signResetToken(data.user!.id)}` : p.next);
   const bind = handoffBindingCookie(p.tokenHash);
   res.cookies.set(bind.name, "", { ...bind.options, maxAge: 0 });
   return res;
@@ -76,9 +83,11 @@ function confirmPage(p: Params & { tokenHash: string }, email: string | null): N
   const field = (name: string, value: string) =>
     `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`;
   const who = email ? `<strong>${escapeHtml(email)}</strong>` : "the account this link was sent to";
+  const reset = p.type === "recovery";
+  const title = reset ? "Reset your password" : "Continue signing in";
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Continue signing in</title>
+<meta name="robots" content="noindex"><title>${title}</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
   main{max-width:380px;margin:24px;padding:32px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.03)}
@@ -87,8 +96,8 @@ function confirmPage(p: Params & { tokenHash: string }, email: string | null): N
   small{display:block;margin-top:14px;font-size:12px;color:#6b7280}
 </style></head>
 <body><main>
-  <h1>Continue signing in</h1>
-  <p>This link signs you in as ${who}.</p>
+  <h1>${title}</h1>
+  <p>This link ${reset ? "resets the password for" : "signs you in as"} ${who}.</p>
   <form method="post" action="/auth/handoff">
     ${field("token_hash", p.tokenHash)}${field("next", p.next)}${field("type", p.type)}${p.confirm ? field("intent", "confirm") : ""}
     <button type="submit">Continue</button>
