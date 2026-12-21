@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTableFake } from "@/test/helpers/table-fake";
 import { mockStaffContext } from "@/test/helpers/staff-context-mock";
-import { closeTestGarage, createTestGarage } from "./test-garage";
+import { closeTestGarage, createTestGarage, findChargeableTestGarage } from "./test-garage";
 
 // Runs the app's own payment and refund code against Stripe TEST MODE. Only the
 // database, sessions and outgoing messages are faked, so what Stripe gets here
@@ -73,19 +73,13 @@ const weekday = new Date(Date.now() + 48 * HOUR);
 while (weekday.getUTCDay() === 0 || weekday.getUTCDay() === 6) weekday.setUTCDate(weekday.getUTCDate() + 1);
 const SCHEDULED_AT = `${weekday.toISOString().slice(0, 10)}T12:00`;
 
-let accountId: string | undefined;
 let onGarage: { stripeAccount: string };
 let db: ReturnType<typeof createTableFake>;
 
-beforeAll(async () => {
-  accountId = (await createTestGarage()).id;
-  onGarage = { stripeAccount: accountId };
-});
-afterAll(() => closeTestGarage(accountId));
-
 // One garage, one customer. The fake ignores select strings, so embedded rows
 // sit on the row that embeds them.
-beforeEach(() => {
+function setup(accountId: string) {
+  onGarage = { stripeAccount: accountId };
   const organization = {
     id: "o_1",
     slug: "contract-check",
@@ -165,7 +159,7 @@ beforeEach(() => {
   );
   portal.context = { organization, location: { ...branch, organization }, customer };
   portal.quote = { id: "q_1", source: "job", job_id: "j_1", location_id: "l_1", status: "pending", total: 600 };
-});
+}
 
 const CHECKOUT_URL = /^https:\/\/checkout\.stripe\.com\//;
 
@@ -198,6 +192,13 @@ function payByCard(amount: number, metadata: Record<string, string>) {
 }
 
 describe("Checkout pages open", () => {
+  let accountId: string | undefined;
+  beforeAll(async () => {
+    accountId = (await createTestGarage()).id;
+  });
+  afterAll(() => closeTestGarage(accountId));
+  beforeEach(() => setup(accountId!));
+
   it("invoice pay link", async () => {
     const { GET } = await import("@/app/pay/[id]/route");
     const res = await GET(new Request("https://example.com/pay/i_1") as never, { params: Promise.resolve({ id: "i_1" }) });
@@ -284,6 +285,12 @@ describe("Checkout pages open", () => {
 });
 
 describe("money moves", () => {
+  let accountId: string;
+  beforeAll(async () => {
+    accountId = await findChargeableTestGarage();
+  });
+  beforeEach(() => setup(accountId));
+
   it("takes an invoice payment with our fee, then refunds it in two parts", async () => {
     const intent = await payByCard(12000, { invoice_id: "i_1" });
     expect(intent).toMatchObject({ status: "succeeded", application_fee_amount: 240, metadata: { invoice_id: "i_1" } });
@@ -323,7 +330,7 @@ describe("money moves", () => {
 
   it("starts a service plan, then cancels it and refunds the unspent balance", async () => {
     const { ensurePlanStripePrices } = await import("@/lib/service-plans");
-    const prices = await ensurePlanStripePrices(db.admin as never, db.tables.service_plans[0] as never, accountId!);
+    const prices = await ensurePlanStripePrices(db.admin as never, db.tables.service_plans[0] as never, accountId);
     const customer = await stripe.customers.create(
       { email: EMAIL, payment_method: "pm_card_bypassPending", invoice_settings: { default_payment_method: "pm_card_bypassPending" } },
       onGarage,

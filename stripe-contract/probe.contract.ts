@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { it } from "vitest";
 import { stripe } from "@/lib/stripe";
 import "./test-garage";
 
@@ -24,38 +24,17 @@ async function tryCharge(label: string, id: string) {
   } catch (e) { log(`${label} charge error`, msg(e)); }
 }
 
-it.concurrent("lists", async () => {
-  const l = await stripe.accounts.list({ limit: 100 });
-  log("accounts", { n: l.data.length, enabled: l.data.filter((a) => a.charges_enabled).map((a) => ({ id: a.id, created: a.created, controller: a.controller })) });
-  expect(1).toBe(1);
-});
-
-it.concurrent("v1", async () => {
-  try {
-    const a = await stripe.accounts.create({
-      country: "GB", email: "contract-check@example.com", business_type: "individual",
-      controller: { losses: { payments: "application" }, fees: { payer: "application" }, stripe_dashboard: { type: "none" }, requirement_collection: "application" },
-      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-      business_profile: { mcc: "7538", url: "https://ai-garage.co.uk", product_description: "Contract check" },
-      individual: { first_name: "Test", last_name: "Garage", email: "contract-check@example.com", phone: "+442079460958", dob: person, address: addr },
-      tos_acceptance: { date: now, ip: "8.8.8.8" },
-    });
-    await tryCharge("v1", a.id);
-    log("v1 del", await stripe.accounts.del(a.id).catch(msg));
-  } catch (e) { log("v1 create error", msg(e)); }
-});
-
 it.concurrent("v2", async () => {
   try {
     const a = await stripe.v2.core.accounts.create({
-      contact_email: "contract-check@example.com", contact_phone: "+442079460958", display_name: "Contract Check Garage", dashboard: "none",
+      contact_email: "contract-check@example.com", contact_phone: "+442079460958", display_name: "Contract Check Garage", dashboard: "express",
       identity: {
         country: "gb", entity_type: "individual",
         individual: { given_name: "Test", surname: "Garage", email: "contract-check@example.com", phone: "+442079460958", date_of_birth: person, address: { ...addr, country: "gb" } },
         attestations: { terms_of_service: { account: { date: new Date().toISOString(), ip: "8.8.8.8" } } },
       },
       configuration: { merchant: { mcc: "7538", capabilities: { card_payments: { requested: true } } } },
-      defaults: { currency: "gbp", responsibilities: { fees_collector: "application", losses_collector: "application" }, profile: { business_url: "https://ai-garage.co.uk", product_description: "Contract check" } },
+      defaults: { currency: "gbp", responsibilities: { fees_collector: "stripe", losses_collector: "stripe" }, profile: { business_url: "https://ai-garage.co.uk", product_description: "Contract check" } },
     });
     await tryCharge("v2", a.id);
     log("v2 close", await stripe.v2.core.accounts.close(a.id, { applied_configurations: ["merchant"] }).then((x) => x.closed, msg));
