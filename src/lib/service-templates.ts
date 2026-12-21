@@ -44,6 +44,14 @@ export const SERVICE_TEMPLATES = [
   { id: "tyre_fitting", name: "Tyre fitting (per tyre)", category: "tyres", durationMinutes: 30, vatTreatment: "standard" },
   { id: "wheel_alignment", name: "Wheel alignment", category: "tyres", durationMinutes: 45, vatTreatment: "standard" },
   { id: "exhaust_check", name: "Exhaust check", category: "exhausts", durationMinutes: 30, vatTreatment: "standard" },
+  {
+    id: "general_repair",
+    name: "General repair",
+    category: "general",
+    durationMinutes: 60,
+    vatTreatment: "standard",
+    hint: "Leave the price blank if you quote each repair.",
+  },
 ] as const satisfies readonly ServiceTemplate[];
 
 export type ServiceTemplateId = (typeof SERVICE_TEMPLATES)[number]["id"];
@@ -63,11 +71,14 @@ export const TEMPLATES_FOR_SERVICE_OPTION: Record<string, ServiceTemplateId[]> =
   "Engine / timing": ["cambelt"],
   Diagnostics: ["diagnostic_check"],
   "Air-con regas": ["aircon_regas"],
-  Tyres: ["tyre_fitting", "wheel_alignment"],
+  Tyres: ["tyre_fitting"],
+  "Wheel alignment": ["wheel_alignment"],
   Exhaust: ["exhaust_check"],
-  "Suspension & steering": ["wheel_alignment"],
+  // Quoted per job, and alignment has its own answer.
+  "Suspension & steering": [],
   "Battery & electrics": ["battery"],
   "Cambelt / timing belt": ["cambelt"],
+  "General repairs": ["general_repair"],
 };
 
 /** The model's guide: template id → name, one line each, with the job answers that suggest it. */

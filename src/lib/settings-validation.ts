@@ -98,12 +98,23 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export const MAX_NO_SHOW_FEE_POUNDS = 100;
 export const MAX_LABOUR_RATE = 1000;
 export const MAX_PARTS_MARKUP_PCT = 300;
+export const MAX_DEPOSIT_MIN_TOTAL = 100_000;
 
 /** Deposit taken when a customer accepts a quote online: percent of the quote, 0 = none. */
 export function normaliseDepositPct(v: unknown): { error: string } | { value: number } {
   const n = toNumber(v);
   if (n === null || n < 0 || n > 100) return { error: "Deposit must be between 0 and 100." };
   return { value: round2(n) };
+}
+
+/** Smallest quote (£ inc VAT) a deposit applies to. Blank or 0 = every quote, stored as null. */
+export function normaliseDepositMinTotal(v: unknown): { error: string } | { value: number | null } {
+  if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return { value: null };
+  const n = toNumber(v);
+  if (n === null || n < 0 || n > MAX_DEPOSIT_MIN_TOTAL) {
+    return { error: `The smallest quote for a deposit must be between £0 and £${MAX_DEPOSIT_MIN_TOTAL.toLocaleString("en-GB")}.` };
+  }
+  return { value: round2(n) || null };
 }
 
 /** No-show fee in pounds → pence. 0 turns the card-save step off. Capped: a fee, not a fine. */

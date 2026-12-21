@@ -266,6 +266,21 @@ describe("pricing policies", () => {
     expect(parseProposalInput("propose_policies", { parts_markup_pct: 33.5 })).toHaveProperty("error");
   });
 
+  it("limits a deposit to bigger quotes, and says so on the card", () => {
+    const parsed = parseProposalInput("propose_policies", { deposit_pct: 20, deposit_min_quote: "£500" });
+    expect(parsed).toEqual({ payload: { kind: "policies", values: { depositPct: 20, depositMinTotal: 500 } } });
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(describeProposal(parsed.payload).lines).toEqual([
+      { label: "Deposit on quotes", value: "20% when a customer accepts a quote of £500.00 or more (inc VAT) online" },
+    ]);
+    // No deposit has no minimum, and a minimum alone means nothing.
+    expect(parseProposalInput("propose_policies", { deposit_pct: 0, deposit_min_quote: 500 })).toEqual({
+      payload: { kind: "policies", values: { depositPct: 0 } },
+    });
+    expect(parseProposalInput("propose_policies", { deposit_min_quote: 500 })).toHaveProperty("error");
+    expect(parseProposalInput("propose_policies", { deposit_pct: 20, deposit_min_quote: -1 })).toHaveProperty("error");
+  });
+
   it("describes each policy on the card", () => {
     const card = describeProposal({
       kind: "policies",
@@ -291,7 +306,9 @@ describe("policyColumnsFor", () => {
     expect(policyColumnsFor({ labourRate: 65, depositPct: 0, quoteValidityDays: 14 })).toEqual({
       labour_charge_rate: 65,
       quote_deposit_pct: 0,
+      quote_deposit_min_total: null,
       quote_validity_days: 14,
     });
+    expect(policyColumnsFor({ depositPct: 20, depositMinTotal: 500 })).toEqual({ quote_deposit_pct: 20, quote_deposit_min_total: 500 });
   });
 });

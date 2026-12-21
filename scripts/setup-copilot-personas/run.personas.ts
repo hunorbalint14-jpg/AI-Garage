@@ -290,6 +290,17 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
       if (e.bays !== undefined) check("bays", bays === e.bays, bays);
       if (e.servicesAtLeast !== undefined) check(`services >= ${e.servicesAtLeast}`, (services.data?.length ?? 0) >= e.servicesAtLeast, services.data);
       if (e.labourRate !== undefined) check("labour_charge_rate", Number(policies.labour_charge_rate) === e.labourRate, policies.labour_charge_rate);
+      if (e.deposit) {
+        const got = { pct: Number(policies.quote_deposit_pct ?? 0), minTotal: policies.quote_deposit_min_total === null ? null : Number(policies.quote_deposit_min_total) };
+        check("deposit", got.pct === e.deposit.pct && got.minTotal === e.deposit.minTotal, got);
+      }
+      const asked = session.transcript.flatMap((t) => (t.question ? [t.question.id] : []));
+      if (e.asked) check(`asked ${e.asked.join(", ")}`, e.asked.every((id) => asked.includes(id)), asked);
+      if (e.notAsked) check(`didn't ask ${e.notAsked.join(", ")}`, e.notAsked.every((id) => !asked.includes(id)), asked);
+      if (e.profileFields) {
+        const profile = (profileRow.data?.ai_profile ?? {}) as Record<string, unknown>;
+        check(`profile has ${e.profileFields.join(", ")}`, e.profileFields.every((k) => (profile[k] as { length?: number } | undefined)?.length), profile);
+      }
       if (e.branchesCard !== undefined) check("branches card", kinds("branches").length > 0 === e.branchesCard, kinds("branches").map((p) => p.card));
       if (e.invitesCard !== undefined) check("invites card", kinds("team_invites").length > 0 === e.invitesCard, kinds("team_invites").map((p) => p.payload));
       if (e.handoffs) check("hand-offs offered", e.handoffs.every((h) => (handoffs as string[]).includes(h)) && handoffs.every((h) => e.handoffs!.includes(h)), handoffs);

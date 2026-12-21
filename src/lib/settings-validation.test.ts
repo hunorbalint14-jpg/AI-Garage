@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { normaliseVatRegistration, normaliseWeeklyHours, hoursMirror } from "./settings-validation";
-import { normaliseDepositPct, normaliseNoShowFee, normaliseQuoteValidityDays, normaliseHourlyRate, normalisePartsMarkupPct } from "./settings-validation";
+import { normaliseDepositMinTotal, normaliseDepositPct, normaliseNoShowFee, normaliseQuoteValidityDays, normaliseHourlyRate, normalisePartsMarkupPct } from "./settings-validation";
 
 describe("normaliseVatRegistration", () => {
   it("keeps a valid number and structure when registered", () => {
@@ -55,6 +55,12 @@ describe("hoursMirror", () => {
 });
 
 describe("pricing policy validators", () => {
+  it("deposit minimum: blank or 0 means every quote", () => {
+    for (const v of [null, undefined, "", " ", 0, "0"]) expect(normaliseDepositMinTotal(v)).toEqual({ value: null });
+    expect(normaliseDepositMinTotal("£1,000")).toEqual({ value: 1000 });
+    for (const v of ["abc", -1, 100001]) expect(normaliseDepositMinTotal(v)).toHaveProperty("error");
+  });
+
   it("deposit: 0 to 100, 2dp, numeric text allowed", () => {
     expect(normaliseDepositPct("25%")).toEqual({ value: 25 });
     expect(normaliseDepositPct(12.345)).toEqual({ value: 12.35 });

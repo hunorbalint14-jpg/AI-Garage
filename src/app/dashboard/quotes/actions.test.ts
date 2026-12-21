@@ -17,7 +17,8 @@ vi.mock("@/lib/deferred-work", () => ({ bankQuoteLines: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
-vi.mock("@/lib/stripe", () => ({ stripe: {}, platformFeePence: vi.fn(), tenantOrigin: vi.fn() }));
+const createCheckout = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/stripe", () => ({ stripe: { checkout: { sessions: { create: createCheckout } } }, platformFeePence: vi.fn(), tenantOrigin: vi.fn() }));
 vi.mock("@/lib/tenant-plans", () => ({ effectiveFeePercent: vi.fn() }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
@@ -80,6 +81,33 @@ describe.each([
     const db = setup(future(), past());
     expect(await respond()).toEqual({ error: "This quote has already been responded to." });
     expect(quoteStatus(db)).toBe("pending");
+  });
+});
+
+describe("deposit minimum", () => {
+  // The quote comes to £120 with VAT; the garage takes 25%.
+  async function approveWithMinimum(min: number | null) {
+    const db = setup(future());
+    const org = { id: "o_1", name: "Smith Motors", stripe_account_id: "acct_1", stripe_charges_enabled: true, quote_deposit_pct: 25 };
+    db.tables.organizations = [{ ...org, quote_deposit_min_total: min }];
+    db.tables.locations = [{ id: "l_1", organization: org }];
+    vi.mocked(getPortalContext).mockResolvedValue({ location: { id: "l_1", organization: { slug: "smith" } }, customer: { id: "c_1" } } as never);
+    createCheckout.mockResolvedValue({ id: "cs_1", url: "https://stripe.test/pay" });
+    return { result: await approveQuoteAsOwner("q_1"), quote: db.tables.quotes[0] };
+  }
+
+  it.each([null, 120])("takes the deposit with a minimum of %s", async (min) => {
+    const { result, quote } = await approveWithMinimum(min);
+    expect(result).toEqual({ success: true, depositUrl: "https://stripe.test/pay" });
+    expect(createCheckout.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(3000);
+    expect(quote).toMatchObject({ deposit_required: true, deposit_pct: 25, deposit_amount: 30 });
+  });
+
+  it("approves a smaller quote without one", async () => {
+    const { result, quote } = await approveWithMinimum(120.01);
+    expect(result).toEqual({ success: true });
+    expect(createCheckout).not.toHaveBeenCalled();
+    expect(quote).toMatchObject({ status: "approved", deposit_required: false, deposit_pct: null, deposit_amount: null });
   });
 });
 

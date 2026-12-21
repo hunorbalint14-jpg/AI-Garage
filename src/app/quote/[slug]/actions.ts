@@ -6,6 +6,8 @@ import { logAudit } from "@/lib/audit";
 import { verifyQuoteAccess, tenantQuoteUrl, type QuoteRecord } from "@/lib/quote-links";
 import { stripe, platformFeePence, tenantOrigin, publicOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
+import { depositPctForTotal } from "@/lib/deposit-policy";
+import { readDepositMinTotal } from "@/lib/settings-writes";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { headers } from "next/headers";
 import { getQuoteVatRate } from "@/lib/quote-service";
@@ -118,9 +120,20 @@ async function notifyStaffOfDecision(args: {
   });
 }
 
+/** The deposit percent this approval takes: 0 when deposits are off or the total is under the minimum. */
+async function depositPctForApproval(
+  admin: ReturnType<typeof createAdminClient>,
+  org: { id: string; quote_deposit_pct?: number | null } | null,
+  approvedTotal: number,
+): Promise<number> {
+  if (!org || !(Number(org.quote_deposit_pct ?? 0) > 0)) return 0;
+  return depositPctForTotal(org.quote_deposit_pct, await readDepositMinTotal(admin, org.id), approvedTotal);
+}
+
 // ---------------------------------------------------------------------------
 // approveQuote — partial approval via selectedItemIds (empty = all).
-// If org has quote_deposit_pct > 0, returns a Stripe Checkout URL instead of
+// If org has quote_deposit_pct > 0 (and the approved total reaches its
+// quote_deposit_min_total, if set), returns a Stripe Checkout URL instead of
 // applying items; items are applied by the webhook on deposit success.
 // ---------------------------------------------------------------------------
 export type ApproveResult =
@@ -202,7 +215,7 @@ export async function approveQuote(
   const loc = locRowData as LocRow | null;
   const org = loc?.organization ?? null;
 
-  const depositPct = Number(org?.quote_deposit_pct ?? 0);
+  const depositPct = await depositPctForApproval(admin, org, approvedTotal);
   const depositRequired =
     depositPct > 0 && !!org?.stripe_account_id && !!org.stripe_charges_enabled;
   const depositAmount = depositRequired
@@ -618,7 +631,7 @@ async function approveStandaloneQuote(
   };
   const loc = locRow as LocRow | null;
   const org = loc?.organization ?? null;
-  const depositPct = Number(org?.quote_deposit_pct ?? 0);
+  const depositPct = await depositPctForApproval(admin, org, approvedTotal);
   const depositRequired = depositPct > 0 && !!org?.stripe_account_id && !!org.stripe_charges_enabled;
   const depositAmount = depositRequired ? Math.round(approvedTotal * depositPct) / 100 : 0;
 
