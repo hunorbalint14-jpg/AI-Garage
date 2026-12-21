@@ -5,7 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { applyProposal, loadSession, markOnboarded, saveSession, undoProposal } from "@/lib/setup-copilot";
-import { applyServiceEdits, applyInviteEdits, cardAsText, describeProposal, TEAM_ROLES, type InviteDraft, type Proposal } from "@/lib/setup-copilot-shared";
+import { applyServiceEdits, applyInviteEdits, contextForBranch, cardAsText, describeProposal, TEAM_ROLES, type InviteDraft, type Proposal } from "@/lib/setup-copilot-shared";
 import { readHandoffState } from "@/lib/setup-copilot";
 import { setupReturnCookie } from "@/lib/setup-copilot-return";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
@@ -14,7 +14,8 @@ import { uploadOrgLogo } from "@/app/staff/settings/logo-actions";
 import { inviteStaffMember } from "@/app/staff/staff-members/actions";
 import { DEFAULT_PERMISSIONS } from "@/app/staff/staff-members/constants";
 
-// The owner's buttons on setup-copilot cards. Each one re-checks the owner and
+// The owner's buttons on copilot cards, in the setup chat and under a support
+// answer. Each one re-checks the owner and
 // the flag, acts on a proposal from the org's own session, and leaves a note
 // the copilot reads at the start of its next turn.
 
@@ -38,7 +39,12 @@ async function withProposal(sessionId: string, proposalId: string, act: Act): Pr
   const proposal = session.proposals.find((p) => p.id === proposalId);
   if (!proposal) return { error: "That change isn't in this chat." };
 
-  const out = await act(proposal, { admin, ctx });
+  // The card changes the branch it was made for, not whichever one the owner
+  // has switched to since.
+  const branchCtx = contextForBranch(ctx, session.location_id);
+  if (!branchCtx) return { error: "That branch isn't available any more." };
+
+  const out = await act(proposal, { admin, ctx: branchCtx });
   if ("error" in out) return out;
 
   const proposals = session.proposals.map((p) => (p.id === proposalId ? out.next : p));

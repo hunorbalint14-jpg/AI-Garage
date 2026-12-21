@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       personas:
-        description: "Comma-separated persona keys (blank = all)"
+        description: "Comma-separated persona keys, or support-assistant (blank = all)"
         required: false
         default: ""
   push:

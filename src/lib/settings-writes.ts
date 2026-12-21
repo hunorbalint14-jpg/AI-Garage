@@ -78,6 +78,17 @@ export async function writeMotSubcontracted(
   return error ? { error: error.message } : { ok: true };
 }
 
+/** The branch's postal address, printed on customer messages and invoices. */
+export async function readBranchAddress(admin: Admin, locationId: string): Promise<string | null> {
+  const { data } = await admin.from("locations").select("address").eq("id", locationId).maybeSingle();
+  return (data as { address: string | null } | null)?.address?.trim() || null;
+}
+
+export async function writeBranchAddress(admin: Admin, organizationId: string, locationId: string, address: string | null): Promise<WriteResult> {
+  const { error } = await admin.from("locations").update({ address }).eq("id", locationId).eq("organization_id", organizationId);
+  return error ? { error: error.message } : { ok: true };
+}
+
 // business_hours is NOT NULL, default {} (= not set up yet).
 export async function readBusinessHours(admin: Admin, locationId: string): Promise<WeeklyHours> {
   const { data } = await admin.from("locations").select("business_hours").eq("id", locationId).maybeSingle();
@@ -101,6 +112,11 @@ export async function writeBusinessHours(admin: Admin, locationId: string, weekl
 export async function countBays(admin: Admin, locationId: string): Promise<number> {
   const { count } = await admin.from("bays").select("id", { count: "exact", head: true }).eq("location_id", locationId);
   return count ?? 0;
+}
+
+export async function listBayNames(admin: Admin, locationId: string): Promise<string[]> {
+  const { data } = await admin.from("bays").select("name").eq("location_id", locationId);
+  return ((data ?? []) as { name: string }[]).map((r) => r.name);
 }
 
 // Appends bays after the branch's existing ones; returns the new ids so an
@@ -144,12 +160,42 @@ export type ServiceInsert = {
   durationMinutes: number;
   vatIncluded: boolean;
   vatTreatment: VatTreatment;
+  description?: string | null;
 };
 
 /** Names of the branch's active services, for skipping ones it already has. */
 export async function listServiceNames(admin: Admin, locationId: string): Promise<string[]> {
   const { data } = await admin.from("services").select("name").eq("location_id", locationId).eq("active", true).order("name");
   return ((data ?? []) as { name: string }[]).map((r) => r.name);
+}
+
+/** The branch's active price list, for copying it to another branch. */
+export async function listServices(admin: Admin, locationId: string): Promise<ServiceInsert[]> {
+  const { data } = await admin
+    .from("services")
+    .select("name, category, description, price, duration_minutes, vat_included, vat_treatment")
+    .eq("location_id", locationId)
+    .eq("active", true)
+    .order("category")
+    .order("name");
+  type Row = {
+    name: string;
+    category: string | null;
+    description: string | null;
+    price: number | string | null;
+    duration_minutes: number | null;
+    vat_included: boolean;
+    vat_treatment: VatTreatment;
+  };
+  return ((data ?? []) as Row[]).map((r) => ({
+    name: r.name,
+    category: r.category ?? "general",
+    description: r.description,
+    price: r.price === null ? null : Number(r.price),
+    durationMinutes: r.duration_minutes ?? 60,
+    vatIncluded: r.vat_included,
+    vatTreatment: r.vat_treatment,
+  }));
 }
 
 // Returns the new ids so an undo can remove exactly what was added.
@@ -170,6 +216,7 @@ export async function insertServices(
         duration_minutes: r.durationMinutes,
         vat_included: r.vatIncluded,
         vat_treatment: r.vatTreatment,
+        ...(r.description ? { description: r.description } : {}),
       })),
     )
     .select("id");

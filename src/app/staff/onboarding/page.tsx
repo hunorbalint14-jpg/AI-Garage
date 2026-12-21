@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
-import { requireStaffContext } from "@/lib/staff-context";
+import { requireStaffContext, type StaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
 import { OnboardingForm } from "./onboarding-form";
 import { CopilotChat } from "./copilot-chat";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
+import { contextForBranch } from "@/lib/setup-copilot-shared";
 import { loadOpenSession, settleReturnedHandoffs } from "@/lib/setup-copilot";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,19 @@ export const dynamic = "force-dynamic";
 // redirects a not-yet-onboarded owner here) and is also reachable from Settings
 // to edit later. Non-owners never see it. With the setup_copilot flag on, the
 // first visit is the setup chat instead; ?mode=forms keeps the survey.
+// ?branch=<location id> is the shorter chat for a branch added after setup.
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; result?: string }>;
+  searchParams: Promise<{ mode?: string; result?: string; branch?: string }>;
 }) {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner") redirect("/staff");
 
   const admin = createAdminClient();
-  const { mode, result } = await searchParams;
+  const { mode, result, branch } = await searchParams;
+
+  if (branch) return <BranchSetup ctx={ctx} branchId={branch} />;
 
   if (mode !== "forms" && (await setupCopilotRefusal(ctx)) === null) {
     let session = await loadOpenSession(admin, ctx.organization.id);
@@ -64,6 +68,29 @@ export default async function OnboardingPage({
       initial={initial}
       brief={row?.ai_brief ?? null}
       isEdit={!!row?.ai_onboarded_at}
+    />
+  );
+}
+
+async function BranchSetup({ ctx, branchId }: { ctx: StaffContext; branchId: string }) {
+  const branchCtx = contextForBranch(ctx, branchId);
+  if (!branchCtx || (await setupCopilotRefusal(ctx)) !== null) redirect("/staff/settings?tab=locations");
+
+  const admin = createAdminClient();
+  // The garage itself comes first: an owner still in first-login setup goes there.
+  const { data } = await admin.from("organizations").select("ai_onboarded_at").eq("id", ctx.organization.id).maybeSingle();
+  if (!(data as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at) redirect("/staff/onboarding");
+
+  const session = await loadOpenSession(admin, ctx.organization.id, branchCtx.location.id);
+  return (
+    <CopilotChat
+      key={branchCtx.location.id}
+      orgName={ctx.organization.name}
+      brandColor={ctx.branding.primaryColor ?? "#22c55e"}
+      initialSessionId={session?.id ?? null}
+      initialTranscript={session?.transcript ?? []}
+      initialProposals={session?.proposals ?? []}
+      branch={{ id: branchCtx.location.id, name: branchCtx.location.name }}
     />
   );
 }

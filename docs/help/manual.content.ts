@@ -251,6 +251,7 @@ const concepts: Section[] = [
     purpose: "Where staff go when something's unclear, broken or missing.",
     prose: [
       "Every staff page has a Support button (the life-ring, top right, next to the bell). It opens a small panel with an assistant that answers from this manual and from the garage's own settings — opening hours, connected integrations, services — and it respects roles, so it will never reveal something the signed-in person couldn't see in the app.",
+      "The account owner can also ask it to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back.",
       "When the assistant can't help, 'Still stuck — raise a ticket' sends the question to the AI Garage team with helpful context attached automatically (the page you were on, your branch and role, and an optional screenshot you can switch off).",
       "Replies land back in the widget and by email; the launcher shows a red badge when there's an unread reply. Bugs, questions and feature requests all go through the same place — feature requests the team adopts are marked 'planned' on your ticket.",
     ],
@@ -1005,7 +1006,7 @@ const staff: Section[] = [
     purpose: "Organisation configuration: branding, hours, locations, integrations and compliance.",
     steps: [
       "Business: logo, brand colour, contact details, and per-day opening hours with one-off special days (bank holidays).",
-      "Locations: add branches and set the primary location.",
+      "Locations: add branches and set the primary location. On a new branch that isn't live yet, the owner can press Guided setup: a short chat that sets the branch's address, opening hours, bays, MOT arrangement and team, and can copy the price list from another branch.",
       "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), check the Making Tax Digital readiness card, set the quote deposit (and the smallest quote it applies to) and quote validity.",
       "Compliance: accept the Data Processing Agreement and set MFA enforcement.",
     ],

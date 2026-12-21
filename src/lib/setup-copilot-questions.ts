@@ -187,13 +187,14 @@ const BANK = {
     choices: [
       { label: "No deposit", meaning: "deposit_pct 0; skip quote_deposit_from" },
       { label: "10%", meaning: "deposit_pct 10" },
+      { label: "20%", meaning: "deposit_pct 20" },
       { label: "25%", meaning: "deposit_pct 25" },
       { label: "50%", meaning: "deposit_pct 50" },
       { label: "Something else", meaning: "ask them to type the percent" },
       { label: "Not sure", meaning: "do not record a deposit" },
     ],
     help: "Customers pay it by card when they approve a quote online, before the work goes ahead. It only works once card payments through Stripe are set up.",
-    otherPlaceholder: "e.g. 20%",
+    otherPlaceholder: "e.g. 15%",
   },
   quote_deposit_from: {
     prompt: "Which quotes should need a deposit?",
@@ -332,14 +333,82 @@ const BANK = {
     mode: "single",
     choices: plain(BOOKING_PREFERENCE_OPTIONS),
   },
+
+  // Asked when setting up a branch added later. {main} is another branch of the
+  // same business and {branch} the new one; fillQuestion puts the names in.
+  branch_address: {
+    prompt: "What's the address of {branch}?",
+    mode: "single",
+    choices: [{ label: "I'll add it later", meaning: "nothing to record; they can add it in Settings > Locations" }],
+    help: "It goes on booking confirmations, reminders and invoices, so customers know which branch to go to.",
+    otherPlaceholder: "e.g. 12 High Street, Leeds LS1 4AB",
+  },
+  branch_hours: {
+    prompt: "When is {branch} open?",
+    mode: "single",
+    choices: [
+      { label: "Same as {main}", meaning: "set_opening_hours with {main}'s hours from get_setup_state" },
+      { label: "Different hours", meaning: "ask opening_hours" },
+    ],
+    help: "Or type the hours, e.g. Mon–Thu 8–6, Fri 8–4, Sat closed.",
+    otherPlaceholder: "e.g. Mon–Thu 8–6, Fri 8–4, Sat closed",
+  },
+  branch_mot: {
+    prompt: "What about MOTs at {branch}?",
+    mode: "single",
+    choices: [
+      { label: "We test them here", meaning: "set_mot_arrangement mot_subcontracted false" },
+      { label: "We take them somewhere else", meaning: "set_mot_arrangement mot_subcontracted true" },
+      { label: "No MOTs at this branch", meaning: "do not call set_mot_arrangement; leave MOT tests off this branch's price list" },
+    ],
+    help: "Testing here means this site is itself an approved MOT test centre. If cars go to your other branch for the test, pick the second one.",
+  },
+  branch_price_list: {
+    prompt: "What price list should {branch} start with?",
+    mode: "single",
+    choices: [
+      { label: "Copy it from {main}", meaning: "copy_price_list with branch_name {main}" },
+      { label: "Start a new one", meaning: "ask the services question, then prices_include_vat if VAT registered, then propose_services" },
+      { label: "Later", meaning: "skip it; customers can't book this branch online until it has services" },
+    ],
+    help: "Each branch has its own price list. You check every price before it's saved, and changing one branch later doesn't change the other.",
+  },
+  branch_team: {
+    prompt: "Who will work at {branch}?",
+    mode: "single",
+    choices: [
+      { label: "I'll add people now", meaning: "ask them to type each person's name, email and job in free text; then draft_team_invites" },
+      { label: "Just the owner and admins", meaning: "nothing to record; they can already work in every branch" },
+      { label: "Later", meaning: "nothing to record; they can add people from the Team page" },
+    ],
+    help: "Owners and admins can already work in every branch. Everyone else needs adding here, even if they're on the team at another branch.",
+  },
 } satisfies Record<string, Omit<SetupQuestion, "id"> & { mode: QuestionMode }>;
 
 export type QuestionId = keyof typeof BANK;
 export const QUESTION_IDS = Object.keys(BANK) as QuestionId[];
 
+/** What the guided chat for a later branch asks: only things each branch has of its own. */
+export const BRANCH_QUESTION_IDS: QuestionId[] = [
+  "branch_address", "branch_hours", "opening_hours", "bay_count", "branch_mot",
+  "branch_price_list", "services", "prices_include_vat", "branch_team",
+];
+/** What first-login setup asks. */
+export const SETUP_QUESTION_IDS = QUESTION_IDS.filter((id) => !id.startsWith("branch_"));
+
 export function getQuestion(id: string): SetupQuestion | null {
   if (!Object.hasOwn(BANK, id)) return null;
   return { id, ...(BANK[id as QuestionId] as Omit<SetupQuestion, "id">) };
+}
+
+/** Put the branch names into a question from the bank. */
+export function fillQuestion(q: SetupQuestion, names: { main: string; branch: string }): SetupQuestion {
+  const fill = (t: string) => t.replaceAll("{main}", () => names.main).replaceAll("{branch}", () => names.branch);
+  return {
+    ...q,
+    prompt: fill(q.prompt),
+    choices: q.choices.map((c) => ({ label: fill(c.label), ...(c.meaning ? { meaning: fill(c.meaning) } : {}) })),
+  };
 }
 
 /** For a follow-up the bank doesn't cover, e.g. "Which day do you close early?". */

@@ -18,6 +18,7 @@ import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { PERSONAS, type Persona } from "./personas";
+import { addSecondBranch, makeTrading, setupGarage } from "./garage";
 
 type Usage = { model: string; usage: Anthropic.Messages.Usage | Anthropic.Beta.BetaUsage };
 const copilotUsage: Usage[] = [];
@@ -43,68 +44,6 @@ const personas = selected.length ? PERSONAS.filter((p) => selected.includes(p.ke
 const anthropic = new Anthropic();
 const summaries: string[] = [];
 
-async function setupGarage(persona: Persona) {
-  const { createAdminClient } = await import("@/lib/supabase/admin");
-  const admin = createAdminClient();
-  const stamp = Date.now().toString(36);
-  const slug = `persona-${persona.key}-${stamp}`.slice(0, 40).replace(/-+$/, "");
-  const email = `owner+${stamp}@persona.example`;
-
-  await admin.from("feature_flags").upsert({ key: "setup_copilot", enabled: true }, { onConflict: "key" });
-
-  const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
-    email,
-    password: `Persona-${stamp}-Pw1!`,
-    email_confirm: true,
-    user_metadata: { full_name: persona.ownerName },
-  });
-  if (userErr || !userRes.user) throw new Error(`createUser: ${userErr?.message}`);
-  const billing =
-    persona.plan === "pro"
-      ? {
-          tenant_plan: "pro",
-          tenant_subscription_status: "active",
-          tenant_current_period_end: new Date(Date.now() + 20 * 86400_000).toISOString(),
-          tenant_trial_end: null,
-        }
-      : { tenant_plan: "starter", tenant_subscription_status: null, tenant_current_period_end: null, tenant_trial_end: null };
-  const { data: org, error: orgErr } = await admin
-    .from("organizations")
-    .insert({ slug, name: persona.garageName, ...billing })
-    .select("id")
-    .single();
-  if (orgErr || !org) throw new Error(`org: ${orgErr?.message}`);
-  const { data: loc, error: locErr } = await admin
-    .from("locations")
-    .insert({ organization_id: org.id, slug, name: persona.garageName })
-    .select("id, slug, name, live_at")
-    .single();
-  if (locErr || !loc) throw new Error(`location: ${locErr?.message}`);
-  await admin.from("organizations").update({ primary_location_id: loc.id }).eq("id", org.id);
-  const { error: linkErr } = await admin.from("org_users").insert({ user_id: userRes.user.id, organization_id: org.id, role: "owner" });
-  if (linkErr) throw new Error(`org_users: ${linkErr.message}`);
-
-  const location = loc as { id: string; slug: string; name: string; live_at: string | null };
-  const ctx = {
-    user: { id: userRes.user.id, email, fullName: persona.ownerName },
-    sessionId: null,
-    organization: { id: org.id as string, slug, name: persona.garageName, primary_location_id: location.id },
-    location,
-    activeLocation: location,
-    accessibleLocations: [location],
-    branding: { primaryColor: null, logoUrl: null, dpaVersion: null },
-    tenantBilling: billing,
-    orgRole: "owner" as const,
-    locationRole: null,
-    locationPermissions: null,
-    motTester: false,
-    motQcReviewer: false,
-    platformAccess: false,
-    supabase: admin as never,
-  };
-  return { admin, ctx };
-}
-
 type OwnerMove = {
   apply?: { id: string; prices?: (number | null)[]; keep?: boolean[] }[];
   dismiss?: string[];
@@ -127,7 +66,7 @@ Each step you see the chat so far and what's on screen now. Reply with ONLY a JS
   "type": "<free text>",             // OR type a message instead of tapping
   "note": "<one line: anything confusing, wrong or annoying you noticed on this screen, else empty>"
 }
-Rules: apply a waiting card only if it matches your brief (on a price list, fill in the prices from your brief, null for the rest, keep=false for rows you don't offer). Don't press hand-off buttons or invite Send buttons (they're not listed as cards for you). Give either "pick" or "type", not both, unless there is no question open, then use "type". Be a realistic, slightly busy owner.`;
+Rules: apply a waiting card only if it matches your brief (on a price list, fill in the prices from your brief, null for the rest (a price already on the row stays), keep=false for rows you don't offer). Don't press hand-off buttons or invite Send buttons (they're not listed as cards for you). Give either "pick" or "type", not both, unless there is no question open, then use "type". Be a realistic, slightly busy owner.`;
   const res = await anthropic.messages.create({
     model: OWNER_MODEL,
     max_tokens: 800,
@@ -145,11 +84,15 @@ Rules: apply a waiting card only if it matches your brief (on a price list, fill
   return { move, usage: { model: OWNER_MODEL, usage: res.usage } };
 }
 
+// A filtered run may only want support.personas.ts.
+if (personas.length === 0) it.skip("no setup persona selected", () => {});
+
 describe.each(personas)("setup copilot persona: $key", (persona) => {
   it(
     "runs setup end to end",
     async () => {
-      const { admin, ctx } = await setupGarage(persona);
+      const fresh = await setupGarage(persona);
+      const { admin, ctx } = persona.laterBranch ? await addSecondBranch(await makeTrading(fresh), persona.laterBranch) : fresh;
       const sc = await import("@/lib/setup-copilot");
       const shared = await import("@/lib/setup-copilot-shared");
       const { answerText } = await import("@/lib/setup-copilot-questions");
@@ -163,7 +106,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
       const errors: string[] = [];
       const t0 = Date.now();
 
-      const created = await sc.createSession(admin, ctx as never);
+      const created = await sc.createSession(admin, ctx as never, persona.laterBranch ? "branch" : "setup");
       if ("error" in created) throw new Error(created.error);
       let session = created;
 
@@ -227,7 +170,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
           if (!original) continue;
           let p = original;
           if (p.payload.kind === "services") {
-            const rows = p.payload.items.map((_, i) => ({ price: a.prices?.[i] ?? null, include: a.keep?.[i] ?? true }));
+            const rows = p.payload.items.map((it, i) => ({ price: a.prices?.[i] ?? it.price, include: a.keep?.[i] ?? true }));
             const edited = shared.applyServiceEdits(p.payload, { rows });
             if ("error" in edited) {
               errors.push(`turn ${turns}: price card edit refused: ${edited.error}`);
@@ -286,6 +229,18 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
       if (e.vatRegistered !== undefined) check("vat_registered", vat.vatRegistered === e.vatRegistered, vat.vatRegistered);
       if (e.businessStructure) check("business_structure", vat.businessStructure === e.businessStructure, vat.businessStructure);
       if (e.companyLookup && process.env.COMPANIES_HOUSE_API_KEY) check("company_number from CH", !!company?.companyNumber, company);
+      if (e.address) {
+        const saved = await sw.readBranchAddress(admin, ctx.location.id);
+        check("branch address", !!saved?.includes(e.address), saved);
+      }
+      if (e.openDays) check("open days", JSON.stringify(Object.keys(hours).map(Number).sort()) === JSON.stringify(e.openDays), hours);
+      if (e.prices) {
+        const got = Object.fromEntries((services.data ?? []).map((s) => [s.name, s.price === null ? null : Number(s.price)]));
+        check("price list", JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(e.prices).sort()), got);
+      }
+      if (persona.laterBranch) {
+        check("nothing saved without Apply", session.proposals.every((p) => p.tier === "confirm"), session.proposals.map((p) => [p.kind, p.tier, p.status]));
+      }
       if (e.motSubcontracted !== undefined) check("mot_subcontracted", motSub === e.motSubcontracted, motSub);
       if (e.bays !== undefined) check("bays", bays === e.bays, bays);
       if (e.servicesAtLeast !== undefined) check(`services >= ${e.servicesAtLeast}`, (services.data?.length ?? 0) >= e.servicesAtLeast, services.data);

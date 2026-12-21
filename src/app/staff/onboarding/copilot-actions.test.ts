@@ -50,7 +50,8 @@ function sessionWith(p: Proposal) {
   return {
     id: "s1",
     organization_id: "org-1",
-    location_id: "loc-1",
+    location_id: mockStaffContext().location.id,
+    purpose: "setup" as const,
     user_id: "u1",
     messages: [],
     transcript: [],
@@ -91,6 +92,24 @@ describe("copilot card actions", () => {
     expect(res).toEqual({ proposals: [expect.objectContaining({ id: "p1", status: "applied", before: { vatRegistered: true } })] });
     const saved = vi.mocked(copilot.saveSession).mock.calls[0][2];
     expect(saved.pending_notes?.[0]).toMatch(/^applied Business and VAT details/);
+  });
+
+  it("change the card's own branch after the owner switches to another", async () => {
+    const other = { id: "l_other", slug: "other", name: "Other", live_at: null };
+    const base = mockStaffContext();
+    vi.mocked(requireStaffContext).mockResolvedValue({ ...base, location: other, activeLocation: other, accessibleLocations: [...base.accessibleLocations, other] });
+    vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(proposal("pending")));
+    vi.mocked(copilot.applyProposal).mockResolvedValue({ before: null });
+
+    await applyCopilotProposal("s1", "p1");
+
+    expect(vi.mocked(copilot.applyProposal).mock.calls[0][1].location.id).toBe(base.location.id);
+  });
+
+  it("refuse a card for a branch the owner can't reach any more", async () => {
+    vi.mocked(copilot.loadSession).mockResolvedValue({ ...sessionWith(proposal("pending")), location_id: "l_gone" });
+    expect(await applyCopilotProposal("s1", "p1")).toEqual({ error: "That branch isn't available any more." });
+    expect(copilot.applyProposal).not.toHaveBeenCalled();
   });
 
   it("won't apply a card twice", async () => {
