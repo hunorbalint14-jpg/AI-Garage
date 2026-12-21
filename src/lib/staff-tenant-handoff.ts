@@ -37,15 +37,17 @@ export type HandoffOtpType = "magiclink" | "signup" | "recovery";
 // opts.confirm marks the confirmation email sent straight after registering:
 // only that link keeps a password chosen before the email was confirmed (see
 // lib/unverified-password). Every other handoff link discards one.
+// opts.signIn marks an "Email link" sign-in (lib/sign-in-link), which
+// /auth/handoff records as a login and sends to the account's own portal.
 export function handoffUrl(
   slug: string,
   tokenHash: string,
   next: string,
   type: HandoffOtpType = "magiclink",
-  opts: { confirm?: boolean } = {},
+  opts: { confirm?: boolean; signIn?: boolean } = {},
 ): string {
   const typeParam = type === "magiclink" ? "" : `&type=${type}`;
-  const intentParam = opts.confirm ? "&intent=confirm" : "";
+  const intentParam = opts.confirm ? "&intent=confirm" : opts.signIn ? "&intent=signin" : "";
   return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}${typeParam}${intentParam}`;
 }
 
@@ -57,9 +59,10 @@ export function rootHandoffUrl(
   tokenHash: string,
   next: string,
   type: HandoffOtpType,
+  opts: { signIn?: boolean } = {},
 ): string {
-  if (subdomain) return handoffUrl(subdomain, tokenHash, next, type);
-  const url = new URL(handoffUrl("root", tokenHash, next, type));
+  if (subdomain) return handoffUrl(subdomain, tokenHash, next, type, opts);
+  const url = new URL(handoffUrl("root", tokenHash, next, type, opts));
   return `${PROTOCOL}://${ROOT_HOST}${PORT}${url.pathname}${url.search}`;
 }
 

@@ -1,21 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { isEmailNotConfirmed, resendCustomerConfirmation } from "@/lib/email-confirmation";
+import { sendSignInLink } from "@/lib/sign-in-link";
 
 export type CustomerAuthResult = { ok: true } | { error: string };
-
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const protocol =
-    host.includes("localhost") || host.includes("localtest.me") ? "http" : "https";
-  return `${protocol}://${host}`;
-}
 
 // Server-side customer password sign-in, rate-limited per IP+email before
 // hitting Supabase (the old client-side call could not be throttled).
@@ -69,29 +63,20 @@ export async function signInCustomer(
   return { ok: true };
 }
 
-// Send a one-time magic-link email. Rate-limited per IP+email to stop inbox
-// spam / enumeration. Always reports success once past the limiter so the
-// response doesn't reveal whether the email maps to an account.
+// Email a one-time sign-in link. Rate-limited per IP+email to stop inbox spam.
+// The lookup and send run after the response, so neither the answer nor how
+// long it takes reveals whether the address has an account.
 export async function sendCustomerMagicLink(
   email: string,
 ): Promise<CustomerAuthResult> {
-  const limited = await enforceRateLimit("email", email);
+  const address = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!address.includes("@")) return { error: "Enter your email address." };
+
+  const limited = await enforceRateLimit("email", address);
   if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
 
-  const supabase = await createClient();
-  const origin = await requestOrigin();
-  // Never creates an account: accounts come from /register (or staff), and
-  // public sign-up is off. An unknown address gets the same answer as a known
-  // one, so the response doesn't reveal which emails have accounts.
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=/dashboard`, shouldCreateUser: false },
-  });
-  if (error && !isSignupNotAllowed(error)) return { error: error.message };
+  const [h, tenant] = await Promise.all([headers(), getCurrentTenant()]);
+  const platformAdmin = h.get("x-platform-host") === "1";
+  after(() => sendSignInLink(address, { tenant, platformAdmin }));
   return { ok: true };
-}
-
-// GoTrue's answer to an OTP for an address with no account when it may not create one.
-function isSignupNotAllowed(error: { code?: string; message?: string }): boolean {
-  return error.code === "otp_disabled" || /signups? not allowed/i.test(error.message ?? "");
 }
