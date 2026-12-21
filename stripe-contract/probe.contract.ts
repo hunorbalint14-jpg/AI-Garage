@@ -36,8 +36,8 @@ it.concurrent("v1", async () => {
       country: "GB", email: "contract-check@example.com", business_type: "individual",
       controller: { losses: { payments: "application" }, fees: { payer: "application" }, stripe_dashboard: { type: "none" }, requirement_collection: "application" },
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-      business_profile: { mcc: "7538", url: "https://example.com", product_description: "Contract check" },
-      individual: { first_name: "Test", last_name: "Garage", email: "contract-check@example.com", phone: "+447700900000", dob: person, address: addr },
+      business_profile: { mcc: "7538", url: "https://ai-garage.co.uk", product_description: "Contract check" },
+      individual: { first_name: "Test", last_name: "Garage", email: "contract-check@example.com", phone: "+442079460958", dob: person, address: addr },
       tos_acceptance: { date: now, ip: "8.8.8.8" },
     });
     await tryCharge("v1", a.id);
@@ -48,14 +48,14 @@ it.concurrent("v1", async () => {
 it.concurrent("v2", async () => {
   try {
     const a = await stripe.v2.core.accounts.create({
-      contact_email: "contract-check@example.com", contact_phone: "+447700900000", display_name: "Contract Check Garage", dashboard: "none",
+      contact_email: "contract-check@example.com", contact_phone: "+442079460958", display_name: "Contract Check Garage", dashboard: "none",
       identity: {
         country: "gb", entity_type: "individual",
-        individual: { given_name: "Test", surname: "Garage", email: "contract-check@example.com", phone: "+447700900000", date_of_birth: person, address: { ...addr, country: "gb" } },
+        individual: { given_name: "Test", surname: "Garage", email: "contract-check@example.com", phone: "+442079460958", date_of_birth: person, address: { ...addr, country: "gb" } },
         attestations: { terms_of_service: { account: { date: new Date().toISOString(), ip: "8.8.8.8" } } },
       },
       configuration: { merchant: { mcc: "7538", capabilities: { card_payments: { requested: true } } } },
-      defaults: { currency: "gbp", responsibilities: { fees_collector: "application", losses_collector: "application" }, profile: { business_url: "https://example.com", product_description: "Contract check" } },
+      defaults: { currency: "gbp", responsibilities: { fees_collector: "application", losses_collector: "application" }, profile: { business_url: "https://ai-garage.co.uk", product_description: "Contract check" } },
     });
     await tryCharge("v2", a.id);
     log("v2 close", await stripe.v2.core.accounts.close(a.id, { applied_configurations: ["merchant"] }).then((x) => x.closed, msg));
