@@ -56,10 +56,14 @@ const TABLE = { invoice: "invoices", booking: "bookings", quote: "quotes" } as c
   string
 >;
 
+// Postgres "invalid input syntax", here for a uuid column.
+const MALFORMED_ID = "22P02";
+
 // Loads what checkPaymentBinding needs for a record. Throws on a database
 // error so the webhook returns 500 and Stripe retries, rather than dropping a
 // real payment on a transient failure. Returns null when the record (or its
-// branch) does not exist.
+// branch) does not exist, which includes ids that aren't uuids: metadata is
+// free text on any connected account, and no retry can make such an id match.
 export async function loadPaymentTarget(
   admin: Admin,
   kind: PaymentTargetKind,
@@ -71,6 +75,7 @@ export async function loadPaymentTarget(
       .select("stripe_account_id")
       .eq("id", id)
       .maybeSingle();
+    if (error?.code === MALFORMED_ID) return null;
     if (error) throw new Error(`payment binding: organization lookup failed: ${error.message}`);
     if (!data) return null;
     return { stripeAccountId: (data as { stripe_account_id: string | null }).stripe_account_id, duePence: null };
@@ -83,6 +88,7 @@ export async function loadPaymentTarget(
     .select(kind === "invoice" ? "location_id, total" : "location_id")
     .eq("id", id)
     .maybeSingle();
+  if (error?.code === MALFORMED_ID) return null;
   if (error) throw new Error(`payment binding: ${kind} lookup failed: ${error.message}`);
   if (!row) return null;
   const record = row as unknown as { location_id: string | null; total?: number | string | null };
@@ -104,6 +110,7 @@ async function accountForLocation(
     .select("organization:organizations!organization_id(stripe_account_id)")
     .eq("id", locationId)
     .maybeSingle();
+  if (error?.code === MALFORMED_ID) return null;
   if (error) throw new Error(`payment binding: location lookup failed: ${error.message}`);
   const org = (loc as { organization: { stripe_account_id: string | null } | null } | null)?.organization;
   if (!org) return null;

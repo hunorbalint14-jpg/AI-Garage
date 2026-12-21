@@ -50,6 +50,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  // Stripe sends a live Connect endpoint the connected accounts' TEST events
+  // too (docs.stripe.com/connect/webhooks). No money moved in those, so with a
+  // live key they must never settle an invoice or count as a failed delivery.
+  if (!event.livemode && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "")) {
+    console.log("[stripe-webhook] test-mode event ignored", { type: event.type, id: event.id });
+    return NextResponse.json({ received: true, ignored: "test-mode" });
+  }
+
   const admin = createAdminClient();
   console.log("[stripe-webhook] event", { type: event.type, id: event.id });
 
@@ -634,6 +642,16 @@ async function handleStripeEvent(
             .maybeSingle()
         : { data: null };
 
+      // Service plans are created with their branch in the subscription
+      // metadata, which Stripe copies onto the invoice. If it names no branch
+      // of this garage, the row will never exist and a retry can't help.
+      const subMetadata = inv.parent?.subscription_details?.metadata;
+      let mayBeServicePlan = true;
+      if (subId && !ps && event.account && subMetadata) {
+        const planLocationId = subMetadata.location_id;
+        mayBeServicePlan = !!planLocationId && (await bound("location", planLocationId, null));
+      }
+
       // decidePlanFunding handles the Stripe-event-ordering race — see
       // src/lib/plan-funding.ts. A "retry" decision throws so the POST handler
       // releases the idempotency claim and Stripe redelivers.
@@ -642,6 +660,7 @@ async function handleStripeEvent(
         amountPaid,
         rowExists: !!ps,
         hasConnectedAccount: !!event.account,
+        mayBeServicePlan,
         eventAgeMs: event.created ? Date.now() - event.created * 1000 : 0,
       });
 
