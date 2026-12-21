@@ -12,6 +12,7 @@ vi.mock("@/lib/stripe", () => ({
   publicOrigin: vi.fn(() => "https://x"),
   connectOnboardingUrls: vi.fn(() => ({ refresh_url: "https://x/r", return_url: "https://x/t" })),
 }));
+vi.mock("@/lib/stripe-connect-alert", () => ({ reportStripeConnectFailure: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: vi.fn() })) }));
@@ -20,6 +21,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { stripe } = await import("@/lib/stripe");
+const { reportStripeConnectFailure } = await import("@/lib/stripe-connect-alert");
 const { startStripeConnect, refreshStripeAccountStatus } = await import("./payments-actions");
 
 beforeEach(() => vi.clearAllMocks());
@@ -74,5 +76,25 @@ describe("startStripeConnect account creation", () => {
     expect(await startStripeConnect()).toEqual({ url: "https://connect.stripe.com/x" });
     expect(stripe.v2.core.accounts.create).not.toHaveBeenCalled();
     expect(stripe.accountLinks.create).toHaveBeenCalledWith(expect.objectContaining({ account: "acct_old" }));
+  });
+
+  it("alerts ops when Stripe refuses the account", async () => {
+    const update = mockOrg(null);
+    const refusal = new Error("legacy type field");
+    vi.mocked(stripe.v2.core.accounts.create).mockRejectedValue(refusal);
+
+    expect(await startStripeConnect()).toEqual({ error: "Stripe account create failed: legacy type field" });
+    expect(update).not.toHaveBeenCalled();
+    expect(reportStripeConnectFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ step: "account create", error: refusal }),
+    );
+  });
+
+  it("alerts ops when Stripe refuses the onboarding link", async () => {
+    mockOrg("acct_old");
+    vi.mocked(stripe.accountLinks.create).mockRejectedValue(new Error("no link"));
+
+    expect(await startStripeConnect()).toEqual({ error: "Stripe onboarding link failed: no link" });
+    expect(reportStripeConnectFailure).toHaveBeenCalledWith(expect.objectContaining({ step: "onboarding link" }));
   });
 });
