@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeInternalPath } from "@/lib/safe-redirect";
@@ -6,7 +7,9 @@ import { settleUnverifiedPassword } from "@/lib/unverified-password";
 import { HANDOFF_BIND_COOKIE, handoffBindingCookie, isBoundHandoff } from "@/lib/handoff-binding";
 import { isSameOriginRequest } from "@/lib/same-origin";
 import { signResetToken } from "@/lib/reset-token";
-import type { HandoffOtpType } from "@/lib/staff-tenant-handoff";
+import { STAFF_LANDING_PATH, type HandoffOtpType } from "@/lib/staff-tenant-handoff";
+import { getCurrentTenant, resolvePortalForUser } from "@/lib/tenant-data";
+import { logAudit } from "@/lib/audit";
 
 // Redeem a one-time email-link token on THIS subdomain. Called with
 // ?token_hash=...&next=/staff[&type=signup]:
@@ -14,7 +17,10 @@ import type { HandoffOtpType } from "@/lib/staff-tenant-handoff";
 //   - email confirmation for new owners and customers, where verifying the
 //     token also confirms the address (see lib/email-confirmation);
 //   - password reset (type=recovery, see lib/password-reset), which always ends
-//     on /reset-password with a signed token for the new-password form.
+//     on /reset-password with a signed token for the new-password form;
+//   - "Email link" sign-in (intent=signin, see lib/sign-in-link), which is
+//     audited as a login and sends staff to the staff portal. The other links
+//     are audited where they are minted.
 // verifyOtp sets the auth cookies here, then we redirect to `next`.
 //
 // &intent=confirm marks the confirmation email sent straight after
@@ -31,7 +37,7 @@ import type { HandoffOtpType } from "@/lib/staff-tenant-handoff";
 const ALLOWED_TYPES = new Set<HandoffOtpType>(["magiclink", "signup", "recovery"]);
 const RESET_PATH = "/reset-password";
 
-type Params = { tokenHash: string | null; next: string; type: HandoffOtpType; confirm: boolean; loginPath: string };
+type Params = { tokenHash: string | null; next: string; type: HandoffOtpType; confirm: boolean; signIn: boolean; loginPath: string };
 
 function readParams(get: (k: string) => string | null): Params {
   const rawType = (get("type") ?? "magiclink") as HandoffOtpType;
@@ -42,6 +48,7 @@ function readParams(get: (k: string) => string | null): Params {
     next,
     type,
     confirm: get("intent") === "confirm",
+    signIn: get("intent") === "signin",
     // Send a failure back to the sign-in page for the portal they were heading
     // to. A dead reset link goes to /reset-password, which offers a new one.
     loginPath: type === "recovery" ? RESET_PATH : next.startsWith("/staff") ? "/staff/login" : "/login",
@@ -56,12 +63,41 @@ function seeOther(path: string): NextResponse {
   return new NextResponse(null, { status: 303, headers: { location: path } });
 }
 
+async function auditFailedSignIn(reason: string) {
+  const tenant = await getCurrentTenant();
+  await logAudit({
+    action: "auth.login_failed",
+    actorUserId: null,
+    actorEmail: null,
+    organizationId: tenant?.organization.id ?? null,
+    metadata: { method: "magiclink", reason },
+  });
+}
+
+// Where a signed-in visitor goes: the new-password form for a reset, their own
+// portal for an "Email link" sign-in, else the link's own destination.
+async function destination(p: Params, user: User): Promise<string> {
+  if (p.type === "recovery") return `${RESET_PATH}?t=${signResetToken(user.id)}`;
+  if (!p.signIn) return p.next;
+  const { portal, organizationId } = await resolvePortalForUser(user.id);
+  await logAudit({
+    action: "auth.login",
+    actorUserId: user.id,
+    actorEmail: user.email ?? null,
+    organizationId,
+    metadata: { method: "magiclink", portal },
+  });
+  return portal === "staff" ? STAFF_LANDING_PATH : p.next;
+}
+
 async function redeem(p: Params & { tokenHash: string }) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: p.tokenHash, type: p.type });
 
-  if (error) {
-    return seeOther(`${p.loginPath}?error=handoff-failed&reason=${encodeURIComponent(error.message)}`);
+  if (error || !data.user) {
+    const reason = error?.message ?? "no_user_after_verify";
+    if (p.signIn) await auditFailedSignIn(reason);
+    return seeOther(`${p.loginPath}?error=handoff-failed&reason=${encodeURIComponent(reason)}`);
   }
 
   if (!(await settleUnverifiedPassword(data.user, { keep: p.confirm }))) {
@@ -69,8 +105,7 @@ async function redeem(p: Params & { tokenHash: string }) {
     return seeOther(`${p.loginPath}?error=handoff-failed`);
   }
 
-  if (p.type === "recovery" && !data.user) return seeOther(p.loginPath);
-  const res = seeOther(p.type === "recovery" ? `${RESET_PATH}?t=${signResetToken(data.user!.id)}` : p.next);
+  const res = seeOther(await destination(p, data.user));
   const bind = handoffBindingCookie(p.tokenHash);
   res.cookies.set(bind.name, "", { ...bind.options, maxAge: 0 });
   return res;
@@ -99,7 +134,7 @@ function confirmPage(p: Params & { tokenHash: string }, email: string | null): N
   <h1>${title}</h1>
   <p>This link ${reset ? "resets the password for" : "signs you in as"} ${who}.</p>
   <form method="post" action="/auth/handoff">
-    ${field("token_hash", p.tokenHash)}${field("next", p.next)}${field("type", p.type)}${p.confirm ? field("intent", "confirm") : ""}
+    ${field("token_hash", p.tokenHash)}${field("next", p.next)}${field("type", p.type)}${p.confirm ? field("intent", "confirm") : p.signIn ? field("intent", "signin") : ""}
     <button type="submit">Continue</button>
   </form>
   <small>Not your account? Close this page. Nothing happens unless you continue.</small>

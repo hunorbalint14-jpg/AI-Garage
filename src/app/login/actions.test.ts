@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// AI Scan alert #65: a customer "Email link" must never create an account (an
-// OTP sign-up made one the requester didn't have to own). And because an
-// emailed sign-in link now replaces a password set before confirmation, an
+// AI Scan alert #65: because an emailed sign-in link replaces a password set
+// before confirmation (and never creates an account, see lib/sign-in-link), an
 // unconfirmed customer who knows their password gets a fresh confirmation
 // link instead, which keeps it.
 
-const signInWithOtp = vi.fn();
+const queued: (() => unknown)[] = [];
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => queued.push(fn) }));
+vi.mock("@/lib/sign-in-link", () => ({ sendSignInLink: vi.fn() }));
 const signInWithPassword = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { signInWithOtp, signInWithPassword, getUser: vi.fn() } }),
+  createClient: async () => ({ auth: { signInWithPassword, getUser: vi.fn() } }),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "smith-motors.localtest.me:3000" }) }));
 vi.mock("@/lib/rate-limit", () => ({
@@ -25,30 +26,29 @@ vi.mock("@/lib/email-confirmation", () => ({
 
 const { enforceRateLimit } = await import("@/lib/rate-limit");
 const { resendCustomerConfirmation } = await import("@/lib/email-confirmation");
+const { sendSignInLink } = await import("@/lib/sign-in-link");
 const { sendCustomerMagicLink, signInCustomer } = await import("./actions");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  signInWithOtp.mockResolvedValue({ error: null });
+  queued.length = 0;
 });
 
 describe("sendCustomerMagicLink", () => {
-  it("never creates an account", async () => {
-    expect(await sendCustomerMagicLink("cara@example.com")).toEqual({ ok: true });
-    expect(signInWithOtp).toHaveBeenCalledWith({
-      email: "cara@example.com",
-      options: expect.objectContaining({ shouldCreateUser: false }),
+  it("answers before looking the account up, then sends from this garage", async () => {
+    expect(await sendCustomerMagicLink(" Cara@Example.com ")).toEqual({ ok: true });
+    expect(sendSignInLink).not.toHaveBeenCalled();
+    await queued[0]();
+    expect(sendSignInLink).toHaveBeenCalledWith("cara@example.com", {
+      tenant: { organization: { id: "o_1" } },
+      platformAdmin: false,
     });
   });
 
-  it("answers an unknown address the same as a known one", async () => {
-    signInWithOtp.mockResolvedValue({ error: { code: "otp_disabled", message: "Signups not allowed for otp" } });
-    expect(await sendCustomerMagicLink("nobody@example.com")).toEqual({ ok: true });
-  });
-
-  it("still reports other failures", async () => {
-    signInWithOtp.mockResolvedValue({ error: { code: "over_email_send_rate_limit", message: "Email rate limit exceeded" } });
-    expect(await sendCustomerMagicLink("cara@example.com")).toEqual({ error: "Email rate limit exceeded" });
+  it("sends nothing once rate-limited", async () => {
+    vi.mocked(enforceRateLimit).mockResolvedValueOnce({ ok: false, retryAfter: 60 } as never);
+    expect(await sendCustomerMagicLink("cara@example.com")).toEqual({ error: "Too many attempts." });
+    expect(queued).toHaveLength(0);
   });
 });
 

@@ -31,7 +31,7 @@ export function CustomerLoginForm({
     if (mode === "magic-link") {
       const result = await sendCustomerMagicLink(email);
       if ("error" in result) setError(result.error);
-      else setMessage("Check your email for the sign-in link.");
+      else setMessage(`If ${email} has an account, a sign-in link is on its way. Check your spam folder too.`);
     } else {
       const result = await signInCustomer(email, password);
       if ("error" in result) setError(result.error);

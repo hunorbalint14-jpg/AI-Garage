@@ -13,6 +13,11 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ auth: { admin: { updateUserById } }, rpc }),
 }));
 
+vi.mock("@/lib/tenant-data", () => ({ resolvePortalForUser: vi.fn(), getCurrentTenant: vi.fn(async () => null) }));
+vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
+
+const { resolvePortalForUser } = await import("@/lib/tenant-data");
+const { logAudit } = await import("@/lib/audit");
 const { GET, POST } = await import("./route");
 
 // A password set before the email was confirmed (migration 20261205160000).
@@ -65,6 +70,44 @@ describe("/auth/handoff", () => {
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "t3", type: "magiclink" });
   });
 
+  describe("an Email link sign-in", () => {
+    const fields = { token_hash: "s1", next: "/dashboard", intent: "signin" };
+    beforeEach(() => vi.mocked(logAudit).mockClear());
+
+    it("keeps its intent through the confirm page", async () => {
+      const html = await (await unbound("token_hash=s1&next=/dashboard&intent=signin")).text();
+      expect(html).toContain('<input type="hidden" name="intent" value="signin">');
+    });
+
+    it("signs a customer in to their dashboard and records the login", async () => {
+      vi.mocked(resolvePortalForUser).mockResolvedValue({ portal: "customer", organizationId: "o_1" });
+      const res = await post(fields, SAME_ORIGIN);
+      expect(res.headers.get("location")).toBe("/dashboard");
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "auth.login", actorUserId: "u_1", organizationId: "o_1" }),
+      );
+    });
+
+    it("sends staff to the staff portal", async () => {
+      vi.mocked(resolvePortalForUser).mockResolvedValue({ portal: "staff", organizationId: "o_1" });
+      expect((await post(fields, SAME_ORIGIN)).headers.get("location")).toBe("/staff/select-branch");
+    });
+
+    it("replaces a password set before the email was confirmed", async () => {
+      vi.mocked(resolvePortalForUser).mockResolvedValue({ portal: "customer", organizationId: "o_1" });
+      verifyOtp.mockResolvedValue({ data: { user: flagged }, error: null });
+      await post(fields, SAME_ORIGIN);
+      expect(updateUserById).toHaveBeenCalledWith("u_1", expect.objectContaining({ password: expect.any(String) }));
+    });
+
+    it("records a dead link and returns to the customer sign-in", async () => {
+      verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "Token has expired" } });
+      const res = await post(fields, SAME_ORIGIN);
+      expect(res.headers.get("location")).toMatch(/^\/login\?error=handoff-failed/);
+      expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "auth.login_failed" }));
+    });
+  });
+
   describe("a password-reset link", () => {
     it("names the account and isn't spent until the visitor continues", async () => {
       const html = await (await unbound("token_hash=r1&next=/reset-password&type=recovery")).text();
@@ -91,7 +134,7 @@ describe("/auth/handoff", () => {
   });
 
   it("sends a failed customer confirmation to the customer sign-in, staff to the staff sign-in", async () => {
-    verifyOtp.mockResolvedValue({ error: { message: "Token has expired" } });
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "Token has expired" } });
     const customer = await call("token_hash=t4&next=/dashboard");
     expect(customer.headers.get("location")).toMatch(/^\/login\?error=handoff-failed/);
     const staff = await call("token_hash=t5&next=/staff");
