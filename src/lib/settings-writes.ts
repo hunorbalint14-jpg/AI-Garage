@@ -191,10 +191,11 @@ export type PolicyColumns = {
   labour_charge_rate: number | null;
   parts_markup_rules: unknown;
   quote_deposit_pct: number | null;
+  quote_deposit_min_total: number | null;
   no_show_fee_pence: number | null;
   quote_validity_days: number | null;
 };
-export const POLICY_COLUMNS = ["labour_charge_rate", "parts_markup_rules", "quote_deposit_pct", "no_show_fee_pence", "quote_validity_days"] as const;
+export const POLICY_COLUMNS = ["labour_charge_rate", "parts_markup_rules", "quote_deposit_pct", "quote_deposit_min_total", "no_show_fee_pence", "quote_validity_days"] as const;
 
 export async function readPolicies(admin: Admin, organizationId: string): Promise<PolicyColumns> {
   const { data } = await admin.from("organizations").select(POLICY_COLUMNS.join(", ")).eq("id", organizationId).maybeSingle();
@@ -203,6 +204,7 @@ export async function readPolicies(admin: Admin, organizationId: string): Promis
     labour_charge_rate: row.labour_charge_rate ?? null,
     parts_markup_rules: row.parts_markup_rules ?? null,
     quote_deposit_pct: row.quote_deposit_pct ?? null,
+    quote_deposit_min_total: row.quote_deposit_min_total ?? null,
     no_show_fee_pence: row.no_show_fee_pence ?? null,
     quote_validity_days: row.quote_validity_days ?? null,
   };
@@ -223,5 +225,21 @@ export async function readLabourChargeRate(admin: Admin, organizationId: string)
   const { data, error } = await admin.from("organizations").select("labour_charge_rate").eq("id", organizationId).maybeSingle();
   if (error) return null;
   const v = (data as { labour_charge_rate: number | string | null } | null)?.labour_charge_rate;
+  return v === null || v === undefined ? null : Number(v);
+}
+
+/**
+ * Smallest quote total (£ inc VAT) that takes a deposit, or null for every
+ * quote. Read on its own so quotes still work before migration 20261221210000
+ * runs (no garage can have a minimum then). Any other failure throws rather
+ * than charging a deposit the garage may have ruled out.
+ */
+export async function readDepositMinTotal(admin: Admin, organizationId: string): Promise<number | null> {
+  const { data, error } = await admin.from("organizations").select("quote_deposit_min_total").eq("id", organizationId).maybeSingle();
+  if (error) {
+    if (error.code === "42703" || error.code === "PGRST204") return null;
+    throw new Error(`Couldn't read the deposit minimum: ${error.message}`);
+  }
+  const v = (data as { quote_deposit_min_total: number | string | null } | null)?.quote_deposit_min_total;
   return v === null || v === undefined ? null : Number(v);
 }

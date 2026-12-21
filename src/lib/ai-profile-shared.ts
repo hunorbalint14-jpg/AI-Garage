@@ -55,10 +55,12 @@ export const SERVICE_OPTIONS = [
   "Diagnostics",
   "Air-con regas",
   "Tyres",
+  "Wheel alignment",
   "Exhaust",
   "Suspension & steering",
   "Battery & electrics",
   "Cambelt / timing belt",
+  "General repairs",
 ];
 
 export const AMENITY_OPTIONS = [

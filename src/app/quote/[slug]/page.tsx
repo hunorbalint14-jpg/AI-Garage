@@ -3,6 +3,7 @@ import { verifyQuoteAccess, type QuoteVerifyReason, type QuoteSource } from "@/l
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { getActiveFinanceConfig } from "@/lib/finance";
 import { logAudit } from "@/lib/audit";
+import { readDepositMinTotal } from "@/lib/settings-writes";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 
@@ -106,6 +107,7 @@ export default async function QuotePage({
   const financeAvailable = !!financeConfig && Number(quote.total) >= financeConfig.minAmount;
 
   const org = quote.org;
+  const depositMinTotal = org && Number(org.quote_deposit_pct ?? 0) > 0 ? await readDepositMinTotal(createAdminClient(), org.id) : null;
   const garageName = org?.name ?? quote.location_name ?? "Your garage";
   const customerName = quote.customer?.full_name?.split(" ")[0] ?? "there";
   const vehicle = quote.vehicle;
@@ -249,6 +251,7 @@ export default async function QuotePage({
           primaryColor={primary}
           items={quote.items}
           depositPct={Number(org?.quote_deposit_pct ?? 0)}
+          depositMinTotal={depositMinTotal}
           vatRate={Number(quote.vat_rate)}
           showRebookCta={true}
         />

@@ -27,6 +27,12 @@ describe("setup copilot question bank", () => {
     expect(getQuestion("vat_status")!.help).toContain("£90,000");
   });
 
+  it("looks up LLPs but not ordinary partnerships", () => {
+    const meaning = (label: string) => getQuestion("business_structure")!.choices.find((c) => c.label === label)?.meaning;
+    expect(meaning("Partnership")).toContain("don't ask company_name");
+    expect(meaning("Limited liability partnership (LLP)")).toMatch(/^business_structure partnership;.*look it up/);
+  });
+
   it("unknown ids return null", () => {
     expect(getQuestion("nope")).toBeNull();
     expect(getQuestion("toString")).toBeNull();

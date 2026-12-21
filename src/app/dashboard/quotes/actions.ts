@@ -10,6 +10,8 @@ import { sendEmail } from "@/lib/email";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
+import { depositPctForTotal } from "@/lib/deposit-policy";
+import { readDepositMinTotal } from "@/lib/settings-writes";
 
 // Owner-authenticated quote responses for the logged-in customer portal.
 //
@@ -128,8 +130,6 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
 
   const admin = createAdminClient();
   const org = await loadOrg(location.id);
-  const depositPct = Number(org?.quote_deposit_pct ?? 0);
-  const depositRequired = depositPct > 0 && !!org?.stripe_account_id && !!org.stripe_charges_enabled;
 
   const itemsTable = quote.source === "job" ? "quote_items" : "quote_items";
   const { data: itemRows } = await admin
@@ -141,6 +141,9 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
 
   const vatRate = await getQuoteVatRate(admin, quote.id);
   const { approvedTotal } = approvedTotals(items, vatRate);
+  const minTotal = org && Number(org.quote_deposit_pct ?? 0) > 0 ? await readDepositMinTotal(admin, org.id) : null;
+  const depositPct = depositPctForTotal(org?.quote_deposit_pct, minTotal, approvedTotal);
+  const depositRequired = depositPct > 0 && !!org?.stripe_account_id && !!org.stripe_charges_enabled;
   const depositAmount = depositRequired ? Math.round(approvedTotal * depositPct) / 100 : 0;
   const allItemIds = items.map((it) => it.id);
 

@@ -5,9 +5,9 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
-import { normaliseDepositPct } from "@/lib/settings-validation";
+import { normaliseDepositMinTotal, normaliseDepositPct } from "@/lib/settings-validation";
 
-export type SaveDepositResult = { error: string } | { success: true; pct: number };
+export type SaveDepositResult = { error: string } | { success: true; pct: number; minTotal: number | null };
 
 export async function saveQuoteDepositPct(formData: FormData): Promise<SaveDepositResult> {
   const ctx = await requireStaffContext();
@@ -19,11 +19,14 @@ export async function saveQuoteDepositPct(formData: FormData): Promise<SaveDepos
   const parsed = normaliseDepositPct(raw);
   if ("error" in parsed) return parsed;
   const rounded = parsed.value;
+  const parsedMin = normaliseDepositMinTotal(formData.get("min_total"));
+  if ("error" in parsedMin) return parsedMin;
+  const minTotal = parsedMin.value;
 
   const admin = createAdminClient();
   const { error } = await admin
     .from("organizations")
-    .update({ quote_deposit_pct: rounded })
+    .update({ quote_deposit_pct: rounded, quote_deposit_min_total: minTotal })
     .eq("id", ctx.organization.id);
   if (error) return { error: error.message };
 
@@ -34,9 +37,9 @@ export async function saveQuoteDepositPct(formData: FormData): Promise<SaveDepos
     action: "settings.update",
     entityType: "organization",
     entityId: ctx.organization.id,
-    metadata: { field: "quote_deposit_pct", new_value: rounded },
+    metadata: { field: "quote_deposit_pct", new_value: rounded, min_total: minTotal },
   });
 
   revalidatePath("/staff/settings");
-  return { success: true, pct: rounded };
+  return { success: true, pct: rounded, minTotal };
 }

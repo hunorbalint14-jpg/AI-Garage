@@ -50,11 +50,12 @@ const BANK = {
     mode: "single",
     choices: [
       { label: "Sole trader", meaning: "business_structure sole_trader" },
-      { label: "Partnership", meaning: "business_structure partnership" },
+      { label: "Partnership", meaning: "business_structure partnership; not on Companies House, so don't ask company_name" },
+      { label: "Limited liability partnership (LLP)", meaning: "business_structure partnership; registered at Companies House, so look it up like a limited company" },
       { label: "Limited company (Ltd)", meaning: "business_structure limited_company" },
       { label: "Not sure", meaning: "do not record; explain how to check and move on to VAT" },
     ],
-    help: "A limited company has Ltd at the end of its name and is listed on Companies House. If you file a Self Assessment return for the garage's profits, you're a sole trader or partnership.",
+    help: "A limited company has Ltd at the end of its name, and an LLP has LLP. Both are listed on Companies House. If you file a Self Assessment return for the garage's profits, you're a sole trader or partnership.",
   },
   company_name: {
     prompt: "What's the company's registered name?",
@@ -184,7 +185,7 @@ const BANK = {
     prompt: "Do you take a deposit when a customer accepts a quote online?",
     mode: "single",
     choices: [
-      { label: "No deposit", meaning: "deposit_pct 0" },
+      { label: "No deposit", meaning: "deposit_pct 0; skip quote_deposit_from" },
       { label: "10%", meaning: "deposit_pct 10" },
       { label: "25%", meaning: "deposit_pct 25" },
       { label: "50%", meaning: "deposit_pct 50" },
@@ -193,6 +194,18 @@ const BANK = {
     ],
     help: "Customers pay it by card when they approve a quote online, before the work goes ahead. It only works once card payments through Stripe are set up.",
     otherPlaceholder: "e.g. 20%",
+  },
+  quote_deposit_from: {
+    prompt: "Which quotes should need a deposit?",
+    mode: "single",
+    choices: [
+      { label: "Every quote", meaning: "leave deposit_min_quote out" },
+      { label: "£250 or more", meaning: "deposit_min_quote 250" },
+      { label: "£500 or more", meaning: "deposit_min_quote 500" },
+      { label: "£1,000 or more", meaning: "deposit_min_quote 1000" },
+    ],
+    help: "The total including VAT. Smaller quotes can be accepted without paying anything up front. For a different amount, type it below.",
+    otherPlaceholder: "e.g. 300",
   },
   no_show_fee: {
     prompt: "Do you charge a fee when someone misses a booking?",
@@ -278,6 +291,15 @@ const BANK = {
       { label: "Later", meaning: "nothing to record; it's in Settings > Integrations" },
     ],
     help: "Connecting it sends your invoices and payments across, so you don't type them in twice.",
+  },
+  extra_questions: {
+    prompt: "That's the essentials done. Got a minute for a few extra questions?",
+    mode: "single",
+    choices: [
+      { label: "Yes, go ahead", meaning: "ask diagnostics, amenities, lead_time and parts_policy, one at a time" },
+      { label: "No, finish here", meaning: "skip them; they can be added later in Settings > AI assistant" },
+    ],
+    help: "Up to four quick taps: your diagnostic kit, what you offer while customers wait, how soon you can fit jobs in, and customers' own parts. The AI uses them to answer customers properly.",
   },
   diagnostics: {
     prompt: "Which of these can you do in-house?",

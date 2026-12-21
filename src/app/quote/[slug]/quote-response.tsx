@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { Check, X, Calendar } from "lucide-react";
 import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { depositPctForTotal } from "@/lib/deposit-policy";
 import { DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
 
 type QuoteItem = {
@@ -26,7 +27,8 @@ export function QuoteResponse({
   token,
   primaryColor,
   items,
-  depositPct,
+  depositPct: orgDepositPct,
+  depositMinTotal = null,
   vatRate = DEFAULT_VAT_RATE,
   showRebookCta = true,
 }: {
@@ -35,6 +37,8 @@ export function QuoteResponse({
   primaryColor: string;
   items: QuoteItem[];
   depositPct: number;
+  /** Smallest approved total (£ inc VAT) that takes a deposit; null = every quote. */
+  depositMinTotal?: number | null;
   /** The quote row's vat_rate (percent) — keeps the partial-approval preview on the same rate the server will charge. */
   vatRate?: number;
   showRebookCta?: boolean;
@@ -60,6 +64,8 @@ export function QuoteResponse({
   }, [items, selectedIds]);
   const selectedVat = Math.round(selectedSubtotal * vatRate) / 100;
   const selectedTotal = Math.round((selectedSubtotal + selectedVat) * 100) / 100;
+  // Unticking items can take the total under the garage's minimum, so work it out from what's ticked.
+  const depositPct = depositPctForTotal(orgDepositPct, depositMinTotal, selectedTotal);
   const depositAmount = depositPct > 0 ? Math.round(selectedTotal * (depositPct / 100) * 100) / 100 : 0;
 
   const allSelected = selectedIds.length === items.length;

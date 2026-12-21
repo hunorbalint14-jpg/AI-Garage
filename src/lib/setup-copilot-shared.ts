@@ -20,6 +20,7 @@ import {
   normaliseWeeklyHours,
   normaliseVatRegistration,
   normaliseDepositPct,
+  normaliseDepositMinTotal,
   normaliseNoShowFee,
   normaliseQuoteValidityDays,
   normaliseHourlyRate,
@@ -162,6 +163,8 @@ export type PricingPolicies = {
   partsMarkupPct?: number;
   /** Deposit on quotes accepted online, percent of the quote. 0 = none. */
   depositPct?: number;
+  /** Smallest quote (£ inc VAT) the deposit applies to. Absent = every quote. Only with depositPct above 0. */
+  depositMinTotal?: number;
   /** Charged when a customer doesn't turn up, in pence. 0 = none. */
   noShowFeePence?: number;
   /** Days a quote stays open. */
@@ -429,6 +432,12 @@ export function parseProposalInput(toolName: string, input: unknown): { error: s
         if ("error" in v) return { error: `${field}: ${v.error}` };
         values[key] = v.value;
       }
+      const min = normaliseDepositMinTotal(r.deposit_min_quote);
+      if ("error" in min) return { error: `deposit_min_quote: ${min.error}` };
+      if (min.value !== null) {
+        if (values.depositPct === undefined) return { error: "deposit_min_quote needs deposit_pct with it." };
+        if (values.depositPct > 0) values.depositMinTotal = min.value;
+      }
       if (Object.keys(values).length === 0) return { error: "Send at least one policy the owner answered." };
       return { payload: { kind, values } };
     }
@@ -643,6 +652,7 @@ export function policyColumnsFor(v: PricingPolicies): {
   labour_charge_rate?: number;
   parts_markup_rules?: { upToCost: null; multiplier: number }[];
   quote_deposit_pct?: number;
+  quote_deposit_min_total?: number | null;
   no_show_fee_pence?: number;
   quote_validity_days?: number;
 } {
@@ -651,7 +661,8 @@ export function policyColumnsFor(v: PricingPolicies): {
     ...(v.partsMarkupPct !== undefined
       ? { parts_markup_rules: [{ upToCost: null, multiplier: Math.round((1 + v.partsMarkupPct / 100) * 100) / 100 }] }
       : {}),
-    ...(v.depositPct !== undefined ? { quote_deposit_pct: v.depositPct } : {}),
+    // The card says which quotes the deposit covers, so applying it sets (or clears) the minimum too.
+    ...(v.depositPct !== undefined ? { quote_deposit_pct: v.depositPct, quote_deposit_min_total: v.depositMinTotal ?? null } : {}),
     ...(v.noShowFeePence !== undefined ? { no_show_fee_pence: v.noShowFeePence } : {}),
     ...(v.quoteValidityDays !== undefined ? { quote_validity_days: v.quoteValidityDays } : {}),
   };
@@ -666,7 +677,8 @@ export function describePolicies(v: PricingPolicies): { label: string; value: st
     lines.push({ label: "Parts markup", value: v.partsMarkupPct === 0 ? "Sold at cost" : `Cost + ${v.partsMarkupPct}% (cost × ${mult})` });
   }
   if (v.depositPct !== undefined) {
-    lines.push({ label: "Deposit on quotes", value: v.depositPct === 0 ? "None" : `${v.depositPct}% when a customer accepts online` });
+    const which = v.depositMinTotal === undefined ? "" : ` a quote of ${gbp.format(v.depositMinTotal)} or more (inc VAT)`;
+    lines.push({ label: "Deposit on quotes", value: v.depositPct === 0 ? "None" : `${v.depositPct}% when a customer accepts${which} online` });
   }
   if (v.noShowFeePence !== undefined) {
     lines.push({ label: "No-show fee", value: v.noShowFeePence === 0 ? "None" : `${gbp.format(v.noShowFeePence / 100)}, card saved when booking online` });

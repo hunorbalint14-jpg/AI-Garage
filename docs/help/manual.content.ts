@@ -144,7 +144,7 @@ const concepts: Section[] = [
     purpose: "How money moves — and who holds it.",
     prose: [
       "Card payments run through Stripe. Crucially, the garage is the 'merchant of record' — money goes directly into the garage's own connected Stripe account, never through AI Garage. AI Garage only takes a small platform fee on top. This keeps the garage in control of its takings, refunds and chargebacks.",
-      "Deposits. A garage can require a deposit to approve a quote or hold a booking slot (set as a percentage in Settings). The deposit is taken up front and shown against the final invoice.",
+      "Deposits. A garage can require a deposit to approve a quote or hold a booking slot (set as a percentage in Settings, on every quote or only quotes above a set value). The deposit is taken up front and shown against the final invoice.",
       "No-show protection. For paid appointment types, the customer can save a card when booking; if they don't turn up, the garage can charge the agreed no-show fee.",
       "Spread the cost. On larger invoices the garage can offer regulated finance (e.g. Bumper) so the customer pays in instalments. The customer applies in a few taps from the invoice; the garage is still paid in full.",
     ],
@@ -1006,7 +1006,7 @@ const staff: Section[] = [
     steps: [
       "Business: logo, brand colour, contact details, and per-day opening hours with one-off special days (bank holidays).",
       "Locations: add branches and set the primary location.",
-      "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), check the Making Tax Digital readiness card, set the deposit % and quote validity.",
+      "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), check the Making Tax Digital readiness card, set the quote deposit (and the smallest quote it applies to) and quote validity.",
       "Compliance: accept the Data Processing Agreement and set MFA enforcement.",
     ],
     notes: ["Some actions (managing the team, GDPR) stay locked to owner/admin even when other permissions are granted."],

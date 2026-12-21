@@ -44,7 +44,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Card payments and Stripe",
     keywords: ["stripe", "card", "payment", "payout", "connect", "pay link", "deposit"],
     body: [
-      "Card payments run through your own Stripe account, connected in Settings → Integrations (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in settings.",
+      "Card payments run through your own Stripe account, connected in Settings → Integrations (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards.",
       "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. A small platform fee per transaction is taken automatically.",
       "If a customer says a payment failed, check the invoice status first: card failures show on the invoice, and they can simply retry from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
     ].join("\n"),
