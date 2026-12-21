@@ -12,7 +12,7 @@ import { logAudit } from "@/lib/audit";
 
 type StartConnectResult = { error: string } | { url: string };
 
-// Create or reuse a Stripe Connect Express account for the current org and
+// Create or reuse a Stripe connected account (Express dashboard) for the current org and
 // return an Account Link the user can follow to complete onboarding. Owners
 // and admins only — this is a money-handling action.
 export async function startStripeConnect(): Promise<StartConnectResult> {
@@ -34,20 +34,31 @@ export async function startStripeConnect(): Promise<StartConnectResult> {
 
   if (!accountId) {
     try {
-      const account = await stripe.accounts.create({
-        type: "express",
-        country: "GB",
-        default_currency: "gbp",
-        business_type: "company",
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
+      // Accounts v2: Stripe no longer lets us create `type: "express"` accounts,
+      // which made the platform liable for a garage's negative balance. Stripe
+      // now carries that risk (Managed Risk) and bills its fees straight to the
+      // garage; our application fee is unchanged. Responsibilities can't be
+      // edited after creation. The v1 calls elsewhere (account links, login
+      // links, retrieve, account.updated) accept v2 accounts.
+      const account = await stripe.v2.core.accounts.create({
+        display_name: org.name as string,
+        contact_email: ctx.user.email ?? undefined,
+        dashboard: "express",
+        identity: { country: "gb", entity_type: "company" },
+        defaults: {
+          currency: "gbp",
+          profile: {
+            doing_business_as: org.name as string,
+            product_description:
+              "Vehicle servicing, MOT and repair work invoiced through AI Garage.",
+          },
+          responsibilities: { fees_collector: "stripe", losses_collector: "stripe" },
         },
-        business_profile: {
-          name: org.name as string,
-          mcc: "7549", // Towing / automotive services
-          product_description:
-            "Vehicle servicing, MOT and repair work invoiced through AI Garage.",
+        configuration: {
+          merchant: {
+            mcc: "7549", // Towing / automotive services
+            capabilities: { card_payments: { requested: true } },
+          },
         },
         metadata: { organization_id: org.id as string },
       });
