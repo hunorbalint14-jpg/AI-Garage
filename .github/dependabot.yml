@@ -38,6 +38,11 @@ updates:
       # ships an eslint-10-compatible release. Skip major bumps.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # eslint-config-next@16 peers typescript >=4.8.4 <6.1.0, so TypeScript 7
+      # fails npm ci with ERESOLVE (#713). Stay on 6 until eslint-config-next
+      # accepts 7. Skip major bumps.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # Keep GitHub Actions (CI workflow) pinned to current versions.
   - package-ecosystem: "github-actions"
