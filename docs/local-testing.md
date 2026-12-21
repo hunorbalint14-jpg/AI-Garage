@@ -49,14 +49,17 @@ password `DemoPassw0rd!`) and `npm run dev`.
 | `npm run test:db` | RLS on real Postgres: no cross-tenant reads, API roles can't write, customers see only their own rows, the owner-MFA flag closes reads | stack + seed |
 | `npm run test:e2e:authed` | Real logins; every staff and customer section renders; cross-subdomain isolation; every cron refuses a missing secret and runs with it | stack + seed (starts `next dev` itself, or reuses one) |
 | `npm run test:e2e` | Public smoke pages | nothing |
-| `npm run test:stripe` | Stripe still accepts the account and onboarding link a garage gets from Connect Stripe | `STRIPE_TEST_SECRET_KEY` (test mode; live keys are refused) |
+| `npm run test:stripe` | Stripe still accepts what the app sends: Connect Stripe, every Checkout page, card payments with our fee, no-show charges, service plans, refunds | `STRIPE_TEST_SECRET_KEY` (test mode; live keys are refused) |
 
 CI runs the first two rows plus the authed E2E in the `local-stack` job.
 `test:stripe` runs daily, and on pushes that touch the Stripe code or packages,
 in `stripe-contract.yml` (repo secret `STRIPE_TEST_SECRET_KEY`). Test mode can
 have different platform settings from live, so a rule Stripe applies only to the
 live account won't show there; those reach ops through the alert in
-`src/lib/stripe-connect-alert.ts`.
+`src/lib/stripe-connect-alert.ts`. It runs the app's own code with a faked
+database, so it doesn't cover the customer typing a card into Stripe's page. The
+card payments run on the newest test garage that finished Stripe's onboarding;
+if none has, press Connect Stripe with test keys and finish it once by hand.
 
 ## Gotchas
 

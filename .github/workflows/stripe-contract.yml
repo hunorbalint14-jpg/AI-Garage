@@ -1,8 +1,8 @@
 name: Stripe contract check
 
-# Sends the request behind "Connect Stripe" to Stripe's TEST mode, to notice
-# when Stripe changes what it accepts. Daily because Stripe can change without
-# any change on our side.
+# Runs "Connect Stripe", payments and refunds against Stripe's TEST mode, to
+# notice when Stripe changes what it accepts. Daily because Stripe can change
+# without any change on our side.
 on:
   schedule:
     - cron: "37 6 * * *"
@@ -11,7 +11,15 @@ on:
     branches: ["**"]
     paths:
       - "src/lib/stripe*.ts"
+      - "src/lib/service-plans.ts"
       - "src/app/staff/settings/payments-actions.ts"
+      - "src/app/staff/invoices/actions.ts"
+      - "src/app/staff/bookings/actions.ts"
+      - "src/app/pay/**"
+      - "src/app/book/**"
+      - "src/app/quote/**"
+      - "src/app/plan/**"
+      - "src/app/dashboard/**/actions.ts"
       - "stripe-contract/**"
       - "vitest.stripe.config.mts"
       - "package-lock.json"
