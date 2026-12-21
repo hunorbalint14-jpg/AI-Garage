@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { StaffContext } from "@/lib/staff-context";
+import { hasSavedHours } from "@/lib/business-hours";
 
 // Setup checklist (#506 PR 2). Every step is DERIVED from real data — nothing
 // is manually ticked, so the card self-completes and can never lie. Optional
@@ -202,7 +203,7 @@ export async function loadSetupChecklistByIds(
   ]);
 
   const state: ChecklistState = {
-    hoursSet: !!(locRes.data as { business_hours: unknown } | null)?.business_hours,
+    hoursSet: hasSavedHours((locRes.data as { business_hours: unknown } | null)?.business_hours),
     activeServices: servicesRes.count ?? 0,
     bays: baysRes.count ?? 0,
     teamSize: team.size,

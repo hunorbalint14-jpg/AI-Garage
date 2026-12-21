@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildChecklist, tenantBookingUrl, type ChecklistState } from "./setup-checklist";
+import { createTableFake } from "@/test/helpers/table-fake";
+import { buildChecklist, loadSetupChecklistByIds, tenantBookingUrl, type ChecklistState } from "./setup-checklist";
 
 const EMPTY: ChecklistState = {
   hoursSet: false,
@@ -70,5 +71,25 @@ describe("tenantBookingUrl", () => {
     process.env.NEXT_PUBLIC_ROOT_DOMAIN = "localtest.me:3000";
     expect(tenantBookingUrl("smith-motors")).toBe("http://smith-motors.localtest.me:3000/book");
     process.env.NEXT_PUBLIC_ROOT_DOMAIN = prev;
+  });
+});
+
+describe("loadSetupChecklistByIds", () => {
+  const load = async (business_hours: unknown) => {
+    const db = createTableFake({
+      organizations: [{ id: "o1", setup_checklist_dismissed_at: null, stripe_account_id: null, stripe_charges_enabled: null, logo_url: null }],
+      locations: [{ id: "l1", business_hours }],
+      services: [{ id: "s1", location_id: "l1", active: true }],
+    });
+    const c = await loadSetupChecklistByIds(db.admin as never, { organizationId: "o1", locationId: "l1", slug: "g" });
+    return Object.fromEntries(c!.steps.map((s) => [s.key, s.done]));
+  };
+
+  it("doesn't tick opening hours, or the booking page, on a new branch's empty default", async () => {
+    expect(await load({})).toMatchObject({ hours: false, booking: false, services: true });
+  });
+
+  it("ticks both once hours are saved", async () => {
+    expect(await load({ 1: { open: 480, close: 1080 } })).toMatchObject({ hours: true, booking: true });
   });
 });
