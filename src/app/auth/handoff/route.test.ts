@@ -61,8 +61,33 @@ describe("/auth/handoff", () => {
   });
 
   it("ignores token types it doesn't mint", async () => {
-    await call("token_hash=t3&next=/dashboard&type=recovery");
+    await call("token_hash=t3&next=/dashboard&type=email_change");
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "t3", type: "magiclink" });
+  });
+
+  describe("a password-reset link", () => {
+    it("names the account and isn't spent until the visitor continues", async () => {
+      const html = await (await unbound("token_hash=r1&next=/reset-password&type=recovery")).text();
+      expect(verifyOtp).not.toHaveBeenCalled();
+      expect(html).toContain("This link resets the password for <strong>victim@example.com</strong>.");
+      expect(html).toContain('<input type="hidden" name="type" value="recovery">');
+    });
+
+    it("goes to the new-password form with a token for that account, whatever next says", async () => {
+      const res = await post({ token_hash: "r2", next: "/staff", type: "recovery" }, SAME_ORIGIN);
+      expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "r2", type: "recovery" });
+      const location = res.headers.get("location")!;
+      expect(location).toMatch(/^\/reset-password\?t=/);
+      const token = JSON.parse(Buffer.from(location.split("t=")[1], "base64url").toString());
+      expect(token.uid).toBe("u_1");
+    });
+
+    it("offers a new link when it is expired or already used", async () => {
+      verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "Token has expired" } });
+      const res = await post({ token_hash: "r3", type: "recovery" }, SAME_ORIGIN);
+      expect(res.headers.get("location")).toMatch(/^\/reset-password\?error=/);
+      expect(res.headers.get("location")).not.toContain("t=ey");
+    });
   });
 
   it("sends a failed customer confirmation to the customer sign-in, staff to the staff sign-in", async () => {

@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { CustomerLoginForm } from "./login-form";
 import { getCurrentTenant } from "@/lib/tenant-data";
+import { loginLinkError } from "@/lib/login-link-error";
 import { AnimatedBackground } from "@/components/animated-background";
 
-export default async function CustomerLoginPage() {
+type Props = {
+  searchParams: Promise<{ error?: string | string[] }>;
+};
+
+export default async function CustomerLoginPage({ searchParams }: Props) {
+  const linkError = loginLinkError((await searchParams).error, "Ask for a new link and open the newest email.");
   const tenant = await getCurrentTenant();
   const orgName = tenant?.organization.name ?? "AI Garage";
   const primaryColor = tenant?.organization.primary_color ?? "#6366f1";
@@ -39,7 +45,7 @@ export default async function CustomerLoginPage() {
       </nav>
 
       <main className="relative z-10 flex min-h-[calc(100vh-72px)] items-center justify-center px-6 pb-12">
-        <CustomerLoginForm garageName={orgName} primaryColor={primaryColor} />
+        <CustomerLoginForm garageName={orgName} primaryColor={primaryColor} initialError={linkError} />
       </main>
     </div>
   );

@@ -9,16 +9,18 @@ type Mode = "magic-link" | "password";
 export function CustomerLoginForm({
   garageName,
   primaryColor = "#6366f1",
+  initialError = null,
 }: {
   garageName: string;
   primaryColor?: string;
+  initialError?: string | null;
 }) {
   const [mode, setMode] = useState<Mode>("magic-link");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

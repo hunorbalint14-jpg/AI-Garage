@@ -30,8 +30,9 @@ function tenantOrigin(slug: string) {
 }
 
 // OTP types /auth/handoff will redeem. "signup" is for email-confirmation links
-// where Supabase issued a confirmation token instead of a magic link.
-export type HandoffOtpType = "magiclink" | "signup";
+// where Supabase issued a confirmation token instead of a magic link; "recovery"
+// is for password-reset links (lib/password-reset).
+export type HandoffOtpType = "magiclink" | "signup" | "recovery";
 
 // opts.confirm marks the confirmation email sent straight after registering:
 // only that link keeps a password chosen before the email was confirmed (see
@@ -46,6 +47,20 @@ export function handoffUrl(
   const typeParam = type === "magiclink" ? "" : `&type=${type}`;
   const intentParam = opts.confirm ? "&intent=confirm" : "";
   return `${tenantOrigin(slug)}/auth/handoff?token_hash=${encodeURIComponent(tokenHash)}&next=${encodeURIComponent(next)}${typeParam}${intentParam}`;
+}
+
+// The same link on any of our hosts: a subdomain (garage or "admin"), or the
+// root domain when null. Built from our configured domain, never from the
+// request's Host header, which the sender of the request controls.
+export function rootHandoffUrl(
+  subdomain: string | null,
+  tokenHash: string,
+  next: string,
+  type: HandoffOtpType,
+): string {
+  if (subdomain) return handoffUrl(subdomain, tokenHash, next, type);
+  const url = new URL(handoffUrl("root", tokenHash, next, type));
+  return `${PROTOCOL}://${ROOT_HOST}${PORT}${url.pathname}${url.search}`;
 }
 
 export async function findTenantSlugForUser(userId: string): Promise<string | null> {
