@@ -94,6 +94,12 @@ export function parseWeeklyHours(raw: unknown): WeeklyHours {
   return Object.keys(out).length === 0 ? { ...DEFAULT_WEEKLY_HOURS } : out;
 }
 
+// Whether hours have been saved at all. The column is NOT NULL default {}, and
+// {} means "not set up yet" (parseWeeklyHours then falls back to the defaults).
+export function hasSavedHours(raw: unknown): boolean {
+  return !!raw && typeof raw === "object" && Object.keys(raw).length > 0;
+}
+
 // Weekday (0–6) of a naive local date string ("YYYY-MM-DD" or with a time).
 // Built from explicit calendar parts so it's the intended calendar weekday
 // regardless of the runtime timezone.
