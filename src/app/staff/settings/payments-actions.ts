@@ -8,6 +8,8 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, connectOnboardingUrls } from "@/lib/stripe";
+import { connectAccountParams } from "@/lib/stripe-connect-account";
+import { reportStripeConnectFailure } from "@/lib/stripe-connect-alert";
 import { logAudit } from "@/lib/audit";
 
 type StartConnectResult = { error: string } | { url: string };
@@ -34,40 +36,24 @@ export async function startStripeConnect(): Promise<StartConnectResult> {
 
   if (!accountId) {
     try {
-      // Accounts v2: Stripe no longer lets us create `type: "express"` accounts,
-      // which made the platform liable for a garage's negative balance. Stripe
-      // now carries that risk (Managed Risk) and bills its fees straight to the
-      // garage; our application fee is unchanged. Responsibilities can't be
-      // edited after creation. The v1 calls elsewhere (account links, login
-      // links, retrieve, account.updated) accept v2 accounts.
-      const account = await stripe.v2.core.accounts.create({
-        display_name: org.name as string,
-        contact_email: ctx.user.email ?? undefined,
-        dashboard: "express",
-        identity: { country: "gb", entity_type: "company" },
-        defaults: {
-          currency: "gbp",
-          profile: {
-            doing_business_as: org.name as string,
-            product_description:
-              "Vehicle servicing, MOT and repair work invoiced through AI Garage.",
-          },
-          responsibilities: { fees_collector: "stripe", losses_collector: "stripe" },
-        },
-        configuration: {
-          merchant: {
-            mcc: "7549", // Towing / automotive services
-            capabilities: { card_payments: { requested: true } },
-          },
-        },
-        metadata: { organization_id: org.id as string },
-      });
+      const account = await stripe.v2.core.accounts.create(
+        connectAccountParams({
+          organizationId: org.id as string,
+          garageName: org.name as string,
+          contactEmail: ctx.user.email ?? undefined,
+        }),
+      );
       accountId = account.id;
       await admin
         .from("organizations")
         .update({ stripe_account_id: accountId })
         .eq("id", org.id);
     } catch (err) {
+      await reportStripeConnectFailure({
+        step: "account create",
+        organizationSlug: ctx.organization.slug,
+        error: err,
+      });
       return {
         error:
           err instanceof Error
@@ -96,6 +82,11 @@ export async function startStripeConnect(): Promise<StartConnectResult> {
     (await cookies()).set(clearedSetupReturnCookie());
     return { url: link.url };
   } catch (err) {
+    await reportStripeConnectFailure({
+      step: "onboarding link",
+      organizationSlug: ctx.organization.slug,
+      error: err,
+    });
     return {
       error:
         err instanceof Error

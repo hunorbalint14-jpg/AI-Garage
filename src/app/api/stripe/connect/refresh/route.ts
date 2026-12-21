@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { withSetupReturn } from "@/lib/setup-copilot-return";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, connectOnboardingUrls } from "@/lib/stripe";
+import { reportStripeConnectFailure } from "@/lib/stripe-connect-alert";
 import { requireOrgAdminForRoute } from "@/lib/org-admin-route";
 
 // Stripe sends the garage here if the onboarding session expires. Generate
@@ -37,6 +38,11 @@ async function handle(request: NextRequest) {
     return NextResponse.redirect(link.url);
   } catch (err) {
     console.error("[stripe/connect/refresh] link create failed", err);
+    await reportStripeConnectFailure({
+      step: "onboarding link",
+      organizationSlug: ctx.organization.slug,
+      error: err,
+    });
     return NextResponse.redirect(new URL("/staff/settings?stripe=link-failed", request.url));
   }
 }
