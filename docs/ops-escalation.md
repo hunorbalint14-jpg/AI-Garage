@@ -88,7 +88,8 @@ owner gets ignored, which is worse than no alert.
   review-requests; a stopped `cron/quote-expiry` leaves quotes pending past
   their expiry.
 - **Stripe webhook failure rate** — `/admin/health` → Webhooks, then Stripe's
-  own dashboard. Failures here mean invoices aren't being marked paid.
+  own dashboard. Failures here mean invoices aren't being marked paid. The
+  failing events' errors are in `webhook_deliveries.error`.
 - **DB connection pool saturation** — Supabase dashboard; look for a runaway
   query or a leaked connection from a recent deploy.
 - **API availability / p95** — Vercel deployment status first, then Supabase.
