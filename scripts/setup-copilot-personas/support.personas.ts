@@ -46,7 +46,7 @@ describe.skipIf(!run)("support assistant after setup", () => {
     garage = { admin: main.admin, ctx: { ...two.ctx, location: main.ctx.location, activeLocation: main.ctx.location } };
   });
 
-  it.each(QUESTIONS)("$ask (as $as)", async ({ ask, as, card, says }) => {
+  it.each(QUESTIONS.map((q) => ({ ...q, who: q.as ?? "owner" })))("$ask (as $who)", async ({ ask, as, card, says }) => {
     const { answerAssist } = await import("@/lib/support-assist-answer");
     const { cardAsText } = await import("@/lib/setup-copilot-shared");
     const settings = async () => {
@@ -68,6 +68,7 @@ describe.skipIf(!run)("support assistant after setup", () => {
 
     expect(await settings(), "no setting changes before Apply").toEqual(before);
     if (card) {
+      expect(res.answer).not.toMatch(/card above/i);
       expect(res.cards?.proposals).toHaveLength(1);
       expect(res.cards!.proposals[0]).toMatchObject({ tier: "confirm", status: "pending", payload: card });
     } else {

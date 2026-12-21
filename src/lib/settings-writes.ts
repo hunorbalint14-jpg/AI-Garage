@@ -114,6 +114,11 @@ export async function countBays(admin: Admin, locationId: string): Promise<numbe
   return count ?? 0;
 }
 
+export async function listBayNames(admin: Admin, locationId: string): Promise<string[]> {
+  const { data } = await admin.from("bays").select("name").eq("location_id", locationId);
+  return ((data ?? []) as { name: string }[]).map((r) => r.name);
+}
+
 // Appends bays after the branch's existing ones; returns the new ids so an
 // undo can remove exactly what was added.
 export async function insertBays(

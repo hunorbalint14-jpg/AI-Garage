@@ -425,6 +425,21 @@ export function mergeHours(saved: unknown, changes: HoursChange[]): { error: str
   return { weekly };
 }
 
+/** Renumber bays the owner didn't name, so "Bay 1" isn't added to a branch that already has one. */
+export function nameNewBays(names: string[], given: unknown, existing: string[]): string[] {
+  // As parseProposalInput reads them: blanks dropped, typed names first.
+  const typed = Array.isArray(given) ? given.filter((n) => str(n, 40)).length : 0;
+  const isTyped = names.map((_, i) => i < typed);
+  const taken = new Set([...existing, ...names.filter((_, i) => isTyped[i])].map((n) => n.trim().toLowerCase()));
+  let n = 0;
+  return names.map((name, i) => {
+    if (isTyped[i]) return name;
+    do n++;
+    while (taken.has(`bay ${n}`));
+    return `Bay ${n}`;
+  });
+}
+
 /** Put the current value beside each line it replaces. Lines match by label; unchanged ones stay plain. */
 export function withCurrentValues(card: ProposalCard, current: { label: string; value: string }[]): ProposalCard {
   const now = new Map(current.map((l) => [l.label, l.value]));

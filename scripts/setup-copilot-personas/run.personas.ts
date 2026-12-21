@@ -66,7 +66,7 @@ Each step you see the chat so far and what's on screen now. Reply with ONLY a JS
   "type": "<free text>",             // OR type a message instead of tapping
   "note": "<one line: anything confusing, wrong or annoying you noticed on this screen, else empty>"
 }
-Rules: apply a waiting card only if it matches your brief (on a price list, fill in the prices from your brief, null for the rest, keep=false for rows you don't offer). Don't press hand-off buttons or invite Send buttons (they're not listed as cards for you). Give either "pick" or "type", not both, unless there is no question open, then use "type". Be a realistic, slightly busy owner.`;
+Rules: apply a waiting card only if it matches your brief (on a price list, fill in the prices from your brief, null for the rest (a price already on the row stays), keep=false for rows you don't offer). Don't press hand-off buttons or invite Send buttons (they're not listed as cards for you). Give either "pick" or "type", not both, unless there is no question open, then use "type". Be a realistic, slightly busy owner.`;
   const res = await anthropic.messages.create({
     model: OWNER_MODEL,
     max_tokens: 800,
@@ -170,7 +170,7 @@ describe.each(personas)("setup copilot persona: $key", (persona) => {
           if (!original) continue;
           let p = original;
           if (p.payload.kind === "services") {
-            const rows = p.payload.items.map((_, i) => ({ price: a.prices?.[i] ?? null, include: a.keep?.[i] ?? true }));
+            const rows = p.payload.items.map((it, i) => ({ price: a.prices?.[i] ?? it.price, include: a.keep?.[i] ?? true }));
             const edited = shared.applyServiceEdits(p.payload, { rows });
             if ("error" in edited) {
               errors.push(`turn ${turns}: price card edit refused: ${edited.error}`);

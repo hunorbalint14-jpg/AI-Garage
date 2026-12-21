@@ -25,6 +25,7 @@ import {
   readBusinessHours,
   writeBusinessHours,
   countBays,
+  listBayNames,
   insertBays,
   deleteBays,
   readBranchAddress,
@@ -59,6 +60,7 @@ import {
   UNDOABLE_KINDS,
   ORG_KINDS,
   mergeHours,
+  nameNewBays,
   withCurrentValues,
   describePolicies,
   type HandoffState,
@@ -1328,6 +1330,10 @@ async function executeTool(
     if ("error" in merged) return { text: merged.error, isError: true };
     parsed.payload = { ...parsed.payload, weekly: merged.weekly };
   }
+  if (parsed.payload.kind === "bays") {
+    const given = (input as { names?: unknown } | null)?.names;
+    parsed.payload = { ...parsed.payload, names: nameNewBays(parsed.payload.names, given, await listBayNames(admin, ctx.location.id)) };
+  }
   if (parsed.payload.kind === "branches") {
     const included = includedLocations(ctx.tenantBilling);
     const have = await countLocations(admin, ctx.organization.id);
@@ -1476,7 +1482,7 @@ export function isSupportSettingsTool(name: string): boolean {
 
 /** Added to the support assistant's instructions when the owner may change settings through it. */
 export const SUPPORT_SETTINGS_PROMPT = `CHANGING SETTINGS
-This staff member is the garage's owner, so when they ask you to change a setting you have a tool for, suggest it with that tool instead of explaining where to click. The tool puts a card under your reply showing the new value beside the current one. Nothing changes until they press Apply on it, so say the change is ready for them to check and apply. Never say it is done or saved.
+This staff member is the garage's owner, so when they ask you to change a setting you have a tool for, suggest it with that tool instead of explaining where to click. The tool puts a card under your reply showing the new value beside the current one. Nothing changes until they press Apply on it, so say the change is ready for them to check and apply. The card is always below your reply, never above. Never say it is done or saved.
 - Only suggest a change the owner asked for. A question ("what are our Saturday hours?", "how do deposits work?") gets an answer, not a card.
 - Call get_current_settings first. For a list in the AI profile, send the whole new list, keeping what is already there unless they asked to remove it.
 - Never guess a value. If they didn't give the figure, the day or the times, ask for it in one short question. Never suggest what they should charge.

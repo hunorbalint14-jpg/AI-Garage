@@ -133,6 +133,14 @@ describe("support assistant changing settings", () => {
     expect(db.writes).toEqual([]);
   });
 
+  it("numbers new bays on from the ones the branch has", async () => {
+    db.tables.bays.push({ id: "b1", location_id: "l_main", name: "Bay 1" }, { id: "b2", location_id: "l_main", name: "MOT bay" }, { id: "b3", location_id: "l_york", name: "Bay 2" });
+    const plain = await runSupportSettingsTool(db.admin as never, ctxAt(main), "add_bays", { count: 2 });
+    expect(plain.proposal?.payload).toMatchObject({ names: ["Bay 2", "Bay 3"] });
+    const named = await runSupportSettingsTool(db.admin as never, ctxAt(main), "add_bays", { count: 2, names: ["Tyre bay"] });
+    expect(named.proposal?.payload).toMatchObject({ names: ["Tyre bay", "Bay 2"] });
+  });
+
   it("applies over the hours saved at that moment, and undoes back to them", async () => {
     const ctx = ctxAt(main);
     const { proposal } = await runSupportSettingsTool(db.admin as never, ctx, "change_opening_hours", saturday);
