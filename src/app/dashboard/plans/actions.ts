@@ -33,7 +33,7 @@ async function refundUnspentAcrossCharges(
   let invoices: Stripe.Invoice[] = [];
   try {
     const list = await stripe.invoices.list(
-      { subscription: stripeSubId, status: "paid", limit: 100 },
+      { subscription: stripeSubId, status: "paid", limit: 100, expand: ["data.payments"] },
       { stripeAccount: stripeAccountId },
     );
     invoices = list.data;
@@ -41,12 +41,13 @@ async function refundUnspentAcrossCharges(
     console.error("[plans] list invoices for refund failed", err);
     return { refundedPence: 0, refundIds: [] };
   }
-  for (const inv of invoices) {
+  // Stripe keeps an invoice's PaymentIntent on its payments, not the invoice.
+  for (const payment of invoices.flatMap((inv) => inv.payments?.data ?? [])) {
     if (remaining <= 0) break;
-    const piRaw = (inv as unknown as { payment_intent?: string | { id: string } | null }).payment_intent;
+    const piRaw = payment.payment.payment_intent;
     const pi = typeof piRaw === "string" ? piRaw : piRaw?.id ?? null;
-    const paid = inv.amount_paid ?? 0;
-    if (!pi || paid <= 0) continue;
+    const paid = payment.amount_paid ?? 0;
+    if (payment.status !== "paid" || !pi || paid <= 0) continue;
     const amount = Math.min(remaining, paid);
     try {
       const r = await stripe.refunds.create(
@@ -56,8 +57,11 @@ async function refundUnspentAcrossCharges(
       refundIds.push(r.id);
       remaining -= amount;
     } catch (err) {
-      console.error("[plans] unspent refund chunk failed", { invoice: inv.id, err });
+      console.error("[plans] unspent refund chunk failed", { invoice: payment.invoice, err });
     }
+  }
+  if (remaining > 0) {
+    console.error("[plans] unspent balance not fully refunded", { subscription: stripeSubId, owedPence: amountPence, shortPence: remaining });
   }
   return { refundedPence: amountPence - remaining, refundIds };
 }
