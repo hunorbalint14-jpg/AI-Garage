@@ -182,10 +182,7 @@ ${preheader}
   <tr><td align="center" style="padding:28px 16px">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:100%">
       <tr><td style="background:${CARD};border:1px solid ${BORDER};border-radius:16px 16px 0 0;border-bottom:none;padding:22px 28px">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-          <td style="vertical-align:middle">${brandMark}</td>
-          <td style="vertical-align:middle;text-align:right"><span style="display:inline-block;width:28px;height:3px;border-radius:2px;background:${accent}"></span></td>
-        </tr></table>
+        ${brandMark}
       </td></tr>
       <tr><td style="background:${CARD};border-left:1px solid ${BORDER};border-right:1px solid ${BORDER};padding:8px 28px 28px">
         ${badge}${heading}${opts.bodyHtml}${details}${cta}
