@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER, parsePrice, applyServiceEdits, policyColumnsFor } from "./setup-copilot-shared";
+import { tierFor, parseClock, parseProposalInput, describeProposal, BASE_TIER, parsePrice, applyServiceEdits, policyColumnsFor, mergeHours, withCurrentValues, contextForBranch, cardAsText } from "./setup-copilot-shared";
 
 describe("tierFor", () => {
   it("auto-applies low-risk settings only while prelive", () => {
@@ -310,5 +310,70 @@ describe("policyColumnsFor", () => {
       quote_validity_days: 14,
     });
     expect(policyColumnsFor({ depositPct: 20, depositMinTotal: 500 })).toEqual({ quote_deposit_pct: 20, quote_deposit_min_total: 500 });
+  });
+});
+
+describe("changing some opening hours", () => {
+  const nineToFive = { open: 540, close: 1020 };
+
+  it("keeps the days that aren't mentioned", () => {
+    const parsed = parseProposalInput("change_opening_hours", { days: [{ day: "saturday", open: "09:00", close: "13:00" }, { day: "monday", closed: true }] });
+    if ("error" in parsed || parsed.payload.kind !== "opening_hours") throw new Error("should parse");
+    const merged = mergeHours({ 1: nineToFive, 2: nineToFive }, parsed.payload.changes!);
+    expect(merged).toEqual({ weekly: { 2: nineToFive, 6: { open: 540, close: 780 } } });
+    expect(describeProposal(parsed.payload).lines.map((l) => l.label)).toHaveLength(2);
+  });
+
+  it("refuses times it can't use", () => {
+    for (const days of [
+      [],
+      [{ day: "someday", closed: true }],
+      [{ day: "friday" }],
+      [{ day: "friday", open: "17:00", close: "09:00" }],
+      [{ day: "friday", closed: true }, { day: "friday", open: "09:00", close: "17:00" }],
+    ]) {
+      expect(parseProposalInput("change_opening_hours", { days })).toHaveProperty("error");
+    }
+  });
+
+  it("won't leave the branch with no open days", () => {
+    expect(mergeHours({ 1: nineToFive }, [{ weekday: 1, hours: null }])).toHaveProperty("error");
+  });
+
+  it("starts from the default hours when none are saved, as bookings do", () => {
+    const merged = mergeHours({}, [{ weekday: 6, hours: { open: 540, close: 780 } }]);
+    if ("error" in merged) throw new Error(merged.error);
+    expect(Object.keys(merged.weekly).length).toBeGreaterThan(1);
+  });
+});
+
+describe("branch address", () => {
+  it("needs a real address and always waits for Apply", () => {
+    expect(parseProposalInput("set_branch_address", { address: "x" })).toHaveProperty("error");
+    expect(parseProposalInput("set_branch_address", { address: " 1 High St, Leeds " })).toMatchObject({ payload: { kind: "branch_address", address: "1 High St, Leeds" } });
+    expect(tierFor("branch_address", false)).toBe("confirm");
+  });
+});
+
+describe("withCurrentValues", () => {
+  it("shows the old value only where it changes", () => {
+    const card = withCurrentValues(
+      { title: "Policies", lines: [{ label: "Deposit", value: "20%" }, { label: "Labour rate", value: "£70" }, { label: "New", value: "1" }] },
+      [{ label: "Deposit", value: "10%" }, { label: "Labour rate", value: "£70" }],
+    );
+    expect(card.lines).toEqual([{ label: "Deposit", value: "20%", was: "10%" }, { label: "Labour rate", value: "£70" }, { label: "New", value: "1" }]);
+    expect(cardAsText(card)).toContain("Deposit 20% (was 10%)");
+  });
+});
+
+describe("contextForBranch", () => {
+  const a = { id: "a" };
+  const b = { id: "b" };
+  const ctx = { location: a, activeLocation: a, accessibleLocations: [a, b] };
+
+  it("points at the card's branch, or nowhere if the owner can't act there", () => {
+    expect(contextForBranch(ctx, "a")).toBe(ctx);
+    expect(contextForBranch(ctx, "b")).toMatchObject({ location: b, activeLocation: b });
+    expect(contextForBranch(ctx, "gone")).toBeNull();
   });
 });

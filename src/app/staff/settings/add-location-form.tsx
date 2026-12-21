@@ -2,16 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { addLocation } from "./actions";
+import { openBranchSetup } from "@/components/staff/setup-copilot/open-branch-setup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
 
-export function AddLocationForm() {
+/** `guidedSetup`: the owner can have the copilot walk them through the new branch. */
+export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ id: string; name: string } | null>(null);
 
   const confirm = useConfirm();
 
@@ -35,7 +37,7 @@ export function AddLocationForm() {
       if ("error" in result) {
         setError(result.error);
       } else if ("success" in result) {
-        setDone(result.name);
+        setDone({ id: result.id, name: result.name });
         setOpen(false);
       }
     });
@@ -44,10 +46,31 @@ export function AddLocationForm() {
   if (done) {
     return (
       <div className="rounded-md border border-ws-green-border bg-ws-green-bg p-3 text-sm text-ws-green">
-        <strong>{done}</strong> created. Switch to it with the branch picker in the top bar.{" "}
-        <button className="underline" onClick={() => setDone(null)}>
-          Add another
-        </button>
+        <strong>{done.name}</strong> created.{" "}
+        {guidedSetup
+          ? "Next, set its address, hours, bays and price list."
+          : "Switch to it with the branch picker in the top bar."}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          {guidedSetup && (
+            <Button
+              type="button"
+              size="sm"
+              loading={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const res = await openBranchSetup(done.id);
+                  if (res.error) setError(res.error);
+                })
+              }
+            >
+              Set up {done.name}
+            </Button>
+          )}
+          <button type="button" className="underline" onClick={() => setDone(null)}>
+            Add another
+          </button>
+        </div>
+        {error && <p className="mt-2 text-ws-red">{error}</p>}
       </div>
     );
   }

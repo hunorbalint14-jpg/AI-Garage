@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { renameLocation, setPrimaryLocation } from "./actions";
+import { openBranchSetup } from "@/components/staff/setup-copilot/open-branch-setup";
+import { isPrelive } from "@/lib/prelive";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Loc = { id: string; slug: string; name: string; address: string | null };
+type Loc = { id: string; slug: string; name: string; address: string | null; live_at: string | null };
 
 // Settings → Locations: edit a branch's name + postal address and choose the
 // org's primary branch. The address prints on every client-facing comm, so a
@@ -17,11 +19,14 @@ export function LocationsManager({
   primaryLocationId,
   canManage,
   rootHost,
+  guidedSetup = false,
 }: {
   locations: Loc[];
   primaryLocationId: string | null;
   canManage: boolean;
   rootHost: string;
+  /** The owner can open the copilot on a branch that isn't live yet. */
+  guidedSetup?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -54,6 +59,14 @@ export function LocationsManager({
     });
   }
 
+  function setUp(id: string) {
+    setError(null);
+    startTransition(async () => {
+      const res = await openBranchSetup(id);
+      if (res.error) setError(res.error);
+    });
+  }
+
   function makePrimary(id: string) {
     setError(null);
     const fd = new FormData();
@@ -76,7 +89,7 @@ export function LocationsManager({
             className="flex flex-col gap-2 rounded-md border px-3 py-2 text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2">
                 {editing ? (
                   <Input
                     value={draftName}
@@ -110,6 +123,11 @@ export function LocationsManager({
                     </>
                   ) : (
                     <>
+                      {guidedSetup && locations.length > 1 && isPrelive(l) && (
+                        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setUp(l.id)}>
+                          Guided setup
+                        </Button>
+                      )}
                       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => startEdit(l)}>
                         Edit
                       </Button>

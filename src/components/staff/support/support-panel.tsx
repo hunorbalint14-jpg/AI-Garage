@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { SupportTicket, SupportTicketMessage } from "@/lib/support-tickets-shared";
 import type { SupportLauncherProps } from "./support-launcher";
+import type { Proposal } from "@/lib/setup-copilot-shared";
 import { AssistChat } from "./views/assist-chat";
 import { EscalateForm, type EscalateFormState } from "./views/escalate-form";
 import { SentView } from "./views/sent-view";
@@ -15,6 +16,8 @@ export type ChatMsg = {
   body: string;
   // href is null for knowledge-base sources (no manual section to link to).
   source?: { label: string; href: string | null };
+  // Settings changes the assistant suggested, for the owner to apply.
+  cards?: { sessionId: string; proposals: Proposal[] };
 };
 
 export type PanelView = "chat" | "escalate" | "sent" | "tickets" | "thread";

@@ -1,8 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Send } from "lucide-react";
+import {
+  applyCopilotProposal,
+  dismissCopilotProposal,
+  undoCopilotProposal,
+  type CopilotActionResult,
+} from "@/app/staff/onboarding/copilot-actions";
+import { ProposalCardView } from "@/components/staff/setup-copilot/proposal-card";
+import { openBranchSetup } from "@/components/staff/setup-copilot/open-branch-setup";
+import { cardAsText } from "@/lib/setup-copilot-shared";
 import type { ChatMsg } from "../support-panel";
+
+// What the assistant is told about its earlier answer: the text, and where any
+// change it suggested got to ("and Sunday too" needs to know).
+const CARD_STATUS = { pending: "waiting for Apply", applied: "applied", dismissed: "dismissed", undone: "undone" } as const;
+function historyBody(m: ChatMsg): string {
+  const cards = m.cards?.proposals.map((p) => `[Card, ${CARD_STATUS[p.status]}: ${cardAsText(p.card)}]`) ?? [];
+  return [m.body, ...cards].join("\n");
+}
 
 // Route-contextual suggestion chips; key = first path segment after /staff.
 const SUGGESTIONS: Record<string, string[]> = {
@@ -38,6 +55,8 @@ export function AssistChat({
 }) {
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [cardPending, startCard] = useTransition();
+  const [cardError, setCardError] = useState<{ index: number; text: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -68,7 +87,7 @@ export function AssistChat({
     const history = messages
       .slice(1)
       .slice(-8)
-      .map((m) => ({ role: m.role, body: m.body }));
+      .map((m) => ({ role: m.role, body: historyBody(m) }));
     setMessages((m) => [...m, { role: "user", body: question }]);
     setDraft("");
     setThinking(true);
@@ -81,6 +100,7 @@ export function AssistChat({
       const data = (await res.json()) as {
         answer?: string;
         sources?: { label: string; href: string }[];
+        cards?: ChatMsg["cards"];
         error?: string;
       };
       if (!res.ok || !data.answer) {
@@ -91,7 +111,7 @@ export function AssistChat({
       } else {
         setMessages((m) => [
           ...m,
-          { role: "assistant", body: data.answer!, source: data.sources?.[0] },
+          { role: "assistant", body: data.answer!, source: data.sources?.[0], cards: data.cards },
         ]);
       }
     } catch {
@@ -102,6 +122,34 @@ export function AssistChat({
     } finally {
       setThinking(false);
     }
+  }
+
+  function cardAction(
+    index: number,
+    fn: (sessionId: string, proposalId: string, edits?: unknown) => Promise<CopilotActionResult>,
+    proposalId: string,
+    edits?: unknown,
+  ) {
+    const sessionId = messages[index]?.cards?.sessionId;
+    if (!sessionId) return;
+    setCardError(null);
+    startCard(async () => {
+      try {
+        const res = await fn(sessionId, proposalId, edits);
+        if ("error" in res) return setCardError({ index, text: res.error });
+        setMessages((all) => all.map((m, i) => (i === index ? { ...m, cards: { sessionId, proposals: res.proposals } } : m)));
+      } catch {
+        setCardError({ index, text: "Couldn't reach the server. Check your connection and try again." });
+      }
+    });
+  }
+
+  function setUpBranch(index: number, locationId: string) {
+    setCardError(null);
+    startCard(async () => {
+      const res = await openBranchSetup(locationId);
+      if (res.error) setCardError({ index, text: res.error });
+    });
   }
 
   const segment = pathname.split("/")[2] ?? "";
@@ -141,6 +189,23 @@ export function AssistChat({
                   )}
                 </div>
               </div>
+              {m.cards && (
+                <div className="ml-[30px] flex flex-col gap-2 text-[#e6e8eb]">
+                  {m.cards.proposals.map((p) => (
+                    <ProposalCardView
+                      key={p.id}
+                      proposal={p}
+                      brandColor={brandColor}
+                      disabled={cardPending}
+                      onApply={(edits) => cardAction(i, applyCopilotProposal, p.id, edits)}
+                      onDismiss={() => cardAction(i, dismissCopilotProposal, p.id)}
+                      onUndo={() => cardAction(i, undoCopilotProposal, p.id)}
+                      onSetUpBranch={(id) => setUpBranch(i, id)}
+                    />
+                  ))}
+                  {cardError?.index === i && <p className="text-xs text-red-400">{cardError.text}</p>}
+                </div>
+              )}
               {/* Post-answer actions under the latest assistant answer only */}
               {i === lastIdx && i > 0 && !thinking && (
                 <div className="ml-[30px] flex flex-wrap gap-1.5">

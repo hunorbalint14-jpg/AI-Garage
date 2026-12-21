@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUESTION_IDS, answerText, customQuestion, getQuestion, questionAsToolText } from "./setup-copilot-questions";
+import { BRANCH_QUESTION_IDS, QUESTION_IDS, SETUP_QUESTION_IDS, answerText, customQuestion, fillQuestion, getQuestion, questionAsToolText } from "./setup-copilot-questions";
 import { SPECIALISM_OPTIONS, TONE_OPTIONS } from "./ai-profile-shared";
 
 describe("setup copilot question bank", () => {
@@ -55,5 +55,20 @@ describe("setup copilot question bank", () => {
   it("joins multi-select answers", () => {
     expect(answerText({ mode: "multi" }, ["MOT", "Brakes"])).toBe("MOT, Brakes");
     expect(answerText({ mode: "single" }, ["2"])).toBe("2");
+  });
+
+  it("offers a 20% deposit as a tap", () => {
+    expect(getQuestion("quote_deposit")!.choices.find((c) => c.label === "20%")?.meaning).toBe("deposit_pct 20");
+  });
+
+  it("keeps the later-branch questions out of first-login setup, and gives them real names", () => {
+    expect(SETUP_QUESTION_IDS.some((id) => id.startsWith("branch_"))).toBe(false);
+    for (const id of BRANCH_QUESTION_IDS) {
+      const q = fillQuestion(getQuestion(id)!, { main: "Leeds $& Co", branch: "York" });
+      expect(JSON.stringify(q)).not.toMatch(/\{(main|branch)\}/);
+    }
+    const hours = fillQuestion(getQuestion("branch_hours")!, { main: "Leeds $& Co", branch: "York" });
+    expect(hours.prompt).toBe("When is York open?");
+    expect(hours.choices[0].label).toBe("Same as Leeds $& Co");
   });
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
+import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readDepositMinTotal, readLabourChargeRate } from "@/lib/settings-writes";
 import { SettingsForm } from "./settings-form";
@@ -34,7 +35,7 @@ import { SiteSection } from "./site-section";
 import { MtdReadinessCard } from "./mtd-readiness-card";
 import { getMtdReadiness } from "@/lib/mtd-readiness";
 
-type LocationRow = { id: string; slug: string; name: string; address: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; created_at: string };
+type LocationRow = { id: string; slug: string; name: string; address: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; live_at: string | null; created_at: string };
 
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
 const ROOT_HOST = ROOT.split(":")[0];
@@ -58,7 +59,7 @@ export default async function SettingsPage({
       .single(),
     admin
       .from("locations")
-      .select("id, slug, name, address, invoice_prefix, mot_subcontracted, created_at")
+      .select("id, slug, name, address, invoice_prefix, mot_subcontracted, live_at, created_at")
       .eq("organization_id", ctx.organization.id)
       .order("created_at", { ascending: true }),
     admin
@@ -83,6 +84,8 @@ export default async function SettingsPage({
 
   const org = orgRes.data;
   const locations = (locationsRes.data ?? []) as LocationRow[];
+  // The copilot is for the account owner only, unlike the rest of this page.
+  const guidedSetup = tab === "locations" && (await setupCopilotRefusal(ctx)) === null;
   const isOwner = ctx.orgRole === "owner" || ctx.orgRole === "admin";
   const weeklyHours = parseWeeklyHours((currentLocRes.data as { business_hours?: unknown } | null)?.business_hours);
   const passkeys = (passkeysRes.data ?? []) as PasskeyRow[];
@@ -476,9 +479,10 @@ export default async function SettingsPage({
             primaryLocationId={ctx.organization.primary_location_id}
             canManage={isOwner}
             rootHost={ROOT_HOST}
+            guidedSetup={guidedSetup}
           />
 
-          {isOwner && <AddLocationForm />}
+          {isOwner && <AddLocationForm guidedSetup={guidedSetup} />}
         </section>
       )}
 

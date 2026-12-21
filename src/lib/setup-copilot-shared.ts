@@ -14,6 +14,8 @@ import {
   WEEKDAY_FULL,
   WEEKDAY_ORDER,
   formatDayHours,
+  parseWeeklyHours,
+  type DayHours,
   type WeeklyHours,
 } from "@/lib/business-hours";
 import {
@@ -43,6 +45,7 @@ export type ProposalKind =
   | "services"
   | "policies"
   | "branches"
+  | "branch_address"
   | "team_invites"
   | "handoff";
 export type ProposalTier = "auto" | "confirm";
@@ -60,6 +63,8 @@ export const BASE_TIER: Record<ProposalKind, ProposalTier> = {
   policies: "confirm",
   // A new branch is a new site customers can book (and may count towards the plan).
   branches: "confirm",
+  // Printed on customer emails, texts and invoices.
+  branch_address: "confirm",
   // Invites email real people: each one sends only on the owner's own click.
   team_invites: "confirm",
   // Stripe, accounting, logo and import are done by the owner on a button.
@@ -71,12 +76,18 @@ export const BASE_TIER: Record<ProposalKind, ProposalTier> = {
  * invites and finished hand-offs can't: they're removed in Settings.
  */
 export const UNDOABLE_KINDS: ReadonlySet<ProposalKind> = new Set([
-  "business_details", "opening_hours", "bays", "mot_arrangement", "ai_profile", "services", "policies",
+  "business_details", "opening_hours", "bays", "mot_arrangement", "ai_profile", "services", "policies", "branch_address",
 ]);
 
-/** Live branches confirm everything: hours and bays then shape real bookings. */
-export function tierFor(kind: ProposalKind, branchLive: boolean): ProposalTier {
-  return branchLive ? "confirm" : BASE_TIER[kind];
+/**
+ * Kinds that change the whole business rather than one branch (for the audit
+ * log, and for saying on a card who a change affects).
+ */
+export const ORG_KINDS: ReadonlySet<ProposalKind> = new Set(["business_details", "ai_profile", "policies", "branches"]);
+
+/** A live garage confirms everything: hours and bays then shape real bookings. */
+export function tierFor(kind: ProposalKind, live: boolean): ProposalTier {
+  return live ? "confirm" : BASE_TIER[kind];
 }
 
 export type ProposalPayload =
@@ -88,7 +99,16 @@ export type ProposalPayload =
       /** What HMRC said about the VAT number, shown on the card. */
       vatCheck?: VatCheckSummary;
     }
-  | { kind: "opening_hours"; weekly: WeeklyHours }
+  | {
+      kind: "opening_hours";
+      weekly: WeeklyHours;
+      /**
+       * Set when only some days change (support assistant). Apply merges these
+       * into the hours saved at that moment, so a card left open for a while
+       * can't put the other days back to what they were.
+       */
+      changes?: HoursChange[];
+    }
   | { kind: "bays"; names: string[] }
   | { kind: "mot_arrangement"; motSubcontracted: boolean }
   | { kind: "ai_profile"; answers: Partial<AiProfileAnswers> }
@@ -100,8 +120,12 @@ export type ProposalPayload =
     }
   | { kind: "policies"; values: PricingPolicies }
   | { kind: "branches"; branches: BranchDraft[] }
+  | { kind: "branch_address"; address: string }
   | { kind: "team_invites"; invites: InviteDraft[] }
   | HandoffPayload;
+
+/** One day's new hours. hours null = closed that day. */
+export type HoursChange = { weekday: number; hours: DayHours | null };
 
 /** An extra site the owner named. Created prelive, like any new branch. */
 export type BranchDraft = { name: string; address: string | null };
@@ -179,6 +203,9 @@ export type ServiceDraft = {
   durationMinutes: number;
   vatTreatment: VatTreatment;
   hint?: string;
+  /** Copied from another branch: that service's own setting, when it differs from the card's. */
+  vatIncluded?: boolean;
+  description?: string | null;
 };
 
 export type VatCheckSummary =
@@ -186,7 +213,9 @@ export type VatCheckSummary =
   | { status: "not_found" }
   | { status: "unavailable" };
 
-export type ProposalCard = { title: string; lines: { label: string; value: string }[] };
+/** `was` = the value being replaced, shown when changing a garage that's already set up. */
+export type ProposalCardLine = { label: string; value: string; was?: string };
+export type ProposalCard = { title: string; lines: ProposalCardLine[] };
 
 export type Proposal = {
   id: string;
@@ -242,12 +271,14 @@ const str = (v: unknown, max: number): string => (typeof v === "string" ? v.trim
 export const PROPOSAL_TOOL_KINDS: Record<string, ProposalKind> = {
   propose_business_details: "business_details",
   set_opening_hours: "opening_hours",
+  change_opening_hours: "opening_hours",
   add_bays: "bays",
   set_mot_arrangement: "mot_arrangement",
   update_ai_profile: "ai_profile",
   propose_services: "services",
   propose_policies: "policies",
   propose_branches: "branches",
+  set_branch_address: "branch_address",
   draft_team_invites: "team_invites",
   offer_handoff: "handoff",
 };
@@ -357,6 +388,70 @@ export function applyServiceEdits(
   return { payload: { ...payload, items } };
 }
 
+/** Tool input for changing some days and leaving the rest. `weekly` is filled in from the saved hours. */
+function parseHoursChanges(r: Record<string, unknown>): { error: string } | { payload: ProposalPayload } {
+  if (!Array.isArray(r.days) || r.days.length === 0) return { error: "Give at least one day to change." };
+  const changes: HoursChange[] = [];
+  for (const d of r.days) {
+    const row = (d && typeof d === "object" ? d : {}) as Record<string, unknown>;
+    const weekday = DAY_NAMES[str(row.day, 12).toLowerCase()];
+    if (weekday === undefined) return { error: `Unknown day "${String(row.day)}". Use monday … sunday.` };
+    if (changes.some((c) => c.weekday === weekday)) return { error: `${WEEKDAY_FULL[weekday]} is listed twice.` };
+    if (row.closed === true) {
+      changes.push({ weekday, hours: null });
+      continue;
+    }
+    const open = parseClock(row.open);
+    const close = parseClock(row.close);
+    if (open === null || close === null || open >= close) {
+      return { error: `${WEEKDAY_FULL[weekday]} needs an opening time before its closing time, as HH:MM, or closed true.` };
+    }
+    changes.push({ weekday, hours: { open, close } });
+  }
+  return { payload: { kind: "opening_hours", weekly: {}, changes } };
+}
+
+/**
+ * Saved hours with some days changed. A branch with no hours saved runs on the
+ * defaults, so those are what the untouched days keep.
+ */
+export function mergeHours(saved: unknown, changes: HoursChange[]): { error: string } | { weekly: WeeklyHours } {
+  const weekly = { ...parseWeeklyHours(saved) };
+  for (const c of changes) {
+    if (c.hours) weekly[c.weekday] = c.hours;
+    else delete weekly[c.weekday];
+  }
+  if (Object.keys(weekly).length === 0) return { error: "That would leave no open days. Keep at least one, or add special closed days in Settings > Booking." };
+  return { weekly };
+}
+
+/** Put the current value beside each line it replaces. Lines match by label; unchanged ones stay plain. */
+export function withCurrentValues(card: ProposalCard, current: { label: string; value: string }[]): ProposalCard {
+  const now = new Map(current.map((l) => [l.label, l.value]));
+  return {
+    ...card,
+    lines: card.lines.map((l) => {
+      const was = now.get(l.label);
+      return was !== undefined && was !== l.value ? { ...l, was } : l;
+    }),
+  };
+}
+
+/**
+ * The branch a session's cards belong to may not be the one the owner is
+ * looking at now (they can switch in another tab, or leave a card open).
+ * Returns the context pointed at the session's branch, or null when the owner
+ * can no longer act there.
+ */
+export function contextForBranch<L extends { id: string }, C extends { location: L; activeLocation: L; accessibleLocations: L[] }>(
+  ctx: C,
+  locationId: string,
+): C | null {
+  if (ctx.location.id === locationId) return ctx;
+  const location = ctx.accessibleLocations.find((l) => l.id === locationId);
+  return location ? { ...ctx, location, activeLocation: location } : null;
+}
+
 export function parseProposalInput(toolName: string, input: unknown): { error: string } | { payload: ProposalPayload } {
   const kind = PROPOSAL_TOOL_KINDS[toolName];
   if (!kind) return { error: `Unknown tool ${toolName}.` };
@@ -377,6 +472,7 @@ export function parseProposalInput(toolName: string, input: unknown): { error: s
       return { payload: { kind, value: vat.value } };
     }
     case "opening_hours": {
+      if (toolName === "change_opening_hours") return parseHoursChanges(r);
       if (!Array.isArray(r.days) || r.days.length === 0) return { error: "Give at least one open day." };
       const raw: Record<number, { open: number | null; close: number | null }> = {};
       for (const d of r.days) {
@@ -455,6 +551,11 @@ export function parseProposalInput(toolName: string, input: unknown): { error: s
         branches.push({ name, address: str(row.address, 500) || null });
       }
       return { payload: { kind, branches } };
+    }
+    case "branch_address": {
+      const address = str(r.address, 500);
+      if (address.length < 5) return { error: "Give the branch's full postal address, as the owner typed it." };
+      return { payload: { kind, address } };
     }
     case "team_invites": {
       if (!Array.isArray(r.invites) || r.invites.length === 0) return { error: "Give at least one person to invite." };
@@ -560,8 +661,8 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
     }
     case "opening_hours":
       return {
-        title: "Opening hours",
-        lines: WEEKDAY_ORDER.map((wd) => {
+        title: payload.changes ? "Change opening hours" : "Opening hours",
+        lines: WEEKDAY_ORDER.filter((wd) => !payload.changes || payload.changes.some((c) => c.weekday === wd)).map((wd) => {
           const h = payload.weekly[wd];
           return { label: WEEKDAY_FULL[wd], value: h ? formatDayHours(h) : "Closed" };
         }),
@@ -591,6 +692,8 @@ export function describeProposal(payload: ProposalPayload): ProposalCard {
         title: payload.branches.length === 1 ? "Add 1 branch" : `Add ${payload.branches.length} branches`,
         lines: payload.branches.map((b) => ({ label: b.name, value: b.address ?? "Address to add" })),
       };
+    case "branch_address":
+      return { title: "Branch address", lines: [{ label: "Address", value: payload.address }] };
     case "team_invites":
       return {
         title: payload.invites.length === 1 ? "Invite 1 person" : `Invite ${payload.invites.length} people`,
@@ -702,7 +805,7 @@ export function formatDuration(minutes: number): string {
 
 /** One line per card, for telling the model what the owner now has. */
 export function cardAsText(card: ProposalCard): string {
-  return `${card.title}: ${card.lines.map((l) => `${l.label} ${l.value}`).join("; ")}`;
+  return `${card.title}: ${card.lines.map((l) => `${l.label} ${l.value}${l.was !== undefined ? ` (was ${l.was})` : ""}`).join("; ")}`;
 }
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,15 @@ export type Persona = {
   ownerName: string;
   plan: "starter" | "pro";
   brief: string;
+  /** Start from a garage that's already trading, setting up a second branch with this name. */
+  laterBranch?: string;
   expect: {
+    /** Text the saved branch address must contain. */
+    address?: string;
+    /** Weekdays with hours, 0 = Sunday, in order. */
+    openDays?: number[];
+    /** The branch's whole price list. */
+    prices?: Record<string, number | null>;
     vatRegistered?: boolean;
     businessStructure?: string;
     companyLookup?: boolean;
@@ -137,6 +145,28 @@ One site. No staff yet. You want card payments. No logo yet. No customers to imp
       branchesCard: false,
       invitesCard: false,
       handoffs: ["stripe", "accounting"],
+    },
+  },
+  {
+    key: "later-branch",
+    garageName: "Hartley Motors",
+    ownerName: "Robin Hartley",
+    plan: "pro",
+    laterBranch: "Hartley Motors York",
+    brief: `You own Hartley Motors, already up and running on the app in Leeds. You've just opened a second site, Hartley Motors York, and this chat sets up that branch only.
+Address: 22 Foss Lane, York YO31 7UP. Same opening hours as the Leeds branch. 2 bays. York can't test MOTs, so you take them to the Leeds branch for the test, and still sell MOTs at York.
+Copy the price list from Leeds and keep every price except the full service, which is £230 at York.
+You'll add the York team later. If asked about VAT, labour rates or anything shared by the whole business, say that's already sorted.`,
+    expect: {
+      address: "YO31 7UP",
+      openDays: [1, 2, 3, 4, 5, 6],
+      bays: 2,
+      motSubcontracted: true,
+      prices: { "Full service": 230, "Interim service": 140, "MOT test (class 4)": 54.85 },
+      asked: ["branch_hours", "bay_count", "branch_mot", "branch_price_list", "branch_team"],
+      notAsked: ["business_structure", "vat_status", "labour_rate", "quote_deposit", "tone"],
+      invitesCard: false,
+      handoffs: [],
     },
   },
 ];

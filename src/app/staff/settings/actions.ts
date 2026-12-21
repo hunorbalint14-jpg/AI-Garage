@@ -273,7 +273,7 @@ export type AddLocationResult =
   // Growth beyond the included sites (#461): the client must re-submit with
   // confirm_overage after showing the price.
   | { overageConfirmRequired: true; pricePence: number; included: number }
-  | { success: true; name: string };
+  | { success: true; id: string; name: string };
 
 export async function addLocation(
   formData: FormData,
@@ -342,12 +342,17 @@ export async function addLocation(
     actorEmail: ctx.user.email ?? null,
     action: "settings.location_add",
     entityType: "location",
-    entityId: created?.id ?? null,
+    entityId: created.id,
     metadata: { slug, name, overage: overage.status === "synced" ? overage.quantity : overage.status },
   });
 
+  // The branch picker and the guided setup read the cached branch list, so a new
+  // branch has to show there at once.
+  await invalidateTenantCacheForOrg(ctx.organization.id);
+  await invalidateStaffLocationCacheForOrg(ctx.organization.id);
+  revalidatePath("/staff", "layout");
   revalidatePath("/staff/settings");
-  return { success: true, name };
+  return { success: true, id: created.id as string, name };
 }
 
 export type LocationActionResult = { error: string } | { success: true };
