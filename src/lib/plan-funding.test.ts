@@ -6,6 +6,7 @@ const base = {
   amountPaid: 1999,
   rowExists: true,
   hasConnectedAccount: true,
+  mayBeServicePlan: true,
   eventAgeMs: 0,
 };
 
@@ -30,6 +31,11 @@ describe("decidePlanFunding", () => {
 
   it("does NOT retry a platform-account (tenant-billing) invoice with no row", () => {
     const d = decidePlanFunding({ ...base, rowExists: false, hasConnectedAccount: false, eventAgeMs: 1000 });
+    expect(d).toEqual({ action: "skip", reason: "not-a-service-plan-invoice" });
+  });
+
+  it("does NOT retry a connected-account subscription that isn't one of our plans", () => {
+    const d = decidePlanFunding({ ...base, rowExists: false, mayBeServicePlan: false, eventAgeMs: 1000 });
     expect(d).toEqual({ action: "skip", reason: "not-a-service-plan-invoice" });
   });
 

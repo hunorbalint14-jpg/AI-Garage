@@ -25,6 +25,9 @@ export function decidePlanFunding(args: {
   /** True when the event carries event.account — i.e. a connected-account
    *  (service-plan) invoice. Platform-account invoices (tenant billing) don't. */
   hasConnectedAccount: boolean;
+  /** False when the subscription's metadata shows it isn't one of our service
+   *  plans, so no row will ever be created for it. */
+  mayBeServicePlan: boolean;
   /** How long ago the Stripe event was created, in ms. */
   eventAgeMs: number;
   graceMs?: number;
@@ -34,6 +37,7 @@ export function decidePlanFunding(args: {
     amountPaid,
     rowExists,
     hasConnectedAccount,
+    mayBeServicePlan,
     eventAgeMs,
     graceMs = PLAN_FUNDING_RETRY_GRACE_MS,
   } = args;
@@ -45,8 +49,9 @@ export function decidePlanFunding(args: {
   if (rowExists) return { action: "accrue", amountPence: amountPaid };
 
   // No row yet. Only connected-account invoices are service plans; a
-  // platform-account invoice (tenant billing) legitimately has no row.
-  if (!hasConnectedAccount) return { action: "skip", reason: "not-a-service-plan-invoice" };
+  // platform-account invoice (tenant billing) legitimately has no row, and nor
+  // does a subscription that names no branch of the garage it was paid to.
+  if (!hasConnectedAccount || !mayBeServicePlan) return { action: "skip", reason: "not-a-service-plan-invoice" };
 
   // A service-plan invoice with no row is almost certainly the ordering race:
   // invoice.paid beat checkout.session.completed. Ask Stripe to retry — but only
