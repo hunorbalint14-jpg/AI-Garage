@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
 import { removeJobDocuments } from "../../src/lib/job-documents";
-import { STAFF_STATE, localEnv } from "./helpers";
+import { STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
 
 test.use({ storageState: STAFF_STATE });
 
@@ -34,9 +34,12 @@ const storedFiles = async () => {
 test.beforeAll(async () => {
   const { error: flagError } = await admin.from("feature_flags").upsert({ key: "job_documents", enabled: true });
   if (flagError) throw flagError;
-  const org = await admin.from("organizations").select("id, primary_location_id").eq("slug", DEMO_TENANT_SLUG).single();
+  const org = await admin.from("organizations").select("id").eq("slug", DEMO_TENANT_SLUG).single();
   if (org.error) throw org.error;
-  locationId = org.data.primary_location_id;
+  // The seeded garage's main branch shares its slug; its second branch doesn't.
+  const branch = await admin.from("locations").select("id").eq("slug", DEMO_TENANT_SLUG).single();
+  if (branch.error) throw branch.error;
+  locationId = branch.data.id;
   const customer = await admin
     .from("customers")
     .insert({ organization_id: org.data.id, preferred_location_id: locationId, full_name: "Doc Test", email: `docs-${Date.now()}@example.test` })
@@ -60,6 +63,11 @@ test.afterAll(async () => {
   }
   if (customerId) await admin.from("customers").delete().eq("id", customerId);
   await admin.from("feature_flags").delete().eq("key", "job_documents");
+});
+
+// Work in the job's branch, whichever one the owner would land on by default.
+test.beforeEach(async ({ context }) => {
+  await context.addCookies([{ name: "active_location", value: locationId, url: TENANT_ORIGIN }]);
 });
 
 test("staff add, open and delete a PDF on a job", async ({ page }) => {
