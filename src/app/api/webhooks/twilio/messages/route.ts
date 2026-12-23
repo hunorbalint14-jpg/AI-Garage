@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   if (!routed) return twiml(); // unknown number / disabled / not entitled — stay silent
 
   const conversation = await loadOrCreateConversation({
-    locationId: routed.locationId,
+    routed,
     customerPhone: from.number,
     channel: from.channel,
     source: "inbound_message",
@@ -65,6 +65,24 @@ export async function POST(request: NextRequest) {
       at: new Date().toISOString(),
     };
     const transcript = [...conversation.messages, userMessage];
+
+    // Over the monthly limit: staff have the thread, so no AI. Text once.
+    if (conversation.status === "handed_off") {
+      const holding = `Thanks for your message. Someone from ${routed.garageName}, ${routed.locationName} will get back to you.`;
+      const first = conversation.messages.length === 0;
+      await appendMessages(conversation.id, conversation.messages, [
+        userMessage,
+        ...(first ? [{ role: "assistant" as const, content: holding, at: new Date().toISOString() }] : []),
+      ]);
+      if (first) {
+        if (from.channel === "whatsapp") {
+          await sendWhatsApp({ to: from.number, body: holding, from: `whatsapp:${routed.twilioNumber}` });
+        } else {
+          await sendSms({ to: from.number, body: holding, from: routed.twilioNumber });
+        }
+      }
+      return;
+    }
 
     try {
       const result = await runReceptionistTurn(transcript.slice(-TRANSCRIPT_MODEL_WINDOW), {

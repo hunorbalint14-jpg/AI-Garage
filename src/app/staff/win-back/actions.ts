@@ -9,6 +9,7 @@ import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { logAudit } from "@/lib/audit";
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage } from "@/lib/ai-usage";
 import { getOrgAiBrief, aiBriefSystemBlock } from "@/lib/ai-profile";
 
@@ -100,6 +101,8 @@ export async function draftWinBackPreview(vehicleId: string): Promise<WinBackPre
   const aiBrief = await getOrgAiBrief(createAdminClient(), ctx.organization.id);
 
   try {
+    // Over the monthly limit, the catch below uses the standard wording.
+    await assertAiAllowance({ organizationId: ctx.organization.id, feature: "winback_draft" });
     const [emailRes, smsRes] = await Promise.all([
       anthropic.messages.create({
         model: MODEL,

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { countTokens, create } = vi.hoisted(() => ({ countTokens: vi.fn(), create: vi.fn() }));
+vi.mock("@/lib/ai-allowance", () => ({ assertAiAllowance: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", async (original) => {
   const actual = await original<typeof import("@anthropic-ai/sdk")>();
   class Fake {

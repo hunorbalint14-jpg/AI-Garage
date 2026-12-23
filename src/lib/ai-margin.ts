@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 import type { PeriodMargin } from "@/lib/margin";
@@ -41,6 +42,7 @@ function describe(p: PeriodMargin): string {
 export async function draftMarginNote(input: MarginNoteInput, ctx?: AiUsageContext): Promise<string | null> {
   if (input.current.jobs === 0) return null;
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 200,

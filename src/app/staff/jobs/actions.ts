@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -404,7 +405,8 @@ export async function suggestLabourTime(
       userId: ctx.user.id,
       feature: "labour_estimate",
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     return { error: "Could not estimate — try a more specific description." };
   }
 }
@@ -465,7 +467,8 @@ export async function suggestPartsForJob(jobId: string, descriptionOverride?: st
       userId: ctx.user.id,
       feature: "parts_suggest",
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     return { error: "Couldn't suggest parts this time — add them by hand or try again." };
   }
   if (suggestions.length === 0) return { error: "No parts suggested — add them by hand." };

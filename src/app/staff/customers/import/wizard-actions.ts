@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -364,6 +365,7 @@ export async function suggestMapping(formData: FormData): Promise<SuggestResult>
     if (!suggested) return { error: "The AI couldn't propose a mapping for this file — map the columns by hand." };
     return suggested;
   } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     console.error("[import] AI mapping failed", err);
     return { error: "AI mapping is unavailable right now — the auto-match below still works." };
   }

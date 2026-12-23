@@ -15,6 +15,8 @@ export const AI_MODEL_PRICING: Record<string, ModelPricing> = {
   // Claude Sonnet 5 and 5.6 — $2 / MTok input, $10 / MTok output at the same 0.79 GBP/USD.
   "claude-sonnet-5": { inputPerMTokPence: 158, outputPerMTokPence: 790 },
   "claude-sonnet-5-6": { inputPerMTokPence: 158, outputPerMTokPence: 790 },
+  // Claude Sonnet 4.6 (AI receptionist) — $3 / MTok input, $15 / MTok output.
+  "claude-sonnet-4-6": { inputPerMTokPence: 237, outputPerMTokPence: 1185 },
   // Claude Opus 5.5 (setup copilot) — $4 / MTok input, $20 / MTok output.
   "claude-opus-5-5": { inputPerMTokPence: 316, outputPerMTokPence: 1580 },
 };

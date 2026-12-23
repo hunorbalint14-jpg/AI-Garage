@@ -10,6 +10,7 @@ import { sendWhatsApp } from "@/lib/whatsapp";
 import Anthropic from "@anthropic-ai/sdk";
 import { fallbackReminderMessage, fallbackSmsReminderMessage } from "@/lib/ai-messages";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage } from "@/lib/ai-usage";
 
 const anthropic = new Anthropic();
@@ -114,6 +115,8 @@ export async function draftReminderPreview(
   };
 
   try {
+    // Over the monthly limit, the catch below uses the standard wording.
+    await assertAiAllowance({ organizationId: ctx.organization.id, feature: "reminder_draft" });
     const [emailRes, smsRes] = await Promise.all([
       anthropic.messages.create({
         model: MODEL,
