@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeJobDocuments } from "@/lib/job-documents";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -625,6 +626,20 @@ export async function deleteCustomer(customerId: string): Promise<DeleteCustomer
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "customers")) return { error: "Permission denied." };
   const admin = createAdminClient();
+
+  // Scope check first: the document removal below goes by customer id alone.
+  const { data: owned } = await admin
+    .from("customers")
+    .select("id")
+    .eq("id", customerId)
+    .eq("organization_id", ctx.organization.id)
+    .maybeSingle();
+  if (!owned) return { error: "Customer not found." };
+
+  // Jobs outlive the customer but lose the link to them, so their PDFs have to
+  // go now, while they can still be traced.
+  const documents = await removeJobDocuments(admin, { customerId });
+  if ("error" in documents) return { error: "Could not delete the customer's documents. Try again." };
 
   const { error } = await admin
     .from("customers")

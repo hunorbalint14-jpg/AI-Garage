@@ -11,6 +11,8 @@ import { assignJobTechnician } from "../actions";
 import { cachedActiveProducts, cachedActiveServices } from "@/lib/location-cache";
 import { JobDetail } from "./job-detail";
 import { InspectionCard, inspectionSummary } from "./inspection-card";
+import { DocumentsCard } from "./documents/documents-card";
+import { listJobDocuments } from "@/lib/job-documents";
 import { deferredFindingsForVehicles } from "@/lib/deferred-work";
 import { DeferredWorkPanel } from "@/components/staff/deferred-work-panel";
 import { latestAuthorisation } from "@/lib/work-auth";
@@ -138,9 +140,10 @@ export default async function JobDetailPage({
   const { id } = await params;
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
-  const [evhcEnabled, tyreCareEnabled] = await Promise.all([
+  const [evhcEnabled, tyreCareEnabled, documentsEnabled] = await Promise.all([
     isFeatureEnabled("evhc"),
     isFeatureEnabled("tyre_care"),
+    isFeatureEnabled("job_documents"),
   ]);
 
   const [jobRes, itemsRes, products, cachedServices, quotesRes, staff, timeRes, labourRate] = await Promise.all([
@@ -340,6 +343,10 @@ export default async function JobDetailPage({
           />
         );
       })()}
+
+      {documentsEnabled && hasPermission(ctx, "bookings") && (
+        <DocumentsCard jobId={job.id} documents={await listJobDocuments(admin, job.id)} />
+      )}
 
       {evhcEnabled && <InspectionCard jobId={job.id} summary={await inspectionSummary(admin, job.id)} />}
 

@@ -60,6 +60,7 @@ export function createSupabaseMock(canned: { data?: unknown; error?: unknown } =
       from: vi.fn().mockReturnValue({
         createSignedUploadUrl: vi.fn().mockResolvedValue({ data: { signedUrl: "https://upload.test" }, error: null }),
         createSignedUrl: vi.fn().mockResolvedValue({ data: { signedUrl: "https://read.test" }, error: null }),
+        download: vi.fn().mockResolvedValue({ data: new Blob(["%PDF-1.7"]), error: null }),
         remove: vi.fn().mockResolvedValue({ data: {}, error: null }),
       }),
     },

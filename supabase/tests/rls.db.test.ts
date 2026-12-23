@@ -178,6 +178,28 @@ describe("tenant isolation (staff)", () => {
     expect(leaks).toEqual([]);
   });
 
+  it("job documents are visible to their own garage only", async () => {
+    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId }).select("id").single();
+    if (job.error) throw job.error;
+    try {
+      const doc = await admin
+        .from("job_documents")
+        .insert({ job_id: job.data.id, location_id: greenLocation, storage_path: `rls-test/${job.data.id}.pdf`, filename: "a.pdf", size_bytes: 1, status: "ready" })
+        .select("id, organization_id")
+        .single();
+      if (doc.error) throw doc.error;
+      expect(doc.data.organization_id).toBe(greenOrg);
+      const seenBy = async (c: SupabaseClient) =>
+        ((await c.from("job_documents").select("id").eq("id", doc.data.id)).data ?? []).length;
+      expect(await seenBy(greenOwner)).toBe(1);
+      expect(await seenBy(smithOwner)).toBe(0);
+      expect(await seenBy(smithCustomer)).toBe(0);
+      expect(await seenBy(anon)).toBe(0);
+    } finally {
+      await admin.from("jobs").delete().eq("id", job.data.id);
+    }
+  });
+
   it("platform-wide views return nothing to a garage owner", async () => {
     for (const view of ["platform_org_overview", "platform_tenant_health", "platform_admins"]) {
       if (!(view in exposed)) continue;

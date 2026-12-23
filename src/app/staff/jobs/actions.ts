@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeJobDocuments } from "@/lib/job-documents";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -861,6 +862,10 @@ export async function deleteJob(jobId: string): Promise<UpdateJobResult> {
 
   if (!job || job.location_id !== ctx.location.id) return { error: "Job not found." };
   if (job.status === "invoiced") return { error: "Cannot delete an invoiced job." };
+
+  // Before the job goes: deleting it drops the rows that say where the PDFs are.
+  const documents = await removeJobDocuments(admin, { jobId });
+  if ("error" in documents) return { error: "Could not delete the job's documents. Try again." };
 
   const { error } = await admin.from("jobs").delete().eq("id", jobId);
   if (error) return { error: error.message };
