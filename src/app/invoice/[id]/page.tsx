@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { getPortalContext, requireOwnedInvoice } from "@/lib/portal-auth";
 import { getActiveFinanceConfig } from "@/lib/finance";
+import { outstandingOf } from "@/lib/allocation";
 import { AnimatedBackground } from "@/components/animated-background";
 import { SpreadTheCostCard } from "@/components/finance/spread-the-cost-card";
 import { CustomerSignOutButton } from "../../dashboard/sign-out-button";
@@ -42,6 +43,7 @@ export default async function CustomerInvoicePage({
   const items = (itemsRes.data ?? []) as JobItem[];
 
   const org = location.organization;
+  const due = invoice.status === "sent" ? outstandingOf(invoice) : 0;
   const overdue = invoice.status !== "paid" && new Date(invoice.due_at) < new Date();
   const computedStatus = overdue ? "overdue" : invoice.status;
 
@@ -49,9 +51,9 @@ export default async function CustomerInvoicePage({
   // minimum, and only when the customer has the email + mobile Bumper needs.
   let financeAvailable = false;
   let financePending = false;
-  if (invoice.status !== "paid" && invoice.status !== "draft") {
+  if (due > 0) {
     const financeCfg = await getActiveFinanceConfig(org.id);
-    if (financeCfg && Number(invoice.total) >= financeCfg.minAmount) {
+    if (financeCfg && due >= financeCfg.minAmount) {
       const { data: contact } = await admin
         .from("customers")
         .select("phone, email")
@@ -204,6 +206,18 @@ export default async function CustomerInvoicePage({
                 <td colSpan={3} className="px-4 py-3 text-right font-bold text-base">Total</td>
                 <td className="px-4 py-3 text-right tabular-nums font-bold text-base">{fmt(invoice.total)}</td>
               </tr>
+              {due > 0 && Number(invoice.amount_paid) > 0 && (
+                <>
+                  <tr>
+                    <td colSpan={3} className="px-4 py-2 text-right text-gray-400">Already paid</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-green-400">− {fmt(invoice.amount_paid)}</td>
+                  </tr>
+                  <tr>
+                    <td colSpan={3} className="px-4 py-2 text-right font-semibold">Still to pay</td>
+                    <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmt(due)}</td>
+                  </tr>
+                </>
+              )}
             </tfoot>
           </table>
           </div>
@@ -215,15 +229,15 @@ export default async function CustomerInvoicePage({
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Pay link → /pay/[id] mints a Stripe Checkout session on the
-              garage's connected account and redirects. Hidden once paid (and
-              for drafts, which aren't payable yet). */}
-          {invoice.status !== "paid" && invoice.status !== "draft" && (
+              garage's connected account and redirects. Only shown while
+              the invoice is sent and something is still owed. */}
+          {due > 0 && (
             <a
               href={`/pay/${invoice.id}`}
               className="rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-lg transition-opacity hover:opacity-90"
               style={{ backgroundColor: org.primary_color }}
             >
-              Pay now · {fmt(invoice.total)}
+              Pay now · {fmt(due)}
             </a>
           )}
           {/* Opens the clean A4 invoice (src/app/invoice/[id]/print) in a new
@@ -242,7 +256,7 @@ export default async function CustomerInvoicePage({
           <SpreadTheCostCard
             start={startInvoiceFinance.bind(null, invoice.id)}
             primaryColor={org.primary_color}
-            totalFormatted={fmt(invoice.total)}
+            totalFormatted={fmt(due)}
           />
         )}
 

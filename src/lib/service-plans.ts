@@ -387,7 +387,7 @@ export function coverInvoiceLines(
   let coveredValue = 0;
   for (const line of lines) {
     const id = line.service_id;
-    if (!id) continue;
+    if (!id || !(line.unit_price > 0)) continue; // £0 lines must not use up allowance
     let left = line.quantity;
     while (left > 0) {
       const allowance = remaining.get(id) ?? 0;

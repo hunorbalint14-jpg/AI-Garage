@@ -2,6 +2,8 @@
 // auto-generated booking invoice flow (PR #89). Lives outside any
 // "use server" file so non-action callers (webhook routes, cron) can use it.
 
+import { outstandingOf } from "@/lib/allocation";
+
 export type InvoiceHtmlArgs = {
   invoiceNumber: string;
   issuedAt: string;
@@ -23,6 +25,8 @@ export type InvoiceHtmlArgs = {
   vatRate: number;
   vatAmount: number;
   total: number;
+  /** Already received towards this invoice, e.g. a quote deposit. */
+  amountPaid?: number;
   discountAmount?: number;
   discountDescription?: string | null;
   membershipCreditAmount?: number;
@@ -37,6 +41,8 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     logoUrl, brandColor, customerName, items, subtotal, vatRate, vatAmount, total,
     discountAmount, discountDescription, membershipCreditAmount, membershipCreditDescription, notes, payUrl,
   } = args;
+  const due = outstandingOf({ total, amount_paid: args.amountPaid });
+  const partPaid = due > 0 && due < total;
   const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
   const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -64,6 +70,12 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     discountAmount && discountAmount > 0
       ? adjustmentRow(discountDescription ?? "Discount", discountAmount)
       : "";
+  const paidRow = partPaid
+    ? `<tr>
+                <td style="padding:8px 0;color:#6b7280;font-size:14px">Total</td>
+                <td align="right" style="padding:8px 0;color:#374151;font-size:14px">${fmt(total)}</td>
+              </tr>${adjustmentRow("Already paid", total - due)}`
+    : "";
   const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   const onBrand = (() => {
@@ -137,7 +149,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
           <td valign="top" align="right" style="padding:0;white-space:nowrap">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.12em;opacity:0.75;color:${onBrand}">Invoice</div>
             <div style="font-size:15px;font-family:'SF Mono',Menlo,Consolas,monospace;margin-top:4px;color:${onBrand};opacity:0.95">${invoiceNumber}</div>
-            <div class="hero-amount" style="font-size:28px;font-weight:700;margin-top:16px;color:${onBrand}">${fmt(total)}</div>
+            <div class="hero-amount" style="font-size:28px;font-weight:700;margin-top:16px;color:${onBrand}">${fmt(partPaid ? due : total)}</div>
           </td>
         </tr>
       </table>
@@ -195,9 +207,10 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
                 <td style="padding:8px 0;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:14px">No VAT applies</td>
                 <td align="right" style="padding:8px 0;border-bottom:1px solid #e5e7eb;color:#374151;font-size:14px">${fmt(0)}</td>
               </tr>`}
+              ${paidRow}
               <tr>
-                <td style="padding:14px 0 0;font-weight:700;font-size:16px;color:#0f172a">${payUrl ? "Total due" : "Total paid"}</td>
-                <td align="right" style="padding:14px 0 0;font-weight:700;font-size:18px;color:${brandColor}">${fmt(total)}</td>
+                <td style="padding:14px 0 0;font-weight:700;font-size:16px;color:#0f172a">${due > 0 ? "Total due" : "Total paid"}</td>
+                <td align="right" style="padding:14px 0 0;font-weight:700;font-size:18px;color:${brandColor}">${fmt(partPaid ? due : total)}</td>
               </tr>
             </table>
           </td>
@@ -207,12 +220,13 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
 
     ${payUrl ? `
     <div style="padding:24px 32px;background:#ffffff;border-top:1px solid #f1f5f9;text-align:center">
-      <a href="${payUrl}" style="display:inline-block;background:${brandColor};color:${onBrand};font-weight:600;font-size:15px;text-decoration:none;padding:14px 28px;border-radius:8px;border:0">Pay ${fmt(total)} now →</a>
+      <a href="${payUrl}" style="display:inline-block;background:${brandColor};color:${onBrand};font-weight:600;font-size:15px;text-decoration:none;padding:14px 28px;border-radius:8px;border:0">Pay ${fmt(partPaid ? due : total)} now →</a>
       <p style="font-size:11px;color:#9ca3af;margin:10px 0 0">Secure card payment via Stripe.</p>
-    </div>` : `
+    </div>` : ""}
+    ${due === 0 ? `
     <div style="padding:18px 32px;background:#dcfce7;border-top:1px solid #bbf7d0;text-align:center">
       <p style="font-size:14px;color:#15803d;font-weight:600;margin:0">✓ Paid in full</p>
-    </div>`}
+    </div>` : ""}
 
     ${notes ? `
     <div style="padding:20px 32px;background:#fafafa;border-top:1px solid #f1f5f9;font-size:13px;color:#4b5563;line-height:1.6">

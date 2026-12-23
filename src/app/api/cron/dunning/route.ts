@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { tenantPayUrl } from "@/lib/stripe";
+import { outstandingOf } from "@/lib/allocation";
 import { logAudit } from "@/lib/audit";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { dunningStage, daysOverdue, daysSinceLastDunning, DEFAULT_DUNNING_CADENCE } from "@/lib/dunning";
@@ -41,9 +42,6 @@ type InvoiceRow = {
   customer_id: string | null;
   customer: { full_name: string | null; email: string | null; account_customer: boolean | null } | null;
 };
-
-const outstandingOf = (inv: InvoiceRow) =>
-  Math.round((Number(inv.total) - Number(inv.amount_paid ?? 0)) * 100) / 100;
 
 function fmtGBP(n: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);

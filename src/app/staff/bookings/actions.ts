@@ -308,7 +308,7 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
 
   const { data: booking, error: bookingFetchErr } = await admin
     .from("bookings")
-    .select("id, location_id, customer_id, vehicle_id, service_id, assigned_to, type, notes, status")
+    .select("id, location_id, customer_id, vehicle_id, service_id, assigned_to, type, notes, status, paid_at")
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -375,16 +375,30 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
       .eq("location_id", ctx.location.id)
       .maybeSingle();
     if (service) {
+      // Paid online: the booking already has its own paid invoice, so the job
+      // must not charge for the service again, unless that payment was refunded.
+      let paidOnline = !!booking.paid_at;
+      if (paidOnline) {
+        const { data: refunded } = await admin
+          .from("invoices")
+          .select("id")
+          .eq("booking_id", booking.id)
+          .eq("status", "refunded")
+          .maybeSingle();
+        paidOnline = !refunded;
+      }
       const svcTreatment = isVatTreatment(service.vat_treatment) ? service.vat_treatment : "standard";
       const svcRate = vatRateFor(svcTreatment);
       await admin.from("job_items").insert({
         job_id: job.id,
-        description: service.name,
+        description: paidOnline ? `${service.name} (paid online)` : service.name,
         type: "labour",
         quantity: 1,
         // Store net — the invoice adds VAT on top, and vat_included prices
         // are the advertised gross (see src/lib/vat.ts).
-        unit_price: serviceNetUnitPrice(Number(service.price ?? 0), service.vat_included !== false, svcRate),
+        unit_price: paidOnline
+          ? 0
+          : serviceNetUnitPrice(Number(service.price ?? 0), service.vat_included !== false, svcRate),
         service_id: booking.service_id,
         vat_rate: svcRate,
         vat_treatment: svcTreatment,

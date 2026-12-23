@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { outstandingOf } from "@/lib/allocation";
 
 // Binds a Stripe payment event to the record its metadata names (AI Scan
 // alert #47).
@@ -13,8 +14,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 // So before applying a payment we check that:
 //   - the event came from the connected account of the organisation that owns
 //     the record (record -> location -> organization.stripe_account_id), and
-//   - for invoices, the amount received covers the invoice total (the pay
-//     route charges exactly round(total * 100)).
+//   - for invoices, the amount received covers what is still owed on the
+//     invoice (the pay route charges exactly that).
 // Booking and quote deposit amounts depend on per-branch settings at checkout
 // time, so those are bound by account only.
 
@@ -85,18 +86,18 @@ export async function loadPaymentTarget(
 
   const { data: row, error } = await admin
     .from(TABLE[kind])
-    .select(kind === "invoice" ? "location_id, total" : "location_id")
+    .select(kind === "invoice" ? "location_id, total, amount_paid" : "location_id")
     .eq("id", id)
     .maybeSingle();
   if (error?.code === MALFORMED_ID) return null;
   if (error) throw new Error(`payment binding: ${kind} lookup failed: ${error.message}`);
   if (!row) return null;
-  const record = row as unknown as { location_id: string | null; total?: number | string | null };
+  const record = row as unknown as { location_id: string | null; total: number; amount_paid?: number | null };
   if (!record.location_id) return null;
   return accountForLocation(
     admin,
     record.location_id,
-    kind === "invoice" ? Math.round(Number(record.total) * 100) : null,
+    kind === "invoice" ? Math.round(outstandingOf(record) * 100) : null,
   );
 }
 

@@ -9,7 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { garageLabel } from "@/lib/garage-identity";
 import { tenantPayUrl, stripe } from "@/lib/stripe";
 import { buildInvoiceHtml } from "@/lib/invoice-html";
-import { pushInvoiceToAccounting, pushPaymentToAccounting, pushCreditNoteToAccounting, voidInvoiceInAccounting } from "@/lib/accounting/sync";
+import { pushInvoiceToAccounting, pushAllocationToAccounting, pushPaymentToAccounting, pushCreditNoteToAccounting, voidInvoiceInAccounting } from "@/lib/accounting/sync";
 import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/credit-notes";
 import {
   getCustomerPlanState,
@@ -20,6 +20,8 @@ import {
 } from "@/lib/service-plans";
 import { computeInvoiceVat, STANDARD_VAT_RATE } from "@/lib/vat";
 import { nextDocumentNumber } from "@/lib/document-numbers";
+import { creditQuoteDeposits, releaseQuoteDeposits } from "@/lib/quote-deposit-credit";
+import { outstandingOf } from "@/lib/allocation";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { logAudit } from "@/lib/audit";
 
@@ -116,13 +118,19 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
   if (job.booking_id) {
     const { data: reserved } = await admin
       .from("plan_service_usage")
-      .select("plan_subscription_id, period_end, walk_in_pence")
+      .select("plan_subscription_id, service_id, period_end, walk_in_pence")
       .eq("booking_id", job.booking_id)
       .eq("status", "reserved");
-    const rrows = (reserved ?? []) as { plan_subscription_id: string; period_end: string | null; walk_in_pence: number }[];
-    const reservedPence = rrows.reduce((s, r) => s + Number(r.walk_in_pence), 0);
-    if (reservedPence > 0) {
-      membershipCredit = Math.round((membershipCredit + reservedPence / 100) * 100) / 100;
+    const rrows = (reserved ?? []) as { plan_subscription_id: string; service_id: string; period_end: string | null; walk_in_pence: number }[];
+    // The reserved price can include VAT but the credit is net, so it is capped
+    // at the service's own line; otherwise it would also pay for other work.
+    const reservedCredit = rrows.reduce((s, r) => {
+      const line = items.find((i) => i.service_id === r.service_id);
+      const net = line ? Number(line.unit_price) * Math.min(1, Number(line.quantity)) : 0;
+      return s + Math.min(net, Number(r.walk_in_pence) / 100);
+    }, 0);
+    if (reservedCredit > 0) {
+      membershipCredit = Math.round((membershipCredit + reservedCredit) * 100) / 100;
       membershipCreditDescription = membershipCreditDescription ?? `${benefits?.planName ?? "Plan"} – included services`;
       memberSubscriptionId = memberSubscriptionId ?? rrows[0]?.plan_subscription_id ?? null;
       memberPeriodEnd = memberPeriodEnd ?? rrows[0]?.period_end ?? null;
@@ -189,6 +197,22 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
 
   if (error) return { error: error.message };
 
+  const deposits = job.customer_id
+    ? await creditQuoteDeposits(admin, {
+        invoiceId: invoice.id,
+        organizationId: ctx.organization.id,
+        locationId: ctx.location.id,
+        customerId: job.customer_id,
+        jobIds: [jobId],
+      })
+    : { credited: 0, allocationIds: [] };
+  if ("error" in deposits) {
+    console.error("[invoices/createInvoiceFromJob] deposit credit failed", deposits.error);
+    await releaseQuoteDeposits(admin, invoice.id);
+    await admin.from("invoices").delete().eq("id", invoice.id);
+    return { error: "Could not take the customer's deposit off the invoice. Try again." };
+  }
+
   await admin.from("jobs").update({ status: "invoiced" }).eq("id", jobId);
 
   // Record consumed allowance against this period so it can't be claimed twice.
@@ -214,7 +238,9 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
 
   // Fire-and-forget: push to the accounting provider. Logs internally,
   // never blocks the staff response.
-  pushInvoiceToAccounting(invoice.id).catch((err) =>
+  pushInvoiceToAccounting(invoice.id).then(async () => {
+    for (const id of deposits.allocationIds) await pushAllocationToAccounting(id);
+  }).catch((err) =>
     console.error("[invoices/createInvoiceFromJob] accounting push failed", err),
   );
 
@@ -225,7 +251,7 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
     action: "invoice.create",
     entityType: "invoice",
     entityId: invoice.id,
-    metadata: { invoice_number: invoiceNumber, job_id: jobId, total, discount_amount: discountAmount, membership_credit_amount: membershipCredit },
+    metadata: { invoice_number: invoiceNumber, job_id: jobId, total, discount_amount: discountAmount, membership_credit_amount: membershipCredit, deposits_credited: deposits.credited },
   });
 
   revalidatePath(`/staff/jobs/${jobId}`);
@@ -244,7 +270,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const [invoiceRes, orgRes, locRes] = await Promise.all([
     admin
       .from("invoices")
-      .select("id, location_id, invoice_number, subtotal, vat_rate, vat_amount, total, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, notes, customer:customers(full_name, email), job:jobs(id)")
+      .select("id, location_id, invoice_number, subtotal, vat_rate, vat_amount, total, amount_paid, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, notes, customer:customers(full_name, email), job:jobs(id)")
       .eq("id", invoiceId)
       .maybeSingle(),
     admin
@@ -258,7 +284,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
 
   type InvoiceRow = {
     id: string; location_id: string; invoice_number: string;
-    subtotal: number; vat_rate: number; vat_amount: number; total: number;
+    subtotal: number; vat_rate: number; vat_amount: number; total: number; amount_paid: number;
     discount_amount: number; discount_description: string | null;
     membership_credit_amount: number; membership_credit_description: string | null;
     issued_at: string; due_at: string; notes: string | null;
@@ -288,7 +314,8 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const garageName = org?.name ?? ctx.organization.name;
   const where = garageLabel({ orgName: garageName, locationName: ctx.location.name });
   const canPayOnline = !!org?.stripe_account_id && !!org?.stripe_charges_enabled;
-  const payUrl = canPayOnline ? tenantPayUrl(invoice.id) : null;
+  const due = outstandingOf(invoice);
+  const payUrl = canPayOnline && due > 0 ? tenantPayUrl(invoice.id) : null;
 
   const html = buildInvoiceHtml({
     invoiceNumber: invoice.invoice_number,
@@ -308,6 +335,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
     vatRate: invoice.vat_rate,
     vatAmount: invoice.vat_amount,
     total: invoice.total,
+    amountPaid: Number(invoice.amount_paid),
     discountAmount: invoice.discount_amount,
     discountDescription: invoice.discount_description,
     membershipCreditAmount: invoice.membership_credit_amount,
@@ -321,8 +349,8 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const payLine = payUrl ? `\nPay online: ${payUrl}\n` : "";
   const emailResult = await sendEmail({
     to: invoice.customer.email,
-    subject: `Invoice ${invoice.invoice_number} from ${where} — ${fmt(invoice.total)} due ${new Date(invoice.due_at).toLocaleDateString("en-GB")}`,
-    text: `Invoice ${invoice.invoice_number} from ${where}. Total: ${fmt(invoice.total)}. Due: ${new Date(invoice.due_at).toLocaleDateString("en-GB")}.${payLine}Please view this email in an HTML client for the full invoice.`,
+    subject: `Invoice ${invoice.invoice_number} from ${where} — ${fmt(due)} due ${new Date(invoice.due_at).toLocaleDateString("en-GB")}`,
+    text: `Invoice ${invoice.invoice_number} from ${where}. Total: ${fmt(invoice.total)}.${invoice.amount_paid > 0 ? ` Already paid: ${fmt(invoice.amount_paid)}. Still to pay: ${fmt(due)}.` : ""} Due: ${new Date(invoice.due_at).toLocaleDateString("en-GB")}.${payLine}Please view this email in an HTML client for the full invoice.`,
     html,
   });
 
@@ -357,7 +385,7 @@ export async function markInvoicePaid(invoiceId: string): Promise<InvoiceActionR
 
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id, total, location_id")
+    .select("id, total, amount_paid, location_id")
     .eq("id", invoiceId)
     .eq("location_id", ctx.location.id)
     .maybeSingle();
@@ -375,7 +403,7 @@ export async function markInvoicePaid(invoiceId: string): Promise<InvoiceActionR
   // Sync the payment to the accounting provider, fire-and-forget.
   pushPaymentToAccounting({
     invoiceId,
-    amountPence: Math.round(Number(invoice.total) * 100),
+    amountPence: Math.round(outstandingOf(invoice) * 100),
     paymentDate: paidAt,
     reference: "Manual mark-as-paid",
   }).catch((err) =>
@@ -513,7 +541,10 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionRes
   if (!invoice || invoice.location_id !== ctx.location.id) return { error: "Invoice not found." };
   if (invoice.status === "paid") return { error: "Cannot delete a paid invoice." };
 
-  await admin.from("invoices").delete().eq("id", invoiceId);
+  const blocked = await releaseQuoteDeposits(admin, invoiceId);
+  if (blocked) return blocked;
+  const { error: deleteErr } = await admin.from("invoices").delete().eq("id", invoiceId);
+  if (deleteErr) return { error: deleteErr.message };
 
   if (invoice.job_id) {
     await admin.from("jobs").update({ status: "complete" }).eq("id", invoice.job_id);

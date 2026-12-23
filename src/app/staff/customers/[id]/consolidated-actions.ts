@@ -5,8 +5,9 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nextDocumentNumber } from "@/lib/document-numbers";
-import { pushInvoiceToAccounting } from "@/lib/accounting/sync";
+import { pushInvoiceToAccounting, pushAllocationToAccounting } from "@/lib/accounting/sync";
 import { logAudit } from "@/lib/audit";
+import { creditQuoteDeposits, releaseQuoteDeposits } from "@/lib/quote-deposit-credit";
 
 // Consolidated month-end invoicing (#504 PR 3). One invoice per account for
 // the period's completed, uninvoiced jobs at the ACTIVE branch (invoice
@@ -135,13 +136,29 @@ export async function raiseConsolidatedInvoice(
     return { error: `Could not link jobs (already billed elsewhere?): ${linkErr.message}` };
   }
 
+  const deposits = await creditQuoteDeposits(admin, {
+    invoiceId: invoice.id,
+    organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
+    customerId,
+    jobIds: jobs.map((j) => j.id),
+  });
+  if ("error" in deposits) {
+    console.error("[consolidated] deposit credit failed", deposits.error);
+    await releaseQuoteDeposits(admin, invoice.id);
+    await admin.from("invoices").delete().eq("id", invoice.id);
+    return { error: "Could not take the customer's deposits off the invoice. Try again." };
+  }
+
   await admin.from("jobs").update({ status: "invoiced" }).in("id", jobs.map((j) => j.id));
 
   // Fire-and-forget: consolidated invoices previously never reached the
   // accounting provider at raise time (only via the manual retry button,
   // and then as a wrong single standard-rated line — see sync.ts's
   // consolidatedSalesLines for the per-job treatment-split push).
-  pushInvoiceToAccounting(invoice.id).catch((err) =>
+  pushInvoiceToAccounting(invoice.id).then(async () => {
+    for (const id of deposits.allocationIds) await pushAllocationToAccounting(id);
+  }).catch((err) =>
     console.error("[consolidated] accounting push failed", err),
   );
 
