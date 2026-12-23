@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { evaluateCoverage, computeCancellationRefund, type PlanState } from "./service-plans";
+import { evaluateCoverage, coverInvoiceLines, computeCancellationRefund, type PlanState } from "./service-plans";
 
 function state(over: Partial<PlanState> = {}): PlanState {
   return {
@@ -65,5 +65,49 @@ describe("computeCancellationRefund", () => {
   it("unspent = paid-in − value-drawn, clamped ≥ 0", () => {
     expect(computeCancellationRefund(state({ paidInPence: 10000, valueDrawnPence: 3000 }))).toBe(7000);
     expect(computeCancellationRefund(state({ paidInPence: 2000, valueDrawnPence: 9000 }))).toBe(0);
+  });
+});
+
+describe("coverInvoiceLines", () => {
+  const line = (service_id: string | null, quantity: number, unit_price: number, vatRate = 0) => ({
+    service_id,
+    quantity,
+    unit_price,
+    vatRate,
+  });
+  const bundle = new Map([
+    ["mot", 1],
+    ["oil", 2],
+  ]);
+
+  it("covers included lines up to the remaining allowance", () => {
+    const { coveredValue, perService } = coverInvoiceLines(state({ paidInPence: 50000, remaining: bundle }), [
+      line("mot", 1, 40),
+      line("oil", 3, 30, 20),
+      line(null, 2, 10),
+    ]);
+    expect(coveredValue).toBe(100); // net: £40 + 2 × £30
+    expect(perService.get("mot")).toEqual({ qty: 1, walkInPence: 4000 });
+    expect(perService.get("oil")).toEqual({ qty: 2, walkInPence: 7200 }); // inc VAT
+  });
+
+  it("gives nothing to a member who joined today", () => {
+    const nextYear = new Date(Date.now() + 365 * 86_400_000).toISOString();
+    const joinedToday = state({ paidInPence: 50000, benefitsStartAt: nextYear, remaining: bundle });
+    expect(coverInvoiceLines(joinedToday, [line("mot", 1, 40)]).coveredValue).toBe(0);
+  });
+
+  it("stops once the value drawn reaches what was paid in, VAT included", () => {
+    // £70 paid in: one £36 oil change fits, the second would make £72.
+    const { coveredValue, perService } = coverInvoiceLines(state({ paidInPence: 7000, remaining: bundle }), [
+      line("oil", 2, 30, 20),
+    ]);
+    expect(coveredValue).toBe(30);
+    expect(perService.get("oil")?.qty).toBe(1);
+  });
+
+  it("covers nothing outside the bundle or with the allowance used up", () => {
+    expect(coverInvoiceLines(state({ remaining: new Map([["oil", 0]]) }), [line("oil", 1, 30)]).coveredValue).toBe(0);
+    expect(coverInvoiceLines(state({ remaining: new Map() }), [line("oil", 1, 30)]).coveredValue).toBe(0);
   });
 });

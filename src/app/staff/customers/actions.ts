@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { removeJobDocuments } from "@/lib/job-documents";
+import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -630,7 +631,7 @@ export async function deleteCustomer(customerId: string): Promise<DeleteCustomer
   // Scope check first: the document removal below goes by customer id alone.
   const { data: owned } = await admin
     .from("customers")
-    .select("id")
+    .select("id, organization_id, phone")
     .eq("id", customerId)
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
@@ -640,6 +641,8 @@ export async function deleteCustomer(customerId: string): Promise<DeleteCustomer
   // go now, while they can still be traced.
   const documents = await removeJobDocuments(admin, { customerId });
   if ("error" in documents) return { error: "Could not delete the customer's documents. Try again." };
+  const chats = await removeReceptionistChats(admin, owned);
+  if ("error" in chats) return { error: "Could not delete the customer's receptionist chats. Try again." };
 
   const { error } = await admin
     .from("customers")
