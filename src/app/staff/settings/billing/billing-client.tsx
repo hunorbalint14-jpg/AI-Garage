@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { startTenantCheckout, openBillingPortal } from "./actions";
+import type { TopupKind } from "@/lib/ai-topups";
+import { startTenantCheckout, startAiTopupCheckout, openBillingPortal } from "./actions";
 
 export function UpgradeButtons({ tier }: { tier: "pro" | "growth" }) {
   const [pending, start] = useTransition();
@@ -28,6 +29,29 @@ export function UpgradeButtons({ tier }: { tier: "pro" | "growth" }) {
         </Button>
       </div>
       {error && <p className="text-sm text-ws-red">{error}</p>}
+    </div>
+  );
+}
+
+export function TopupButton({ kind, label }: { kind: TopupKind; label: string }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function go() {
+    setError(null);
+    start(async () => {
+      const res = await startAiTopupCheckout(kind);
+      if ("error" in res) setError(res.error);
+      else window.location.href = res.url;
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Button variant="outline" className="self-start" onClick={go} loading={pending}>
+        {label}
+      </Button>
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

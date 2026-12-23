@@ -1028,6 +1028,7 @@ const staff: Section[] = [
     steps: [
       "See your current tier and what it includes; upgrade or downgrade takes effect next period.",
       "'AI this month' shows how much of your plan's monthly AI the garage has used. At the limit the AI tools pause until the 1st, and everything else carries on.",
+      "Buy more AI at any time, on any plan, under 'AI this month'. It's a one-off card payment: your monthly allowance is used first, and what you buy doesn't expire. On Growth you can also buy more AI receptionist conversations.",
       "Update the payment card and download AI Garage's invoices to you (separate from your customers' invoices).",
     ],
   },

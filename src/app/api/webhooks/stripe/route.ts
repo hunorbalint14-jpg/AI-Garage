@@ -9,6 +9,7 @@ import { applyStandaloneQuoteDeposit } from "@/lib/quote-apply";
 import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/credit-notes";
 import { recordSubscriptionFromStripe } from "@/lib/service-plans";
 import { recordTenantSubscription } from "@/lib/tenant-plans";
+import { recordAiTopup, refundAiTopup } from "@/lib/ai-topups";
 import { sendTenantSubscriptionReceipt, sendServicePlanReceipt } from "@/lib/subscription-receipts";
 import { recordWebhookDelivery } from "@/lib/platform/webhooks";
 import { decidePlanFunding } from "@/lib/plan-funding";
@@ -182,6 +183,19 @@ async function handleStripeEvent(
         // welcome email (sendOrgWelcomeEmail), sent once at org creation.
         await sendTenantSubscriptionReceipt(sub);
         console.log("[stripe-webhook] tenant subscription recorded", { subId });
+        break;
+      }
+
+      // Prepaid AI top-ups, also on the PLATFORM account.
+      if (session.metadata?.kind === "ai_topup") {
+        if (event.account) {
+          console.error("[stripe-webhook] ai_topup event from a connected account ignored", {
+            eventId: event.id,
+            account: event.account,
+          });
+          break;
+        }
+        await recordAiTopup(admin, session);
         break;
       }
 
@@ -506,6 +520,7 @@ async function handleStripeEvent(
         .eq("stripe_payment_intent_id", pi)
         .maybeSingle();
       if (!inv) {
+        if (!event.account && charge.refunded) await refundAiTopup(admin, pi);
         console.log("[stripe-webhook] charge.refunded — no matching invoice", { pi });
         break;
       }

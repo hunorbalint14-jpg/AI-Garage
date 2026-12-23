@@ -6,6 +6,8 @@ import { stripe, tenantOrigin } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
 import { tenantPriceId, type TierKey } from "@/lib/tenant-plans";
 import { checkoutTrialEnd } from "@/lib/courtesy-trial";
+import { AI_TOPUPS, type TopupKind } from "@/lib/ai-topups";
+import { aiUsageThisMonth } from "@/lib/ai-allowance";
 
 export type BillingResult = { error: string } | { url: string };
 
@@ -115,6 +117,50 @@ export async function startTenantCheckout(
   } catch (err) {
     console.error("[tenant-billing] checkout create failed", err);
     return { error: "Could not start the subscription. Please try again later." };
+  }
+}
+
+// One-off card payment for a prepaid AI top-up, on any plan. Owner only. The
+// credit is added once Stripe confirms the payment (recordAiTopup).
+export async function startAiTopupCheckout(kind: TopupKind): Promise<BillingResult> {
+  const ctx = await requireStaffContext();
+  if (ctx.orgRole !== "owner") return { error: "Only the account owner can manage billing." };
+  if (!Object.hasOwn(AI_TOPUPS, kind)) return { error: "Unknown top-up." };
+  const pack = AI_TOPUPS[kind];
+
+  const origin = tenantOrigin(ctx.organization.slug);
+  try {
+    if (kind === "receptionist") {
+      const { tier } = await aiUsageThisMonth(ctx.organization.id);
+      if (tier.receptionistConversations === 0) return { error: "The AI receptionist is part of the Growth plan." };
+    }
+    const customerId = await ensureTenantCustomer(
+      createAdminClient(),
+      ctx.organization.id,
+      ctx.organization.name,
+      ctx.user.email,
+    );
+    if (!customerId) return { error: "Could not start the payment. Please try again." };
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer: customerId,
+      // Card only: it's confirmed straight away, so there's no unpaid state to handle.
+      allowed_payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: { currency: "gbp", unit_amount: pack.pricePence, product_data: { name: `Top-up: ${pack.name}` } },
+          quantity: 1,
+        },
+      ],
+      metadata: { kind: "ai_topup", organization_id: ctx.organization.id, topup: kind },
+      success_url: `${origin}/staff/settings/billing?topup={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/staff/settings/billing`,
+    });
+    if (!session.url) return { error: "Stripe did not return a checkout URL." };
+    return { url: session.url };
+  } catch (err) {
+    console.error("[tenant-billing] AI top-up checkout failed", err);
+    return { error: "Could not start the payment. Please try again later." };
   }
 }
 

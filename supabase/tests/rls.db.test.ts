@@ -282,7 +282,7 @@ describe("owner MFA enforcement reaches RLS (migration 20261206120000)", () => {
 });
 
 describe("monthly AI usage (migration 20261224000000)", () => {
-  it("adds up one garage's month, and API roles can't call it", async () => {
+  it("adds up one garage's month", async () => {
     const [locationId] = await locationIds(smithOrg);
     const spend = async () => {
       const { data, error } = await admin.rpc("ai_spend_this_month", { p_organization_id: smithOrg });
@@ -306,7 +306,44 @@ describe("monthly AI usage (migration 20261224000000)", () => {
 
     const count = await admin.rpc("receptionist_conversations_this_month", { p_organization_id: smithOrg });
     expect(count.data).toEqual(expect.any(Number));
-    for (const fn of ["ai_spend_this_month", "receptionist_conversations_this_month"]) {
+  });
+});
+
+describe("prepaid AI top-ups (migration 20261224010000)", () => {
+  it("adds up the balance, takes a payment once, and lets only the garage's own owner read it", async () => {
+    const lastMonth = new Date(Date.now() - 32 * 86_400_000).toISOString();
+    const row = { organization_id: smithOrg, kind: "ai" };
+    try {
+      const { error } = await admin.from("ai_topups").insert([
+        { ...row, amount: 200, stripe_ref: "rls_test", created_at: lastMonth },
+        { ...row, amount: -30, stripe_ref: null, created_at: lastMonth },
+        { ...row, amount: -20.5, stripe_ref: null, created_at: new Date().toISOString() },
+      ]);
+      expect(error).toBeNull();
+      const { data } = await admin.rpc("ai_topup_balances", { p_organization_id: smithOrg });
+      expect(data).toEqual([{ kind: "ai", balance: 149.5, used_this_month: 20.5 }]);
+
+      const again = await admin.from("ai_topups").insert({ ...row, amount: 200, stripe_ref: "rls_test" });
+      expect(again.error?.code).toBe("23505");
+
+      expect((await smithOwner.from("ai_topups").select("id")).data).toHaveLength(3);
+      expect((await anon.from("ai_topups").select("id")).data ?? []).toEqual([]);
+      expect((await smithOwner.from("ai_topups").insert({ ...row, amount: 999 })).error).not.toBeNull();
+
+      const refund = await admin.from("ai_topups").insert({ ...row, amount: -200, stripe_ref: "refund:rls_test" });
+      expect(refund.error).toBeNull();
+      const after = await admin.rpc("ai_topup_balances", { p_organization_id: smithOrg });
+      expect(after.data).toEqual([{ kind: "ai", balance: -50.5, used_this_month: 20.5 }]);
+    } finally {
+      await admin.from("ai_topups").delete().eq("organization_id", smithOrg);
+    }
+  });
+});
+
+// Keep this last: some local Postgres images restart on a refused function call.
+describe("AI usage and top-up functions", () => {
+  it("can't be called by API roles", async () => {
+    for (const fn of ["ai_spend_this_month", "receptionist_conversations_this_month", "ai_topup_balances"]) {
       expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
       expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
     }

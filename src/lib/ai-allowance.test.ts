@@ -7,12 +7,18 @@ const state = vi.hoisted(() => ({
   status: "active" as string | null,
   spend: [] as { feature: string; pence: number }[],
   conversations: 0,
+  topups: [] as { kind: string; balance: number; used_this_month: number }[],
+  draws: [] as { kind: string; amount: number }[],
   error: null as { message: string } | null,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => ({
+      insert: async (row: { kind: string; amount: number }) => {
+        state.draws.push({ kind: row.kind, amount: row.amount });
+        return { error: null };
+      },
       select: () => ({
         eq: () => ({
           single: async () => ({
@@ -30,11 +36,11 @@ vi.mock("@/lib/supabase/admin", () => ({
     rpc: async (name: string) =>
       name === "ai_spend_this_month"
         ? { data: state.spend, error: state.error }
-        : { data: state.conversations, error: null },
+        : { data: name === "ai_topup_balances" ? state.topups : state.conversations, error: null },
   }),
 }));
 
-const { AiLimitError, aiResetDate, assertAiAllowance, receptionistPaused, SETUP_MONTHLY_PENCE } = await import(
+const { AiLimitError, aiResetDate, assertAiAllowance, drawTopup, receptionistPaused, SETUP_MONTHLY_PENCE } = await import(
   "./ai-allowance"
 );
 const { AI_MODEL_PRICING } = await import("./ai-usage");
@@ -42,7 +48,7 @@ const { AI_MODEL_PRICING } = await import("./ai-usage");
 const use = (feature = "labour_estimate") => assertAiAllowance({ organizationId: "org1", feature });
 
 beforeEach(() => {
-  Object.assign(state, { plan: "pro", status: "active", spend: [], conversations: 0, error: null });
+  Object.assign(state, { plan: "pro", status: "active", spend: [], conversations: 0, topups: [], draws: [], error: null });
 });
 
 describe("assertAiAllowance", () => {
@@ -74,9 +80,9 @@ describe("assertAiAllowance", () => {
 
   it("only suggests an upgrade when there is a bigger plan", async () => {
     state.spend = [{ feature: "message_draft", pence: 1500 }];
-    await expect(use()).rejects.toThrow(/upgrade/);
+    await expect(use()).rejects.toThrow(/buy more or upgrade/);
     state.plan = "growth";
-    await expect(use()).rejects.toThrow(/starts again on [^.]+\.$/);
+    await expect(use()).rejects.toThrow(/can buy more in Settings/);
   });
 
   it("keeps working when usage can't be read", async () => {
@@ -93,6 +99,67 @@ it("pauses the receptionist after the plan's conversations", async () => {
   expect(await receptionistPaused("org1")).toBe(false);
   state.conversations = 100;
   expect(await receptionistPaused("org1")).toBe(true);
+});
+
+describe("top-ups", () => {
+  const spend = (pence: number) => (state.spend = [{ feature: "message_draft", pence }]);
+  const topup = (kind: string, balance: number, used_this_month = 0) =>
+    (state.topups = [{ kind, balance, used_this_month }]);
+
+  it("keeps AI on for any plan until the top-up runs out", async () => {
+    Object.assign(state, { plan: "starter", status: null });
+    spend(10);
+    await expect(use()).rejects.toThrow(AiLimitError);
+    topup("ai", 200);
+    await expect(use()).resolves.toBeUndefined();
+    topup("ai", 0, 200);
+    spend(210);
+    await expect(use()).rejects.toThrow(AiLimitError);
+  });
+
+  it("uses the monthly allowance first, then only the part past it", async () => {
+    topup("ai", 200);
+    spend(499);
+    await drawTopup("org1", "ai", 2);
+    expect(state.draws).toEqual([]);
+    spend(501.5);
+    await drawTopup("org1", "ai", 2);
+    expect(state.draws).toEqual([{ kind: "ai", amount: -1.5 }]);
+  });
+
+  it("never takes more than the use itself or what's left", async () => {
+    // Was on Growth, now on Starter: this month's earlier use isn't charged to the top-up.
+    Object.assign(state, { plan: "starter", status: null });
+    spend(900);
+    topup("ai", 200);
+    await drawTopup("org1", "ai", 2);
+    topup("ai", 0.5);
+    await drawTopup("org1", "ai", 2);
+    topup("ai", 0);
+    await drawTopup("org1", "ai", 2);
+    expect(state.draws.map((d) => d.amount)).toEqual([-2, -0.5]);
+  });
+
+  it("gives the plan's own allowance back in full after an upgrade", async () => {
+    spend(300); // 10p from Starter's allowance, 200p from a top-up, 90p on Pro
+    topup("ai", 0, 200);
+    await drawTopup("org1", "ai", 90);
+    expect(state.draws).toEqual([]);
+    spend(699);
+    await expect(use()).resolves.toBeUndefined();
+  });
+
+  it("covers extra receptionist conversations, apart from the AI top-up", async () => {
+    state.plan = "growth";
+    state.conversations = 100;
+    topup("ai", 200);
+    expect(await receptionistPaused("org1")).toBe(true);
+    topup("receptionist", 25);
+    expect(await receptionistPaused("org1")).toBe(false);
+    state.conversations = 101;
+    await drawTopup("org1", "receptionist", 1);
+    expect(state.draws).toEqual([{ kind: "receptionist", amount: -1 }]);
+  });
 });
 
 it("resets on the 1st, UK time", () => {

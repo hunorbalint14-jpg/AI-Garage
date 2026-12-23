@@ -13,6 +13,8 @@ on:
       - "src/lib/stripe*.ts"
       - "src/lib/service-plans.ts"
       - "src/app/staff/settings/payments-actions.ts"
+      - "src/app/staff/settings/billing/actions.ts"
+      - "src/lib/ai-topups.ts"
       - "src/app/staff/invoices/actions.ts"
       - "src/app/staff/bookings/actions.ts"
       - "src/app/pay/**"
