@@ -2177,7 +2177,7 @@ erDiagram
         <div>
           <h3>Benefits at invoice time</h3>
           <ul>
-            <li><code>memberDiscountForCustomer()</code> / <code>getMemberBenefits()</code> resolve the best live membership.</li>
+            <li><code>getCustomerPlanState()</code> resolves the live membership; <code>coverInvoiceLines()</code> applies the booking-time rules (funded, past the start date, allowance left) to the job's lines.</li>
             <li>Invoices carry <code>discount_amount</code>/<code>discount_description</code> (member discount) and <code>membership_credit_amount</code>/<code>_description</code> (an included service consumed for free) — both shown on the customer invoice.</li>
             <li>Consuming an included service writes a <code>plan_service_usage</code> row so the quota can't be double-spent in a period.</li>
           </ul>

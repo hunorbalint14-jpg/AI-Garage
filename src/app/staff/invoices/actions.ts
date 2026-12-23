@@ -12,8 +12,8 @@ import { buildInvoiceHtml } from "@/lib/invoice-html";
 import { pushInvoiceToAccounting, pushPaymentToAccounting, pushCreditNoteToAccounting, voidInvoiceInAccounting } from "@/lib/accounting/sync";
 import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/credit-notes";
 import {
-  getMemberBenefits,
-  computeCoverage,
+  getCustomerPlanState,
+  coverInvoiceLines,
   computeMemberDiscount,
   discountDescription,
   finalizeCoverage,
@@ -64,8 +64,9 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
     .maybeSingle();
   const vatRegistered = (orgVat as { vat_registered: boolean | null } | null)?.vat_registered !== false;
 
-  // Membership benefits — included-service allowance covers matching lines (£0)
-  // up to the per-period quota; the plan discount then applies to the rest.
+  // Membership benefits — included services are free (£0) under the same rules as
+  // at booking (funded, past the start date, allowance left); the plan discount
+  // then applies to the rest.
   let membershipCredit = 0;
   let membershipCreditDescription: string | null = null;
   let usageWrites: { service_id: string; covered_qty: number; walk_in_pence: number }[] = [];
@@ -75,43 +76,29 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
   let discountDescriptionText: string | null = null;
 
   const benefits = job.customer_id
-    ? await getMemberBenefits(admin, job.customer_id, ctx.location.id)
+    ? await getCustomerPlanState(admin, job.customer_id, ctx.location.id)
     : null;
 
   if (benefits) {
-    // Coverage (needs a current period to track usage against).
-    if (benefits.included.length > 0 && benefits.currentPeriodEnd) {
-      const bundle = new Map(benefits.included.map((i) => [i.service_id, i.quantity_per_period]));
-      const { data: used } = await admin
-        .from("plan_service_usage")
-        .select("service_id, covered_qty")
-        .eq("plan_subscription_id", benefits.subscriptionId)
-        .eq("period_end", benefits.currentPeriodEnd)
-        .in("status", ["reserved", "consumed"]);
-      const usedMap = new Map<string, number>();
-      for (const u of (used ?? []) as { service_id: string; covered_qty: number }[]) {
-        usedMap.set(u.service_id, (usedMap.get(u.service_id) ?? 0) + Number(u.covered_qty));
-      }
-      const remaining = new Map<string, number>();
-      for (const [sid, qpp] of bundle) remaining.set(sid, Math.max(0, qpp - (usedMap.get(sid) ?? 0)));
-
-      const { coveredValue, perService } = computeCoverage(
-        items.map((i) => ({ service_id: i.service_id, quantity: Number(i.quantity), unit_price: Number(i.unit_price) })),
-        remaining,
-      );
-      if (coveredValue > 0) {
-        const priceByService = new Map<string, number>();
-        for (const i of items) if (i.service_id) priceByService.set(i.service_id, Number(i.unit_price));
-        membershipCredit = coveredValue;
-        membershipCreditDescription = `${benefits.planName} – included services`;
-        memberSubscriptionId = benefits.subscriptionId;
-        memberPeriodEnd = benefits.currentPeriodEnd;
-        usageWrites = [...perService.entries()].map(([service_id, covered_qty]) => ({
-          service_id,
-          covered_qty,
-          walk_in_pence: Math.round(covered_qty * (priceByService.get(service_id) ?? 0) * 100),
-        }));
-      }
+    const { coveredValue, perService } = coverInvoiceLines(
+      benefits,
+      items.map((i) => ({
+        service_id: i.service_id,
+        quantity: Number(i.quantity),
+        unit_price: Number(i.unit_price),
+        vatRate: vatRegistered ? (i.vat_rate == null ? STANDARD_VAT_RATE : Number(i.vat_rate)) : 0,
+      })),
+    );
+    if (coveredValue > 0) {
+      membershipCredit = coveredValue;
+      membershipCreditDescription = `${benefits.planName} – included services`;
+      memberSubscriptionId = benefits.subscriptionId;
+      memberPeriodEnd = benefits.currentPeriodEnd;
+      usageWrites = [...perService.entries()].map(([service_id, { qty, walkInPence }]) => ({
+        service_id,
+        covered_qty: qty,
+        walk_in_pence: walkInPence,
+      }));
     }
 
     // Discount on the amount still payable after membership coverage.
@@ -124,7 +111,7 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
 
   // A booking covered at booking time already reserved its allowance — fold that
   // pre-reserved value into the credit (the reservation is finalised below). The
-  // `used` query above counts the reservation, so the generic coverage won't
+  // plan state above counts the reservation, so the generic coverage won't
   // double-cover the same line.
   if (job.booking_id) {
     const { data: reserved } = await admin

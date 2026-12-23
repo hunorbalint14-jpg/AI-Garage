@@ -12,10 +12,12 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/job-documents", () => ({ removeJobDocuments: vi.fn() }));
+vi.mock("@/lib/receptionist/erasure", () => ({ removeReceptionistChats: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { removeJobDocuments } = await import("@/lib/job-documents");
+const { removeReceptionistChats } = await import("@/lib/receptionist/erasure");
 const { deleteJob } = await import("@/app/staff/jobs/actions");
 const { deleteCustomer } = await import("@/app/staff/customers/actions");
 const { anonymizeCustomer, deleteCustomerHard } = await import("@/app/staff/customers/[id]/gdpr-actions");
@@ -32,6 +34,7 @@ beforeEach(() => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vi.mocked(createAdminClient).mockReturnValue(admin as any);
   vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext());
+  vi.mocked(removeReceptionistChats).mockResolvedValue({ removed: 0 });
 });
 
 describe.each([
@@ -63,4 +66,16 @@ it("deleteCustomer never touches documents of a customer outside the organisatio
   admin._terminal.mockResolvedValue({ data: null, error: null });
   expect(await deleteCustomer("x")).toEqual({ error: "Customer not found." });
   expect(removeJobDocuments).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["deleteCustomer", () => deleteCustomer("x"), "delete"],
+  ["deleteCustomerHard", () => deleteCustomerHard("x", "asked"), "delete"],
+  ["anonymizeCustomer", () => anonymizeCustomer("x", "asked"), "update"],
+] as const)("%s stops if the receptionist chats can't be removed", async (_name, run, write) => {
+  vi.mocked(removeJobDocuments).mockResolvedValue({ removed: 0 });
+  vi.mocked(removeReceptionistChats).mockResolvedValue({ error: "db down" });
+  expect(await run()).toHaveProperty("error");
+  expect(removeReceptionistChats).toHaveBeenCalledWith(admin, ROW);
+  expect(admin._chain[write]).not.toHaveBeenCalled();
 });

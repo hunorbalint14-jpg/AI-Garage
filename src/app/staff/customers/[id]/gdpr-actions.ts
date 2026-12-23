@@ -7,6 +7,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { removeJobDocuments } from "@/lib/job-documents";
+import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { logAudit } from "@/lib/audit";
 
 type ActionResult = { error: string } | { success: true };
@@ -60,7 +61,7 @@ export async function anonymizeCustomer(
 
   const { data: customer } = await admin
     .from("customers")
-    .select("id, organization_id, email, anonymized_at")
+    .select("id, organization_id, email, phone, anonymized_at")
     .eq("id", customerId)
     .maybeSingle();
 
@@ -79,6 +80,8 @@ export async function anonymizeCustomer(
   // storage failure stops here and the erasure can be run again.
   const documents = await removeJobDocuments(admin, { customerId });
   if ("error" in documents) return { error: "Could not erase the customer's documents. Try again." };
+  const chats = await removeReceptionistChats(admin, customer);
+  if ("error" in chats) return { error: "Could not erase the customer's receptionist chats. Try again." };
 
   const anonName = `Erased customer ${customerId.slice(0, 8)}`;
 
@@ -112,7 +115,7 @@ export async function anonymizeCustomer(
     action: "customer.anonymize",
     entityType: "customer",
     entityId: customerId,
-    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed },
+    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed, chats_removed: chats.removed },
   });
 
   revalidatePath(`/staff/customers/${customerId}`);
@@ -200,7 +203,7 @@ export async function deleteCustomerHard(
 
   const { data: customer } = await admin
     .from("customers")
-    .select("id, organization_id, email")
+    .select("id, organization_id, email, phone")
     .eq("id", customerId)
     .maybeSingle();
 
@@ -226,6 +229,8 @@ export async function deleteCustomerHard(
   // go now, while they can still be traced.
   const documents = await removeJobDocuments(admin, { customerId });
   if ("error" in documents) return { error: "Could not delete the customer's documents. Try again." };
+  const chats = await removeReceptionistChats(admin, customer);
+  if ("error" in chats) return { error: "Could not delete the customer's receptionist chats. Try again." };
 
   await admin.from("data_deletion_log").insert({
     location_id: ctx.location.id,
@@ -246,7 +251,7 @@ export async function deleteCustomerHard(
     action: "customer.hard_delete",
     entityType: "customer",
     entityId: customerId,
-    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed },
+    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed, chats_removed: chats.removed },
   });
 
   revalidatePath("/staff/customers");
