@@ -12,6 +12,9 @@ export const TENANT_ORIGIN = `http://${DEMO_TENANT_SLUG}.${ROOT_DOMAIN}`;
 export const OTHER_TENANT_ORIGIN = `http://green-auto.${ROOT_DOMAIN}`;
 export const ROOT_ORIGIN = `http://${ROOT_DOMAIN}`;
 
+export const FAKE_ANTHROPIC_PORT = 4010;
+export const FAKE_ANTHROPIC_URL = `http://127.0.0.1:${FAKE_ANTHROPIC_PORT}`;
+
 export const AUTH_DIR = path.join(REPO, "e2e/authed/.auth");
 export const STAFF_STATE = path.join(AUTH_DIR, "staff.json");
 export const CUSTOMER_STATE = path.join(AUTH_DIR, "customer.json");

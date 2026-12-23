@@ -105,6 +105,7 @@ export type AuditAction =
   | "job.odometer_set"
   | "job_document.upload"
   | "job_document.delete"
+  | "job_document.summarise"
   // Passkeys
   | "passkey.register"
   | "passkey.revoke"

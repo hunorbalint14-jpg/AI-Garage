@@ -2,13 +2,17 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
+import { runSummary } from "@/lib/job-document-summaries";
 import { logAudit } from "@/lib/audit";
 import {
   JOB_DOCUMENT_BUCKET,
+  claimSummary,
   cleanFilename,
   jobDocumentPath,
   looksLikePdf,
@@ -128,6 +132,44 @@ export async function confirmJobDocument(documentId: string): Promise<ActionResu
     entityType: "job",
     entityId: doc.job_id,
     metadata: { document_id: documentId, size_bytes: file.size },
+  });
+
+  revalidatePath(`/staff/jobs/${doc.job_id}`);
+  return { success: true };
+}
+
+// Only runs when staff ask, because each summary costs money. It carries on
+// after the response is sent, and the card shows progress from the row, so
+// staff can leave the page meanwhile.
+export async function summariseJobDocument(documentId: string): Promise<ActionResult> {
+  const g = await guard();
+  if ("error" in g) return g;
+  const { ctx, admin } = g;
+  if (!(await isFeatureEnabled("job_document_summaries"))) return { error: "Document summaries are not enabled." };
+
+  const doc = await ownDocument(admin, ctx.location.id, documentId);
+  if (!doc || doc.status !== "ready") return { error: "Document not found." };
+
+  const limited = await enforceRateLimit("ai", ctx.user.id);
+  if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
+  const startedAt = await claimSummary(admin, doc.id);
+  if (!startedAt) return { error: "This PDF already has a summary, or one is being written." };
+  after(() =>
+    runSummary(
+      admin,
+      { id: doc.id, storagePath: doc.storage_path, startedAt },
+      { locationId: ctx.location.id, organizationId: ctx.organization.id, userId: ctx.user.id },
+    ),
+  );
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "job_document.summarise",
+    entityType: "job",
+    entityId: doc.job_id,
+    metadata: { document_id: documentId },
   });
 
   revalidatePath(`/staff/jobs/${doc.job_id}`);

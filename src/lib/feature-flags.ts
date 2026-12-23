@@ -66,6 +66,12 @@ export const FEATURE_FLAGS = {
       "PDFs on the job card: staff upload, open and delete reports, authorisations and old invoices. Applies to every garage. Off = the card is hidden and uploads are refused; files already stored are still removed when a job or customer is deleted or erased.",
     default: false,
   },
+  job_document_summaries: {
+    label: "Job document summaries",
+    description:
+      "A Summarise button on each job card PDF, for staff only. Needs Job documents on as well. Applies to every garage; each summary costs a few pence and is kept for the whole team. Off = no PDF is sent to the AI and stored summaries are hidden.",
+    default: false,
+  },
   setup_copilot: {
     label: "Setup copilot",
     description:
