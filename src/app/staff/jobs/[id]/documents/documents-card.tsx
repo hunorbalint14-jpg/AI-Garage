@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Trash2 } from "lucide-react";
+import { FileText, Sparkles, Trash2 } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { useConfirm } from "@/components/confirm-provider";
 import { JOB_DOCUMENT_MAX_BYTES, JOB_DOCUMENT_MIME, type JobDocument } from "@/lib/job-documents-shared";
@@ -41,6 +41,8 @@ export function DocumentsCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Summaries this person asked for open by themselves; everyone else sees one line.
+  const [requested, setRequested] = useState<string[]>([]);
 
   // Summaries finish on the server, so refresh until none is running. The
   // server reports a run as failed after five minutes, which ends this.
@@ -57,7 +59,8 @@ export function DocumentsCard({
     try {
       const result = await summariseJobDocument(documentId);
       if ("error" in result) setError(result.error);
-      else router.refresh();
+      else setRequested((ids) => [...ids, documentId]);
+      router.refresh();
     } catch {
       setError("Could not start the summary. Try again.");
     } finally {
@@ -163,6 +166,17 @@ export function DocumentsCard({
                     {formatSize(doc.size_bytes)} · {formatDate(doc.created_at)}
                   </p>
                 </div>
+                {summariesEnabled && doc.summaryState.status === "none" && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSummarise(doc.id)}
+                    disabled={busy !== null}
+                    aria-label={`Summarise ${doc.filename}`}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium hover:bg-muted/40 disabled:opacity-50"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden /> Summarise
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void handleDelete(doc)}
@@ -179,7 +193,8 @@ export function DocumentsCard({
                   href={`/staff/jobs/${jobId}/documents/${doc.id}`}
                   jobRegistration={jobRegistration}
                   disabled={busy !== null}
-                  onSummarise={() => void handleSummarise(doc.id)}
+                  startOpen={requested.includes(doc.id)}
+                  onRetry={() => void handleSummarise(doc.id)}
                 />
               )}
             </li>

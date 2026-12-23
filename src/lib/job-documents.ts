@@ -13,7 +13,7 @@ const REMOVE_BATCH = 100;
 
 // Longer than a summary can take. A run older than this was cut off, for
 // example by a deployment, and can be started again.
-export const SUMMARY_STALE_MS = 5 * 60 * 1000;
+const SUMMARY_STALE_MS = 5 * 60 * 1000;
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -124,4 +124,23 @@ export async function removeJobDocuments(
     removed += rows.length;
     if (rows.length < REMOVE_BATCH) return { removed };
   }
+}
+
+// Marks a document as being summarised. Returns null if it already has a
+// summary or a run is under way: the PDF never changes, so the garage pays for
+// one summary however many staff open it.
+export async function claimSummary(admin: Admin, documentId: string): Promise<string | null> {
+  const startedAt = new Date().toISOString();
+  const staleBefore = new Date(Date.now() - SUMMARY_STALE_MS).toISOString();
+  const { data, error } = await admin
+    .from("job_documents")
+    .update({ summary_status: "pending", summary_error: null, summary_started_at: startedAt })
+    .eq("id", documentId)
+    .eq("status", "ready")
+    .or(
+      `summary_status.is.null,summary_status.eq.failed,and(summary_status.eq.pending,summary_started_at.lt.${staleBefore})`,
+    )
+    .select("id");
+  if (error) console.error("[document-summary] claim failed", { documentId, error: error.message });
+  return data && data.length > 0 ? startedAt : null;
 }

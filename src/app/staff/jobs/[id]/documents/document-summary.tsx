@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertTriangle, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, ChevronDown, Sparkles } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { normalizeRegistration } from "@/lib/registration";
-import { SUMMARY_ERROR_TEXT, canRetrySummary, type SummaryState } from "@/lib/job-documents-shared";
+import { SUMMARY_ERROR_TEXT, canRetrySummary, type DocumentSummary, type SummaryState } from "@/lib/job-documents-shared";
 
 function PageLink({ href, page }: { href: string; page: number | null }) {
   if (page === null) return null;
@@ -44,31 +45,24 @@ function Section({
   );
 }
 
+// One line per document until it's opened, so a job with several PDFs stays
+// short. The wrong-vehicle warning is the exception: it always shows.
 export function DocumentSummaryPanel({
   state,
   href,
   jobRegistration,
   disabled,
-  onSummarise,
+  startOpen,
+  onRetry,
 }: {
   state: SummaryState;
   href: string;
   jobRegistration: string | null;
   disabled: boolean;
-  onSummarise: () => void;
+  startOpen: boolean;
+  onRetry: () => void;
 }) {
-  const button = (label: string) => (
-    <button
-      type="button"
-      onClick={onSummarise}
-      disabled={disabled}
-      className="text-xs font-medium underline underline-offset-2 hover:text-foreground disabled:opacity-50"
-    >
-      {label}
-    </button>
-  );
-
-  if (state.status === "none") return <div className="text-muted-foreground">{button("Summarise")}</div>;
+  if (state.status === "none") return null;
 
   if (state.status === "pending") {
     return (
@@ -82,20 +76,42 @@ export function DocumentSummaryPanel({
     return (
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
         {SUMMARY_ERROR_TEXT[state.error]} The PDF itself is saved.
-        {canRetrySummary(state.error) && button("Try again")}
+        {canRetrySummary(state.error) && (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={disabled}
+            className="font-medium underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+          >
+            Try again
+          </button>
+        )}
       </p>
     );
   }
 
-  const { summary } = state;
+  return <ReadySummary summary={state.summary} href={href} jobRegistration={jobRegistration} startOpen={startOpen} />;
+}
+
+function ReadySummary({
+  summary,
+  href,
+  jobRegistration,
+  startOpen,
+}: {
+  summary: DocumentSummary;
+  href: string;
+  jobRegistration: string | null;
+  startOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startOpen);
   const otherVehicle =
     summary.registration && jobRegistration && plate(summary.registration) !== plate(jobRegistration);
   const amounts = summary.amounts.map((a) => ({ text: [a.label, a.amount].filter(Boolean).join(": "), page: a.page }));
   const dates = summary.dates.map((d) => ({ text: [d.label, d.date].filter(Boolean).join(": "), page: d.page }));
-  const hasDetails = [summary.keyPoints, summary.recommendedWork, amounts, dates].some((l) => l.length > 0);
 
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-muted/40 p-3 text-sm">
+    <div className="flex flex-col gap-2 text-sm">
       {otherVehicle && (
         <p role="alert" className="flex items-start gap-1.5 text-ws-amber">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -104,25 +120,27 @@ export function DocumentSummaryPanel({
           </span>
         </p>
       )}
-      <p className="font-medium">{summary.documentType}</p>
-      <p>{summary.summary}</p>
-      {hasDetails && (
-        <details>
-          <summary className="cursor-pointer text-xs font-medium">Key points, amounts and dates</summary>
-          <div className="mt-2 flex flex-col gap-3">
-            <Section title="Key points" items={summary.keyPoints} href={href} />
-            <Section title="Recommended work" items={summary.recommendedWork} href={href} />
-            <Section title="Amounts" items={amounts} href={href} />
-            <Section title="Dates" items={dates} href={href} />
-          </div>
-        </details>
-      )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <Sparkles className="h-3 w-3" aria-hidden /> Written by AI. Check it against the PDF.
-        </span>
-        {button("Summarise again")}
-      </div>
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-md bg-muted/40">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-medium">{summary.documentType}</span>
+            {!open && <span className="text-muted-foreground"> · {summary.summary}</span>}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden
+          />
+        </summary>
+        <div className="flex flex-col gap-3 px-3 pb-3">
+          <p>{summary.summary}</p>
+          <Section title="Key points" items={summary.keyPoints} href={href} />
+          <Section title="Recommended work" items={summary.recommendedWork} href={href} />
+          <Section title="Amounts" items={amounts} href={href} />
+          <Section title="Dates" items={dates} href={href} />
+          <p className="text-xs text-muted-foreground">Written by AI. Check it against the PDF.</p>
+        </div>
+      </details>
     </div>
   );
 }

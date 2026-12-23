@@ -12,20 +12,20 @@ vi.mock("@/lib/rate-limit", async (original) => ({
   ...(await original<typeof import("@/lib/rate-limit")>()),
   enforceRateLimit: vi.fn(),
 }));
-vi.mock("@/lib/job-document-summaries", () => ({ claimSummary: vi.fn(), runSummary: vi.fn() }));
+vi.mock("@/lib/job-document-summaries", () => ({ runSummary: vi.fn() }));
 vi.mock("@/lib/job-documents", async (original) => ({
   ...(await original<typeof import("@/lib/job-documents")>()),
   removeJobDocuments: vi.fn(),
+  claimSummary: vi.fn(),
 }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { isFeatureEnabled } = await import("@/lib/feature-flags");
 const { logAudit } = await import("@/lib/audit");
-const { removeJobDocuments } = await import("@/lib/job-documents");
+const { claimSummary, removeJobDocuments } = await import("@/lib/job-documents");
 const { after } = await import("next/server");
 const { enforceRateLimit } = await import("@/lib/rate-limit");
-const { claimSummary } = await import("@/lib/job-document-summaries");
 const { prepareJobDocument, confirmJobDocument, deleteJobDocument, summariseJobDocument } = await import("./actions");
 
 const PDF = { filename: "J Smith warranty.pdf", mime: "application/pdf", sizeBytes: 1000 };
@@ -142,45 +142,42 @@ const summariesOff = () =>
   vi.mocked(isFeatureEnabled).mockImplementation(async (key) => key !== "job_document_summaries");
 
 describe("summaries", () => {
-  it("start by themselves after an upload", async () => {
+  it("don't start by themselves after an upload, because each one costs money", async () => {
     useAdmin(HERE);
     expect(await confirmJobDocument("x")).toEqual({ success: true });
-    expect(after).toHaveBeenCalledOnce();
+    expect(claimSummary).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
   });
 
   it("never start while their flag is off", async () => {
     summariesOff();
-    useAdmin(HERE);
-    expect(await confirmJobDocument("x")).toEqual({ success: true });
     useAdmin({ ...HERE, status: "ready" });
     expect(await summariseJobDocument("x")).toEqual({ error: "Document summaries are not enabled." });
     expect(claimSummary).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
   });
 
-  it("keep the upload when the rate limit stops them", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("stop at the AI rate limit", async () => {
     vi.mocked(enforceRateLimit).mockResolvedValue({ ok: false, retryAfter: 30 });
-    useAdmin(HERE);
-    expect(await confirmJobDocument("x")).toEqual({ success: true });
     useAdmin({ ...HERE, status: "ready" });
     expect(await summariseJobDocument("x")).toHaveProperty("error");
+    expect(claimSummary).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
   });
 
-  it("can be asked for again, and that is audited", async () => {
+  it("start when staff ask, and that is audited", async () => {
     useAdmin({ ...HERE, status: "ready" });
     expect(await summariseJobDocument("x")).toEqual({ success: true });
     expect(after).toHaveBeenCalledOnce();
     expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "job_document.summarise" }));
   });
 
-  it("don't run twice at once, or on an unchecked upload", async () => {
+  it("don't run twice, or on an unchecked upload", async () => {
     useAdmin(HERE);
     expect(await summariseJobDocument("x")).toEqual({ error: "Document not found." });
     vi.mocked(claimSummary).mockResolvedValue(null);
     useAdmin({ ...HERE, status: "ready" });
-    expect(await summariseJobDocument("x")).toEqual({ error: "This PDF is already being summarised." });
+    expect(await summariseJobDocument("x")).toEqual({ error: "This PDF already has a summary, or one is being written." });
     expect(after).not.toHaveBeenCalled();
   });
 });

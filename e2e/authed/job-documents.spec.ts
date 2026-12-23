@@ -2,7 +2,7 @@ import http from "node:http";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
-import { removeJobDocuments } from "../../src/lib/job-documents";
+import { claimSummary, removeJobDocuments } from "../../src/lib/job-documents";
 import { latestRelease } from "../../src/lib/release-notes";
 import { FAKE_ANTHROPIC_PORT, STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
 
@@ -74,6 +74,7 @@ const setSummaries = async (enabled: boolean) => {
 };
 
 test.beforeAll(async () => {
+  await setSummaries(false);
   await new Promise<void>((resolve, reject) =>
     fakeAnthropic.once("error", reject).listen(FAKE_ANTHROPIC_PORT, "127.0.0.1", resolve),
   );
@@ -152,19 +153,37 @@ test("staff add, open and delete a PDF on a job", async ({ page }) => {
   expect(await storedFiles()).toBe(0);
 });
 
-test("an uploaded PDF is summarised, after one failure", async ({ page }) => {
+test("staff ask for a summary, and it is kept", async ({ page }) => {
   await setSummaries(true);
   try {
     await page.goto(`/staff/jobs/${jobId}`);
     await page.getByLabel("Choose a PDF").setInputFiles(pdfFile("Inspection.pdf"));
+    // Uploading alone costs nothing.
+    const summarise = page.getByRole("button", { name: "Summarise Inspection.pdf" });
+    await expect(summarise).toBeVisible();
+    expect(summaryRequests).toBe(0);
+
+    await summarise.click();
     await expect(page.getByText("The summary didn't finish. The PDF itself is saved.")).toBeVisible({ timeout: 20_000 });
 
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("Summarising. You can leave this page.")).toBeVisible();
-    await expect(page.getByText(SUMMARY.summary)).toBeVisible({ timeout: 20_000 });
+    // Opens by itself for the person who asked.
+    const keyPoint = page.getByText(SUMMARY.keyPoints[0]!.text);
+    await expect(keyPoint).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("This PDF is for ZZ99 ZZZ, but the job is for ZZ11 PDF.")).toBeVisible();
 
-    await page.getByText("Key points, amounts and dates").click();
+    // After that it's one line, with the warning still showing, and it can't be
+    // paid for again.
+    await page.reload();
+    await expect(page.getByText(SUMMARY.documentType)).toBeVisible();
+    await expect(keyPoint).toBeHidden();
+    await expect(page.getByText("This PDF is for ZZ99 ZZZ")).toBeVisible();
+    await expect(summarise).toHaveCount(0);
+    const { data: docs } = await admin.from("job_documents").select("id").eq("job_id", jobId);
+    expect(await claimSummary(admin, docs![0]!.id)).toBeNull();
+
+    await page.getByText(SUMMARY.documentType).click();
     await expect(page.getByRole("link", { name: "page 3" })).toHaveAttribute("href", /\/documents\/[\w-]+#page=3$/);
   } finally {
     await removeJobDocuments(admin, { jobId });

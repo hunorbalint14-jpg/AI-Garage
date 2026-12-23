@@ -1,24 +1,8 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { summariseDocument } from "@/lib/ai-document-summary";
-import { JOB_DOCUMENT_BUCKET, SUMMARY_STALE_MS } from "@/lib/job-documents";
+import { JOB_DOCUMENT_BUCKET } from "@/lib/job-documents";
 
 type Admin = ReturnType<typeof createAdminClient>;
-
-// Marks a document as being summarised. Returns null if a run is already under
-// way, so double clicks and two members of staff don't pay for it twice.
-export async function claimSummary(admin: Admin, documentId: string): Promise<string | null> {
-  const startedAt = new Date().toISOString();
-  const staleBefore = new Date(Date.now() - SUMMARY_STALE_MS).toISOString();
-  const { data, error } = await admin
-    .from("job_documents")
-    .update({ summary_status: "pending", summary_error: null, summary_started_at: startedAt })
-    .eq("id", documentId)
-    .eq("status", "ready")
-    .or(`summary_status.is.null,summary_status.neq.pending,summary_started_at.lt.${staleBefore}`)
-    .select("id");
-  if (error) console.error("[document-summary] claim failed", { documentId, error: error.message });
-  return data && data.length > 0 ? startedAt : null;
-}
 
 // Runs after the response has been sent. Only the run that holds the claim may
 // write its result; if the document was deleted meanwhile, nothing is written.

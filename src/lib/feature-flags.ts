@@ -69,7 +69,7 @@ export const FEATURE_FLAGS = {
   job_document_summaries: {
     label: "Job document summaries",
     description:
-      "AI summaries of PDFs on the job card, for staff only. Needs Job documents on as well. Applies to every garage; each PDF costs a few pence. Off = no PDF is sent to the AI and stored summaries are hidden.",
+      "A Summarise button on each job card PDF, for staff only. Needs Job documents on as well. Applies to every garage; each summary costs a few pence and is kept for the whole team. Off = no PDF is sent to the AI and stored summaries are hidden.",
     default: false,
   },
   setup_copilot: {
