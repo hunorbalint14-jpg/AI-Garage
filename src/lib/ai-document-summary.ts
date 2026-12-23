@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import type { DocumentSummary, SummaryError } from "@/lib/job-documents-shared";
 
@@ -91,6 +92,7 @@ export type SummaryResult = { ok: true; summary: DocumentSummary; model: string 
 // Never throws: a failed summary must leave the PDF usable.
 export async function summariseDocument(pdf: Uint8Array, usage: Omit<AiUsageContext, "feature">): Promise<SummaryResult> {
   try {
+    await assertAiAllowance({ ...usage, feature: "document_summary" });
     const system = SYSTEM;
     const messages: Anthropic.Beta.BetaMessageParam[] = [
       {

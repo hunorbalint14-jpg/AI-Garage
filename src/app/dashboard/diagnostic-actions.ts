@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { createClient } from "@/lib/supabase/server";
 import { runDiagnostic, type DiagnosisResult } from "@/lib/ai-diagnostic";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -23,16 +24,18 @@ export async function runCustomerDiagnostic(
   // Attribute AI usage to the tenant whose portal this is (org derived from
   // location in the overview view). Tenant is resolved from the subdomain.
   const tenant = await getCurrentTenant();
+  if (!tenant) return { error: "Open your garage's own page to use this." };
 
   try {
     return await runDiagnostic(
       symptom,
       vehicleDescription,
-      tenant
-        ? { locationId: tenant.location.id, organizationId: tenant.organization.id, userId: user.id, feature: "diagnostic_customer" }
-        : undefined,
+      { locationId: tenant.location.id, organizationId: tenant.organization.id, userId: user.id, feature: "diagnostic_customer" },
     );
   } catch (err) {
+    if (err instanceof AiLimitError) {
+      return { error: "This isn't available right now. Please contact the garage and they'll be able to help." };
+    }
     const msg = err instanceof Error ? err.message : String(err);
     return { error: `Diagnosis failed: ${msg}` };
   }

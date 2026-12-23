@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 import { TARGET_FIELDS, type ColumnMapping, type ImportKind } from "@/lib/import-engine";
@@ -52,6 +53,7 @@ export async function suggestImportMapping(
     `Sample rows (up to 5):\n${JSON.stringify(samples)}\n\n` +
     `Return the JSON mapping.`;
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 700,

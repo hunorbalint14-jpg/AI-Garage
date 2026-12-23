@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 
@@ -75,6 +76,7 @@ export async function draftReminderMessage(
   const { garageName, customerFirstName, registration, vehicleDescription, reminderType, dueDate } = input;
   const label = reminderType === "mot" ? "MOT" : "service";
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 300,
@@ -98,6 +100,7 @@ export async function draftSmsReminderMessage(
   const { garageName, customerFirstName, registration, reminderType, dueDate } = input;
   const label = reminderType === "mot" ? "MOT" : "service";
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 80,
@@ -138,6 +141,7 @@ export async function draftReminderEmailTemplate(
 ): Promise<string> {
   const label = input.reminderType === "mot" ? "MOT" : "service";
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 300,
@@ -164,6 +168,7 @@ export async function draftSmsReminderTemplate(
 ): Promise<string> {
   const label = input.reminderType === "mot" ? "MOT" : "service";
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 100,
@@ -190,6 +195,7 @@ export async function draftCustomMessage(
 ): Promise<{ email: string; sms: string }> {
   const { garageName, customerFirstName, topic } = input;
 
+  await assertAiAllowance(ctx);
   const [emailRes, smsRes] = await Promise.all([
     anthropic.messages.create({
       model: MODEL,
@@ -241,6 +247,7 @@ export async function draftBroadcastMessage(
 ): Promise<{ subject: string; email: string; sms: string }> {
   const { garageName, topic, needEmail, needSms } = input;
 
+  await assertAiAllowance(ctx);
   const emailPromise = needEmail
     ? anthropic.messages.create({
         model: MODEL,

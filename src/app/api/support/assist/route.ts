@@ -1,3 +1,4 @@
+import { AiLimitError } from "@/lib/ai-allowance";
 import { NextResponse, type NextRequest } from "next/server";
 import { getStaffContext } from "@/lib/staff-context";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -39,6 +40,9 @@ export async function POST(request: NextRequest) {
   try {
     return NextResponse.json(await answerAssist(ctx, { question, path, history }));
   } catch (err) {
+    if (err instanceof AiLimitError) {
+      return NextResponse.json({ error: `${err.message} You can still raise a ticket.` }, { status: 429 });
+    }
     console.error("[support-assist] failed", err);
     return NextResponse.json({ error: CANNED_ERROR }, { status: 502 });
   }

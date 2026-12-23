@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 
@@ -34,6 +35,7 @@ export async function draftSiteCopy(
     `Services offered: ${input.services.slice(0, 15).join(", ") || "general servicing and MOTs"}\n\n` +
     `Write the JSON.`;
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 400,

@@ -280,3 +280,35 @@ describe("owner MFA enforcement reaches RLS (migration 20261206120000)", () => {
     expect((data ?? []).length).toBeGreaterThan(0);
   });
 });
+
+describe("monthly AI usage (migration 20261224000000)", () => {
+  it("adds up one garage's month, and API roles can't call it", async () => {
+    const [locationId] = await locationIds(smithOrg);
+    const spend = async () => {
+      const { data, error } = await admin.rpc("ai_spend_this_month", { p_organization_id: smithOrg });
+      expect(error).toBeNull();
+      return Number((data as { feature: string; pence: number }[]).find((r) => r.feature === "rls_test")?.pence ?? 0);
+    };
+    const row = { location_id: locationId, feature: "rls_test", model: "test" };
+    try {
+      const { error } = await admin.from("ai_usage_events").insert([
+        { ...row, cost_pence: 1.5, created_at: new Date().toISOString() },
+        { ...row, cost_pence: 2, created_at: new Date().toISOString() },
+        { ...row, cost_pence: 100, created_at: new Date(Date.now() - 32 * 86_400_000).toISOString() },
+      ]);
+      expect(error).toBeNull();
+      expect(await spend()).toBe(3.5);
+      const other = await admin.rpc("ai_spend_this_month", { p_organization_id: greenOrg });
+      expect((other.data as { feature: string }[]).some((r) => r.feature === "rls_test")).toBe(false);
+    } finally {
+      await admin.from("ai_usage_events").delete().eq("feature", "rls_test");
+    }
+
+    const count = await admin.rpc("receptionist_conversations_this_month", { p_organization_id: smithOrg });
+    expect(count.data).toEqual(expect.any(Number));
+    for (const fn of ["ai_spend_this_month", "receptionist_conversations_this_month"]) {
+      expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
+      expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
+    }
+  });
+});

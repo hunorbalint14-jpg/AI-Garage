@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError, assertAiAllowance } from "@/lib/ai-allowance";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -152,6 +153,12 @@ export async function summariseJobDocument(documentId: string): Promise<ActionRe
 
   const limited = await enforceRateLimit("ai", ctx.user.id);
   if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
+  try {
+    await assertAiAllowance({ organizationId: ctx.organization.id, feature: "document_summary" });
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
+    throw err;
+  }
   const startedAt = await claimSummary(admin, doc.id);
   if (!startedAt) return { error: "This PDF already has a summary, or one is being written." };
   after(() =>

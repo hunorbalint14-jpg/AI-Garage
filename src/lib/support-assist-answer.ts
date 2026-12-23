@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { StaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage } from "@/lib/ai-usage";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import {
@@ -69,6 +70,8 @@ export async function answerAssist(
   ctx: StaffContext,
   { question, path, history }: { question: string; path: string | null; history: AssistHistoryMsg[] },
 ): Promise<AssistAnswer> {
+  await assertAiAllowance({ organizationId: ctx.organization.id, feature: "support_assist" });
+
   // Retrieval ranks on the follow-up plus the previous user question so
   // "what about Sundays?" still finds the opening-hours sections. Zero
   // matches no longer short-circuits: org-data questions legitimately match

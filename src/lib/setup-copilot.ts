@@ -6,6 +6,7 @@ import { invalidateStaffLocationCacheForOrg } from "@/lib/staff-context";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { locationCacheTag } from "@/lib/location-cache";
 import { logAudit } from "@/lib/audit";
+import { AiLimitError, assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage } from "@/lib/ai-usage";
 import { generateAiBrief, coerceAiProfileAnswers, emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
 import { formatWeeklySummary, type WeeklyHours } from "@/lib/business-hours";
@@ -1037,6 +1038,12 @@ export async function runCopilotTurn(
   if (session.completed_at) return { error: "Setup is already finished." };
   if (session.messages.length >= MAX_STORED_MESSAGES) {
     return { error: "This chat is getting long. Use the forms instead to finish setup." };
+  }
+  try {
+    await assertAiAllowance({ organizationId: ctx.organization.id, feature: "setup_copilot" });
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
+    throw err;
   }
 
   const forBranch = session.purpose === "branch";
