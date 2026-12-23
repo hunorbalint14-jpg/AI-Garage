@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -92,6 +93,7 @@ export async function draftSiteCopyAction(): Promise<{ error: string } | SiteCop
     if (!copy) return { error: "Couldn't draft copy this time — write it by hand or try again." };
     return copy;
   } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     console.error("[minisite] AI copy failed", err);
     return { error: "AI drafting is unavailable right now — the fields still work by hand." };
   }

@@ -12,6 +12,7 @@ import {
   type TierKey,
   type OrgBilling,
 } from "@/lib/tenant-plans";
+import { aiResetDate, aiUsageThisMonth, type AiUsageThisMonth } from "@/lib/ai-allowance";
 import { UpgradeButtons, ManageBillingButton } from "./billing-client";
 import { UpgradeSuccessModal } from "./upgrade-success-modal";
 
@@ -22,6 +23,10 @@ const FEATURE_LABELS: Record<string, string> = {
   campaigns: "Marketing campaigns",
   automations: "Automations",
 };
+
+// An everyday AI task costs us about 0.2p on average, so limits read as uses.
+const PENCE_PER_AI_USE = 0.2;
+const aiUses = (pence: number) => (pence / PENCE_PER_AI_USE).toLocaleString("en-GB");
 
 const fmtPrice = (pence: number) =>
   pence === 0 ? "Free" : new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
@@ -84,6 +89,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   // work is never affected.
   const billingState = tenantBillingState(org);
   const effectiveFee = effectiveFeePercent(org);
+
+  const aiUsage = await aiUsageThisMonth(ctx.organization.id).catch((err) => {
+    console.error("[billing] AI usage read failed", err);
+    return null;
+  });
 
   // Growth per-location overage (#461): show the metered breakdown.
   let overageLine: string | null = null;
@@ -153,11 +163,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
+      {aiUsage && <AiUsageSection usage={aiUsage} />}
+
       <div className="grid gap-3 sm:grid-cols-3">
         {order.map((key) => {
           const t = TIERS[key];
           const isCurrent = key === current.key;
-          const enabledFeatures = Object.entries(t.features).filter(([, on]) => on);
+          const enabledFeatures = Object.entries(t.features).filter(([f, on]) => on && f !== "receptionist");
           return (
             <div key={key} className={`flex flex-col gap-3 rounded-lg border p-4 ${isCurrent ? "border-primary" : ""}`}>
               <div>
@@ -179,6 +191,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       ? `Up to ${t.maxLocations} locations, then ${fmtPrice(t.perExtraLocationPence)}/site`
                       : `${t.maxLocations} location${t.maxLocations === 1 ? "" : "s"}`}
                 </li>
+                <li>About {aiUses(t.aiMonthlyPence)} AI uses a month</li>
+                {t.receptionistConversations > 0 && (
+                  <li>{t.receptionistConversations} AI receptionist conversations a month</li>
+                )}
                 {enabledFeatures.length > 0 ? (
                   enabledFeatures.map(([f]) => <li key={f}>{FEATURE_LABELS[f] ?? f}</li>)
                 ) : (
@@ -209,5 +225,60 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         })}
       </div>
     </div>
+  );
+}
+
+function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
+  const { tier, everydayPence, receptionistConversations } = usage;
+  const bars = [{ label: "AI tools", used: everydayPence, limit: tier.aiMonthlyPence, detail: null as string | null }];
+  if (tier.receptionistConversations > 0) {
+    const used = Math.min(receptionistConversations, tier.receptionistConversations);
+    bars.push({
+      label: "AI receptionist",
+      used,
+      limit: tier.receptionistConversations,
+      detail: `${used} of ${tier.receptionistConversations} conversations`,
+    });
+  }
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border p-4">
+      <div>
+        <h2 className="font-semibold">AI this month</h2>
+        <p className="text-xs text-muted-foreground">
+          Shared by the whole garage. Starts again on {aiResetDate()}. Longer tasks, such as summarising a PDF, use more.
+        </p>
+      </div>
+      {bars.map((b) => {
+        const percent = Math.min(100, Math.floor((b.used / b.limit) * 100));
+        return (
+          <div key={b.label} className="flex flex-col gap-1.5">
+            <div className="flex justify-between text-sm">
+              <span>{b.label}</span>
+              <span className="text-muted-foreground">{b.detail ?? `${percent}% used`}</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={`${b.label} used this month`}
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={`h-full rounded-full ${percent >= 80 ? "bg-amber-500" : "bg-primary"}`}
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            {percent >= 100 && (
+              <p className="text-sm text-amber-600 dark:text-amber-400">
+                {b.label === "AI receptionist"
+                  ? "Used up. New customer messages now go straight to your team."
+                  : "Used up. The AI tools are paused; everything else works as normal."}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </section>
   );
 }

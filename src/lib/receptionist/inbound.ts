@@ -2,7 +2,9 @@ import twilio from "twilio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantBillingActive, tenantHasFeature, type OrgBilling } from "@/lib/tenant-plans";
 import { parseWeeklyHours, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
+import { receptionistPaused } from "@/lib/ai-allowance";
 import type { TranscriptMessage } from "./agent";
+import { executeReceptionistTool } from "./tools";
 
 // Shared plumbing for the Twilio receptionist webhooks: signature
 // validation, To-number → location routing, entitlement gating, and
@@ -108,31 +110,42 @@ export type ConversationRow = {
 
 // Active thread for this caller, or a fresh one. A thread that's been idle
 // past the window is left as-is (expired lazily) and a new one starts.
+// Over the monthly limit a new thread goes straight to staff ("handed_off"),
+// and stays theirs, so the caller gets one holding text rather than one a message.
 export async function loadOrCreateConversation(args: {
-  locationId: string;
+  routed: RoutedLocation;
   customerPhone: string;
   channel: "sms" | "whatsapp";
   source: "inbound_message" | "missed_call";
 }): Promise<ConversationRow | null> {
   const admin = createAdminClient();
+  const { locationId, organizationId } = args.routed;
   const idleCutoff = new Date(Date.now() - CONVERSATION_IDLE_HOURS * 60 * 60 * 1000).toISOString();
 
-  const { data: existing } = await admin
-    .from("receptionist_conversations")
-    .select("id, status, messages")
-    .eq("location_id", args.locationId)
-    .eq("customer_phone", args.customerPhone)
-    .eq("status", "active")
-    .gte("last_message_at", idleCutoff)
-    .order("last_message_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const find = (status: string) =>
+    admin
+      .from("receptionist_conversations")
+      .select("id, status, messages")
+      .eq("location_id", locationId)
+      .eq("customer_phone", args.customerPhone)
+      .eq("status", status)
+      .gte("last_message_at", idleCutoff)
+      .order("last_message_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+  const { data: existing } = await find("active");
   if (existing) return existing as ConversationRow;
+
+  const paused = await receptionistPaused(organizationId);
+  if (paused) {
+    const { data: withStaff } = await find("handed_off");
+    if (withStaff) return withStaff as ConversationRow;
+  }
 
   const { data: created, error } = await admin
     .from("receptionist_conversations")
     .insert({
-      location_id: args.locationId,
+      location_id: locationId,
       customer_phone: args.customerPhone,
       channel: args.channel,
       source: args.source,
@@ -143,7 +156,22 @@ export async function loadOrCreateConversation(args: {
     console.error("[receptionist] conversation create failed", error.message);
     return null;
   }
-  return created as ConversationRow;
+  const conversation = created as ConversationRow;
+  if (!paused) return conversation;
+
+  await executeReceptionistTool(
+    "hand_off",
+    { reason: "This month's AI receptionist conversations are used up" },
+    {
+      locationId,
+      organizationId,
+      conversationId: conversation.id,
+      customerPhone: args.customerPhone,
+      weekly: args.routed.weekly,
+      specialHours: args.routed.specialHours,
+    },
+  );
+  return { ...conversation, status: "handed_off" };
 }
 
 export async function appendMessages(

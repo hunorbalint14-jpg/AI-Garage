@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -580,8 +581,9 @@ export async function rewriteInspectionFinding(
       },
       { locationId: ctx.location.id, organizationId: ctx.organization.id, userId: ctx.user.id, feature: AI_FEATURE },
     );
-  } catch {
-    // fall through to the shared error below
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
+    // otherwise fall through to the shared error below
   }
   if (!rewrite) return { error: "AI rewrite failed — try again, or write the summary yourself." };
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { requireStaffContext } from "@/lib/staff-context";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -57,6 +58,7 @@ export async function rewriteWithAssist(input: {
     );
     return { text: rewritten };
   } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     const msg = err instanceof Error ? err.message : String(err);
     return { error: `AI assist failed: ${msg}` };
   }

@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -423,6 +424,7 @@ export async function draftMessagePreview(
       sms: wantsSms ? drafted.sms : null,
     };
   } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     const msg = err instanceof Error ? err.message : String(err);
     return { error: `AI draft failed: ${msg}` };
   }

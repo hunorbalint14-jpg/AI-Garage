@@ -1027,6 +1027,7 @@ const staff: Section[] = [
     purpose: "The garage's own subscription to AI Garage — tier, invoices, payment method.",
     steps: [
       "See your current tier and what it includes; upgrade or downgrade takes effect next period.",
+      "'AI this month' shows how much of your plan's monthly AI the garage has used. At the limit the AI tools pause until the 1st, and everything else carries on.",
       "Update the payment card and download AI Garage's invoices to you (separate from your customers' invoices).",
     ],
   },

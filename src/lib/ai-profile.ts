@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { type AiProfileAnswers } from "@/lib/ai-profile-shared";
@@ -22,6 +23,7 @@ export async function generateAiBrief(
   answers: AiProfileAnswers,
   ctx?: AiUsageContext,
 ): Promise<string> {
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 500,

@@ -35,6 +35,10 @@ export type TierConfig = {
   priceAnnualEnv: string | null;
   features: Record<FeatureKey, boolean>;
   maxLocations: number; // Number.POSITIVE_INFINITY for unlimited
+  /** Everyday AI included each month, in pence of what it costs us. */
+  aiMonthlyPence: number;
+  /** AI receptionist conversations included each month. */
+  receptionistConversations: number;
   /** Price per location beyond maxLocations (Growth only). The over-cap
    *  overage is not yet metered — see the tier comment above. */
   perExtraLocationPence?: number | null;
@@ -51,6 +55,8 @@ export const TIERS: Record<TierKey, TierConfig> = {
     priceAnnualEnv: null,
     features: { accounting: false, campaigns: false, automations: false, receptionist: false },
     maxLocations: 1,
+    aiMonthlyPence: 10,
+    receptionistConversations: 0,
   },
   pro: {
     key: "pro",
@@ -62,6 +68,8 @@ export const TIERS: Record<TierKey, TierConfig> = {
     priceAnnualEnv: "STRIPE_TENANT_PRICE_PRO_ANNUAL",
     features: { accounting: true, campaigns: true, automations: true, receptionist: false },
     maxLocations: 3,
+    aiMonthlyPence: 500,
+    receptionistConversations: 0,
   },
   growth: {
     key: "growth",
@@ -73,6 +81,8 @@ export const TIERS: Record<TierKey, TierConfig> = {
     priceAnnualEnv: "STRIPE_TENANT_PRICE_GROWTH_ANNUAL",
     features: { accounting: true, campaigns: true, automations: true, receptionist: true },
     maxLocations: 7,
+    aiMonthlyPence: 1500,
+    receptionistConversations: 100,
     perExtraLocationPence: 2500,
   },
 };

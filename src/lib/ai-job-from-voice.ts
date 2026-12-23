@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 
 const anthropic = new Anthropic();
@@ -59,6 +60,7 @@ export async function structureVoiceNotes(
     ? `Vehicle: ${vehicleDescription}\n\nMechanic notes:\n${transcript}`
     : `Mechanic notes:\n${transcript}`;
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 1000,

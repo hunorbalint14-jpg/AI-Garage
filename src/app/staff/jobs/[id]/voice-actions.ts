@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -50,6 +51,7 @@ export async function structureTranscript(
     });
     return { success: true, data };
   } catch (e) {
+    if (e instanceof AiLimitError) return { error: e.message };
     return { error: `AI failed: ${(e as Error).message}` };
   }
 }

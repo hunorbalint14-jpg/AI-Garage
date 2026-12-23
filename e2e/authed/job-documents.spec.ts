@@ -86,6 +86,8 @@ test.beforeAll(async () => {
   const branch = await admin.from("locations").select("id").eq("slug", DEMO_TENANT_SLUG).single();
   if (branch.error) throw branch.error;
   locationId = branch.data.id;
+  // Repeated local runs would otherwise use up the demo garage's monthly AI.
+  await admin.from("ai_usage_events").delete().eq("location_id", locationId);
   const customer = await admin
     .from("customers")
     .insert({ organization_id: org.data.id, preferred_location_id: locationId, full_name: "Doc Test", email: `docs-${Date.now()}@example.test` })

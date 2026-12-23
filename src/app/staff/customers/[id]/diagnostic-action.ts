@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { requireStaffContext } from "@/lib/staff-context";
 import { runDiagnostic, type DiagnosisResult } from "@/lib/ai-diagnostic";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -24,6 +25,7 @@ export async function runStaffDiagnostic(
       feature: "diagnostic",
     });
   } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     const msg = err instanceof Error ? err.message : String(err);
     return { error: `Diagnosis failed: ${msg}` };
   }

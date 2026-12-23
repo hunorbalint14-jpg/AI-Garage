@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 import { type AssistChannel } from "@/lib/ai-assist-shared";
@@ -44,6 +45,7 @@ export async function assistRewrite(
   input: AssistRewriteInput,
   ctx?: AiUsageContext,
 ): Promise<string> {
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: MAX_TOKENS[input.channel],

@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { aiBriefSystemBlock } from "@/lib/ai-profile";
 
@@ -46,6 +47,7 @@ export async function draftDeferredFollowup(
     .join("\n");
   const userMsg = `Garage: ${input.garageName}\nCustomer first name: ${input.customerFirstName}\nVehicle: ${input.vehicleDescription}\nFollow-up number: ${input.stage}\n\nOutstanding work:\n${itemsBlock}\n\nEnd by inviting them to book using the button below.`;
 
+  await assertAiAllowance(ctx);
   const [emailRes, smsRes] = await Promise.all([
     anthropic.messages.create({
       model: MODEL,

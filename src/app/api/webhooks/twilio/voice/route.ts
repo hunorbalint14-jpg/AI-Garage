@@ -34,14 +34,18 @@ const MISSED_SAY =
 
 async function startTextBack(routed: NonNullable<Awaited<ReturnType<typeof routeInboundNumber>>>, callerNumber: string) {
   const conversation = await loadOrCreateConversation({
-    locationId: routed.locationId,
+    routed,
     customerPhone: callerNumber,
     channel: "sms",
     source: "missed_call",
   });
   if (!conversation) return;
 
-  const opener = `Hi, it's ${routed.garageName} — sorry we missed your call! I can book you in or answer questions right here. What do you need?`;
+  const paused = conversation.status === "handed_off";
+  if (paused && conversation.messages.length > 0) return;
+  const opener = paused
+    ? `Hi, it's ${routed.garageName}, ${routed.locationName}. Sorry we missed your call! Someone from the garage will get back to you.`
+    : `Hi, it's ${routed.garageName} — sorry we missed your call! I can book you in or answer questions right here. What do you need?`;
   const sent = await sendSms({ to: callerNumber, body: opener, from: routed.twilioNumber });
   if (sent.success) {
     const message: TranscriptMessage = { role: "assistant", content: opener, at: new Date().toISOString() };

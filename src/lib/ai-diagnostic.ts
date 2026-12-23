@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { assertAiAllowance } from "@/lib/ai-allowance";
 import { recordAiUsage, type AiUsageContext } from "@/lib/ai-usage";
 import { getOrgAiBrief, aiBriefSystemBlock } from "@/lib/ai-profile";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -67,6 +68,7 @@ export async function runDiagnostic(
     }
   }
 
+  await assertAiAllowance(ctx);
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 500,

@@ -1,5 +1,6 @@
 "use server";
 
+import { AiLimitError } from "@/lib/ai-allowance";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -74,7 +75,8 @@ export async function seedQuoteFromDiagnostic(args: {
       ],
       diagnosis,
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof AiLimitError) return { error: err.message };
     return { error: "AI suggestion unavailable right now — build the quote manually." };
   }
 }
