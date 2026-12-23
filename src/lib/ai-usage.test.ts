@@ -12,6 +12,13 @@ describe("costPence", () => {
     );
   });
 
+  it("prices every model the app calls, so none falls back to the Haiku rate", () => {
+    for (const model of ["claude-sonnet-5", "claude-sonnet-5-6", "claude-opus-5-5"]) {
+      expect(AI_MODEL_PRICING[model], model).toBeDefined();
+    }
+    expect(costPence("claude-sonnet-5-6", { input_tokens: 1_000_000, output_tokens: 1_000_000 })).toBe(948);
+  });
+
   it("scales linearly with token counts", () => {
     const { inputPerMTokPence, outputPerMTokPence } = AI_MODEL_PRICING[HAIKU];
     const expected =

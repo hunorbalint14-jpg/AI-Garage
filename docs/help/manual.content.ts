@@ -603,6 +603,7 @@ const staff: Section[] = [
       "Add parts (from Products) and labour lines as the work happens; totals and VAT update live — the margin strip shows the job's gross profit as you go.",
       "Run a digital health check from the job (where enabled) or record tyre checks; attach photos/video for the customer.",
       "Keep paperwork with the job (where enabled): 'Add PDF' under Documents stores inspection reports, authorisations and old invoices, up to 20 MB each. Only staff can open them, and they're removed if the job is deleted or the customer is erased.",
+      "Where AI summaries are on, each PDF gets a short staff-only summary with page links, and a warning if its registration doesn't match the job. Check it against the PDF before you act on it.",
       "Found extra work? Raise a quote from the job — the customer approves it from their portal before you proceed, and the approval is kept as a signed authorisation.",
       "Clock time against the job; mark it complete, then 'Create invoice' carries every line across.",
     ],

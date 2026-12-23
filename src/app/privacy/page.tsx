@@ -66,7 +66,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>WhatsApp:</strong> Meta WhatsApp Business API</li>
               <li><strong>Hosting:</strong> Vercel (vercel.com) — runs the platform</li>
               <li><strong>Database:</strong> Supabase (supabase.com) — stores your data</li>
-              <li><strong>AI message drafting:</strong> Anthropic Claude — drafts reminder text. No data sold or used to train models.</li>
+              <li><strong>AI assistance:</strong> Anthropic Claude — drafts reminder text and, where your garage uses it, summarises documents your garage adds to your job, such as inspection reports and previous invoices. No data sold or used to train models.</li>
               <li><strong>DVLA/DVSA:</strong> We query public vehicle records (MOT, road tax) using your registration plate</li>
             </ul>
             <p>We never sell your data. We never share for third-party advertising.</p>

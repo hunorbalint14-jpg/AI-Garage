@@ -2,10 +2,13 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
+import { claimSummary, runSummary } from "@/lib/job-document-summaries";
 import { logAudit } from "@/lib/audit";
 import {
   JOB_DOCUMENT_BUCKET,
@@ -42,6 +45,27 @@ async function ownDocument(admin: Admin, locationId: string, documentId: string)
     .maybeSingle();
   const row = data as DocumentRow | null;
   return row && row.location_id === locationId ? row : null;
+}
+
+// Starts a summary that carries on after the response is sent. The card shows
+// progress from the row, so staff can leave the page meanwhile.
+async function startSummary(
+  ctx: Awaited<ReturnType<typeof requireStaffContext>>,
+  admin: Admin,
+  doc: DocumentRow,
+): Promise<ActionResult> {
+  const limited = await enforceRateLimit("ai", ctx.user.id);
+  if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
+  const startedAt = await claimSummary(admin, doc.id);
+  if (!startedAt) return { error: "This PDF is already being summarised." };
+  after(() =>
+    runSummary(
+      admin,
+      { id: doc.id, storagePath: doc.storage_path, startedAt },
+      { locationId: ctx.location.id, organizationId: ctx.organization.id, userId: ctx.user.id },
+    ),
+  );
+  return { success: true };
 }
 
 export async function prepareJobDocument(
@@ -128,6 +152,39 @@ export async function confirmJobDocument(documentId: string): Promise<ActionResu
     entityType: "job",
     entityId: doc.job_id,
     metadata: { document_id: documentId, size_bytes: file.size },
+  });
+
+  // The PDF is saved either way: if this can't start, the card offers a
+  // Summarise button instead.
+  if (await isFeatureEnabled("job_document_summaries")) {
+    const started = await startSummary(ctx, admin, doc);
+    if ("error" in started) console.warn("[job-documents] summary not started", { documentId, error: started.error });
+  }
+
+  revalidatePath(`/staff/jobs/${doc.job_id}`);
+  return { success: true };
+}
+
+export async function summariseJobDocument(documentId: string): Promise<ActionResult> {
+  const g = await guard();
+  if ("error" in g) return g;
+  const { ctx, admin } = g;
+  if (!(await isFeatureEnabled("job_document_summaries"))) return { error: "Document summaries are not enabled." };
+
+  const doc = await ownDocument(admin, ctx.location.id, documentId);
+  if (!doc || doc.status !== "ready") return { error: "Document not found." };
+
+  const started = await startSummary(ctx, admin, doc);
+  if ("error" in started) return started;
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "job_document.summarise",
+    entityType: "job",
+    entityId: doc.job_id,
+    metadata: { document_id: documentId },
   });
 
   revalidatePath(`/staff/jobs/${doc.job_id}`);

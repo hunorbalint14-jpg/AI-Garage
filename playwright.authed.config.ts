@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { TENANT_ORIGIN } from "./e2e/authed/helpers";
+import { FAKE_ANTHROPIC_URL, TENANT_ORIGIN } from "./e2e/authed/helpers";
 
 // Optional overrides for sandboxed machines: a preinstalled Chromium when the
 // pinned build isn't downloaded, and extra flags (e.g. --no-proxy-server when
@@ -45,7 +45,14 @@ export default defineConfig({
     command: "npm run dev",
     url: TENANT_ORIGIN + "/staff/login",
     reuseExistingServer: !process.env.CI,
-    env: { ...(process.env as Record<string, string>), DEMO_MOT_FIXTURES: "1" },
+    env: {
+      ...(process.env as Record<string, string>),
+      DEMO_MOT_FIXTURES: "1",
+      // AI calls go to the stand-in that job-documents.spec.ts starts, never
+      // to the real API.
+      ANTHROPIC_BASE_URL: FAKE_ANTHROPIC_URL,
+      ANTHROPIC_API_KEY: "e2e-not-a-real-key",
+    },
     timeout: 180_000,
   },
 });

@@ -1,9 +1,10 @@
+import http from "node:http";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
 import { removeJobDocuments } from "../../src/lib/job-documents";
 import { latestRelease } from "../../src/lib/release-notes";
-import { STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
+import { FAKE_ANTHROPIC_PORT, STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
 
 test.use({ storageState: STAFF_STATE });
 
@@ -32,7 +33,50 @@ const storedFiles = async () => {
   return data.length;
 };
 
+// Stands in for the Anthropic API: the first summary fails, later ones succeed.
+const SUMMARY = {
+  documentType: "Inspection report",
+  registration: "ZZ99 ZZZ",
+  summary: "The front brake pads are close to the limit.",
+  keyPoints: [{ text: "Front pads measured at 2 mm", page: 2 }],
+  recommendedWork: [{ text: "Replace the front pads", page: 2 }],
+  amounts: [{ label: "Quoted", amount: "£180.00", page: 3 }],
+  dates: [],
+};
+let summaryRequests = 0;
+const fakeAnthropic = http.createServer((req, res) => {
+  req.resume().on("end", () => {
+    const send = (status: number, body: object) =>
+      res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+    if (req.url?.includes("count_tokens")) return send(200, { input_tokens: 5000 });
+    summaryRequests += 1;
+    if (summaryRequests === 1) return send(400, { type: "error", error: { type: "invalid_request_error", message: "no credit" } });
+    setTimeout(
+      () =>
+        send(200, {
+          id: "msg_e2e",
+          type: "message",
+          role: "assistant",
+          model: "claude-sonnet-5-6",
+          stop_reason: "end_turn",
+          stop_sequence: null,
+          usage: { input_tokens: 5000, output_tokens: 300 },
+          content: [{ type: "text", text: JSON.stringify(SUMMARY) }],
+        }),
+      1500,
+    );
+  });
+});
+
+const setSummaries = async (enabled: boolean) => {
+  const { error } = await admin.from("feature_flags").upsert({ key: "job_document_summaries", enabled });
+  if (error) throw error;
+};
+
 test.beforeAll(async () => {
+  await new Promise<void>((resolve, reject) =>
+    fakeAnthropic.once("error", reject).listen(FAKE_ANTHROPIC_PORT, "127.0.0.1", resolve),
+  );
   const { error: flagError } = await admin.from("feature_flags").upsert({ key: "job_documents", enabled: true });
   if (flagError) throw flagError;
   const org = await admin.from("organizations").select("id").eq("slug", DEMO_TENANT_SLUG).single();
@@ -48,9 +92,15 @@ test.beforeAll(async () => {
     .single();
   if (customer.error) throw customer.error;
   customerId = customer.data.id;
+  const vehicle = await admin
+    .from("vehicles")
+    .insert({ organization_id: org.data.id, location_id: locationId, customer_id: customerId, registration: "ZZ11 PDF" })
+    .select("id")
+    .single();
+  if (vehicle.error) throw vehicle.error;
   const job = await admin
     .from("jobs")
-    .insert({ location_id: locationId, customer_id: customerId, description: "Job documents test" })
+    .insert({ location_id: locationId, customer_id: customerId, vehicle_id: vehicle.data.id, description: "Job documents test" })
     .select("id")
     .single();
   if (job.error) throw job.error;
@@ -62,8 +112,11 @@ test.afterAll(async () => {
     await removeJobDocuments(admin, { jobId });
     await admin.from("jobs").delete().eq("id", jobId);
   }
+  if (customerId) await admin.from("vehicles").delete().eq("customer_id", customerId);
   if (customerId) await admin.from("customers").delete().eq("id", customerId);
-  await admin.from("feature_flags").delete().eq("key", "job_documents");
+  await admin.from("feature_flags").delete().in("key", ["job_documents", "job_document_summaries"]);
+  fakeAnthropic.closeAllConnections();
+  fakeAnthropic.close();
 });
 
 // Work in the job's branch, whichever one the owner would land on by default.
@@ -85,6 +138,9 @@ test("staff add, open and delete a PDF on a job", async ({ page }) => {
   const link = page.getByRole("link", { name: "Warranty report.pdf" });
   await expect(link).toBeVisible();
   expect(await storedFiles()).toBe(1);
+  // Summaries have their own flag, and nothing is sent to the AI without it.
+  await expect(page.getByRole("button", { name: "Summarise" })).toHaveCount(0);
+  expect(summaryRequests).toBe(0);
 
   const opened = await page.request.get((await link.getAttribute("href"))!);
   expect(opened.headers()["content-type"]).toContain("application/pdf");
@@ -94,6 +150,26 @@ test("staff add, open and delete a PDF on a job", async ({ page }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(link).toHaveCount(0);
   expect(await storedFiles()).toBe(0);
+});
+
+test("an uploaded PDF is summarised, after one failure", async ({ page }) => {
+  await setSummaries(true);
+  try {
+    await page.goto(`/staff/jobs/${jobId}`);
+    await page.getByLabel("Choose a PDF").setInputFiles(pdfFile("Inspection.pdf"));
+    await expect(page.getByText("The summary didn't finish. The PDF itself is saved.")).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Summarising. You can leave this page.")).toBeVisible();
+    await expect(page.getByText(SUMMARY.summary)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("This PDF is for ZZ99 ZZZ, but the job is for ZZ11 PDF.")).toBeVisible();
+
+    await page.getByText("Key points, amounts and dates").click();
+    await expect(page.getByRole("link", { name: "page 3" })).toHaveAttribute("href", /\/documents\/[\w-]+#page=3$/);
+  } finally {
+    await removeJobDocuments(admin, { jobId });
+    await setSummaries(false);
+  }
 });
 
 test("erasing a customer removes the files on their jobs", async ({ page }) => {

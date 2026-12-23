@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Trash2 } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { useConfirm } from "@/components/confirm-provider";
 import { JOB_DOCUMENT_MAX_BYTES, JOB_DOCUMENT_MIME, type JobDocument } from "@/lib/job-documents-shared";
-import { confirmJobDocument, deleteJobDocument, prepareJobDocument } from "./actions";
+import { confirmJobDocument, deleteJobDocument, prepareJobDocument, summariseJobDocument } from "./actions";
+import { DocumentSummaryPanel } from "./document-summary";
+
+const SUMMARY_POLL_MS = 4000;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -22,12 +25,45 @@ function formatDate(iso: string): string {
   });
 }
 
-export function DocumentsCard({ jobId, documents }: { jobId: string; documents: JobDocument[] }) {
+export function DocumentsCard({
+  jobId,
+  documents,
+  summariesEnabled,
+  jobRegistration,
+}: {
+  jobId: string;
+  documents: JobDocument[];
+  summariesEnabled: boolean;
+  jobRegistration: string | null;
+}) {
   const router = useRouter();
   const confirm = useConfirm();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<"upload" | string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Summaries finish on the server, so refresh until none is running. The
+  // server reports a run as failed after five minutes, which ends this.
+  const summarising = summariesEnabled && documents.some((d) => d.summaryState.status === "pending");
+  useEffect(() => {
+    if (!summarising) return;
+    const timer = setInterval(() => router.refresh(), SUMMARY_POLL_MS);
+    return () => clearInterval(timer);
+  }, [summarising, router]);
+
+  async function handleSummarise(documentId: string) {
+    setError(null);
+    setBusy("summarise");
+    try {
+      const result = await summariseJobDocument(documentId);
+      if ("error" in result) setError(result.error);
+      else router.refresh();
+    } catch {
+      setError("Could not start the summary. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function handleFile(file: File) {
     setError(null);
@@ -111,30 +147,41 @@ export function DocumentsCard({ jobId, documents }: { jobId: string; documents: 
       {documents.length > 0 && (
         <ul className="divide-y">
           {documents.map((doc) => (
-            <li key={doc.id} className="flex items-center gap-3 py-2">
-              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <a
-                  href={`/staff/jobs/${jobId}/documents/${doc.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block truncate text-sm font-medium underline-offset-2 hover:underline"
+            <li key={doc.id} className="flex flex-col gap-2 py-2">
+              <div className="flex items-center gap-3">
+                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={`/staff/jobs/${jobId}/documents/${doc.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-sm font-medium underline-offset-2 hover:underline"
+                  >
+                    {doc.filename}
+                  </a>
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {formatSize(doc.size_bytes)} · {formatDate(doc.created_at)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDelete(doc)}
+                  disabled={busy !== null}
+                  aria-label={`Delete ${doc.filename}`}
+                  className="rounded p-2 text-muted-foreground hover:text-ws-red disabled:opacity-50"
                 >
-                  {doc.filename}
-                </a>
-                <p className="text-xs tabular-nums text-muted-foreground">
-                  {formatSize(doc.size_bytes)} · {formatDate(doc.created_at)}
-                </p>
+                  {busy === doc.id ? <AigSpinner /> : <Trash2 className="h-4 w-4" aria-hidden />}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleDelete(doc)}
-                disabled={busy !== null}
-                aria-label={`Delete ${doc.filename}`}
-                className="rounded p-2 text-muted-foreground hover:text-ws-red disabled:opacity-50"
-              >
-                {busy === doc.id ? <AigSpinner /> : <Trash2 className="h-4 w-4" aria-hidden />}
-              </button>
+              {summariesEnabled && (
+                <DocumentSummaryPanel
+                  state={doc.summaryState}
+                  href={`/staff/jobs/${jobId}/documents/${doc.id}`}
+                  jobRegistration={jobRegistration}
+                  disabled={busy !== null}
+                  onSummarise={() => void handleSummarise(doc.id)}
+                />
+              )}
             </li>
           ))}
         </ul>

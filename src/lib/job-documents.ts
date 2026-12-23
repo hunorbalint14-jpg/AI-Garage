@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
-import type { JobDocument } from "@/lib/job-documents-shared";
+import type { DocumentSummary, JobDocument, SummaryError, SummaryState } from "@/lib/job-documents-shared";
 
 // Storage and lookup helpers for PDFs on a job card. Same model as inspection
 // photos: private bucket, signed PUT straight from the browser (server-action
@@ -10,6 +10,10 @@ export const JOB_DOCUMENT_BUCKET = "job-documents";
 // Signed upload URLs last two hours, so an older 'uploading' row is abandoned.
 const ABANDONED_AFTER_MS = 3 * 60 * 60 * 1000;
 const REMOVE_BATCH = 100;
+
+// Longer than a summary can take. A run older than this was cut off, for
+// example by a deployment, and can be started again.
+export const SUMMARY_STALE_MS = 5 * 60 * 1000;
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -34,15 +38,38 @@ export function looksLikePdf(bytes: Uint8Array): boolean {
   return new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
 }
 
+type SummaryColumns = {
+  summary: DocumentSummary | null;
+  summary_status: "pending" | "ready" | "failed" | null;
+  summary_error: SummaryError | null;
+  summary_started_at: string | null;
+};
+
+export function summaryState(row: SummaryColumns, now = Date.now()): SummaryState {
+  if (row.summary_status === "ready" && row.summary) return { status: "ready", summary: row.summary };
+  if (row.summary_status === "failed") return { status: "failed", error: row.summary_error ?? "unavailable" };
+  if (row.summary_status === "pending") {
+    const running = row.summary_started_at && now - Date.parse(row.summary_started_at) < SUMMARY_STALE_MS;
+    return running ? { status: "pending" } : { status: "failed", error: "unavailable" };
+  }
+  return { status: "none" };
+}
+
 export async function listJobDocuments(admin: Admin, jobId: string): Promise<JobDocument[]> {
   const { data, error } = await admin
     .from("job_documents")
-    .select("id, filename, size_bytes, created_at")
+    .select("id, filename, size_bytes, created_at, summary, summary_status, summary_error, summary_started_at")
     .eq("job_id", jobId)
     .eq("status", "ready")
     .order("created_at", { ascending: false });
   if (error) console.error("[job-documents] list failed", { jobId, error: error.message });
-  return (data ?? []) as JobDocument[];
+  return ((data ?? []) as (Omit<JobDocument, "summaryState"> & SummaryColumns)[]).map((row) => ({
+    id: row.id,
+    filename: row.filename,
+    size_bytes: row.size_bytes,
+    created_at: row.created_at,
+    summaryState: summaryState(row),
+  }));
 }
 
 export type DocumentScope =

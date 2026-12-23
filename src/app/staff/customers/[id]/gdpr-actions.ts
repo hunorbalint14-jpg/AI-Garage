@@ -139,7 +139,7 @@ export async function exportCustomerData(customerId: string): Promise<
     // The list only. The PDFs themselves are opened from each job.
     admin
       .from("job_documents")
-      .select("id, job_id, filename, size_bytes, created_at, job:jobs!inner(customer_id)")
+      .select("id, job_id, filename, size_bytes, created_at, summary, job:jobs!inner(customer_id)")
       .eq("job.customer_id", customerId)
       .eq("status", "ready"),
   ]);
@@ -157,12 +157,13 @@ export async function exportCustomerData(customerId: string): Promise<
     jobs: jobsRes.data ?? [],
     invoices: invoicesRes.data ?? [],
     reminders: remindersRes.data ?? [],
-    job_documents: (documentsRes.data ?? []).map(({ id, job_id, filename, size_bytes, created_at }) => ({
+    job_documents: (documentsRes.data ?? []).map(({ id, job_id, filename, size_bytes, created_at, summary }) => ({
       id,
       job_id,
       filename,
       size_bytes,
       created_at,
+      summary,
     })),
   };
 
