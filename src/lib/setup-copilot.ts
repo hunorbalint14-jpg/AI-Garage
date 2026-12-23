@@ -1088,9 +1088,13 @@ export async function runCopilotTurn(
       const response = await anthropic.beta.messages.create({
         model: SETUP_COPILOT_MODEL,
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
+        betas: ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"],
         fallbacks: "default",
         output_config: { effort: "medium" },
+        // A stored chat outlives deploys: once the prompt or tools change, its old
+        // thinking blocks no longer match and the API refuses the whole request.
+        // Drop those blocks instead; the visible conversation is kept.
+        thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
         system: [
           { type: "text", text: forBranch ? BRANCH_SYSTEM : SYSTEM, cache_control: { type: "ephemeral" } },
           { type: "text", text: context },

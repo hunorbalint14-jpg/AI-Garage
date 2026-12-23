@@ -251,135 +251,6 @@ export async function recordSubscriptionFromStripe(
   }
 }
 
-export type MemberDiscount = {
-  type: "percent" | "fixed";
-  value: number;
-  planName: string;
-  subscriptionId: string;
-};
-
-// The best discount a customer is entitled to from any of their live
-// (active/trialing) plan subscriptions at this location, or null. Percent vs
-// fixed are ranked on a nominal £100 base so the more generous one wins.
-export async function memberDiscountForCustomer(
-  admin: Admin,
-  customerId: string,
-  locationId: string,
-): Promise<MemberDiscount | null> {
-  const { data } = await admin
-    .from("plan_subscriptions")
-    .select("id, status, service_plan:service_plans(name, discount_type, discount_value)")
-    .eq("customer_id", customerId)
-    .eq("location_id", locationId)
-    .in("status", ["active", "trialing"]);
-
-  const rows = (data ?? []) as unknown as {
-    id: string;
-    status: string;
-    service_plan: { name: string; discount_type: string; discount_value: number } | null;
-  }[];
-
-  let best: MemberDiscount | null = null;
-  let bestNominal = 0;
-  for (const r of rows) {
-    const sp = r.service_plan;
-    if (!sp || sp.discount_type === "none" || !(Number(sp.discount_value) > 0)) continue;
-    const value = Number(sp.discount_value);
-    const nominal = sp.discount_type === "percent" ? value : Math.min(value, 100);
-    if (nominal > bestNominal) {
-      bestNominal = nominal;
-      best = { type: sp.discount_type as "percent" | "fixed", value, planName: sp.name, subscriptionId: r.id };
-    }
-  }
-  return best;
-}
-
-export type IncludedService = { service_id: string; quantity_per_period: number };
-
-export type MemberBenefits = {
-  subscriptionId: string;
-  currentPeriodEnd: string | null;
-  planName: string;
-  discount: DiscountConfig | null;
-  included: IncludedService[];
-};
-
-// The benefits a customer is entitled to from their current membership at this
-// location: the live subscription, its plan's discount, and its included-service
-// bundle. Picks the newest live (active/trialing) subscription that has a plan.
-export async function getMemberBenefits(
-  admin: Admin,
-  customerId: string,
-  locationId: string,
-): Promise<MemberBenefits | null> {
-  const { data } = await admin
-    .from("plan_subscriptions")
-    .select(
-      "id, status, current_period_end, created_at, service_plan:service_plans(id, name, discount_type, discount_value)",
-    )
-    .eq("customer_id", customerId)
-    .eq("location_id", locationId)
-    .in("status", ["active", "trialing"])
-    .order("created_at", { ascending: false });
-
-  const rows = (data ?? []) as unknown as {
-    id: string;
-    current_period_end: string | null;
-    service_plan: { id: string; name: string; discount_type: string; discount_value: number } | null;
-  }[];
-
-  const row = rows.find((r) => r.service_plan);
-  if (!row || !row.service_plan) return null;
-  const sp = row.service_plan;
-
-  const { data: itemRows } = await admin
-    .from("service_plan_items")
-    .select("service_id, quantity_per_period")
-    .eq("service_plan_id", sp.id);
-  const included = (itemRows ?? []).map((i) => ({
-    service_id: (i as { service_id: string }).service_id,
-    quantity_per_period: Number((i as { quantity_per_period: number }).quantity_per_period),
-  }));
-
-  const discount =
-    sp.discount_type !== "none" && Number(sp.discount_value) > 0
-      ? { type: sp.discount_type as DiscountType, value: Number(sp.discount_value) }
-      : null;
-
-  return {
-    subscriptionId: row.id,
-    currentPeriodEnd: row.current_period_end,
-    planName: sp.name,
-    discount,
-    included,
-  };
-}
-
-export type CoverableLine = { service_id: string | null; quantity: number; unit_price: number };
-
-// Greedily cover invoice lines against the remaining included-service allowance
-// for the period. `remaining` is qty left per service_id this period. Returns the
-// £ value covered and the units covered per service (for the usage ledger).
-export function computeCoverage(
-  lines: CoverableLine[],
-  remaining: Map<string, number>,
-): { coveredValue: number; perService: Map<string, number> } {
-  const left = new Map(remaining);
-  const perService = new Map<string, number>();
-  let coveredValue = 0;
-  for (const line of lines) {
-    if (!line.service_id) continue;
-    const rem = left.get(line.service_id);
-    if (rem == null || rem <= 0) continue;
-    const cover = Math.min(line.quantity, rem);
-    if (cover <= 0) continue;
-    coveredValue = round2(coveredValue + cover * line.unit_price);
-    left.set(line.service_id, rem - cover);
-    perService.set(line.service_id, (perService.get(line.service_id) ?? 0) + cover);
-  }
-  return { coveredValue, perService };
-}
-
 // ── Booking-time coverage: the prepayment funding gate ───────────────────────
 // docs/ai-garage-policy-build-spec.md §3.1: a covered service is only free once
 // the customer's cumulative payments-in cover the cumulative value drawn (at
@@ -498,6 +369,40 @@ export function evaluateCoverage(
   }
   if (state.discount) return { kind: "discount", config: state.discount, planName: state.planName };
   return { kind: "full" };
+}
+
+export type CoverableLine = { service_id: string | null; quantity: number; unit_price: number; vatRate: number };
+
+// The same decision for a job's invoice lines, one unit at a time, so each unit
+// covered counts against the funding gate and allowance for the next. The credit
+// is net (invoice lines are); the value drawn is the walk-in price inc VAT, as
+// at booking.
+export function coverInvoiceLines(
+  state: PlanState,
+  lines: CoverableLine[],
+): { coveredValue: number; perService: Map<string, { qty: number; walkInPence: number }> } {
+  const remaining = new Map(state.remaining);
+  const perService = new Map<string, { qty: number; walkInPence: number }>();
+  let valueDrawnPence = state.valueDrawnPence;
+  let coveredValue = 0;
+  for (const line of lines) {
+    const id = line.service_id;
+    if (!id) continue;
+    let left = line.quantity;
+    while (left > 0) {
+      const allowance = remaining.get(id) ?? 0;
+      const qty = Math.min(1, left, allowance);
+      const pricePence = Math.round(qty * line.unit_price * (100 + line.vatRate));
+      if (evaluateCoverage({ ...state, remaining, valueDrawnPence }, { id, pricePence }).kind !== "covered") break;
+      const drawn = perService.get(id) ?? { qty: 0, walkInPence: 0 };
+      perService.set(id, { qty: drawn.qty + qty, walkInPence: drawn.walkInPence + pricePence });
+      coveredValue = round2(coveredValue + qty * line.unit_price);
+      valueDrawnPence += pricePence;
+      remaining.set(id, allowance - qty);
+      left -= qty;
+    }
+  }
+  return { coveredValue, perService };
 }
 
 // Reserve one unit of included-service allowance against a booking (status

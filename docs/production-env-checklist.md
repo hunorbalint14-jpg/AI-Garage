@@ -56,6 +56,7 @@ Grouped; see `npm run check:env` output for the per-var failure mode.
 
 - [ ] **Storage bucket:** the `support-shots` bucket migration (`20260706000000_support_shots_bucket.sql`) is applied to prod, or ticket screenshot uploads fail (tickets still send, just no image).
 - [ ] **All migrations applied** to prod (`supabase migration list` clean).
+- [ ] **Backups running** — the private backup repo's last run is green, restore test included (see [backup-restore.md](backup-restore.md), #446).
 - [ ] **Canary org exists** — a dedicated organisation whose slug matches `CANARY_ORG_SLUG`, with an active service and opening hours, so the golden-path cron has something to book. It deletes everything it creates each run (#452).
 - [ ] **Platform admin access** — at least one address in `PLATFORM_ADMIN_EMAILS` or a `platform_admins` row, or `/admin` is unreachable (and so is the alert test).
 

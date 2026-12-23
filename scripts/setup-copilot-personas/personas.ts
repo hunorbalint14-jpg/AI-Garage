@@ -45,7 +45,7 @@ export const PERSONAS: Persona[] = [
     garageName: "Halewood Motors",
     ownerName: "Sam Halewood",
     plan: "pro",
-    brief: `You run Halewood Motors, a busy independent garage. It's a limited company: when asked for the company name, type "Kwik Fit (GB)" (you're testing the lookup, and pick "KWIK-FIT (GB) LIMITED" if it's offered). You're VAT registered but don't have the VAT number to hand, so you'll add it later.
+    brief: `You run Halewood Motors, a busy independent garage. It's a limited company: when asked for the company name, type "Kwik Fit (GB)" (you're testing the lookup, and pick "KWIK-FIT (GB) LIMITED" if it's offered; if asked to confirm it's yours, say yes). You're VAT registered but don't have the VAT number to hand, so you'll add it later.
 Open Monday to Friday 8am to 6pm and Saturday 8am to 12pm, closed Sunday. 4 bays. You're an MOT testing station (class 4).
 You do servicing, MOTs, brakes, clutches, diagnostics, air con and tyres. You're busy, so you turn down any optional extra questions. You don't do bodywork or paint. Tone: friendly but professional. Customers book online or by phone.
 Prices (before VAT): full service £189, interim service £129, MOT £54.85 (no VAT on MOTs), air con regas £79, diagnostic check £60, brake pads front £120. Leave clutch and tyres blank (you quote those).
