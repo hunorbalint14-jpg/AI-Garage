@@ -1,0 +1,52 @@
+# Runs in the PRIVATE backups repo as .github/workflows/backup.yml, never in this
+# one: this repo is public, so anyone could download its artifacts.
+# Setup and restore steps: docs/backup-restore.md.
+name: Backup
+
+on:
+  schedule:
+    - cron: "23 2 * * *" # nightly: database
+    - cron: "53 2 * * 0" # Sundays: database + uploaded files + restore test
+  workflow_dispatch: # by hand: same as Sundays
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FULL: ${{ github.event.schedule != '23 2 * * *' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: hunorbalint14-jpg/AI-Garage
+          ref: main
+      - name: Back up
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "$FULL" = "true" ]; then scripts/backup/backup.sh backup --files; else scripts/backup/backup.sh backup; fi
+      # Full backups hold the quote videos, so keep two of them: free private
+      # repos get 500 MB of artifacts.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.FULL == 'true' && 'full' || 'database' }}-${{ github.run_id }}
+          path: backup/
+          if-no-files-found: error
+          retention-days: ${{ env.FULL == 'true' && 13 || 14 }}
+      # A backup nobody has restored is a hope: load it into an empty throwaway stack.
+      - name: Restore test
+        if: env.FULL == 'true'
+        run: |
+          mkdir /tmp/restore-test && cd /tmp/restore-test
+          npx --yes supabase@2.122.1 init
+          npx --yes supabase@2.122.1 start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta,mailpit > /dev/null
+          eval "$(npx --yes supabase@2.122.1 status -o env)"
+          export SUPABASE_DB_URL="$DB_URL" SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          time "$GITHUB_WORKSPACE/scripts/backup/restore.sh" "$GITHUB_WORKSPACE/backup"

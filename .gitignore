@@ -63,3 +63,6 @@ coverage/
 /e2e/screenshots/pr-*.spec.ts
 /e2e/authed/.auth/
 persona-report/
+
+# Local copies of production backups (customer data)
+/backup/
