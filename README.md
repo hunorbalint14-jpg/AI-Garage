@@ -21,8 +21,11 @@ The app is multi-tenant: the tenant is an **organization** (a garage business wi
 
 ```bash
 npm install
+npm run prepare   # once per clone: sets up the pre-commit hook
 npm run dev
 ```
+
+Package install scripts are blocked in `.npmrc` as a supply-chain precaution; the comment there says what to do if a new package needs one.
 
 Open [http://localhost:3000](http://localhost:3000).
 
