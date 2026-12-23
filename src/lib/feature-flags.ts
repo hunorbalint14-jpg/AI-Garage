@@ -60,6 +60,12 @@ export const FEATURE_FLAGS = {
       "On = an owner, admin or accountant must pass a passkey step-up each session before using the staff portal, and the database refuses their Data API reads until they have. A first passkey then needs a code emailed to the account. Off = a nudge banner only. Make sure owners have enrolled before turning it on.",
     default: false,
   },
+  job_documents: {
+    label: "Job documents",
+    description:
+      "PDFs on the job card: staff upload, open and delete reports, authorisations and old invoices. Applies to every garage. Off = the card is hidden and uploads are refused; files already stored are still removed when a job or customer is deleted or erased.",
+    default: false,
+  },
   setup_copilot: {
     label: "Setup copilot",
     description:

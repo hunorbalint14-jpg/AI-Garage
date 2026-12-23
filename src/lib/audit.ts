@@ -103,6 +103,8 @@ export type AuditAction =
   | "job.clock_resume"
   | "job.time_adjust"
   | "job.odometer_set"
+  | "job_document.upload"
+  | "job_document.delete"
   // Passkeys
   | "passkey.register"
   | "passkey.revoke"

@@ -6,6 +6,7 @@ import { createHash } from "crypto";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeJobDocuments } from "@/lib/job-documents";
 import { logAudit } from "@/lib/audit";
 
 type ActionResult = { error: string } | { success: true };
@@ -74,6 +75,11 @@ export async function anonymizeCustomer(
     ? createHash("sha256").update(customer.email.toLowerCase()).digest("hex").slice(0, 16)
     : null;
 
+  // Job PDFs can hold names, addresses and policy numbers. They go first, so a
+  // storage failure stops here and the erasure can be run again.
+  const documents = await removeJobDocuments(admin, { customerId });
+  if ("error" in documents) return { error: "Could not erase the customer's documents. Try again." };
+
   const anonName = `Erased customer ${customerId.slice(0, 8)}`;
 
   const { error: updErr } = await admin
@@ -106,7 +112,7 @@ export async function anonymizeCustomer(
     action: "customer.anonymize",
     entityType: "customer",
     entityId: customerId,
-    metadata: { reason, email_hash: emailHash },
+    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed },
   });
 
   revalidatePath(`/staff/customers/${customerId}`);
@@ -123,16 +129,24 @@ export async function exportCustomerData(customerId: string): Promise<
 
   // Customers are org-global; export ALL of the customer's data across every
   // branch (scoped by customer_id, which is unique within the org).
-  const [custRes, vehRes, bookingsRes, jobsRes, invoicesRes, remindersRes] = await Promise.all([
+  const [custRes, vehRes, bookingsRes, jobsRes, invoicesRes, remindersRes, documentsRes] = await Promise.all([
     admin.from("customers").select("*").eq("id", customerId).eq("organization_id", ctx.organization.id).maybeSingle(),
     admin.from("vehicles").select("*").eq("customer_id", customerId),
     admin.from("bookings").select("*").eq("customer_id", customerId),
     admin.from("jobs").select("*").eq("customer_id", customerId),
     admin.from("invoices").select("*").eq("customer_id", customerId),
     admin.from("reminders").select("*").eq("customer_id", customerId),
+    // The list only. The PDFs themselves are opened from each job.
+    admin
+      .from("job_documents")
+      .select("id, job_id, filename, size_bytes, created_at, job:jobs!inner(customer_id)")
+      .eq("job.customer_id", customerId)
+      .eq("status", "ready"),
   ]);
 
   if (!custRes.data) return { error: "Customer not found." };
+  // An export that silently left documents out would look complete.
+  if (documentsRes.error) return { error: "Could not read the customer's documents. Try again." };
 
   const exportObj = {
     exported_at: new Date().toISOString(),
@@ -143,6 +157,13 @@ export async function exportCustomerData(customerId: string): Promise<
     jobs: jobsRes.data ?? [],
     invoices: invoicesRes.data ?? [],
     reminders: remindersRes.data ?? [],
+    job_documents: (documentsRes.data ?? []).map(({ id, job_id, filename, size_bytes, created_at }) => ({
+      id,
+      job_id,
+      filename,
+      size_bytes,
+      created_at,
+    })),
   };
 
   await logAudit({
@@ -157,6 +178,7 @@ export async function exportCustomerData(customerId: string): Promise<
       booking_count: (bookingsRes.data ?? []).length,
       invoice_count: (invoicesRes.data ?? []).length,
       reminder_count: (remindersRes.data ?? []).length,
+      document_count: (documentsRes.data ?? []).length,
     },
   });
 
@@ -199,6 +221,11 @@ export async function deleteCustomerHard(
     ? createHash("sha256").update(customer.email.toLowerCase()).digest("hex").slice(0, 16)
     : null;
 
+  // Jobs outlive the customer but lose the link to them, so their PDFs have to
+  // go now, while they can still be traced.
+  const documents = await removeJobDocuments(admin, { customerId });
+  if ("error" in documents) return { error: "Could not delete the customer's documents. Try again." };
+
   await admin.from("data_deletion_log").insert({
     location_id: ctx.location.id,
     customer_id: null,
@@ -218,7 +245,7 @@ export async function deleteCustomerHard(
     action: "customer.hard_delete",
     entityType: "customer",
     entityId: customerId,
-    metadata: { reason, email_hash: emailHash },
+    metadata: { reason, email_hash: emailHash, documents_removed: documents.removed },
   });
 
   revalidatePath("/staff/customers");

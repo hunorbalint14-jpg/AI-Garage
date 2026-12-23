@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { removeJobDocuments } from "@/lib/job-documents";
 
 // Demo sandbox (#506 PR 3): a small, curated dataset an owner can explore and
 // wipe without touching real records. Every row carries is_demo — the flag IS
@@ -36,6 +37,10 @@ export async function wipeDemoData(admin: Admin, organizationId: string): Promis
   const { data: locs, error: locErr } = await admin.from("locations").select("id").eq("organization_id", organizationId);
   if (locErr) return { error: `locations: ${locErr.message}` };
   const locIds = (locs ?? []).map((l) => l.id as string);
+
+  // Before the jobs go: deleting them drops the rows that say where the PDFs are.
+  const documents = await removeJobDocuments(admin, { demoLocationIds: locIds });
+  if ("error" in documents) return { error: `job_documents: ${documents.error}` };
 
   for (const table of ["quotes", "invoices", "jobs", "bookings", "vehicles", "customers"] as const) {
     let del = admin.from(table).delete().eq("is_demo", true);
