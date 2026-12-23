@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
 import { removeJobDocuments } from "../../src/lib/job-documents";
+import { latestRelease } from "../../src/lib/release-notes";
 import { STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
 
 test.use({ storageState: STAFF_STATE });
@@ -68,6 +69,8 @@ test.afterAll(async () => {
 // Work in the job's branch, whichever one the owner would land on by default.
 test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: "active_location", value: locationId, url: TENANT_ORIGIN }]);
+  // Otherwise the What's new popup opens over the page mid-test.
+  await context.addInitScript((version) => localStorage.setItem("whats-new-seen", version), latestRelease().version);
 });
 
 test("staff add, open and delete a PDF on a job", async ({ page }) => {
