@@ -71,7 +71,8 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      await deleteInvoice(invoiceId);
+      const result = await deleteInvoice(invoiceId);
+      if (result && "error" in result) setError(result.error);
     });
   }
 

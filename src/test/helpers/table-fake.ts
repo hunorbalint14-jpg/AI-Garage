@@ -10,7 +10,7 @@ import { vi } from "vitest";
 //   ...
 //   expect(db.writes).toContainEqual(expect.objectContaining({ table: "location_users", op: "update" }));
 //
-// Supported: select (incl. { count: "exact", head: true }), eq, neq, in, is,
+// Supported: select (incl. { count: "exact", head: true }), eq, neq, in, is, not is null,
 // lt, gt, ilike (literal match after unescaping), order/limit (ignored), update,
 // delete, insert, upsert, maybeSingle, single, and awaiting the builder.
 // `failOn` makes every query on that table error.
@@ -78,6 +78,8 @@ export function createTableFake(
       neq: (col: string, val: unknown) => (filters.push((r) => r[col] !== val), chain),
       in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
       is: (col: string, val: unknown) => (filters.push((r) => (r[col] ?? null) === val), chain),
+      // Only the "is not null" form.
+      not: (col: string) => (filters.push((r) => (r[col] ?? null) !== null), chain),
       lt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) < val), chain),
       gt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) > val), chain),
       ilike: (col: string, pattern: string) => {

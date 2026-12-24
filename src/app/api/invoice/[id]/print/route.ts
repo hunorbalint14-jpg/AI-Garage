@@ -15,6 +15,7 @@ type Invoice = {
   vat_rate: number;
   vat_amount: number;
   total: number;
+  amount_paid: number;
   discount_amount: number;
   discount_description: string | null;
   membership_credit_amount: number;
@@ -55,7 +56,7 @@ export async function GET(
   const [invoiceRes, orgRes] = await Promise.all([
     admin
       .from("invoices")
-      .select("id, invoice_number, status, subtotal, vat_rate, vat_amount, total, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, paid_at, notes, location_id, job_id, customer:customers(full_name, email, phone)")
+      .select("id, invoice_number, status, subtotal, vat_rate, vat_amount, total, amount_paid, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, paid_at, notes, location_id, job_id, customer:customers(full_name, email, phone)")
       .eq("id", id)
       .maybeSingle(),
     admin

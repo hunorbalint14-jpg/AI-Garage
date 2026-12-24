@@ -177,6 +177,7 @@ export async function generateInvoiceForPaidBooking({
     vatRate,
     vatAmount,
     total,
+    amountPaid: total,
     notes: booking.notes,
     payUrl: null,
   });

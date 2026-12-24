@@ -7,6 +7,7 @@ import type { FinanceAddressInput, StartFinanceResult } from "@/lib/finance";
 import { bumperApply } from "@/lib/finance/bumper";
 import { tenantOrigin } from "@/lib/stripe";
 import { logAudit } from "@/lib/audit";
+import { outstandingOf } from "@/lib/allocation";
 
 // "Spread the cost" for an issued invoice. Unlike the quote flow (token-gated
 // public link), the portal invoice page is authenticated, so the credential
@@ -25,11 +26,13 @@ export async function startInvoiceFinance(
   const invoice = await requireOwnedInvoice(customer.id, invoiceId);
   if (invoice.status === "paid") return { error: "This invoice has already been paid." };
   if (invoice.status === "draft") return { error: "This invoice isn't ready for payment yet." };
+  if (invoice.status !== "sent") return { error: "This invoice can't be paid with finance." };
+  const due = outstandingOf(invoice);
 
   const org = location.organization;
   const config = await getActiveFinanceConfig(org.id);
   if (!config) return { error: "Finance is not available for this garage." };
-  if (Number(invoice.total) < config.minAmount) {
+  if (due < config.minAmount) {
     return { error: "This invoice is below the minimum amount for finance." };
   }
 
@@ -69,13 +72,14 @@ export async function startInvoiceFinance(
   const firstName = nameParts[0] || "Customer";
   const lastName = nameParts.slice(1).join(" ") || firstName;
 
-  const lines = items.length
+  // Part-paid: the job lines no longer add up to the amount being financed.
+  const lines = items.length && !(Number(invoice.amount_paid) > 0)
     ? items.map((it) => ({
         item: it.description.slice(0, 100),
         quantity: String(it.quantity),
         price: Number(it.unit_price).toFixed(2),
       }))
-    : [{ item: `Invoice ${invoice.invoice_number}`, quantity: "1", price: Number(invoice.total).toFixed(2) }];
+    : [{ item: `Invoice ${invoice.invoice_number}`, quantity: "1", price: due.toFixed(2) }];
 
   // Subdomain is the ORG slug (org-scoped tenancy), not the branch slug.
   const returnBase = `${tenantOrigin(org.slug)}/api/finance/bumper/return`;
@@ -85,7 +89,7 @@ export async function startInvoiceFinance(
     result = await bumperApply(
       {
         productType: "paylater",
-        amount: Number(invoice.total).toFixed(2),
+        amount: due.toFixed(2),
         orderReference: invoice.id,
         invoiceNumber: invoice.invoice_number,
         vehicleReg,
@@ -121,7 +125,7 @@ export async function startInvoiceFinance(
     subject_ref: invoice.invoice_number,
     token: result.token,
     order_reference: invoice.id,
-    amount: invoice.total,
+    amount: due,
     product_type: "paylater",
     status: "pending",
     redirect_url: result.redirect_url,
@@ -136,7 +140,7 @@ export async function startInvoiceFinance(
     action: "finance.application_start",
     entityType: "finance_application",
     entityId: result.token,
-    metadata: { subject_type: "invoice", subject_id: invoice.id, amount: invoice.total, provider: "bumper" },
+    metadata: { subject_type: "invoice", subject_id: invoice.id, amount: due, provider: "bumper" },
   });
 
   return { redirectUrl: result.redirect_url };
