@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { drawTopup, isEverydayAi } from "@/lib/ai-allowance";
 
 // Per-model token pricing, used to turn Anthropic token counts into a £ figure
 // for the platform-admin dashboard. Rates are in PENCE per MILLION tokens.
@@ -89,7 +90,8 @@ async function writeUsageEvent(
       console.warn("[ai-usage] unmapped model, using default rate", { model: args.model });
     }
     const admin = createAdminClient();
-    await admin.from("ai_usage_events").insert({
+    const cost = costPence(args.model, args.usage);
+    const { error } = await admin.from("ai_usage_events").insert({
       location_id: args.locationId,
       organization_id: args.organizationId ?? null,
       user_id: args.userId ?? null,
@@ -97,8 +99,10 @@ async function writeUsageEvent(
       model: args.model,
       input_tokens: args.usage?.input_tokens ?? 0,
       output_tokens: args.usage?.output_tokens ?? 0,
-      cost_pence: costPence(args.model, args.usage),
+      cost_pence: cost,
     });
+    if (error) throw new Error(error.message);
+    if (args.organizationId && isEverydayAi(args.feature)) await drawTopup(args.organizationId, "ai", cost);
   } catch (err) {
     console.error("[ai-usage] record failed", { feature: args.feature, err });
   }

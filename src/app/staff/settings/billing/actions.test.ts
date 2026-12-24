@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
+vi.mock("@/lib/ai-allowance", () => ({ aiUsageThisMonth: vi.fn() }));
 vi.mock("@/lib/stripe", () => ({
   tenantOrigin: (slug: string) => `https://${slug}.ai-garage.co.uk`,
   stripe: {
@@ -14,7 +15,8 @@ vi.mock("@/lib/stripe", () => ({
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { stripe } = await import("@/lib/stripe");
-const { startTenantCheckout } = await import("./actions");
+const { aiUsageThisMonth } = await import("@/lib/ai-allowance");
+const { startAiTopupCheckout, startTenantCheckout } = await import("./actions");
 
 const DAY = 86_400_000;
 
@@ -69,5 +71,43 @@ describe("startTenantCheckout — courtesy-trial carry-over", () => {
   it("does not carry an expired trial", async () => {
     await checkoutWith({ tenant_trial_end: new Date(Date.now() - DAY).toISOString(), tenant_subscription_status: null });
     expect(subscriptionData()).not.toHaveProperty("trial_end");
+  });
+});
+
+describe("startAiTopupCheckout", () => {
+  const asRole = (orgRole: string) =>
+    vi.mocked(requireStaffContext).mockResolvedValue({
+      orgRole,
+      organization: { id: "org_1", name: "Smith Motors", slug: "smith-motors" },
+      user: { id: "u_1", email: "owner@example.com" },
+    } as never);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    asRole("owner");
+    vi.mocked(createAdminClient).mockReturnValue(adminWith({ tenant_stripe_customer_id: "cus_1" }));
+    vi.mocked(aiUsageThisMonth).mockResolvedValue({ tier: { receptionistConversations: 0 } } as never);
+  });
+
+  it("sells AI uses on any plan, as a one-off payment", async () => {
+    expect(await startAiTopupCheckout("ai")).toEqual({ url: "https://checkout.stripe.com/c/x" });
+    expect(vi.mocked(stripe.checkout.sessions.create).mock.calls[0][0]).toMatchObject({
+      mode: "payment",
+      customer: "cus_1",
+      line_items: [{ price_data: { currency: "gbp", unit_amount: 500 }, quantity: 1 }],
+      metadata: { kind: "ai_topup", organization_id: "org_1", topup: "ai" },
+    });
+  });
+
+  it("sells receptionist conversations only where the plan has the receptionist", async () => {
+    expect(await startAiTopupCheckout("receptionist")).toEqual({ error: expect.stringMatching(/Growth/) });
+    vi.mocked(aiUsageThisMonth).mockResolvedValue({ tier: { receptionistConversations: 100 } } as never);
+    expect(await startAiTopupCheckout("receptionist")).toHaveProperty("url");
+  });
+
+  it("refuses anyone but the owner, and unknown top-ups", async () => {
+    expect(await startAiTopupCheckout("toString" as never)).toHaveProperty("error");
+    asRole("admin");
+    expect(await startAiTopupCheckout("ai")).toHaveProperty("error");
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 });

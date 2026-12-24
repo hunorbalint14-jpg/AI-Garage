@@ -14,7 +14,10 @@ const admin = createClient(url, localEnv("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const clear = () => admin.from("ai_usage_events").delete().eq("feature", "e2e_limit");
+const clear = async () => {
+  await admin.from("ai_usage_events").delete().eq("feature", "e2e_limit");
+  await admin.from("ai_topups").delete().eq("stripe_ref", "e2e_limit");
+};
 test.afterAll(clear);
 
 test("at the monthly limit the owner sees it and AI tools say why they stopped", async ({ page }) => {
@@ -34,4 +37,13 @@ test("at the monthly limit the owner sees it and AI tools say why they stopped",
   const res = await page.request.post("/api/support/assist", { data: { question: "How do I add a customer?" } });
   expect(res.status()).toBe(429);
   expect((await res.json()).error).toMatch(/used all of this month's AI.*raise a ticket/);
+
+  await expect(page.getByRole("button", { name: "1,000 AI uses for £5.00" })).toBeVisible();
+  const topup = await admin
+    .from("ai_topups")
+    .insert({ organization_id: branch.data.organization_id, kind: "ai", amount: 200, stripe_ref: "e2e_limit" });
+  if (topup.error) throw topup.error;
+  await page.reload();
+  await expect(page.getByText("so your top-up is being used")).toBeVisible();
+  await expect(page.getByText("Top-up: about 1,000 uses left")).toBeVisible();
 });

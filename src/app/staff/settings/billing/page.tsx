@@ -13,7 +13,8 @@ import {
   type OrgBilling,
 } from "@/lib/tenant-plans";
 import { aiResetDate, aiUsageThisMonth, type AiUsageThisMonth } from "@/lib/ai-allowance";
-import { UpgradeButtons, ManageBillingButton } from "./billing-client";
+import { AI_TOPUPS, recordAiTopup, type TopupKind } from "@/lib/ai-topups";
+import { UpgradeButtons, ManageBillingButton, TopupButton } from "./billing-client";
 import { UpgradeSuccessModal } from "./upgrade-success-modal";
 
 const LIVE_STATUSES = ["active", "trialing", "past_due"];
@@ -26,15 +27,19 @@ const FEATURE_LABELS: Record<string, string> = {
 
 // An everyday AI task costs us about 0.2p on average, so limits read as uses.
 const PENCE_PER_AI_USE = 0.2;
-const aiUses = (pence: number) => (pence / PENCE_PER_AI_USE).toLocaleString("en-GB");
+const aiUses = (pence: number) => Math.round(pence / PENCE_PER_AI_USE).toLocaleString("en-GB");
 
 const fmtPrice = (pence: number) =>
   pence === 0 ? "Free" : new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
 const fmtDate = (d: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "—";
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ upgraded?: string }> }) {
-  const { upgraded } = await searchParams;
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ upgraded?: string; topup?: string }>;
+}) {
+  const { upgraded, topup } = await searchParams;
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner") redirect("/staff");
 
@@ -89,6 +94,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   // work is never affected.
   const billingState = tenantBillingState(org);
   const effectiveFee = effectiveFeePercent(org);
+
+  // Back from paying for a top-up: add it now rather than wait for the webhook.
+  // recordAiTopup adds it once, whichever gets there first.
+  let topupAdded = false;
+  if (topup) {
+    try {
+      const session = await stripe.checkout.sessions.retrieve(topup);
+      topupAdded =
+        session.metadata?.organization_id === ctx.organization.id && (await recordAiTopup(admin, session));
+    } catch (err) {
+      console.error("[billing] AI top-up confirm failed", err);
+    }
+  }
 
   const aiUsage = await aiUsageThisMonth(ctx.organization.id).catch((err) => {
     console.error("[billing] AI usage read failed", err);
@@ -163,6 +181,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
+      {topup && (
+        <p role="status" className="rounded-md border px-3 py-2 text-sm">
+          {topupAdded
+            ? "Thanks, your top-up is ready to use."
+            : "We're waiting for Stripe to confirm your payment. Refresh this page in a minute."}
+        </p>
+      )}
+
       {aiUsage && <AiUsageSection usage={aiUsage} />}
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -229,15 +255,25 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 }
 
 function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
-  const { tier, everydayPence, receptionistConversations } = usage;
-  const bars = [{ label: "AI tools", used: everydayPence, limit: tier.aiMonthlyPence, detail: null as string | null }];
+  const { tier, everydayPence, receptionistConversations, topup } = usage;
+  const bars: { kind: TopupKind; label: string; used: number; limit: number; detail?: string; left: string }[] = [
+    {
+      kind: "ai",
+      label: "AI tools",
+      used: everydayPence,
+      limit: tier.aiMonthlyPence,
+      left: `about ${aiUses(topup.ai)} uses left`,
+    },
+  ];
   if (tier.receptionistConversations > 0) {
     const used = Math.min(receptionistConversations, tier.receptionistConversations);
     bars.push({
+      kind: "receptionist",
       label: "AI receptionist",
       used,
       limit: tier.receptionistConversations,
       detail: `${used} of ${tier.receptionistConversations} conversations`,
+      left: `${topup.receptionist} conversations left`,
     });
   }
   return (
@@ -271,14 +307,35 @@ function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
             </div>
             {percent >= 100 && (
               <p className="text-sm text-amber-600 dark:text-amber-400">
-                {b.label === "AI receptionist"
+                {topup[b.kind] > 0
+                  ? "This month's allowance is used up, so your top-up is being used."
+                  : b.kind === "receptionist"
                   ? "Used up. New customer messages now go straight to your team."
                   : "Used up. The AI tools are paused; everything else works as normal."}
               </p>
             )}
+            {percent >= 80 && percent < 100 && topup[b.kind] <= 0 && (
+              <p className="text-sm text-amber-600 dark:text-amber-400">Nearly used up.</p>
+            )}
+            {topup[b.kind] > 0 && <p className="text-sm">Top-up: {b.left}</p>}
           </div>
         );
       })}
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <h3 className="text-sm font-medium">Buy more AI</h3>
+        <p className="text-xs text-muted-foreground">
+          A one-off card payment. Your monthly allowance is used first, and what you buy doesn&apos;t expire.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {bars.map((b) => (
+            <TopupButton
+              key={b.kind}
+              kind={b.kind}
+              label={`${AI_TOPUPS[b.kind].name} for ${fmtPrice(AI_TOPUPS[b.kind].pricePence)}`}
+            />
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

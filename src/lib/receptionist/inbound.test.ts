@@ -23,10 +23,10 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   }),
 }));
-vi.mock("@/lib/ai-allowance", () => ({ receptionistPaused: vi.fn() }));
+vi.mock("@/lib/ai-allowance", () => ({ receptionistPaused: vi.fn(), drawTopup: vi.fn() }));
 vi.mock("./tools", () => ({ executeReceptionistTool: vi.fn() }));
 
-const { receptionistPaused } = await import("@/lib/ai-allowance");
+const { drawTopup, receptionistPaused } = await import("@/lib/ai-allowance");
 const { executeReceptionistTool } = await import("./tools");
 const { loadOrCreateConversation } = await import("./inbound");
 
@@ -47,6 +47,7 @@ it("starts an AI thread while conversations are left", async () => {
   vi.mocked(receptionistPaused).mockResolvedValue(false);
   expect(await load()).toMatchObject({ id: "new", status: "active" });
   expect(executeReceptionistTool).not.toHaveBeenCalled();
+  expect(drawTopup).toHaveBeenCalledWith("o1", "receptionist", 1);
 });
 
 it("lets a thread that already started finish over the limit", async () => {
@@ -59,6 +60,7 @@ it("hands a new thread to staff over the limit, once", async () => {
   vi.mocked(receptionistPaused).mockResolvedValue(true);
   expect(await load()).toMatchObject({ id: "new", status: "handed_off" });
   expect(executeReceptionistTool).toHaveBeenCalledOnce();
+  expect(drawTopup).not.toHaveBeenCalled();
 
   rows.handed_off = { id: "new", status: "handed_off", messages: [{}] };
   expect(await load()).toMatchObject({ id: "new", status: "handed_off" });

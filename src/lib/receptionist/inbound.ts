@@ -2,7 +2,7 @@ import twilio from "twilio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantBillingActive, tenantHasFeature, type OrgBilling } from "@/lib/tenant-plans";
 import { parseWeeklyHours, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
-import { receptionistPaused } from "@/lib/ai-allowance";
+import { drawTopup, receptionistPaused } from "@/lib/ai-allowance";
 import type { TranscriptMessage } from "./agent";
 import { executeReceptionistTool } from "./tools";
 
@@ -157,7 +157,10 @@ export async function loadOrCreateConversation(args: {
     return null;
   }
   const conversation = created as ConversationRow;
-  if (!paused) return conversation;
+  if (!paused) {
+    await drawTopup(organizationId, "receptionist", 1);
+    return conversation;
+  }
 
   await executeReceptionistTool(
     "hand_off",

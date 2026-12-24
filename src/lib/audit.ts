@@ -150,6 +150,7 @@ export type AuditAction =
   // SaaS tenant billing
   | "tenant.subscribe"
   | "tenant.cancel"
+  | "tenant.ai_topup"
   | "product.create"
   | "product.update"
   | "product.delete"
