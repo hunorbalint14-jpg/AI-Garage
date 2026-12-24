@@ -102,13 +102,6 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
         walk_in_pence: walkInPence,
       }));
     }
-
-    // Discount on the amount still payable after membership coverage.
-    if (benefits.discount) {
-      const base = Math.max(0, subtotal - membershipCredit);
-      discountAmount = computeMemberDiscount(base, benefits.discount);
-      if (discountAmount > 0) discountDescriptionText = discountDescription(benefits.planName, benefits.discount);
-    }
   }
 
   // A booking covered at booking time already reserved its allowance — fold that
@@ -135,6 +128,14 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
       memberSubscriptionId = memberSubscriptionId ?? rrows[0]?.plan_subscription_id ?? null;
       memberPeriodEnd = memberPeriodEnd ?? rrows[0]?.period_end ?? null;
     }
+  }
+
+  // Discount on the amount still payable after all membership coverage,
+  // including a service reserved at booking.
+  if (benefits?.discount) {
+    const base = Math.max(0, subtotal - membershipCredit);
+    discountAmount = computeMemberDiscount(base, benefits.discount);
+    if (discountAmount > 0) discountDescriptionText = discountDescription(benefits.planName, benefits.discount);
   }
 
   // Per-line VAT with deductions (credit + discount) applied pro-rata; the

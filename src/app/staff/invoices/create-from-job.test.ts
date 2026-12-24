@@ -130,9 +130,21 @@ describe("quote deposits", () => {
 });
 
 describe("plan service reserved at booking", () => {
-  it("covers its own line and nothing else", async () => {
+  const activePlan = {
+    id: "ps_1", customer_id: "c_1", organization_id: "o_test", location_id: "l_test", status: "active",
+    current_period_end: "2099-01-01", paid_in_pence: 0, benefits_start_at: null, created_at: "2026-01-01",
+    service_plan: { id: "sp_1", name: "Care", discount_type: "percent", discount_value: 10 },
+  };
+
+  it.each([
+    ["covers its own line and nothing else", [], 60],
+    // 10% off the £50 of other work only, not off the covered service too.
+    ["leaves the plan discount for the other work", [activePlan], 54],
+  ])("%s", async (_name, plan_subscriptions, total) => {
     // £120 inc VAT service = £100 net line, plus £50 net of other work.
     const db = setup({
+      plan_subscriptions,
+      service_plan_items: [],
       job_items: [
         { id: "ji_1", job_id: "j_1", type: "labour", quantity: 1, unit_price: 100, service_id: "s_1", vat_rate: 20 },
         { id: "ji_2", job_id: "j_1", type: "part", quantity: 1, unit_price: 50, service_id: null, vat_rate: 20 },
@@ -142,6 +154,6 @@ describe("plan service reserved at booking", () => {
       ],
     });
     expect(await create(db)).toMatchObject({ success: true });
-    expect(db.tables.invoices[0]).toMatchObject({ membership_credit_amount: 100, total: 60 });
+    expect(db.tables.invoices[0]).toMatchObject({ membership_credit_amount: 100, total });
   });
 });
