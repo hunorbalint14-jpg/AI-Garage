@@ -110,3 +110,30 @@ describe("startBooking quote seeding", () => {
     expect(JSON.stringify(itemInserts)).not.toContain("Victim secret line");
   });
 });
+
+// Audit finding 1: a customer who paid for the booking online already has a
+// paid invoice, so the job must not charge for the same service again.
+describe("startBooking with an online payment", () => {
+  const run = async (paidAt: string | null, invoiceStatus?: string) => {
+    const db = createTableFake({
+      bookings: [{ id: "b_1", location_id: "l_test", customer_id: "c_1", vehicle_id: null, service_id: "s_1", assigned_to: null, type: "mot", notes: null, status: "scheduled", paid_at: paidAt }],
+      services: [{ id: "s_1", location_id: "l_test", name: "Full service", price: 120, vat_included: true, vat_treatment: "standard" }],
+      invoices: invoiceStatus ? [{ id: "i_1", booking_id: "b_1", status: invoiceStatus }] : [],
+      jobs: [],
+      job_items: [],
+    });
+    vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext());
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await startBooking("b_1")).toMatchObject({ success: true });
+    return db.tables.job_items[0];
+  };
+
+  it("adds a paid service at £0", async () => {
+    expect(await run("2026-06-01T10:00:00Z", "paid")).toMatchObject({ description: "Full service (paid online)", unit_price: 0 });
+  });
+
+  it("charges as normal when unpaid, or when the payment was refunded", async () => {
+    expect(await run(null)).toMatchObject({ description: "Full service", unit_price: 100 });
+    expect(await run("2026-06-01T10:00:00Z", "refunded")).toMatchObject({ unit_price: 100 });
+  });
+});

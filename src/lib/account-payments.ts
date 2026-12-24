@@ -19,11 +19,17 @@ export type ApplyAccountPaymentArgs = {
   /** ISO date; defaults to today. */
   receivedAt?: string | null;
   recordedBy?: string | null;
+  /**
+   * Put the money on this unpaid invoice only, drafts included, instead of the
+   * oldest open ones. The caller pushes the returned allocations to accounting,
+   * after the invoice itself.
+   */
+  invoiceId?: string;
 };
 
 export type ApplyAccountPaymentResult =
   | { error: string }
-  | { paymentId: string; allocatedTo: number; unallocated: number };
+  | { paymentId: string; allocatedTo: number; unallocated: number; allocationIds: string[] };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -35,15 +41,20 @@ export async function applyAccountPayment(
   if (!Number.isFinite(amount) || amount <= 0) return { error: "Payment amount must be greater than 0." };
 
   // Open invoices oldest-first (issue date, then number for stability).
-  const { data: openRows } = await admin
+  let openQuery = admin
     .from("invoices")
     .select("id, total, amount_paid, issued_at, invoice_number")
     .eq("customer_id", args.customerId)
     // Only this organisation's invoices, whoever passed the customer id.
-    .eq("organization_id", args.organizationId)
-    .eq("status", "sent")
+    .eq("organization_id", args.organizationId);
+  openQuery = args.invoiceId
+    ? openQuery.eq("id", args.invoiceId).in("status", ["draft", "sent"])
+    : openQuery.eq("status", "sent");
+  const { data: openRows, error: openErr } = await openQuery
     .order("issued_at", { ascending: true })
     .order("invoice_number", { ascending: true });
+  // An account payment is still recorded, just unallocated, if this read fails.
+  if (openErr && args.invoiceId) return { error: openErr.message };
   const open = ((openRows ?? []) as { id: string; total: number; amount_paid: number }[])
     .map((i) => ({ id: i.id, outstanding: r2(Number(i.total) - Number(i.amount_paid ?? 0)) }))
     .filter((i) => i.outstanding > 0);
@@ -66,6 +77,7 @@ export async function applyAccountPayment(
     .single();
   if (payErr || !payment) return { error: payErr?.message ?? "Could not record the payment." };
 
+  let allocationIds: string[] = [];
   if (allocations.length > 0) {
     const { data: allocRows, error: allocErr } = await admin
       .from("payment_allocations")
@@ -77,6 +89,7 @@ export async function applyAccountPayment(
       await admin.from("payments").delete().eq("id", payment.id);
       return { error: allocErr.message };
     }
+    allocationIds = ((allocRows ?? []) as { id: string }[]).map((r) => r.id);
     // Roll up per invoice; fully covered flips to paid.
     const nowIso = new Date().toISOString();
     for (const a of allocations) {
@@ -97,12 +110,12 @@ export async function applyAccountPayment(
     // Fire-and-forget: each allocation becomes a provider payment against
     // its invoice (a re-keyed account payment breaks the MTD digital
     // link). The backfill cron sweeps any that fail here.
-    for (const row of (allocRows ?? []) as { id: string }[]) {
-      pushAllocationToAccounting(row.id).catch((err) =>
+    for (const id of args.invoiceId ? [] : allocationIds) {
+      pushAllocationToAccounting(id).catch((err) =>
         console.error("[account-payments] accounting allocation push failed", err),
       );
     }
   }
 
-  return { paymentId: payment.id as string, allocatedTo: allocations.length, unallocated };
+  return { paymentId: payment.id as string, allocatedTo: allocations.length, unallocated, allocationIds };
 }

@@ -5,6 +5,7 @@
 // is the branded *email* invoice (card layout + pay button). Pure: no auth,
 // no DB — callers prepare the data and pass it in.
 import { safeBrandColor } from "@/lib/brand-color";
+import { outstandingOf } from "@/lib/allocation";
 
 export type InvoicePrintData = {
   invoice_number: string;
@@ -13,6 +14,7 @@ export type InvoicePrintData = {
   vat_rate: number;
   vat_amount: number;
   total: number;
+  amount_paid?: number | null;
   discount_amount?: number;
   discount_description?: string | null;
   membership_credit_amount?: number;
@@ -90,6 +92,7 @@ export function buildInvoicePrintHtml(args: {
     : `<span style="font-size:22px;font-weight:700;color:${brandColor}">${esc(garageName)}</span>`;
 
   const overdue = invoice.status !== "paid" && new Date(invoice.due_at) < new Date();
+  const partPaid = ["draft", "sent"].includes(invoice.status) && Number(invoice.amount_paid ?? 0) > 0;
   const contactLine = args.contactLine ? esc(args.contactLine) : "";
 
   return `<!DOCTYPE html>
@@ -190,9 +193,17 @@ export function buildInvoicePrintHtml(args: {
       <td colspan="4" style="text-align:right;color:#6b7280">No VAT applies</td>
       <td class="num">${fmt(0)}</td>
     </tr>`}
+    ${partPaid ? `<tr>
+      <td colspan="4" style="text-align:right;color:#6b7280">Total</td>
+      <td class="num">${fmt(invoice.total)}</td>
+    </tr>
+    <tr>
+      <td colspan="4" style="text-align:right;color:#6b7280">Already paid</td>
+      <td class="num" style="color:#15803d">− ${fmt(Number(invoice.amount_paid))}</td>
+    </tr>` : ""}
     <tr>
       <td colspan="4" style="text-align:right">Total due</td>
-      <td class="num">${fmt(invoice.total)}</td>
+      <td class="num">${fmt(partPaid ? outstandingOf(invoice) : invoice.total)}</td>
     </tr>
   </tfoot>
 </table>

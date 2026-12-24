@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, platformFeePence, publicOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
+import { outstandingOf } from "@/lib/allocation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export async function GET(
   const { data: invoice } = await admin
     .from("invoices")
     .select(
-      "id, invoice_number, status, total, location_id, customer:customers(full_name, email), location:locations(slug, organization:organizations!organization_id(name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
+      "id, invoice_number, status, total, amount_paid, location_id, customer:customers(full_name, email), location:locations(slug, organization:organizations!organization_id(name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -30,6 +31,7 @@ export async function GET(
     invoice_number: string;
     status: string;
     total: number;
+    amount_paid: number | null;
     location_id: string;
     customer: { full_name: string | null; email: string | null } | null;
     location: {
@@ -53,6 +55,9 @@ export async function GET(
   if (inv.status === "paid") {
     return NextResponse.redirect(new URL(`/pay/${id}/done`, request.url));
   }
+  if (inv.status !== "sent") {
+    return new NextResponse("This invoice can't be paid online. Please contact the garage.", { status: 409 });
+  }
 
   const org = inv.location?.organization;
   if (!org?.stripe_account_id || !org.stripe_charges_enabled) {
@@ -62,9 +67,9 @@ export async function GET(
     );
   }
 
-  const amountPence = Math.round(Number(inv.total) * 100);
+  const amountPence = Math.round(outstandingOf(inv) * 100);
   if (!Number.isFinite(amountPence) || amountPence <= 0) {
-    return new NextResponse("Invoice total is invalid.", { status: 400 });
+    return new NextResponse("There is nothing left to pay on this invoice.", { status: 400 });
   }
 
   const successUrl = `${publicOrigin()}/pay/${inv.id}/done?session_id={CHECKOUT_SESSION_ID}`;

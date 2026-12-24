@@ -23,6 +23,7 @@ function fixture() {
     ],
     invoices: [
       { id: "inv_v", location_id: "loc_v", total: 120.5 },
+      { id: "inv_part", location_id: "loc_v", total: 500, amount_paid: 200 },
       { id: "inv_unconnected", location_id: "loc_unconnected", total: 10 },
     ],
     bookings: [{ id: "bk_v", location_id: "loc_v" }],
@@ -99,6 +100,12 @@ describe("loadPaymentTarget", () => {
     await expect(loadPaymentTarget(db.admin as never, "invoice", "inv_v")).resolves.toEqual({
       stripeAccountId: VICTIM_ACCT,
       duePence: 12050,
+    });
+  });
+
+  it("asks only for what is still owed on a part-paid invoice", async () => {
+    await expect(loadPaymentTarget(fixture().admin as never, "invoice", "inv_part")).resolves.toMatchObject({
+      duePence: 30000,
     });
   });
 

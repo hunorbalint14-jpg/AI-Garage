@@ -6,6 +6,7 @@ import { consolidatedInvoiceLines } from "@/lib/account";
 import { InvoiceActions } from "./invoice-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { canViewInvoices } from "@/lib/staff-access";
+import { outstandingOf } from "@/lib/allocation";
 
 type Invoice = {
   id: string;
@@ -15,6 +16,7 @@ type Invoice = {
   vat_rate: number;
   vat_amount: number;
   total: number;
+  amount_paid: number;
   discount_amount: number;
   discount_description: string | null;
   membership_credit_amount: number;
@@ -66,7 +68,7 @@ export default async function InvoiceDetailPage({
   const [invoiceRes, orgRes] = await Promise.all([
     admin
       .from("invoices")
-      .select("id, invoice_number, status, subtotal, vat_rate, vat_amount, total, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, paid_at, notes, location_id, job_id, stripe_payment_intent_id, stripe_paid_amount_pence, customer:customers(id, full_name, email)")
+      .select("id, invoice_number, status, subtotal, vat_rate, vat_amount, total, amount_paid, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, paid_at, notes, location_id, job_id, stripe_payment_intent_id, stripe_paid_amount_pence, customer:customers(id, full_name, email)")
       .eq("id", id)
       .maybeSingle(),
     admin.from("organizations").select("name, phone").eq("id", ctx.organization.id).maybeSingle(),
@@ -182,6 +184,18 @@ export default async function InvoiceDetailPage({
               <td colSpan={4} className="px-4 py-2 text-right font-bold text-base">Total</td>
               <td className="px-4 py-2 text-right tabular-nums font-bold text-base">{fmt(invoice.total)}</td>
             </tr>
+            {Number(invoice.amount_paid) > 0 && ["draft", "sent"].includes(invoice.status) && (
+              <>
+                <tr>
+                  <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">Already paid</td>
+                  <td className="px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.amount_paid)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={4} className="px-4 py-2 text-right font-semibold">Still to pay</td>
+                  <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmt(outstandingOf(invoice))}</td>
+                </tr>
+              </>
+            )}
           </tfoot>
         </table>
       </div>
