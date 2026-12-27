@@ -10,6 +10,9 @@ import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { bayCapacityAt } from "@/lib/bay-availability";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
+import { normalizeRegistration, validateRegistration } from "@/lib/registration";
+import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
+import { BUYER_TERMS_NOTE, hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -91,7 +94,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
 
   const cust = customer as { id: string; full_name: string | null; email: string | null; phone: string | null };
 
-  const vehicleId = (formData.get("vehicleId") as string | null)?.trim() || null;
+  let vehicleId = (formData.get("vehicleId") as string | null)?.trim() || null;
   const serviceIdInput = (formData.get("serviceId") as string | null)?.trim() || null;
   const scheduledAt = (formData.get("scheduledAt") as string | null)?.trim();
   const notes = (formData.get("notes") as string | null)?.trim() || null;
@@ -134,12 +137,18 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
 
   const { data: service } = await admin
     .from("services")
-    .select("id, name, category, price, duration_minutes")
+    .select("id, name, category, price, duration_minutes, pre_purchase")
     .eq("id", serviceIdInput)
     .eq("location_id", branchId)
-    .eq("pre_purchase", false)
     .maybeSingle();
   if (!service) return { error: "Selected service is no longer available." };
+  const forBuyer: boolean = service.pre_purchase;
+  const buyersCar = normalizeRegistration((formData.get("registration") as string | null) ?? "");
+  if (forBuyer) {
+    const regError = validateRegistration(buyersCar);
+    if (regError) return { error: regError };
+    if (!hasBuyerAgreed(formData)) return { error: "Please tick both boxes to book an inspection." };
+  }
   const durationMinutes = service.duration_minutes || 60;
 
   const capacity = await bayCapacityAt({
@@ -151,6 +160,12 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     return {
       error: `That time slot is fully booked (${capacity.occupiedBays}/${capacity.totalBays} bays busy). Please pick another time.`,
     };
+  }
+
+  // A car they want to buy, so it must not go on file as theirs.
+  if (forBuyer) {
+    const car = await findOrAddBuyersCar(admin, { organizationId: location.organization.id, locationId: branchId, registration: buyersCar });
+    vehicleId = car.id;
   }
 
   const type = service.category || "service";
@@ -187,6 +202,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       status: willPayNow ? "payment_pending" : "scheduled",
       covered_by_plan: coveredByPlan,
       plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
+      buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
     })
     .select("id")
     .single();
@@ -261,7 +277,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     await sendEmail({
       to: cust.email,
       subject: `Booking request received — ${typeLabel} at ${orgName}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.\n\nThank you,\n${orgName}`,
+      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.${forBuyer ? `\n\n${BUYER_TERMS_NOTE}` : ""}\n\nThank you,\n${orgName}`,
     });
   }
   if (cust.phone) {

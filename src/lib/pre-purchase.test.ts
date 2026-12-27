@@ -6,7 +6,7 @@ vi.mock("@/lib/dvsa-recalls", () => ({ checkVehicleRecalls: vi.fn() }));
 const { lookupMotHistory } = await import("@/lib/dvla");
 const { checkVehicleRecalls } = await import("@/lib/dvsa-recalls");
 const { loadVehicleFacts } = await import("./pre-purchase-server");
-const { mileageDrops, unfinishedReason } = await import("./pre-purchase");
+const { hasBuyerAgreed, mileageDrops, motWarning, unfinishedReason } = await import("./pre-purchase");
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -55,5 +55,21 @@ describe("loadVehicleFacts", () => {
     vi.mocked(lookupMotHistory).mockResolvedValue({ success: false, error: "Vehicle not found." });
     vi.mocked(checkVehicleRecalls).mockResolvedValue({ success: true, hasRecall: false, known: false, recalls: [] });
     expect(await loadVehicleFacts("AB19CDE")).toEqual({ mot: null, outstandingRecall: null });
+  });
+});
+
+describe("booking an inspection online", () => {
+  it("warns only when the MOT ends before the appointment", () => {
+    expect(motWarning("2027-01-04", "2027-01-05")).toContain("4 January 2027");
+    expect(motWarning("2027-01-05", "2027-01-05")).toBeNull();
+    expect(motWarning(null, "2027-01-05")).toBeNull();
+  });
+
+  it("needs both ticks", () => {
+    const form = new FormData();
+    form.set("sellerAgreed", "on");
+    expect(hasBuyerAgreed(form)).toBe(false);
+    form.set("goAhead", "on");
+    expect(hasBuyerAgreed(form)).toBe(true);
   });
 });

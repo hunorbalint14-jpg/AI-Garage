@@ -4,6 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCheckAccess } from "@/lib/inspection-links";
 import { decrypt } from "@/lib/encryption";
 import { logAudit } from "@/lib/audit";
+import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
+import { loadBuyersCar } from "@/lib/pre-purchase-server";
+import { createStaffNotification } from "@/lib/staff-notifications";
 import { approveQuote, declineQuote } from "@/app/quote/[slug]/actions";
 
 // eVHC report response (#497 Phase 5). The customer authorises with the
@@ -122,4 +125,64 @@ export async function respondToCheck(
     metadata: { decision: "declined", quote_id: quote.id, reason },
   });
   return { success: true, approved: false };
+}
+
+// "I bought this car" on a pre-purchase report. The link went only to the
+// buyer, so a car nobody owns becomes theirs. One on file for someone else
+// waits for staff, and the buyer isn't told that it is.
+export async function markCarBought(
+  slug: string,
+  token: string,
+  quoteWanted: boolean,
+): Promise<{ error: string } | { success: true }> {
+  const verify = await verifyCheckAccess(slug, token, ["sent"]);
+  if (!verify.ok) return { error: "Invalid link. Contact the garage for a new one." };
+  const admin = createAdminClient();
+  const car = await loadBuyersCar(admin, verify.inspection.id);
+  if (!car) return { error: "We couldn't find that car. Contact the garage." };
+  if (car.boughtAt) return { success: true };
+
+  const claimed =
+    !car.owner &&
+    (await claimOwnerlessVehicle(admin, {
+      organizationId: car.organizationId,
+      registration: car.vehicle.registration,
+      customerId: car.buyer.id,
+      details: {},
+    })) !== null;
+  const { data: marked, error } = await admin
+    .from("inspections")
+    .update({ bought_at: new Date().toISOString(), repair_quote_wanted: quoteWanted })
+    .eq("id", verify.inspection.id)
+    .is("bought_at", null)
+    .select("id");
+  if (error) return { error: "That didn't save. Please try again." };
+  if ((marked ?? []).length === 0) return { success: true };
+
+  const isTheirs = claimed || car.owner?.id === car.buyer.id;
+  await createStaffNotification({
+    userId: null,
+    locationId: car.locationId,
+    organizationId: car.organizationId,
+    kind: "vehicle.bought",
+    title: `${car.buyer.name} bought the car you inspected`,
+    body: [
+      car.vehicle.registration,
+      quoteWanted && "wants a quote for the repairs",
+      !isTheirs && "on file for someone else, so please confirm the new owner",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    href: `/staff/jobs/${car.jobId}/inspection`,
+    entityType: "inspection",
+    entityId: verify.inspection.id,
+  });
+  await logAudit({
+    organizationId: car.organizationId,
+    action: "inspection.bought",
+    entityType: "inspection",
+    entityId: verify.inspection.id,
+    metadata: { vehicle_id: car.vehicle.id, customer_id: car.buyer.id, claimed, quote_wanted: quoteWanted },
+  });
+  return { success: true };
 }

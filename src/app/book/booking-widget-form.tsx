@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { submitWidgetBooking } from "./actions";
 import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
+import { BuyerAgreement } from "@/components/buyer-agreement";
 import type { WeeklyHours, SpecialHours } from "@/lib/business-hours";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
@@ -19,6 +20,8 @@ type Service = {
   category: string;
   duration_minutes: number;
   price: number | null;
+  /** An inspection of a car the customer wants to buy. */
+  pre_purchase: boolean;
 };
 
 type Prefill = {
@@ -159,6 +162,8 @@ export function BookingWidgetForm({
     () => services.find((s) => s.id === serviceId) ?? null,
     [services, serviceId],
   );
+  const forBuyer = selectedService?.pre_purchase ?? false;
+  const hasReg = reg.replace(/\s+/g, "").length >= 2;
   const willPayNow =
     paymentsEnabled && !!selectedService?.price && selectedService.price > 0;
 
@@ -275,9 +280,12 @@ export function BookingWidgetForm({
 
           {/* Reg first — least typing, instant "we know your car" trust signal */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-600">Vehicle registration</label>
+            <label htmlFor="booking-reg" className="text-xs font-semibold text-gray-600">
+              {forBuyer ? "Registration of the car you want inspected *" : "Vehicle registration"}
+            </label>
             <div className="flex gap-2">
               <input
+                id="booking-reg"
                 placeholder="AB12 CDE"
                 value={reg}
                 onChange={(e) => {
@@ -323,11 +331,14 @@ export function BookingWidgetForm({
               </div>
             )}
             {lookupError && <p className="text-xs text-gray-500">{lookupError}</p>}
+            {!forBuyer && services.some((s) => s.pre_purchase) && (
+              <p className="text-xs text-gray-500">Buying a car and want it checked first? Enter that car&apos;s registration.</p>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={() => setStep(1)}
+            onClick={() => setStep(forBuyer && hasReg ? 2 : 1)}
             className="mt-1 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
             style={{ backgroundColor: orgColor }}
           >
@@ -358,7 +369,8 @@ export function BookingWidgetForm({
                         onClick={() => {
                           setServiceId(s.id);
                           setScheduledAt(null);
-                          setStep(2);
+                          // An inspection needs the car's registration first.
+                          setStep(s.pre_purchase && !hasReg ? 0 : 2);
                         }}
                         aria-pressed={active}
                         className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-gray-50"
@@ -368,7 +380,12 @@ export function BookingWidgetForm({
                             : { borderColor: "rgba(0,0,0,0.12)" }
                         }
                       >
-                        <span className="font-medium text-gray-900">{s.name}</span>
+                        <span className="font-medium text-gray-900">
+                          {s.name}
+                          {s.pre_purchase && (
+                            <span className="block text-xs font-normal text-gray-500">For a car you&apos;re thinking of buying</span>
+                          )}
+                        </span>
                         <span className="shrink-0 text-gray-600">
                           {s.price ? fmtGbp(s.price) : "Quote on arrival"}
                         </span>
@@ -475,6 +492,15 @@ export function BookingWidgetForm({
             </div>
           )}
 
+          {forBuyer && (
+            <BuyerAgreement
+              motExpiry={vehicle?.motExpiry ?? null}
+              appointment={scheduledAt ?? new Date().toISOString()}
+              className="text-xs text-gray-600"
+              warningClassName="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900"
+            />
+          )}
+
           {!prefill && (
             <label className="flex items-start gap-2 text-xs text-gray-600">
               <input
@@ -510,7 +536,7 @@ export function BookingWidgetForm({
               appointment"; disabled until a slot is picked. */}
           <button
             type="submit"
-            disabled={pending || !scheduledAt || !serviceId}
+            disabled={pending || !scheduledAt || !serviceId || (forBuyer && !hasReg)}
             className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: orgColor }}
           >

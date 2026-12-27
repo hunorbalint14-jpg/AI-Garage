@@ -78,6 +78,8 @@ export default async function ServiceHistoryDetailPage({
           .from("tyre_checks")
           .select("checked_at, nsf_depth, osf_depth, nsr_depth, osr_depth, nsf_replaced, osf_replaced, nsr_replaced, osr_replaced, notes")
           .eq("vehicle_id", job.vehicle_id)
+          // Anything older may be from before they bought the car.
+          .gte("checked_at", (job.created_at ?? "").slice(0, 10) || "1970-01-01")
           .order("checked_at", { ascending: false })
           .limit(1)
           .maybeSingle()

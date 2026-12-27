@@ -23,7 +23,9 @@ type Booking = {
   bay_id: string | null;
   assigned_to: string | null;
   customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
-  vehicle: { id: string; registration: string; make: string | null; model: string | null; year: number | null } | null;
+  vehicle: { id: string; registration: string; make: string | null; model: string | null; year: number | null; customer_id: string | null } | null;
+  service: { pre_purchase: boolean } | null;
+  buyer_agreed_at: string | null;
   location_id: string;
   card_on_file_at: string | null;
   no_show_charged_at: string | null;
@@ -57,7 +59,7 @@ export default async function BookingDetailPage({
     admin
       .from("bookings")
       .select(
-        "id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year)",
+        "id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -164,6 +166,18 @@ export default async function BookingDetailPage({
             ) : "—"}
           </dd>
         </dl>
+        {booking.service?.pre_purchase && (
+          <p className="mt-3 text-sm">
+            They want to buy this car, so it isn&apos;t in their vehicles.
+            {booking.buyer_agreed_at &&
+              ` On ${new Date(booking.buyer_agreed_at).toLocaleDateString("en-GB")} they confirmed the seller has agreed, and asked for the inspection to go ahead on the day booked.`}
+            {booking.vehicle?.customer_id && booking.vehicle.customer_id !== booking.customer?.id && (
+              <strong className="mt-1 block font-semibold">
+                It&apos;s on file for another of your customers, who may be the seller. Don&apos;t tell the buyer whose it is or what work it has had.
+              </strong>
+            )}
+          </p>
+        )}
       </section>
 
       {booking.notes && (

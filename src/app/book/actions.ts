@@ -24,6 +24,8 @@ import { logAudit } from "@/lib/audit";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { sameEmail, customerBelongsToUser, bookingUpdatesForExistingCustomer } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
+import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
+import { BUYER_TERMS_NOTE, hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -145,12 +147,15 @@ export async function submitWidgetBooking(
   // Look up the service for type label + price.
   const { data: service } = await admin
     .from("services")
-    .select("id, name, category, price, duration_minutes")
+    .select("id, name, category, price, duration_minutes, pre_purchase")
     .eq("id", serviceIdInput)
     .eq("location_id", location.id)
-    .eq("pre_purchase", false)
     .maybeSingle();
   if (!service) return { error: "Selected service is no longer available." };
+  // The car is one they want to buy, so it must not go on file as theirs.
+  const forBuyer: boolean = service.pre_purchase;
+  if (forBuyer && !regInput) return { error: "Enter the registration of the car you want inspected." };
+  if (forBuyer && !hasBuyerAgreed(formData)) return { error: "Please tick both boxes to book an inspection." };
   const durationMinutes = service.duration_minutes || 60;
 
   // Capacity guard — refuse if all bays at this location are already
@@ -225,7 +230,9 @@ export async function submitWidgetBooking(
 
   // Find or create vehicle — one per ORG (matched by registration org-wide).
   let vehicleId: string | null = null;
-  if (registration) {
+  if (registration && forBuyer) {
+    vehicleId = (await findOrAddBuyersCar(admin, { organizationId: org.id, locationId: branch.id, registration })).id;
+  } else if (registration) {
     const { data: existingVehicle } = await admin
       .from("vehicles")
       .select("id")
@@ -303,6 +310,7 @@ export async function submitWidgetBooking(
     status: willPayNow ? "payment_pending" : "scheduled",
     covered_by_plan: coveredByPlan,
     plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
+    buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
   };
 
   let booking: { id: string } | null = null;
@@ -476,7 +484,7 @@ export async function submitWidgetBooking(
   // No payment path — fire confirmation comms as before. Self-serve manage link
   // (reschedule/cancel in the portal) replaces "reply to this email".
   const manageUrl = tenantPortalUrl(slug);
-  const confirmText = `Hi ${firstName},\n\nYour ${typeLabel} appointment${registration ? ` for ${registration}` : ""} at ${where} is confirmed for ${dateStr}.\n\nLocation:\n${garageLocationBlock(identity)}\n\nNeed to reschedule or cancel? Manage your booking online below.${garagePhone ? `\nOr call us on ${garagePhone}.` : ""}\n\nSee you then!\n${garageName}`;
+  const confirmText = `Hi ${firstName},\n\nYour ${typeLabel} appointment${registration ? ` for ${registration}` : ""} at ${where} is confirmed for ${dateStr}.\n\nLocation:\n${garageLocationBlock(identity)}\n\nNeed to reschedule or cancel? Manage your booking online below.${garagePhone ? `\nOr call us on ${garagePhone}.` : ""}${forBuyer ? `\n\n${BUYER_TERMS_NOTE}` : ""}\n\nSee you then!\n${garageName}`;
 
   await sendEmail({
     to: email,
@@ -514,7 +522,7 @@ export async function submitWidgetBooking(
       await sendEmail({
         to: data.user.email,
         subject: `New booking — ${typeLabel} from ${fullName}`,
-        text: `New booking via the widget:\n\nCustomer: ${fullName} (${email}${phone ? `, ${phone}` : ""})\nType: ${typeLabel}\nPreferred: ${dateStr}${registration ? `\nVehicle: ${registration}` : ""}${notes ? `\nNotes: ${notes}` : ""}\n\nLog in to view the booking in the staff portal.`,
+        text: `New booking via the widget:\n\nCustomer: ${fullName} (${email}${phone ? `, ${phone}` : ""})\nType: ${typeLabel}\nPreferred: ${dateStr}${registration ? `\nVehicle: ${registration}${forBuyer ? " (they want to buy it)" : ""}` : ""}${notes ? `\nNotes: ${notes}` : ""}\n\nLog in to view the booking in the staff portal.`,
       });
     }
   }

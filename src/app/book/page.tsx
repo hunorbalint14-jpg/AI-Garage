@@ -57,6 +57,7 @@ export default async function BookingWidgetPage({
     category: string;
     duration_minutes: number;
     price: number | null;
+    pre_purchase: boolean;
   };
   const { data: branchData } = await admin
     .from("locations")
@@ -89,8 +90,7 @@ export default async function BookingWidgetPage({
       openMinute: s.open_minute,
       closeMinute: s.close_minute,
     }));
-    // shortcut: buyers book by phone until online booking asks whose car it is.
-    servicesByLocation[b.id] = b.services.filter((s) => !s.pre_purchase).map((s) => ({ ...s, category: s.category ?? "" }));
+    servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
   }
   let defaultLocationId = location.id;
 

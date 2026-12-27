@@ -65,7 +65,7 @@ export default async function BookPage() {
   // Every branch in the org + each branch's active services, so the form's
   // branch picker can re-filter services per branch. Services have no
   // organization_id, so fetch branches first then services by location id.
-  type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null };
+  type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
   const { data: branchData } = await admin
     .from("locations")
     .select("id, name")
@@ -85,7 +85,7 @@ export default async function BookPage() {
   const vehicles = vehiclesRes.data ?? [];
   const servicesByLocation: Record<string, Service[]> = {};
   for (const b of perBranchServices) {
-    servicesByLocation[b.id] = b.services.filter((s) => !s.pre_purchase).map((s) => ({ ...s, category: s.category ?? "" }));
+    servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
   }
   const defaultLocationId = location.id;
 

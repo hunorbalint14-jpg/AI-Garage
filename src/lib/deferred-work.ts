@@ -66,12 +66,12 @@ export function planBankUpserts(
 }
 
 async function upsertCandidates(admin: Admin, found: BankCandidate[]): Promise<number> {
-  // A pre-purchase inspection's customer doesn't own the car, so its repairs
-  // are never chased.
+  // A pre-purchase inspection's customer doesn't own the car unless they buy
+  // it, so its repairs aren't chased.
   const jobIds = [...new Set(found.map((c) => c.jobId).filter((j): j is string => !!j))];
   let candidates = found;
   if (jobIds.length > 0) {
-    const { data, error } = await admin.from("inspections").select("job_id").in("job_id", jobIds).eq("pre_purchase", true);
+    const { data, error } = await admin.from("inspections").select("job_id").in("job_id", jobIds).eq("pre_purchase", true).is("bought_at", null);
     if (error) throw new Error(`pre-purchase check failed: ${error.message}`);
     const prePurchase = new Set((data ?? []).map((r) => r.job_id as string));
     candidates = found.filter((c) => !c.jobId || !prePurchase.has(c.jobId));

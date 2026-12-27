@@ -3,8 +3,8 @@ import { lookupVehicle } from "@/lib/dvla";
 
 // Give a car that is on file without an owner (a pre-purchase inspection) to a
 // customer. Returns its id, or null if there is no such car or it already has
-// an owner. For staff actions only: someone booking online or by phone has only
-// quoted a plate.
+// an owner. Only for staff, or a buyer holding the link to that car's report:
+// someone booking online or by phone has only quoted a plate.
 export async function claimOwnerlessVehicle(
   admin: ReturnType<typeof createAdminClient>,
   args: {
@@ -29,20 +29,21 @@ export async function claimOwnerlessVehicle(
 }
 
 // The car a buyer wants inspected: the one on file with that registration,
-// whoever owns it, or a new one nobody owns. For staff actions only.
+// whoever owns it, or a new one nobody owns. Never tell the buyer which it was:
+// the owner may be the seller, and another of the garage's customers.
 export async function findOrAddBuyersCar(
   admin: ReturnType<typeof createAdminClient>,
   args: { organizationId: string; locationId: string; registration: string },
-): Promise<{ id: string; registration: string }> {
+): Promise<{ id: string; registration: string; mot_expiry: string | null }> {
   const find = async () => {
     const { data, error } = await admin
       .from("vehicles")
-      .select("id, registration")
+      .select("id, registration, mot_expiry")
       .eq("organization_id", args.organizationId)
       .eq("registration", args.registration)
       .maybeSingle();
     if (error) throw new Error(`vehicle lookup failed: ${error.message}`);
-    return data as { id: string; registration: string } | null;
+    return data as { id: string; registration: string; mot_expiry: string | null } | null;
   };
   const onFile = await find();
   if (onFile) return onFile;
@@ -52,9 +53,9 @@ export async function findOrAddBuyersCar(
   const { data, error } = await admin
     .from("vehicles")
     .insert({ location_id: args.locationId, registration: args.registration, make, model, year, mot_expiry: motExpiry })
-    .select("id, registration")
+    .select("id, registration, mot_expiry")
     .single();
-  const added = error?.code === "23505" ? await find() : (data as { id: string; registration: string } | null);
+  const added = error?.code === "23505" ? await find() : (data as { id: string; registration: string; mot_expiry: string | null } | null);
   if (!added) throw new Error(`vehicle insert failed: ${error?.message}`);
   return added;
 }

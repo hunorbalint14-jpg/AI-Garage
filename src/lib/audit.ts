@@ -15,6 +15,7 @@ export type AuditAction =
   | "inspection.verdict"
   | "inspection.view"
   | "inspection.respond"
+  | "inspection.bought"
   | "deferred.followup_sent"
   | "deferred.recovered"
   | "deferred.dismissed"
@@ -123,6 +124,7 @@ export type AuditAction =
   // Vehicles
   | "vehicle.create"
   | "vehicle.delete"
+  | "vehicle.owner_change"
   | "vehicle.wheel_profile_update"
   | "vehicle.wheel_service_recorded"
   | "vehicle.wheel_service_deleted"

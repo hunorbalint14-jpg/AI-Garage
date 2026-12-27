@@ -37,6 +37,7 @@ export function PrePurchaseReport({
   verdict,
   facts,
   items,
+  boughtCar,
 }: {
   garage: { name: string; address: string | null; phone: string | null; logoUrl: string | null };
   customerName: string | null;
@@ -50,6 +51,7 @@ export function PrePurchaseReport({
   verdict: Verdict;
   facts: VehicleFacts | null;
   items: ReportItem[];
+  boughtCar: React.ReactNode;
 }) {
   const problems = [...items.filter((i) => i.rag === "red"), ...items.filter((i) => i.rag === "amber")];
   const ok = items.filter((i) => i.rag === "green");
@@ -115,6 +117,8 @@ export function PrePurchaseReport({
             )}
           </p>
         </section>
+
+        {boughtCar}
 
         {problems.length > 0 && (
           <section className="flex flex-col gap-3">

@@ -107,7 +107,6 @@ export const loadMiniSite = cache(async (organizationId: string): Promise<MiniSi
           .select("location_id, name, price, category, duration_minutes")
           .in("location_id", locIds)
           .eq("active", true)
-          .eq("pre_purchase", false)
           .order("price", { ascending: true })
           .limit(200)
       : Promise.resolve({ data: [] }),

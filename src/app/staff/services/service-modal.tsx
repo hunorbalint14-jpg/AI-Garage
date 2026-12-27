@@ -95,7 +95,7 @@ function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceR
             <span>
               Inspection for someone buying a car
               <span className="block text-xs text-muted-foreground">
-                Uses the buyer&apos;s checklist and report. The car stays out of their vehicles and reminders. Your team books these; customers can&apos;t book them online yet.
+                Uses the buyer&apos;s checklist and report. Customers can book it online once it&apos;s on your price list. The car stays out of their vehicles and reminders unless they buy it.
               </span>
             </span>
           </label>

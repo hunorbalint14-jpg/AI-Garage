@@ -5,7 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createInspectionReadUrls } from "@/lib/inspection-media";
 import { InspectionCapture, type CaptureItem } from "./inspection-capture";
-import { isPrePurchaseJob } from "@/lib/pre-purchase-server";
+import { hasPermission } from "@/lib/permissions";
+import { NewOwner } from "./new-owner";
+import { isPrePurchaseJob, loadBuyersCar } from "@/lib/pre-purchase-server";
 import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 import { VehicleFactsList } from "@/components/vehicle-facts-list";
 import { OdometerSection } from "../odometer-section";
@@ -135,10 +137,13 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
     initialQuote = (q as { id: string; status: string } | null) ?? null;
   }
 
+  const buyersCar = inspection.pre_purchase ? await loadBuyersCar(admin, inspection.id) : null;
+
   return (
     <>
     {inspection.pre_purchase && (
       <div className="mx-auto mb-4 flex max-w-2xl flex-col gap-4">
+        {buyersCar && <NewOwner inspectionId={inspection.id} car={buyersCar} canConfirm={hasPermission(ctx, "customers")} />}
         <OdometerSection jobId={jobId} initialMiles={job.odometer_miles} />
         <details className="rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-semibold">MOT history, mileage and recalls</summary>
@@ -157,6 +162,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
       initialItems={items}
       initialQuote={initialQuote}
       prePurchase={inspection.pre_purchase}
+      buyerOwnsCar={!!buyersCar?.boughtAt && buyersCar.owner?.id === buyersCar.buyer.id}
       initialVerdict={inspection.verdict}
     />
     </>
