@@ -20,7 +20,7 @@ type QuoteFinanceRow = {
   total: number;
   customer: { full_name: string | null; email: string | null; phone: string | null } | null;
   vehicle: { registration: string | null } | null;
-  location: { slug: string; organization: { id: string } | null } | null;
+  location: { organization: { id: string; slug: string } | null } | null;
 };
 
 async function loadQuoteForFinance(
@@ -32,7 +32,7 @@ async function loadQuoteForFinance(
     const { data } = await admin
       .from("quotes")
       .select(
-        "id, location_id, total, customer:customers(full_name, email, phone), vehicle:vehicles(registration), location:locations(slug, organization:organizations!organization_id(id))",
+        "id, location_id, total, customer:customers(full_name, email, phone), vehicle:vehicles(registration), location:locations(organization:organizations!organization_id(id, slug))",
       )
       .eq("id", id)
       .maybeSingle();
@@ -47,7 +47,7 @@ async function loadQuoteForFinance(
   const { data } = await admin
     .from("quotes")
     .select(
-      "id, location_id, total, job:jobs(customer:customers(full_name, email, phone), vehicle:vehicles(registration)), location:locations(slug, organization:organizations!organization_id(id))",
+      "id, location_id, total, job:jobs(customer:customers(full_name, email, phone), vehicle:vehicles(registration)), location:locations(organization:organizations!organization_id(id, slug))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -86,8 +86,7 @@ export async function startFinanceApplication(
   const { quote, items } = loaded;
 
   const org = quote.location?.organization;
-  const tenantSlug = quote.location?.slug;
-  if (!org || !tenantSlug) return { error: "Garage configuration missing." };
+  if (!org) return { error: "Garage configuration missing." };
 
   const config = await getActiveFinanceConfig(org.id);
   if (!config) return { error: "Finance is not available for this garage." };
@@ -111,7 +110,7 @@ export async function startFinanceApplication(
   const lastName = nameParts.slice(1).join(" ") || firstName;
 
   const admin = createAdminClient();
-  const returnBase = `${tenantOrigin(tenantSlug)}/api/finance/bumper/return?qs=${encodeURIComponent(slug)}&qt=${encodeURIComponent(token)}`;
+  const returnBase = `${tenantOrigin(org.slug)}/api/finance/bumper/return?qs=${encodeURIComponent(slug)}&qt=${encodeURIComponent(token)}`;
 
   let result;
   try {

@@ -1,5 +1,6 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { onBrandColor } from "@/components/staff/staff-modules";
 import {
   computeInsight,
@@ -83,105 +84,93 @@ export default async function CustomersPage({
   const locationIds = ctx.accessibleLocations.map((l) => l.id);
   const reminderSince = new Date(now - REMINDER_WINDOW_DAYS * 86_400_000).toISOString();
 
-  let customerQuery = admin
-    .from("customers")
-    .select(
-      "id, full_name, email, phone, created_at, is_demo, preferred_location_id, preferred_location:locations(name)",
-      { count: "exact" },
-    )
-    .eq("organization_id", ctx.organization.id);
-  if (branch !== "all") customerQuery = customerQuery.eq("preferred_location_id", branch);
+  const customerQuery = (columns: string, opts?: { count: "exact"; head: true }) => {
+    const rows = admin.from("customers").select(columns, opts).eq("organization_id", ctx.organization.id);
+    return branch === "all" ? rows : rows.eq("preferred_location_id", branch);
+  };
 
-  const [customersRes, vehiclesRes, invoicesRes, jobsRes, subsRes, quotesRes, remindersRes] =
-    await Promise.all([
-      customerQuery.order("created_at", { ascending: false }).limit(SCAN_LIMIT),
+  const [customers, { count }, vehicles, totalsRes, subs, quotes, reminders] = await Promise.all([
+    allRows<CustomerRow>(
+      (from, to) =>
+        customerQuery(
+          "id, full_name, email, phone, created_at, is_demo, preferred_location_id, preferred_location:locations(name)",
+        )
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      SCAN_LIMIT,
+    ),
+    customerQuery("id", { count: "exact", head: true }),
+    allRows<VehicleRow>((from, to) =>
       admin
         .from("vehicles")
         .select("id, customer_id, registration, make, model, mot_expiry, service_due, tax_due_date")
         .eq("organization_id", ctx.organization.id)
-        .not("customer_id", "is", null),
-      admin
-        .from("invoices")
-        .select("customer_id, total, amount_paid, status, paid_at")
-        .eq("organization_id", ctx.organization.id),
-      // jobs are branch-scoped (no organization_id), so visits are counted
-      // across every branch this staffer can act in.
-      admin
-        .from("jobs")
-        .select("customer_id, status, completed_at")
-        .in("location_id", locationIds)
-        .eq("status", "complete"),
+        .not("customer_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
+    // Jobs are branch-scoped (no organization_id), so visits are counted
+    // across every branch this staffer can act in.
+    admin.rpc("customer_totals", { p_organization_id: ctx.organization.id, p_location_ids: locationIds }),
+    allRows<{ customer_id: string | null; status: string }>((from, to) =>
       admin
         .from("plan_subscriptions")
         .select("customer_id, status")
-        .eq("organization_id", ctx.organization.id),
+        .eq("organization_id", ctx.organization.id)
+        .order("id")
+        .range(from, to),
+    ),
+    allRows<{
+      id: string;
+      customer_id: string | null;
+      total: number;
+      sent_at: string | null;
+      job: { customer_id: string | null } | null;
+    }>((from, to) =>
       admin
         .from("quotes")
         .select("id, customer_id, total, sent_at, job:jobs(customer_id)")
         .eq("organization_id", ctx.organization.id)
         .eq("status", "pending")
-        .order("sent_at", { ascending: false, nullsFirst: false }),
-      admin
-        .from("reminders")
-        .select("customer_id, sent_at, opened_at")
-        .eq("organization_id", ctx.organization.id)
-        .gte("sent_at", reminderSince)
-        .order("sent_at", { ascending: false })
-        .limit(REMINDER_LIMIT),
-    ]);
+        .order("sent_at", { ascending: false, nullsFirst: false })
+        .order("id")
+        .range(from, to),
+    ),
+    allRows<{ customer_id: string | null; sent_at: string; opened_at: string | null }>(
+      (from, to) =>
+        admin
+          .from("reminders")
+          .select("customer_id, sent_at, opened_at")
+          .eq("organization_id", ctx.organization.id)
+          .gte("sent_at", reminderSince)
+          .order("sent_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      REMINDER_LIMIT,
+    ),
+  ]);
 
-  const error = customersRes.error;
-  const customers = (customersRes.data ?? []) as unknown as CustomerRow[];
-  const scannedTotal = customersRes.count ?? customers.length;
+  const error = totalsRes.error;
+  const totals = (totalsRes.data ?? {}) as Record<
+    string,
+    { balance: number; spent: number; last_paid: string | null; visits: number; last_job: string | null }
+  >;
+  const scannedTotal = count ?? customers.length;
   const scanTruncated = scannedTotal > customers.length;
 
   // ── Fold the aggregate queries down to per-customer facts ────────────────
   const vehiclesByCustomer = new Map<string, VehicleRow[]>();
-  for (const v of (vehiclesRes.data ?? []) as unknown as VehicleRow[]) {
+  for (const v of vehicles) {
     if (!v.customer_id) continue;
     const list = vehiclesByCustomer.get(v.customer_id);
     if (list) list.push(v);
     else vehiclesByCustomer.set(v.customer_id, [v]);
   }
 
-  const balanceByCustomer = new Map<string, number>();
-  const ltvByCustomer = new Map<string, number>();
-  const lastPaidByCustomer = new Map<string, string>();
-  for (const inv of (invoicesRes.data ?? []) as {
-    customer_id: string | null;
-    total: number;
-    amount_paid: number | null;
-    status: string;
-    paid_at: string | null;
-  }[]) {
-    if (!inv.customer_id) continue;
-    if (inv.status === "sent") {
-      const open = Math.max(0, Number(inv.total) - Number(inv.amount_paid ?? 0));
-      balanceByCustomer.set(inv.customer_id, (balanceByCustomer.get(inv.customer_id) ?? 0) + open);
-    }
-    if (inv.status === "paid") {
-      ltvByCustomer.set(inv.customer_id, (ltvByCustomer.get(inv.customer_id) ?? 0) + Number(inv.total));
-      if (inv.paid_at) {
-        const prev = lastPaidByCustomer.get(inv.customer_id);
-        if (!prev || inv.paid_at > prev) lastPaidByCustomer.set(inv.customer_id, inv.paid_at);
-      }
-    }
-  }
-
-  const visitsByCustomer = new Map<string, number>();
-  const lastJobByCustomer = new Map<string, string>();
-  for (const j of (jobsRes.data ?? []) as { customer_id: string | null; completed_at: string | null }[]) {
-    if (!j.customer_id) continue;
-    visitsByCustomer.set(j.customer_id, (visitsByCustomer.get(j.customer_id) ?? 0) + 1);
-    if (j.completed_at) {
-      const prev = lastJobByCustomer.get(j.customer_id);
-      if (!prev || j.completed_at > prev) lastJobByCustomer.set(j.customer_id, j.completed_at);
-    }
-  }
-
   const LIVE_SUB = new Set(["active", "trialing", "past_due"]);
   const planCustomers = new Set(
-    ((subsRes.data ?? []) as { customer_id: string | null; status: string }[])
+    subs
       .filter((s) => s.customer_id && LIVE_SUB.has(s.status))
       .map((s) => s.customer_id as string),
   );
@@ -189,24 +178,14 @@ export default async function CustomersPage({
   // Newest pending quote per customer — job-type quotes reach the customer
   // through their parent job, standalone ones carry customer_id directly.
   const openQuoteByCustomer = new Map<string, { id: string; total: number; sentAt: string | null }>();
-  for (const quote of (quotesRes.data ?? []) as unknown as {
-    id: string;
-    customer_id: string | null;
-    total: number;
-    sent_at: string | null;
-    job: { customer_id: string | null } | null;
-  }[]) {
+  for (const quote of quotes) {
     const customerId = quote.customer_id ?? quote.job?.customer_id ?? null;
     if (!customerId || openQuoteByCustomer.has(customerId)) continue;
     openQuoteByCustomer.set(customerId, { id: quote.id, total: Number(quote.total), sentAt: quote.sent_at });
   }
 
   const reminderStats = new Map<string, { sent: number; opened: number; lastAt: string | null }>();
-  for (const r of (remindersRes.data ?? []) as {
-    customer_id: string | null;
-    sent_at: string;
-    opened_at: string | null;
-  }[]) {
+  for (const r of reminders) {
     if (!r.customer_id) continue;
     const stat = reminderStats.get(r.customer_id) ?? { sent: 0, opened: 0, lastAt: null };
     stat.sent += 1;
@@ -220,10 +199,11 @@ export default async function CustomersPage({
 
   const scored: Scored[] = customers.map((c) => {
     const vehicles = vehiclesByCustomer.get(c.id) ?? [];
-    const lastJob = lastJobByCustomer.get(c.id) ?? null;
-    const lastPaid = lastPaidByCustomer.get(c.id) ?? null;
+    const total = totals[c.id];
+    const lastJob = total?.last_job ?? null;
+    const lastPaid = total?.last_paid ?? null;
     const lastVisitAt = lastJob && lastPaid ? (lastJob > lastPaid ? lastJob : lastPaid) : (lastJob ?? lastPaid);
-    const balance = Math.round((balanceByCustomer.get(c.id) ?? 0) * 100) / 100;
+    const balance = Math.round((total?.balance ?? 0) * 100) / 100;
     const stats = reminderStats.get(c.id);
 
     const insight = computeInsight({
@@ -236,8 +216,8 @@ export default async function CustomersPage({
         taxDue: v.tax_due_date,
       })),
       balance,
-      lifetimeValue: ltvByCustomer.get(c.id) ?? 0,
-      visitCount: visitsByCustomer.get(c.id) ?? 0,
+      lifetimeValue: total?.spent ?? 0,
+      visitCount: total?.visits ?? 0,
       lastVisitAt,
       createdAt: c.created_at,
       hasPlan: planCustomers.has(c.id),
@@ -261,8 +241,8 @@ export default async function CustomersPage({
       nextDueUrgency: dueUrgency(insight.nextDue?.days ?? null),
       lastIn: formatAgo(lastVisitAt, now),
       balance,
-      lifetimeValue: ltvByCustomer.get(c.id) ?? 0,
-      visitCount: visitsByCustomer.get(c.id) ?? 0,
+      lifetimeValue: total?.spent ?? 0,
+      visitCount: total?.visits ?? 0,
       signal: insight.aiSignal,
       brief: insight.brief,
       actions: insight.actions,

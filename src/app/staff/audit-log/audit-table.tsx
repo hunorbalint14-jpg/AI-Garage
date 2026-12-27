@@ -30,6 +30,7 @@ const ENTITY_LINK: Record<string, (id: string) => string> = {
 
 function fmtTime(s: string): string {
   return new Date(s).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }

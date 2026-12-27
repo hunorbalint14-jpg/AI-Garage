@@ -108,6 +108,7 @@ export default async function BookingDetailPage({
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {new Date(booking.scheduled_at).toLocaleString("en-GB", {
+              timeZone: "Europe/London",
               weekday: "long",
               day: "numeric",
               month: "long",

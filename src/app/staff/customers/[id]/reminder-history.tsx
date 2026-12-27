@@ -25,6 +25,7 @@ export type ReminderHistoryItem = {
 
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "2-digit",
     month: "short",
     year: "numeric",

@@ -6,6 +6,7 @@ import { SlotPicker } from "@/components/slot-picker";
 import { cancelCustomerBooking, rescheduleCustomerBooking } from "./booking-actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { visitAddressLine } from "@/lib/visits";
+import { ukInstant } from "@/lib/business-hours";
 
 type Booking = {
   id: string;
@@ -75,7 +76,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
         <p className="text-sm text-gray-500 line-through">
-          {typeLabel(booking.type)} — {new Date(booking.scheduled_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          {typeLabel(booking.type)} — {new Date(booking.scheduled_at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
         </p>
         <p className="text-xs text-gray-500 mt-1">Cancelled</p>
         {cancelled.refundDue && (
@@ -95,7 +96,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
         <div>
           <p className="font-semibold">
             {typeLabel(booking.type)} ·{" "}
-            {new Date(booking.scheduled_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+            {new Date(booking.scheduled_at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
           </p>
           <p className="text-sm text-gray-400 mt-0.5">
             {booking.vehicle ? (
@@ -162,7 +163,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
             >
               {pending && <AigSpinner />}
               {newDateTime
-                ? `Confirm — ${new Date(newDateTime).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                ? `Confirm — ${ukInstant(newDateTime).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
                 : "Pick a time"}
             </button>
             <button

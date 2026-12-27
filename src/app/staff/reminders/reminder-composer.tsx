@@ -531,7 +531,7 @@ export function ReminderComposer({
               <span style={{ fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{selectedHistory.type}</span>
               <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
               <span style={{ fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)" }}>
-                {selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
+                {selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
               </span>
             </div>
 
@@ -1035,7 +1035,7 @@ export function ReminderComposer({
             )}
             <div style={{ marginTop: 12, fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)" }}>
               <div>Type · <span style={{ color: "var(--foreground)", textTransform: "capitalize" as const }}>{selectedHistory.type}</span></div>
-              <div style={{ marginTop: 4 }}>Sent · <span style={{ color: "var(--foreground)" }}>{selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+              <div style={{ marginTop: 4 }}>Sent · <span style={{ color: "var(--foreground)" }}>{selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
             </div>
             {selectedHistory.customerId && (
               <Link

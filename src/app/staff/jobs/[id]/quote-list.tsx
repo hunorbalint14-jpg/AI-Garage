@@ -31,7 +31,7 @@ function formatGBP(n: number): string {
 }
 
 function formatDate(s: string): string {
-  return new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(s).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // Read-only list of DVI quotes raised on this job. Creation stays here (the

@@ -18,6 +18,7 @@ Sentry.init({
   dataCollection: SENTRY_DATA_COLLECTION,
   // Thrown inside Next's Server Action decoder when a bot/scanner POSTs a
   // malformed body to a page route — before any app code runs, so it's
-  // noise, not a bug we can act on (AI-GARAGE-9, #663).
-  ignoreErrors: [/Failed to parse body as FormData/],
+  // noise, not a bug we can act on (AI-GARAGE-9, #663). The second is Next
+  // refusing a made-up action id or a cross-site POST (AI-GARAGE-A, #764).
+  ignoreErrors: [/Failed to parse body as FormData/, /^Invalid Server Actions request\.$/],
 });

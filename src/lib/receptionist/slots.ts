@@ -2,6 +2,7 @@
 // the tool layer fetches bookings/bays once per day and feeds them in.
 
 import { occupiedBayCount, type SlotBooking } from "@/lib/slots";
+import { ukInstant } from "@/lib/business-hours";
 
 export type { SlotBooking };
 
@@ -21,7 +22,7 @@ export function candidateSlots(
   for (let m = openMinute; m < closeMinute; m += stepMinutes) {
     const hh = String(Math.floor(m / 60)).padStart(2, "0");
     const mm = String(m % 60).padStart(2, "0");
-    const slot = new Date(`${date}T${hh}:${mm}:00`);
+    const slot = ukInstant(`${date}T${hh}:${mm}`);
     if (isNaN(slot.getTime())) return [];
     if (slot.getTime() >= earliest) slots.push(slot);
   }
@@ -45,6 +46,7 @@ export function freeSlots(
 
 export function formatSlotLabel(slot: Date): string {
   return slot.toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "short",
     day: "numeric",
     month: "short",

@@ -95,7 +95,7 @@ export default async function AuthorisationRecordPage({ params }: { params: Prom
         )}
         <dt className="text-muted-foreground">Date & time</dt>
         <dd>
-          {new Date(when).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+          {new Date(when).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
         </dd>
         {auth.ip && (
           <>

@@ -269,7 +269,7 @@ export async function sendReminder(
   };
 
   const sentChannels: string[] = [];
-  const bookingUrl = tenantBookingUrl(ctx.location.slug);
+  const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Book your appointment" };
   const withLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
 

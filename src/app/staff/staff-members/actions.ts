@@ -158,11 +158,11 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   let userId: string;
   let createdNow = false;
 
-  const { data: { users: existing } } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const existingUser = existing.find((u) => u.email?.toLowerCase() === email);
+  const { data: existingId, error: lookupError } = await admin.rpc("user_id_by_email", { p_email: email });
+  if (lookupError) return { error: lookupError.message };
 
-  if (existingUser) {
-    userId = existingUser.id;
+  if (existingId) {
+    userId = existingId as string;
     // An invite never changes an owner's membership (AI Scan alert #61). The
     // org-role upsert below would overwrite it: an admin could re-invite the
     // owner as admin or accountant, then reset their password and MFA, which
@@ -191,16 +191,10 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   // an unconfirmed one, confirms the email), so it goes ONLY to the invitee's
   // own inbox. There is no copy for the inviter.
 
-  // For location-scoped invites land them on that location. For org-scoped
-  // (admin) invites we land on the inviter's current location — the location
-  // switcher lets them hop to any other after sign-in.
-  const targetSlug = (scope === "location" && locationId
-    ? (await admin.from("locations").select("slug").eq("id", locationId).maybeSingle()).data?.slug
-    : null) ?? ctx.location.slug;
   const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email,
-    options: { redirectTo: tenantAuthCallbackUrl(targetSlug) },
+    options: { redirectTo: tenantAuthCallbackUrl(ctx.organization.slug) },
   });
   if (linkErr) return { error: linkErr.message };
   const inviteLink = linkData.properties.action_link;
@@ -292,7 +286,7 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   return {
     success: true,
     notice:
-      createdNow || !existingUser?.email_confirmed_at
+      createdNow || !linkData.user?.email_confirmed_at
         ? `Invite emailed to ${email}. Ask them to use the link in that email. Inviting them again sends a fresh link.`
         : `Invite emailed to ${email}. They already have an AI Garage account and can sign in with it.`,
   };
@@ -449,7 +443,7 @@ export async function resetStaffPassword(email: string): Promise<LinkResult> {
   const { data, error } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email: targetUser.email,
-    options: { redirectTo: tenantAuthCallbackUrl(ctx.location.slug) },
+    options: { redirectTo: tenantAuthCallbackUrl(ctx.organization.slug) },
   });
   if (error) return { error: error.message };
 

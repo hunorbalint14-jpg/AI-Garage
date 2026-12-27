@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { removeJobDocuments } from "@/lib/job-documents";
+import { minutesToLabel, ukDateTime, ukInstant } from "@/lib/business-hours";
 
 // Demo sandbox (#506 PR 3): a small, curated dataset an owner can explore and
 // wipe without touching real records. Every row carries is_demo — the flag IS
@@ -16,8 +17,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const dayShift = (days: number, hour = 9, minute = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  d.setHours(hour, minute, 0, 0);
-  return d.toISOString();
+  const day = ukDateTime(d).slice(0, 10);
+  return ukInstant(`${day}T${minutesToLabel(hour * 60 + minute)}`).toISOString();
 };
 const dateShift = (days: number) => dayShift(days).slice(0, 10);
 

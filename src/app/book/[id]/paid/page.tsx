@@ -44,6 +44,7 @@ export default async function BookingPaidPage({
   const garageName = b?.location?.organization?.name ?? "the garage";
   const when = b?.scheduled_at
     ? new Date(b.scheduled_at).toLocaleString("en-GB", {
+        timeZone: "Europe/London",
         weekday: "long",
         day: "numeric",
         month: "long",

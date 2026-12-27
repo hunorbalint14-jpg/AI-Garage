@@ -5,10 +5,9 @@
 // reschedule flow and the public booking widget (UX review F13).
 //
 // Time convention: slot times are naive garage wall-clock strings ("HH:mm" on
-// a "YYYY-MM-DD"). Instants are built with `new Date("YYYY-MM-DDTHH:mm")` —
-// the same server-local parse the booking submit path uses for scheduledAt
-// (see src/app/book/actions.ts) — so slot occupancy and the final capacity
-// guard agree with how bookings are actually stored.
+// a "YYYY-MM-DD"). ukInstant turns them into instants, as the booking submit
+// path does, so slot occupancy and the final capacity guard agree with how
+// bookings are stored.
 
 import {
   resolveHoursForDate,
@@ -16,6 +15,7 @@ import {
   minutesToLabel,
   type WeeklyHours,
   type SpecialHours,
+  ukInstant,
 } from "@/lib/business-hours";
 
 export const SLOT_STEP_MINUTES = 30;
@@ -52,7 +52,7 @@ export function visitsAsBusyTimes(visits: VisitBooking[]): SlotBooking[] {
 // Instant (epoch ms) of a naive local date + minute-of-day, using the same
 // parse rules as the booking submit path.
 export function slotInstant(date: string, minute: number): number {
-  return new Date(`${date}T${minutesToLabel(minute)}`).getTime();
+  return ukInstant(`${date}T${minutesToLabel(minute)}`).getTime();
 }
 
 function rangesOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {

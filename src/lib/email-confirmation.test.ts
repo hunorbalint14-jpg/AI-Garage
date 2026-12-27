@@ -26,12 +26,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   db = createTableFake(
     {
-      org_users: [{ user_id: "u_owner", organization_id: "o_smith" }],
+      org_users: [{ user_id: "u_owner", organization_id: "o_smith", organization: { slug: "smith-motors" } }],
       locations: [
         {
           id: "l_smith",
           organization_id: "o_smith",
-          slug: "smith-motors",
+          slug: "smith-motors-leeds",
           created_at: "2026-01-01",
           name: "Leeds",
           address: "1 Kirkstall Road, Leeds",

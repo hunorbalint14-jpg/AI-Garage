@@ -34,6 +34,7 @@ export default async function CardSavedPage({
     booking?.location?.organization?.name ?? booking?.location?.name ?? "the garage";
   const when = booking
     ? new Date(booking.scheduled_at).toLocaleString("en-GB", {
+        timeZone: "Europe/London",
         weekday: "long",
         day: "numeric",
         month: "long",

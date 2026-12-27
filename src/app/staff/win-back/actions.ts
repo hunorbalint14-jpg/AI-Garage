@@ -192,7 +192,7 @@ export async function sendWinBack(
 
   const customer = vehicle.customer;
   const sentChannels: string[] = [];
-  const bookingUrl = tenantBookingUrl(ctx.location.slug);
+  const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const smsWithLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
 
   // Win-back is marketing, not a service notice — marketing consent is

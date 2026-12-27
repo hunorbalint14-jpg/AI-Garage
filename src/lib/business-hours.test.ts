@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  ukDateTime,
+  ukInstant,
   DEFAULT_WEEKLY_HOURS,
   parseWeeklyHours,
   weekdayOfLocalDate,
@@ -146,5 +148,26 @@ describe("checkDateTimeWithinHours", () => {
   });
   it("checks only the date when no time part is given", () => {
     expect(checkDateTimeWithinHours(weekly, [], "2024-01-01").status).toBe("open");
+  });
+});
+
+// Issue #744: bookings were saved as if the UK never left GMT, so from the end
+// of March the staff calendar showed a 9:00 booking at 10:00.
+describe("ukInstant and ukDateTime", () => {
+  it.each([
+    ["2027-01-05T09:00", "2027-01-05T09:00:00.000Z"],
+    ["2027-07-01T09:00", "2027-07-01T08:00:00.000Z"],
+    ["2027-07-01T00:00", "2027-06-30T23:00:00.000Z"],
+    ["2027-03-28T00:30", "2027-03-28T00:30:00.000Z"],
+    ["2027-03-28T02:00", "2027-03-28T01:00:00.000Z"],
+    ["2027-10-31T02:00", "2027-10-31T02:00:00.000Z"],
+  ])("%s on a UK clock is %s", (clock, instant) => {
+    expect(ukInstant(clock).toISOString()).toBe(instant);
+    expect(ukDateTime(new Date(instant))).toBe(clock);
+  });
+
+  it("leaves a full timestamp alone and rejects nonsense", () => {
+    expect(ukInstant("2027-07-01T08:00:00.000Z").toISOString()).toBe("2027-07-01T08:00:00.000Z");
+    expect(ukInstant("nonsense").getTime()).toBeNaN();
   });
 });

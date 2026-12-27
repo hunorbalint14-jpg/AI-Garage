@@ -38,6 +38,7 @@ const ID_LIMIT = 20;
 
 function fmtWhen(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "short",
     day: "numeric",
     month: "short",
