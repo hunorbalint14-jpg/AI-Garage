@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { VERDICTS, type Verdict } from "@/lib/pre-purchase";
 
 // Job-card entry for the eVHC flow (#497): start a check, or the RAG summary
 // strip once one exists. Server component — data comes from the page.
@@ -14,6 +15,7 @@ export type InspectionSummary = {
   unchecked: number;
   viewedCount: number;
   quoteStatus: string | null;
+  verdict: Verdict | null;
 } | null;
 
 export async function inspectionSummary(
@@ -22,7 +24,7 @@ export async function inspectionSummary(
 ): Promise<InspectionSummary> {
   const { data } = await admin
     .from("inspections")
-    .select("id, status, viewed_count, quote_id, items:inspection_items(rag)")
+    .select("id, status, viewed_count, quote_id, verdict, items:inspection_items(rag)")
     .eq("job_id", jobId)
     .maybeSingle();
   const row = data as unknown as {
@@ -30,6 +32,7 @@ export async function inspectionSummary(
     status: string;
     viewed_count: number;
     quote_id: string | null;
+    verdict: Verdict | null;
     items: { rag: string }[];
   } | null;
   if (!row) return null;
@@ -50,6 +53,7 @@ export async function inspectionSummary(
     unchecked: count("not_checked"),
     viewedCount: row.viewed_count ?? 0,
     quoteStatus,
+    verdict: row.verdict,
   };
 }
 
@@ -60,14 +64,14 @@ const STATUS_LABEL: Record<string, string> = {
   sent: "Sent to customer",
 };
 
-export function InspectionCard({ jobId, summary }: { jobId: string; summary: InspectionSummary }) {
+export function InspectionCard({ jobId, summary, prePurchase }: { jobId: string; summary: InspectionSummary; prePurchase: boolean }) {
   return (
     <section className="rounded-lg border p-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <ClipboardCheck className="h-5 w-5 text-muted-foreground" />
         <div>
           <h2 className="text-sm font-semibold">
-            Vehicle health check
+            {prePurchase ? "Pre-purchase inspection" : "Vehicle health check"}
             <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle font-mono text-[8px] tracking-[.1em] text-[#ffb020]">
               BETA
             </span>
@@ -81,6 +85,7 @@ export function InspectionCard({ jobId, summary }: { jobId: string; summary: Ins
               {" · "}
               <span className="text-ws-green font-semibold">{summary.green} green</span>
               {summary.unchecked > 0 && <> · {summary.unchecked} unchecked</>}
+              {summary.verdict && <> · {VERDICTS[summary.verdict].label}</>}
               {summary.status === "sent" && (
                 <> · {summary.viewedCount > 0 ? `viewed ${summary.viewedCount}×` : "not viewed yet"}</>
               )}
@@ -90,7 +95,9 @@ export function InspectionCard({ jobId, summary }: { jobId: string; summary: Ins
             </p>
           ) : (
             <p className="text-xs text-muted-foreground mt-0.5">
-              RAG-grade the vehicle with photos — findings become a quote the customer approves item by item.
+              {prePurchase
+                ? "The customer is thinking of buying this car. Check it, choose an overall result and send them the report."
+                : "RAG-grade the vehicle with photos — findings become a quote the customer approves item by item."}
             </p>
           )}
         </div>

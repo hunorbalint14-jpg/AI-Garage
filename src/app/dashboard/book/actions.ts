@@ -137,6 +137,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     .select("id, name, category, price, duration_minutes")
     .eq("id", serviceIdInput)
     .eq("location_id", branchId)
+    .eq("pre_purchase", false)
     .maybeSingle();
   if (!service) return { error: "Selected service is no longer available." };
   const durationMinutes = service.duration_minutes || 60;

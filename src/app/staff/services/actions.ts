@@ -42,7 +42,7 @@ export async function upsertService(
   const duration = durationStr ? parseInt(durationStr, 10) : 60;
   if (isNaN(duration) || duration < 5) return { error: "Invalid duration." };
 
-  const payload = { name, category, description, price, duration_minutes: duration, vat_included: vatIncluded, vat_treatment: vatTreatment };
+  const payload = { name, category, description, price, duration_minutes: duration, vat_included: vatIncluded, vat_treatment: vatTreatment, pre_purchase: formData.get("prePurchase") === "on" };
 
   if (serviceId) {
     const { error } = await admin.from("services").update(payload).eq("id", serviceId).eq("location_id", ctx.location.id);

@@ -5,6 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createInspectionReadUrls } from "@/lib/inspection-media";
 import { InspectionCapture, type CaptureItem } from "./inspection-capture";
+import { isPrePurchaseJob } from "@/lib/pre-purchase-server";
+import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
+import { VehicleFactsList } from "@/components/vehicle-facts-list";
+import { OdometerSection } from "../odometer-section";
 import { StartInspectionButton } from "./start-button";
 
 // eVHC tech capture (#497 Phase 2). Mobile-first: this page is used on a
@@ -19,7 +23,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
 
   const { data: jobRow } = await admin
     .from("jobs")
-    .select("id, location_id, description, status, vehicle:vehicles(registration, make, model), customer:customers(full_name)")
+    .select("id, location_id, description, status, odometer_miles, vehicle:vehicles(registration, make, model), customer:customers(full_name)")
     .eq("id", jobId)
     .maybeSingle();
   type JobRow = {
@@ -27,6 +31,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
     location_id: string;
     description: string | null;
     status: string;
+    odometer_miles: number | null;
     vehicle: { registration: string | null; make: string | null; model: string | null } | null;
     customer: { full_name: string | null } | null;
   };
@@ -35,7 +40,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
 
   const { data: inspRow } = await admin
     .from("inspections")
-    .select("id, status, quote_id, items:inspection_items(id, section, label, rag, note, customer_summary, suggested_repair, suggested_price, outcome, template_item_id, sort_order, media:inspection_media(id, storage_path, mime))")
+    .select("id, status, quote_id, pre_purchase, verdict, vehicle_facts, created_at, items:inspection_items(id, section, label, rag, note, not_checked_reason, repair_estimate, customer_summary, suggested_repair, suggested_price, outcome, template_item_id, sort_order, media:inspection_media(id, storage_path, mime))")
     .eq("job_id", jobId)
     .maybeSingle();
 
@@ -43,12 +48,18 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
     id: string;
     status: string;
     quote_id: string | null;
+    pre_purchase: boolean;
+    verdict: Verdict | null;
+    vehicle_facts: VehicleFacts | null;
+    created_at: string;
     items: {
       id: string;
       section: string;
       label: string;
       rag: string;
       note: string | null;
+      not_checked_reason: string | null;
+      repair_estimate: number | null;
       customer_summary: string | null;
       suggested_repair: string | null;
       suggested_price: number | null;
@@ -65,20 +76,22 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
     .join(" · ");
 
   if (!inspection) {
+    const prePurchase = await isPrePurchaseJob(admin, jobId);
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Vehicle health check</h1>
+          <h1 className="text-xl font-semibold">{prePurchase ? "Pre-purchase inspection" : "Vehicle health check"}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {vehicleLine || job.description || "This job"} — {job.customer?.full_name ?? "customer"}
           </p>
         </div>
         <div className="rounded-lg border p-5 flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Start a templated check: every item begins unchecked, you grade the exceptions
-            red or amber with photos, then confirm the rest are OK in one tap.
+            {prePurchase
+              ? "The customer is thinking of buying this car. You mark every item, or say why you couldn't check it, then choose an overall result for their report."
+              : "Start a templated check: every item begins unchecked, you grade the exceptions red or amber with photos, then confirm the rest are OK in one tap."}
           </p>
-          <StartInspectionButton jobId={jobId} />
+          <StartInspectionButton jobId={jobId} label={prePurchase ? "Start inspection" : "Start health check"} />
         </div>
         <Link href={`/staff/jobs/${jobId}`} className="text-sm text-muted-foreground underline underline-offset-2">
           ← Back to the job card
@@ -100,6 +113,8 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
       label: it.label,
       rag: it.rag as CaptureItem["rag"],
       note: it.note ?? "",
+      notCheckedReason: it.not_checked_reason ?? "",
+      repairEstimate: it.repair_estimate === null ? "" : String(it.repair_estimate),
       customerSummary: it.customer_summary ?? "",
       suggestedRepair: it.suggested_repair,
       suggestedPrice: it.suggested_price,
@@ -121,6 +136,18 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
   }
 
   return (
+    <>
+    {inspection.pre_purchase && (
+      <div className="mx-auto mb-4 flex max-w-2xl flex-col gap-4">
+        <OdometerSection jobId={jobId} initialMiles={job.odometer_miles} />
+        <details className="rounded-lg border p-4">
+          <summary className="cursor-pointer text-sm font-semibold">MOT history, mileage and recalls</summary>
+          <div className="mt-3">
+            <VehicleFactsList facts={inspection.vehicle_facts} miles={job.odometer_miles} inspectedOn={inspection.created_at.slice(0, 10)} />
+          </div>
+        </details>
+      </div>
+    )}
     <InspectionCapture
       jobId={jobId}
       inspectionId={inspection.id}
@@ -129,6 +156,9 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
       customerName={job.customer?.full_name ?? ""}
       initialItems={items}
       initialQuote={initialQuote}
+      prePurchase={inspection.pre_purchase}
+      initialVerdict={inspection.verdict}
     />
+    </>
   );
 }

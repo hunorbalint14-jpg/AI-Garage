@@ -85,7 +85,7 @@ export default async function BookPage() {
   const vehicles = vehiclesRes.data ?? [];
   const servicesByLocation: Record<string, Service[]> = {};
   for (const b of perBranchServices) {
-    servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
+    servicesByLocation[b.id] = b.services.filter((s) => !s.pre_purchase).map((s) => ({ ...s, category: s.category ?? "" }));
   }
   const defaultLocationId = location.id;
 

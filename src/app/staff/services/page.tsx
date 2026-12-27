@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PageHeader } from "@/components/staff/page-header";
 import { ServiceCard, AddServiceButton, type ServiceRow } from "./service-modal";
 
@@ -14,13 +15,15 @@ export default async function ServicesPage() {
 
   const { data: services } = await admin
     .from("services")
-    .select("id, name, category, description, price, duration_minutes, vat_included, vat_treatment, active")
+    .select("id, name, category, description, price, duration_minutes, vat_included, vat_treatment, pre_purchase, active")
     .eq("location_id", ctx.location.id)
     .order("active", { ascending: false })
     .order("category", { ascending: true })
     .order("name", { ascending: true });
 
   const rows = (services ?? []) as ServiceRow[];
+  // The report comes from the health check screens, so no health checks, no option.
+  const offerPrePurchase = await isFeatureEnabled("evhc");
 
   // Group by category
   const grouped = new Map<string, ServiceRow[]>();
@@ -46,7 +49,7 @@ export default async function ServicesPage() {
       <PageHeader
         title="Services"
         description="Manage the services your garage offers, prices, and durations."
-        action={<AddServiceButton />}
+        action={<AddServiceButton offerPrePurchase={offerPrePurchase} />}
       />
 
       {rows.length === 0 ? (
@@ -63,7 +66,7 @@ export default async function ServicesPage() {
               </h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {categoryServices.map((s) => (
-                  <ServiceCard key={s.id} service={s} />
+                  <ServiceCard key={s.id} service={s} offerPrePurchase={offerPrePurchase} />
                 ))}
               </div>
             </section>

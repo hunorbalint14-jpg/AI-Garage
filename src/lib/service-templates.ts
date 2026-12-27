@@ -19,6 +19,8 @@ export type ServiceTemplate = {
   vatTreatment: VatTreatment;
   /** Shown on the card beside the price box. */
   hint?: string;
+  /** For someone buying a car they don't own yet (services.pre_purchase). */
+  prePurchase?: boolean;
 };
 
 export const SERVICE_TEMPLATES = [
@@ -35,6 +37,15 @@ export const SERVICE_TEMPLATES = [
   { id: "full_service", name: "Full service", category: "servicing", durationMinutes: 180, vatTreatment: "standard" },
   { id: "major_service", name: "Major service", category: "servicing", durationMinutes: 240, vatTreatment: "standard" },
   { id: "diagnostic_check", name: "Diagnostic check", category: "diagnostics", durationMinutes: 60, vatTreatment: "standard" },
+  {
+    id: "pre_purchase_inspection",
+    name: "Pre-purchase inspection",
+    category: "diagnostics",
+    durationMinutes: 120,
+    vatTreatment: "standard",
+    hint: "For someone buying a used car. They get a report before they pay for it.",
+    prePurchase: true,
+  },
   { id: "aircon_regas", name: "Air-con regas", category: "air conditioning", durationMinutes: 60, vatTreatment: "standard" },
   { id: "front_brake_pads", name: "Front brake pads", category: "brakes", durationMinutes: 60, vatTreatment: "standard" },
   { id: "front_pads_discs", name: "Front brake pads and discs", category: "brakes", durationMinutes: 90, vatTreatment: "standard" },

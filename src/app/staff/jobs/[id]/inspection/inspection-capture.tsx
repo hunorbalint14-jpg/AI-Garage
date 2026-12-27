@@ -20,7 +20,9 @@ import {
   generateInspectionSummaries,
   rewriteInspectionFinding,
   updateInspectionSummary,
+  setInspectionVerdict,
 } from "./actions";
+import { VERDICTS, type Verdict } from "@/lib/pre-purchase";
 
 // eVHC tech capture (#497 Phase 2). Phone-in-the-workshop surface: big touch
 // targets, one-thumb RAG grading, autosave on every interaction. The speed
@@ -35,6 +37,9 @@ export type CaptureItem = {
   label: string;
   rag: Rag;
   note: string;
+  /** Pre-purchase only: why it wasn't checked, and a rough cost to fix (as typed). */
+  notCheckedReason: string;
+  repairEstimate: string;
   customerSummary: string;
   suggestedRepair: string | null;
   suggestedPrice: number | null;
@@ -71,6 +76,8 @@ export function InspectionCapture({
   customerName,
   initialItems,
   initialQuote,
+  prePurchase,
+  initialVerdict,
 }: {
   jobId: string;
   inspectionId: string;
@@ -79,6 +86,8 @@ export function InspectionCapture({
   customerName: string;
   initialItems: CaptureItem[];
   initialQuote: { id: string; status: string } | null;
+  prePurchase: boolean;
+  initialVerdict: Verdict | null;
 }) {
   const confirm = useConfirm();
   // Status lives in state: completing keeps the tech on this page (the review
@@ -86,6 +95,9 @@ export function InspectionCapture({
   const [status, setStatus] = useState(statusProp);
   const [items, setItems] = useState(initialItems);
   const [quote, setQuote] = useState(initialQuote);
+  const [verdict, setVerdict] = useState(initialVerdict);
+  // Items where the mechanic has tapped "Can't check" but not given a reason yet.
+  const [skipping, setSkipping] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyItem, setBusyItem] = useState<string | null>(null);
@@ -116,9 +128,10 @@ export function InspectionCapture({
       red: items.filter((i) => i.rag === "red").length,
       amber: items.filter((i) => i.rag === "amber").length,
       green: items.filter((i) => i.rag === "green").length,
-      unchecked: items.filter((i) => i.rag === "not_checked").length,
+      unchecked: items.filter((i) => i.rag === "not_checked" && !(prePurchase && i.notCheckedReason.trim())).length,
+      cantCheck: prePurchase ? items.filter((i) => i.rag === "not_checked" && i.notCheckedReason.trim()).length : 0,
     }),
-    [items],
+    [items, prePurchase],
   );
 
   const advisories = useMemo(() => items.filter((i) => i.rag === "amber" || i.rag === "red"), [items]);
@@ -136,6 +149,30 @@ export function InspectionCapture({
       const result = await updateInspectionItem(itemId, { rag });
       if ("error" in result) {
         patchLocal(itemId, { rag: prev });
+        setError(result.error);
+      }
+    });
+  }
+
+  function cantCheck(item: CaptureItem) {
+    setSkipping((prev) => new Set(prev).add(item.id));
+    if (item.rag !== "not_checked") setRag(item.id, "not_checked");
+  }
+
+  function saveField(itemId: string, patch: { notCheckedReason?: string; repairEstimate?: number | null }) {
+    startTransition(async () => {
+      const result = await updateInspectionItem(itemId, patch);
+      if ("error" in result) setError(result.error);
+    });
+  }
+
+  function chooseVerdict(next: Verdict) {
+    const prev = verdict;
+    setVerdict(next);
+    startTransition(async () => {
+      const result = await setInspectionVerdict(inspectionId, next);
+      if ("error" in result) {
+        setVerdict(prev);
         setError(result.error);
       }
     });
@@ -197,7 +234,7 @@ export function InspectionCapture({
 
   async function handleComplete() {
     setError(null);
-    if (counts.unchecked > 0) {
+    if (counts.unchecked > 0 && !prePurchase) {
       const ok = await confirm({
         title: `Mark ${counts.unchecked} unchecked item${counts.unchecked === 1 ? "" : "s"} as OK?`,
         description: "Everything you haven't graded will be recorded as checked and OK.",
@@ -282,6 +319,8 @@ export function InspectionCapture({
         label,
         rag: "amber",
         note: "",
+        notCheckedReason: "",
+        repairEstimate: "",
         customerSummary: "",
         suggestedRepair: null,
         suggestedPrice: null,
@@ -306,7 +345,7 @@ export function InspectionCapture({
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-semibold">Health check</h1>
+          <h1 className="text-xl font-semibold">{prePurchase ? "Pre-purchase inspection" : "Health check"}</h1>
           <Link href={`/staff/jobs/${jobId}`} className="text-sm text-muted-foreground underline underline-offset-2">
             Job card →
           </Link>
@@ -330,9 +369,11 @@ export function InspectionCapture({
           <ul>
             {sectionItems.map((item) => {
               const expanded = item.rag === "amber" || item.rag === "red";
+              const skipped = item.rag === "not_checked" && (skipping.has(item.id) || !!item.notCheckedReason);
               return (
                 <li key={item.id} className="border-b px-4 py-3 last:border-b-0">
-                  <div className="flex items-center justify-between gap-3">
+                  {/* Four buttons don't fit beside the label on a phone. */}
+                  <div className={`flex justify-between gap-3 ${prePurchase ? "flex-col sm:flex-row sm:items-center" : "items-center"}`}>
                     <span className={`text-sm leading-snug ${item.rag === "not_checked" ? "" : "text-muted-foreground"}`}>
                       {item.label}
                       {item.adhoc && !readOnly && (
@@ -362,8 +403,35 @@ export function InspectionCapture({
                           {opt.label}
                         </button>
                       ))}
+                      {prePurchase && (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={skipped}
+                          disabled={readOnly}
+                          onClick={() => cantCheck(item)}
+                          className={`rounded-md border px-2 py-2 text-xs font-semibold transition-colors ${
+                            skipped ? "border-current/40 bg-muted" : "border-transparent text-muted-foreground"
+                          } ${readOnly ? "opacity-60" : "hover:border-current/40"}`}
+                        >
+                          Can&apos;t check
+                        </button>
+                      )}
                     </div>
                   </div>
+
+                  {prePurchase && skipped && (
+                    <input
+                      value={item.notCheckedReason}
+                      onChange={(e) => patchLocal(item.id, { notCheckedReason: e.target.value })}
+                      onBlur={(e) => saveField(item.id, { notCheckedReason: e.target.value })}
+                      aria-label={`Why ${item.label} wasn't checked`}
+                      placeholder="Why not? The buyer sees this, e.g. 'not fitted' or 'engine was already warm'"
+                      disabled={readOnly}
+                      maxLength={300}
+                      className="mt-3 w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  )}
 
                   {expanded && (
                     <div className="mt-3 flex flex-col gap-2">
@@ -375,6 +443,23 @@ export function InspectionCapture({
                         disabled={readOnly}
                         className="w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
                       />
+                      {prePurchase && (
+                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                          Rough cost to put right, inc VAT £
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            step="1"
+                            value={item.repairEstimate}
+                            onChange={(e) => patchLocal(item.id, { repairEstimate: e.target.value })}
+                            onBlur={(e) => saveField(item.id, { repairEstimate: e.target.value === "" ? null : Number(e.target.value) })}
+                            placeholder="optional"
+                            disabled={readOnly}
+                            className="w-28 rounded-md border bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          />
+                        </label>
+                      )}
                       <div className="flex flex-wrap items-center gap-2">
                         {item.media.map((m) => (
                           <span key={m.id} className="relative">
@@ -466,18 +551,19 @@ export function InspectionCapture({
             <span className="text-ws-amber font-semibold">{counts.amber} amber</span>
             {" · "}
             <span className="text-ws-green font-semibold">{counts.green} green</span>
-            {counts.unchecked > 0 && <> · {counts.unchecked} unchecked</>}
+            {counts.cantCheck > 0 && <> · {counts.cantCheck} couldn&apos;t check</>}
+            {counts.unchecked > 0 && <> · {counts.unchecked} {prePurchase ? "to do" : "unchecked"}</>}
           </p>
           {!readOnly && (
             <div className="flex gap-2">
-              {counts.unchecked > 0 && (
+              {counts.unchecked > 0 && !prePurchase && (
                 <Button variant="outline" size="sm" onClick={handleSweep}>
                   Everything else OK
                 </Button>
               )}
               {!complete && (
                 <Button size="sm" onClick={handleComplete} loading={completing}>
-                  Complete check
+                  {prePurchase ? "Complete inspection" : "Complete check"}
                 </Button>
               )}
             </div>
@@ -508,7 +594,7 @@ export function InspectionCapture({
           )}
           {advisories.length === 0 ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">
-              No advisories — the report will show a clean bill of health.
+              {prePurchase ? "No problems found, so there's nothing to word." : "No advisories — the report will show a clean bill of health."}
             </p>
           ) : (
             <ul>
@@ -583,9 +669,35 @@ export function InspectionCapture({
         </section>
       )}
 
+      {prePurchase && (complete || readOnly) && (
+        <section className="rounded-lg border">
+          <h2 id="verdict-heading" className="border-b px-4 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+            Overall result
+          </h2>
+          <div role="radiogroup" aria-labelledby="verdict-heading" className="flex flex-col gap-3 px-4 py-3">
+            {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
+              <label key={v} className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="radio"
+                  name="verdict"
+                  checked={verdict === v}
+                  onChange={() => chooseVerdict(v)}
+                  disabled={readOnly}
+                  className="mt-0.5 h-4 w-4 accent-current"
+                />
+                <span>
+                  {VERDICTS[v].label}
+                  <span className="block text-xs text-muted-foreground">The buyer reads: {VERDICTS[v].description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Quote generation (Phase 4) — price up the advisories into a draft
           unified quote; the existing quote pipeline handles everything after. */}
-      {(complete || readOnly) && (
+      {(complete || readOnly) && !prePurchase && (
         <InspectionQuotePanel
           inspectionId={inspectionId}
           items={items}
@@ -606,6 +718,8 @@ export function InspectionCapture({
           status={status}
           items={items}
           hasQuote={!!quote && quote.status !== "cancelled"}
+          prePurchase={prePurchase}
+          needsVerdict={prePurchase && !verdict}
           onSent={() => {
             setStatus("sent");
             setQuote((prev) => (prev && prev.status === "draft" ? { ...prev, status: "pending" } : prev));

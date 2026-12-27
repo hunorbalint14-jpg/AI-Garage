@@ -18,6 +18,7 @@ export type ServiceRow = {
   duration_minutes: number;
   vat_included: boolean;
   vat_treatment: string | null;
+  pre_purchase: boolean;
   active: boolean;
 };
 
@@ -32,7 +33,7 @@ function fmt(n: number | null) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone: () => void }) {
+function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceRow; offerPrePurchase: boolean; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +89,19 @@ function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone: () => 
           <Label>Description</Label>
           <Input name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
         </div>
+        {offerPrePurchase ? (
+          <label className="col-span-2 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="prePurchase" defaultChecked={service?.pre_purchase} disabled={pending} className="mt-0.5 h-4 w-4 accent-current" />
+            <span>
+              Inspection for someone buying a car
+              <span className="block text-xs text-muted-foreground">
+                Uses the buyer&apos;s checklist and report. The car stays out of their vehicles and reminders. Your team books these; customers can&apos;t book them online yet.
+              </span>
+            </span>
+          </label>
+        ) : (
+          service?.pre_purchase && <input type="hidden" name="prePurchase" value="on" />
+        )}
       </div>
 
       {error && <p className="text-sm text-ws-red">{error}</p>}
@@ -100,7 +114,7 @@ function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone: () => 
   );
 }
 
-export function ServiceCard({ service }: { service: ServiceRow }) {
+export function ServiceCard({ service, offerPrePurchase }: { service: ServiceRow; offerPrePurchase: boolean }) {
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -123,7 +137,7 @@ export function ServiceCard({ service }: { service: ServiceRow }) {
   if (editing) {
     return (
       <div className="rounded-xl border p-4">
-        <ServiceForm service={service} onDone={() => setEditing(false)} />
+        <ServiceForm service={service} offerPrePurchase={offerPrePurchase} onDone={() => setEditing(false)} />
       </div>
     );
   }
@@ -135,6 +149,7 @@ export function ServiceCard({ service }: { service: ServiceRow }) {
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-semibold">{service.name}</p>
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{service.category}</span>
+            {service.pre_purchase && <span className="rounded-full bg-muted px-2 py-0.5 text-xs">For car buyers</span>}
             {!service.active && <span className="rounded-full bg-ws-hover text-gray-500 px-2 py-0.5 text-xs">Inactive</span>}
           </div>
           {service.description && <p className="text-xs text-muted-foreground mt-0.5">{service.description}</p>}
@@ -155,16 +170,16 @@ export function ServiceCard({ service }: { service: ServiceRow }) {
   );
 }
 
-export function AddServiceButton() {
+export function AddServiceButton({ offerPrePurchase }: { offerPrePurchase: boolean }) {
   const [open, setOpen] = useState(false);
 
   if (!open) return <Button onClick={() => setOpen(true)}>+ Add service</Button>;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-background border shadow-xl p-6">
+      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-background border shadow-xl p-6">
         <h2 className="text-lg font-bold mb-4">New service</h2>
-        <ServiceForm onDone={() => setOpen(false)} />
+        <ServiceForm offerPrePurchase={offerPrePurchase} onDone={() => setOpen(false)} />
       </div>
     </div>
   );

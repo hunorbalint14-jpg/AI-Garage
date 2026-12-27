@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import type { PickerCustomer } from "@/app/staff/customer-picker-actions";
+import { dvlaLookup } from "@/app/staff/customers/actions";
 
-type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null };
+type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
 type Bay = { id: string; name: string; description: string | null };
 
 const FALLBACK_TYPES: { value: string; label: string; duration: number }[] = [
@@ -86,7 +87,23 @@ export function BookingForm({
 
   // The Type <select> carries the service name; the booking also needs the
   // service id so startBooking can seed it as the first job line item (#2).
-  const selectedServiceId = services.find((s) => s.name === type)?.id ?? "";
+  const selectedService = services.find((s) => s.name === type);
+  const selectedServiceId = selectedService?.id ?? "";
+  // A buyer's inspection: the car isn't one of the customer's vehicles.
+  const forBuyer = selectedService?.pre_purchase ?? false;
+  const [carFound, setCarFound] = useState<string | null>(null);
+
+  // Shows which car the plate belongs to, so a typo is caught before the visit.
+  async function describeCar(registration: string) {
+    setCarFound(null);
+    if (!registration.trim()) return;
+    const res = await dvlaLookup(registration);
+    setCarFound(
+      "error" in res
+        ? "We couldn't find that registration. Check it, or carry on if you're sure."
+        : [res.vehicle.year, res.vehicle.make, res.vehicle.model].filter(Boolean).join(" "),
+    );
+  }
 
   function handleTypeChange(t: string) {
     setType(t);
@@ -129,7 +146,26 @@ export function BookingForm({
           initialVehicleId={defaultVehicleId}
           disabled={pending}
           onCustomerChange={(c) => setCustomer(c)}
+          hideVehicle={forBuyer}
         />
+        {forBuyer && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="buyersCarRegistration">Registration of the car they want to buy</Label>
+            <Input
+              id="buyersCarRegistration"
+              name="buyersCarRegistration"
+              required
+              autoComplete="off"
+              className="uppercase"
+              disabled={pending}
+              onBlur={(e) => void describeCar(e.target.value)}
+              aria-describedby="buyers-car-found"
+            />
+            <p id="buyers-car-found" aria-live="polite" className="text-xs text-muted-foreground">
+              {carFound ?? "It won't be added to their vehicles or reminders."}
+            </p>
+          </div>
+        )}
       </div>
 
       {bookingElsewhere && (

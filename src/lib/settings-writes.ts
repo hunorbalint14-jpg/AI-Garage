@@ -161,6 +161,7 @@ export type ServiceInsert = {
   vatIncluded: boolean;
   vatTreatment: VatTreatment;
   description?: string | null;
+  prePurchase?: boolean;
 };
 
 /** Names of the branch's active services, for skipping ones it already has. */
@@ -173,7 +174,7 @@ export async function listServiceNames(admin: Admin, locationId: string): Promis
 export async function listServices(admin: Admin, locationId: string): Promise<ServiceInsert[]> {
   const { data } = await admin
     .from("services")
-    .select("name, category, description, price, duration_minutes, vat_included, vat_treatment")
+    .select("name, category, description, price, duration_minutes, vat_included, vat_treatment, pre_purchase")
     .eq("location_id", locationId)
     .eq("active", true)
     .order("category")
@@ -186,6 +187,7 @@ export async function listServices(admin: Admin, locationId: string): Promise<Se
     duration_minutes: number | null;
     vat_included: boolean;
     vat_treatment: VatTreatment;
+    pre_purchase: boolean;
   };
   return ((data ?? []) as Row[]).map((r) => ({
     name: r.name,
@@ -195,6 +197,7 @@ export async function listServices(admin: Admin, locationId: string): Promise<Se
     durationMinutes: r.duration_minutes ?? 60,
     vatIncluded: r.vat_included,
     vatTreatment: r.vat_treatment,
+    prePurchase: r.pre_purchase,
   }));
 }
 
@@ -217,6 +220,7 @@ export async function insertServices(
         vat_included: r.vatIncluded,
         vat_treatment: r.vatTreatment,
         ...(r.description ? { description: r.description } : {}),
+        pre_purchase: r.prePurchase ?? false,
       })),
     )
     .select("id");

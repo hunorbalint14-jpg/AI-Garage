@@ -1082,6 +1082,22 @@ const staff: Section[] = [
     ],
   },
   {
+    id: "pre-purchase-inspections",
+    title: "Inspections for people buying a car",
+    persona: "staff",
+    route: "",
+    noShot: true,
+    purpose: "Check a car for a customer before they buy it, and send them a report they can use to negotiate.",
+    prose: [
+      "First add it to your price list: on Services, add a service and tick 'Inspection for someone buying a car'. Your team books these; customers can't book them online yet.",
+      "When you book it, choose the customer and type the registration of the car they want to buy. The car is not added to their vehicles, so they get no reminders for it.",
+      "On the job, tap Start check. Mark every item OK, Advise or Urgent, or tap Can't check and say why. There is no 'everything else OK' button because the buyer relies on each item. You can add photos and a rough repair cost to each problem.",
+      "Record the mileage. The report compares it with past MOT tests and tells the buyer if it ever went down.",
+      "Complete the inspection, choose the overall result, then send the report. The buyer can print it or save it as a PDF. It says clearly that finance, theft and write-off were not checked.",
+    ],
+    roles: "Technicians capture · quotes permission to send",
+  },
+  {
     id: "deferred",
     title: "Deferred work",
     persona: "staff",

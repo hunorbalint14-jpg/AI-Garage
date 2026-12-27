@@ -5,7 +5,8 @@ import { getAccessToken } from "./dvla-auth";
 import { dvsaApiKey } from "./dvsa-api-key";
 
 export type RecallResult =
-  | { success: true; hasRecall: boolean; recalls: Recall[] }
+  /** known = DVSA said yes or no. It can also answer "Unknown" or "Unavailable". */
+  | { success: true; hasRecall: boolean; known: boolean; recalls: Recall[] }
   | { success: false; error: string };
 
 export type Recall = {
@@ -41,7 +42,7 @@ export async function checkVehicleRecalls(registration: string): Promise<RecallR
       },
     );
 
-    if (res.status === 404) return { success: true, hasRecall: false, recalls: [] };
+    if (res.status === 404) return { success: true, hasRecall: false, known: false, recalls: [] };
     if (!res.ok) {
       const text = await res.text();
       return { success: false, error: `API error (${res.status}): ${text.slice(0, 200)}` };
@@ -79,7 +80,8 @@ export async function checkVehicleRecalls(registration: string): Promise<RecallR
         }]
       : [];
 
-    return { success: true, hasRecall: hasOutstanding, recalls };
+    const known = hasOutstanding || flag === false || (typeof flag === "string" && flag.toLowerCase() === "no");
+    return { success: true, hasRecall: hasOutstanding, known, recalls };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Network error." };
   }

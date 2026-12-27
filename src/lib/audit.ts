@@ -12,6 +12,7 @@ export type AuditAction =
   | "inspection.ai_summaries"
   | "inspection.quote_created"
   | "inspection.send"
+  | "inspection.verdict"
   | "inspection.view"
   | "inspection.respond"
   | "deferred.followup_sent"

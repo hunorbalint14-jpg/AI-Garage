@@ -17,12 +17,16 @@ export function InspectionSendPanel({
   status,
   items,
   hasQuote,
+  prePurchase,
+  needsVerdict,
   onSent,
 }: {
   inspectionId: string;
   status: string;
   items: CaptureItem[];
   hasQuote: boolean;
+  prePurchase: boolean;
+  needsVerdict: boolean;
   onSent: () => void;
 }) {
   const confirm = useConfirm();
@@ -92,6 +96,8 @@ export function InspectionSendPanel({
             <p className="text-sm text-muted-foreground">
               {sent
                 ? "Report is with the customer. Resend to issue a fresh link (the old one stops working)."
+                : prePurchase
+                  ? "Sends the buyer the overall result, every item with photos and rough costs, anything you couldn't check, and the MOT history."
                 : hasQuote
                   ? "Sends the graded report with photos — the customer approves or declines each priced finding from the same page."
                   : "Sends the graded report with photos. No quote is attached yet — the customer sees the findings read-only."}
@@ -102,6 +108,7 @@ export function InspectionSendPanel({
                 they&apos;ll show without a price.
               </p>
             )}
+            {needsVerdict && <p className="text-xs text-ws-amber">Choose an overall result above first.</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <input
@@ -112,7 +119,7 @@ export function InspectionSendPanel({
                 />
                 Also send by WhatsApp
               </label>
-              <Button size="sm" onClick={handleSend} loading={busy}>
+              <Button size="sm" onClick={handleSend} loading={busy} disabled={needsVerdict}>
                 <Send className="h-3.5 w-3.5" /> {sent ? "Resend report" : "Send report"}
               </Button>
             </div>

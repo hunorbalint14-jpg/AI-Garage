@@ -165,6 +165,8 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
     p_organization_id: org.id,
   });
   if (seedErr) console.error("[signup] inspection template seed failed", seedErr.message);
+  const { error: buyerSeedErr } = await admin.rpc("seed_pre_purchase_template", { p_organization_id: org.id });
+  if (buyerSeedErr) console.error("[signup] pre-purchase template seed failed", buyerSeedErr.message);
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
   const hostname = rootDomain.split(":")[0];
