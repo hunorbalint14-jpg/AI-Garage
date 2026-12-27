@@ -16,7 +16,9 @@ const payment = {
 describe("paid bookings and cancellation (#746)", () => {
   it.each([
     ["payment_pending", "scheduled", 0],
-    ["in_progress", "in_progress", 0],
+    ["scheduled", "scheduled", 0],
+    ["in_progress", "in_progress", 1],
+    ["no_show", "no_show", 1],
     ["cancelled", "cancelled", 1],
   ])("a payment for a %s booking leaves it %s", async (before, after, notified) => {
     createStaffNotification.mockClear();

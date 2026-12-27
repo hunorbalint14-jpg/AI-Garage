@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantOrigin } from "@/lib/stripe";
+import { inspectionToPay } from "@/lib/booking-pay";
 
 export const metadata: Metadata = {
   title: "Booking payment cancelled · AI Garage",
@@ -40,16 +41,21 @@ export default async function BookingCancelledPage({
   const bookUrl = orgSlug ? `${tenantOrigin(orgSlug)}/book` : "/book";
   // The booking is still held awaiting payment — offer the way back into
   // Stripe (/book/[id]/pay reuses or regenerates the checkout session).
-  const canRetry = b?.status === "payment_pending" && orgSlug;
+  const pending = b?.status === "payment_pending" && orgSlug;
+  // Or it was already confirmed without paying, so it stands either way.
+  const confirmed = !pending && !!(await inspectionToPay(admin, id));
+  const canRetry = pending || confirmed;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0b0d11] text-white px-6">
       <div className="max-w-md w-full text-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-10">
         <h1 className="text-2xl font-bold">Payment cancelled</h1>
         <p className="mt-3 text-sm text-gray-400">
-          {canRetry
-            ? "No charge was made. Your appointment is reserved but unpaid — complete the payment to confirm it, or start over with a new time."
-            : "No charge was made and the booking slot was not held. Pick a new time and try again to confirm your appointment."}
+          {confirmed
+            ? "No charge was made. Your appointment still stands. Please pay online before it if you can."
+            : canRetry
+              ? "No charge was made. Your appointment is reserved but unpaid — complete the payment to confirm it, or start over with a new time."
+              : "No charge was made and the booking slot was not held. Pick a new time and try again to confirm your appointment."}
         </p>
         <div className="mt-6 flex flex-col items-center gap-3">
           {canRetry && (

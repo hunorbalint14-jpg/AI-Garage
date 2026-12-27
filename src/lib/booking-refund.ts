@@ -22,27 +22,30 @@ export async function onlinePaymentToRefund(
 
 /**
  * Save a Stripe payment on its booking, and confirm the booking if it was
- * waiting for it. One cancelled while the payment page was open stays
- * cancelled, and the garage is told to refund it. False if nothing matched.
+ * waiting for it. One cancelled, started or closed while the payment page was
+ * open stays as it is, and the garage is told. False if nothing matched.
  */
 export async function recordBookingPayment(
   admin: Admin,
   bookingId: string,
-  payment: { paid_at: string; paid_amount_pence: number | null; stripe_payment_intent_id: string | null; stripe_checkout_session_id: string },
+  payment: { paid_at: string; paid_amount_pence: number | null; stripe_payment_intent_id: string | null; stripe_checkout_session_id: string; buyer_agreed_at?: string },
 ): Promise<boolean> {
   const { data, error } = await admin.from("bookings").update(payment).eq("id", bookingId).select("id, status, location_id");
   if (error) console.error("[booking-payment] save failed", { bookingId, error: error.message });
   const booking = (data as { id: string; status: string; location_id: string }[] | null)?.[0];
   if (!booking) return false;
 
-  if (booking.status === "cancelled") {
+  if (booking.status !== "scheduled" && booking.status !== "payment_pending") {
+    const cancelled = booking.status === "cancelled";
     await createStaffNotification({
       userId: null,
       locationId: booking.location_id,
       organizationId: null,
       kind: "booking.refund_due",
-      title: "Refund due: a cancelled booking was paid for",
-      body: "The customer paid after the booking was cancelled.",
+      title: cancelled ? "Refund due: a cancelled booking was paid for" : "Check a booking: it was paid online late",
+      body: cancelled
+        ? "The customer paid after the booking was cancelled."
+        : "The customer paid online after the work was started or closed, so the job may charge them again. Check it before you send an invoice.",
       href: `/staff/bookings/${bookingId}`,
       entityType: "booking",
       entityId: bookingId,

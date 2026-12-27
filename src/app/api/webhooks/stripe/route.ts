@@ -411,6 +411,7 @@ async function handleStripeEvent(
           paid_amount_pence: session.amount_total ?? null,
           stripe_payment_intent_id: paymentIntentId,
           stripe_checkout_session_id: session.id,
+          ...(session.metadata?.buyer_agreed ? { buyer_agreed_at: new Date().toISOString() } : {}),
         });
         console.log("[stripe-webhook] checkout.session.completed booking", { bookingId, recorded });
 

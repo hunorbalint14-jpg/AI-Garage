@@ -13,6 +13,7 @@ import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/ga
 import { isBayFreeAt, visitSlotFree } from "@/lib/bay-availability";
 import { loadVisitBranch, quoteVisit } from "@/lib/visit-fee";
 import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAddressLine, visitFeeNote, type VisitDetails, type VisitQuote } from "@/lib/visits";
+import { inspectionToPay } from "@/lib/booking-pay";
 import { refundInvoice } from "@/app/staff/invoices/actions";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { formatDayHours, formatWeeklySummary } from "@/lib/business-hours";
@@ -67,8 +68,10 @@ async function sendBookingConfirmation(args: {
   registration: string | null;
   /** Where the car is, when a mechanic goes to it. */
   visit?: { address: string; fee: number | null } | null;
+  /** An inspection the buyer can still pay for online. */
+  toPay?: { pence: number; url: string } | null;
 }): Promise<{ email: boolean; sms: boolean }> {
-  const { visit = null } = args;
+  const { visit = null, toPay = null } = args;
   const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, manageUrl, type, scheduledAt, registration } = args;
   const firstName = customerName.split(" ")[0] || "there";
   const dateStr = formatBookingDateTime(scheduledAt);
@@ -80,6 +83,8 @@ async function sendBookingConfirmation(args: {
   const where = garageLabel(identity);
   const at = visit ? "with" : "at";
   const feeNote = visit ? `\n\n${visitFeeNote(visit.fee)}` : "";
+  const total = toPay && poundsText(toPay.pence / 100);
+  const payNote = toPay ? `\n\nPlease pay ${total} online before your appointment: ${toPay.url}` : "";
   const locationBlock = garageLocationBlock(identity); // label + address, multi-line
   const addrLine = address?.trim() ? address.trim() : null;
   // Self-serve reschedule/cancel in the customer portal instead of "reply/call".
@@ -90,7 +95,7 @@ async function sendBookingConfirmation(args: {
 Your ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.
 
 Location:
-${locationBlock}${feeNote}
+${locationBlock}${feeNote}${payNote}
 
 ${manageLine}
 
@@ -101,6 +106,7 @@ ${garageName}`;
     { label: "When", value: dateStr },
     { label: "Where", value: visit ? locationBlock : addrLine ? `${where}\n${addrLine}` : where },
     ...(visit?.fee != null ? [{ label: "Call-out fee", value: poundsText(visit.fee) }] : []),
+    ...(total ? [{ label: "To pay", value: total }] : []),
     ...(registration ? [{ label: "Vehicle", value: registration } as EmailDetailRow] : []),
     { label: "Service", value: typeLabel },
   ];
@@ -109,13 +115,13 @@ ${garageName}`;
     logoUrl: garageLogoUrl,
     badge: "Confirmed",
     heading: "Booking confirmed",
-    bodyHtml: paragraphsToHtml(`Hi ${firstName},\n\nYour ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.`),
+    bodyHtml: paragraphsToHtml(`Hi ${firstName},\n\nYour ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.${total ? `\n\nPlease pay ${total} online before your appointment.` : ""}`),
     details,
-    cta: { url: manageUrl, label: "Manage booking" },
-    footerNote: `Reschedule or cancel anytime${garagePhone ? ` · or call us on ${garagePhone}` : ""}.`,
+    cta: toPay ? { url: toPay.url, label: `Pay ${total}` } : { url: manageUrl, label: "Manage booking" },
+    footerNote: `Reschedule or cancel anytime${toPay ? `: ${manageUrl}` : ""}${garagePhone ? ` · or call us on ${garagePhone}` : ""}.`,
   });
 
-  const smsText = `Hi ${firstName}, your ${typeLabel} appointment${regSuffix} ${at} ${garageLocationInline(identity)} is confirmed for ${dateStr}.${visit ? ` ${visitFeeNote(visit.fee)}` : ""} Reschedule or cancel: ${manageUrl}`;
+  const smsText = `Hi ${firstName}, your ${typeLabel} appointment${regSuffix} ${at} ${garageLocationInline(identity)} is confirmed for ${dateStr}.${visit ? ` ${visitFeeNote(visit.fee)}` : ""}${toPay ? ` Please pay ${total} online before then: ${toPay.url}` : ""} Reschedule or cancel: ${manageUrl}`;
 
   const result = { email: false, sms: false };
 
@@ -341,6 +347,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       scheduledAt: isoScheduled,
       registration: vehicle?.registration ?? null,
       visit: visit && { address: visitAddressLine(visit)!, fee: visit.visit_fee },
+      toPay: service?.pre_purchase ? await inspectionToPay(admin, booking.id) : null,
     });
   }
 
@@ -409,6 +416,7 @@ export async function setVisitFee(bookingId: string, rawFee: string): Promise<Up
     scheduledAt: booking.scheduled_at,
     registration: booking.vehicle?.registration ?? null,
     visit: { address: visitAddressLine(booking)!, fee },
+    toPay: await inspectionToPay(admin, bookingId),
   });
 
   revalidatePath(`/staff/bookings/${bookingId}`);

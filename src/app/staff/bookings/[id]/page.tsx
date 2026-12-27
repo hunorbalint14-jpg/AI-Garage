@@ -13,6 +13,9 @@ import { STATUS_TONE } from "../booking-display";
 import { WorkshopBadge } from "@/components/staff/workshop";
 import { VISIT_COLUMNS, VisitDetails, type VisitInfo } from "@/components/staff/visit-details";
 import { VisitFeeForm } from "./visit-fee-form";
+import { CopyPayLink } from "./copy-pay-link";
+import { inspectionToPay } from "@/lib/booking-pay";
+import { poundsText } from "@/lib/visits";
 
 type Booking = VisitInfo & {
   id: string;
@@ -88,6 +91,7 @@ export default async function BookingDetailPage({
 
   const job = jobRes.data as LinkedJob | null;
   const refund = booking.status === "cancelled" ? await onlinePaymentToRefund(admin, booking.id) : null;
+  const toPay = booking.service?.pre_purchase ? await inspectionToPay(admin, booking.id) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -187,6 +191,28 @@ export default async function BookingDetailPage({
       <VisitDetails visit={booking}>
         {booking.visit_fee === null && booking.status === "scheduled" && <VisitFeeForm bookingId={booking.id} />}
       </VisitDetails>
+
+      {booking.service?.pre_purchase && (booking.paid_at || toPay) && (
+        <section className="rounded-lg border p-4">
+          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">Payment</h2>
+          {booking.paid_at ? (
+            <p className="text-sm">
+              <strong>{poundsText((booking.paid_amount_pence ?? 0) / 100)} paid online</strong> on{" "}
+              {new Date(booking.paid_at).toLocaleDateString("en-GB")}.
+            </p>
+          ) : (
+            toPay && (
+              <>
+                <p className="text-sm">
+                  <strong>{poundsText(toPay.pence / 100)} not paid yet.</strong> The buyer can pay online with this link. It&apos;s also in
+                  their confirmation, if you sent one.
+                </p>
+                <CopyPayLink url={toPay.url} />
+              </>
+            )
+          )}
+        </section>
+      )}
 
       {booking.notes && (
         <section className="rounded-lg border p-4">

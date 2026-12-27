@@ -17,13 +17,15 @@ vi.mock("@/lib/bay-availability", () => ({ isBayFreeAt: vi.fn().mockResolvedValu
 vi.mock("@/lib/vehicle-owner", () => ({ findOrAddBuyersCar: vi.fn().mockResolvedValue({ id: "v_1", registration: "AB19CDE" }) }));
 vi.mock("@/lib/vehicle-fuel", () => ({ resolveVehicleHighVoltage: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/service-plans", () => ({ releaseCoverage: vi.fn() }));
+vi.mock("@/lib/booking-pay", () => ({ inspectionToPay: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/app/staff/invoices/actions", () => ({ refundInvoice: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
-const { sendEmail } = await import("@/lib/email");
+const { sendEmail, renderBrandedEmail } = await import("@/lib/email");
+const { inspectionToPay } = await import("@/lib/booking-pay");
 const { visitSlotFree } = await import("@/lib/bay-availability");
 const { refundInvoice } = await import("@/app/staff/invoices/actions");
 const { assignBay, createBooking, markVisitWasted, moveBooking, setVisitFee, startBooking } = await import("./actions");
@@ -98,6 +100,17 @@ describe("staff booking a visit", () => {
     expect(emailText()).not.toContain("Garage Lane");
   });
 
+  it("asks for payment online when there's something to pay", async () => {
+    const tables = setUp();
+    await book();
+    expect(emailText()).not.toContain("Please pay");
+    vi.mocked(inspectionToPay).mockResolvedValueOnce({ pence: 15600, url: "https://pay.test" });
+    await book();
+    expect(vi.mocked(inspectionToPay)).toHaveBeenLastCalledWith(expect.anything(), tables.bookings[2].id);
+    expect(vi.mocked(sendEmail).mock.lastCall![0].text).toContain("Please pay £156.00 online before your appointment: https://pay.test");
+    expect(vi.mocked(renderBrandedEmail).mock.lastCall![0]).toMatchObject({ cta: { url: "https://pay.test", label: "Pay £156.00" } });
+  });
+
   it("is refused without a fee, while a mechanic is out, or at a branch that doesn't do visits", async () => {
     const tables = setUp();
     expect(await book({ visitFee: "" })).toEqual({ error: expect.stringContaining("call-out fee") });
@@ -146,7 +159,9 @@ describe("a booked visit", () => {
   it("gets its fee from the garage once, when the distance wasn't known", async () => {
     const tables = setUp({ visit_fee: null as never });
     expect(await setVisitFee("b_1", "")).toHaveProperty("error");
+    vi.mocked(inspectionToPay).mockResolvedValueOnce({ pence: 16250, url: "https://pay.test" });
     expect(await setVisitFee("b_1", "42.50")).toHaveProperty("success");
+    expect(emailText()).toContain("Please pay £162.50 online");
     expect(tables.bookings[0].visit_fee).toBe(42.5);
     expect(emailText()).toContain("Call-out fee: £42.50.");
     expect(await setVisitFee("b_1", "99")).toHaveProperty("error");
