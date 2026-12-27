@@ -425,12 +425,83 @@ describe("cars without an owner (migration 20261227130000)", () => {
   });
 });
 
+describe("payments and invoices at the same moment", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const invoice = (n: string, over: object = {}) => ({
+    location_id: greenLocation,
+    customer_id: greenCustomerId,
+    invoice_number: `RACE-${n}-${Date.now()}`,
+    status: "sent",
+    subtotal: 100,
+    vat_rate: 0,
+    vat_amount: 0,
+    total: 100,
+    issued_at: `2026-01-0${n}`,
+    due_at: today,
+    ...over,
+  });
+  const pay = (over: object = {}) =>
+    admin.rpc("apply_account_payment", {
+      p_organization_id: greenOrg,
+      p_customer_id: greenCustomerId,
+      p_location_id: greenLocation,
+      p_amount: 100,
+      p_method: "card",
+      ...over,
+    });
+
+  it("spreads payments oldest first without covering an invoice twice", async () => {
+    const made = await admin.from("invoices").insert([invoice("1"), invoice("2"), invoice("3", { status: "draft" })]).select("id, issued_at");
+    if (made.error) throw made.error;
+    const ids = made.data.sort((a, b) => a.issued_at.localeCompare(b.issued_at)).map((i) => i.id);
+    try {
+      // Another garage's id can't settle these.
+      const foreign = await pay({ p_organization_id: smithOrg, p_location_id: (await locationIds(smithOrg))[0] });
+      expect(foreign.data).toMatchObject([{ unallocated: 100, allocation_ids: [] }]);
+
+      const paid = await Promise.all(Array.from({ length: 5 }, () => pay({ p_amount: 50 })));
+      expect(paid.map((p) => p.error)).toEqual([null, null, null, null, null]);
+      expect(paid.reduce((sum, p) => sum + Number(p.data[0].unallocated), 0)).toBe(50);
+      const after = await admin.from("invoices").select("id, status, amount_paid, paid_at").in("id", ids).order("issued_at");
+      expect(after.data).toMatchObject([
+        { status: "paid", amount_paid: 100, paid_at: expect.any(String) },
+        { status: "paid", amount_paid: 100, paid_at: expect.any(String) },
+        { status: "draft", amount_paid: 0 },
+      ]);
+      const allocations = await admin.from("payment_allocations").select("amount").in("invoice_id", ids);
+      expect(allocations.data!.reduce((sum, a) => sum + Number(a.amount), 0)).toBe(200);
+
+      // A named invoice takes the money even as a draft, and stays one when part-paid.
+      expect((await pay({ p_amount: 30, p_invoice_id: ids[2] })).data).toMatchObject([{ unallocated: 0 }]);
+      const draft = await admin.from("invoices").select("status, amount_paid").eq("id", ids[2]).single();
+      expect(draft.data).toEqual({ status: "draft", amount_paid: 30 });
+    } finally {
+      await admin.from("payments").delete().eq("customer_id", greenCustomerId);
+      await admin.from("invoices").delete().in("id", ids);
+    }
+  });
+
+  it("one job can only have one invoice", async () => {
+    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId }).select("id").single();
+    if (job.error) throw job.error;
+    try {
+      const both = await Promise.all(["1", "2"].map((n) => admin.from("invoices").insert(invoice(n, { job_id: job.data.id }))));
+      expect(both.map((r) => r.error?.code).sort()).toEqual(["23505", undefined]);
+    } finally {
+      await admin.from("invoices").delete().eq("job_id", job.data.id);
+      await admin.from("jobs").delete().eq("id", job.data.id);
+    }
+  });
+});
+
 // Keep this last: some local Postgres images restart on a refused function call.
-describe("AI usage and top-up functions", () => {
+describe("server-only functions", () => {
   it("can't be called by API roles", async () => {
     for (const fn of ["ai_spend_this_month", "receptionist_conversations_this_month", "ai_topup_balances"]) {
       expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
       expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
     }
+    const payment = { p_organization_id: smithOrg, p_customer_id: smithCustomerId, p_location_id: smithOrg, p_amount: 1, p_method: "cash" };
+    expect((await smithOwner.rpc("apply_account_payment", payment)).error).not.toBeNull();
   });
 });

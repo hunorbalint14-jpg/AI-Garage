@@ -183,7 +183,7 @@ export async function ensurePlanStripePrices(
 export async function recordSubscriptionFromStripe(
   admin: Admin,
   sub: Stripe.Subscription,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; retry?: boolean }> {
   try {
     const meta = sub.metadata ?? {};
     const item = sub.items?.data?.[0];
@@ -228,7 +228,8 @@ export async function recordSubscriptionFromStripe(
         sub: sub.id,
         error: error.message,
       });
-      return { ok: false };
+      // Bad data (class 22) or a deleted customer or plan (23) fails every time.
+      return { ok: false, retry: !/^2[23]/.test(error.code ?? "") };
     }
 
     // Onboarding gate (docs/ai-garage-policy-build-spec.md §3.1): the first
@@ -247,7 +248,7 @@ export async function recordSubscriptionFromStripe(
     return { ok: true };
   } catch (err) {
     console.error("[service-plans] recordSubscriptionFromStripe threw", err);
-    return { ok: false };
+    return { ok: false, retry: true };
   }
 }
 

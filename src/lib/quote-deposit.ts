@@ -6,7 +6,8 @@ import { applyApprovedItems } from "@/lib/quote-apply";
 
 // Called from /api/webhooks/stripe when a deposit Checkout session completes.
 // Idempotent: checks deposit_paid_at + applied_job_item_ids before doing work,
-// so Stripe webhook replays are safe.
+// so Stripe webhook replays are safe. Throws if a save fails, so Stripe sends the
+// payment again.
 export async function applyQuoteDeposit(args: {
   quoteId: string;
   paymentIntentId: string | null;
@@ -15,13 +16,14 @@ export async function applyQuoteDeposit(args: {
 }): Promise<void> {
   const admin = createAdminClient();
 
-  const { data: q } = await admin
+  const { data: q, error } = await admin
     .from("quotes")
     .select(
       "id, job_id, location_id, total, created_by, deposit_paid_at, applied_job_item_ids, job:jobs(customer:customers(full_name), vehicle:vehicles(registration), location:locations(organization_id))",
     )
     .eq("id", args.quoteId)
     .maybeSingle();
+  if (error) throw new Error(`quote lookup: ${error.message}`);
 
   type Row = {
     id: string;
@@ -43,10 +45,14 @@ export async function applyQuoteDeposit(args: {
     return;
   }
 
-  // Already processed — webhook replay or duplicate event.
-  if (quote.deposit_paid_at) return;
+  // Already processed — webhook replay or duplicate event. Still add the lines
+  // if an earlier run saved the payment and then failed on them.
+  if (quote.deposit_paid_at) {
+    if ((await applyApprovedItems(quote.id)).failed) throw new Error("approved quote lines not added to the job");
+    return;
+  }
 
-  await admin
+  const { error: paidErr } = await admin
     .from("quotes")
     .update({
       deposit_paid_at: new Date().toISOString(),
@@ -55,9 +61,11 @@ export async function applyQuoteDeposit(args: {
     })
     .eq("id", quote.id)
     .is("deposit_paid_at", null);
+  if (paidErr) throw new Error(`quote deposit not saved: ${paidErr.message}`);
 
   // Apply the snapshot items now that the deposit has cleared.
   const result = await applyApprovedItems(quote.id);
+  if (result.failed) throw new Error("approved quote lines not added to the job");
 
   await logAudit({
     organizationId: quote.job?.location?.organization_id ?? null,
