@@ -6,6 +6,10 @@ import {
   applyCopilotProposal,
   dismissCopilotProposal,
   undoCopilotProposal,
+  startCopilotHandoff,
+  uploadCopilotLogo,
+  sendCopilotInvite,
+  skipCopilotInvite,
   type CopilotActionResult,
 } from "@/app/staff/onboarding/copilot-actions";
 import { ProposalCardView } from "@/components/staff/setup-copilot/proposal-card";
@@ -144,6 +148,18 @@ export function AssistChat({
     });
   }
 
+  // Stripe and the accounting sign-in are other sites, so a full navigation.
+  function startHandoff(index: number, proposalId: string) {
+    const sessionId = messages[index]?.cards?.sessionId;
+    if (!sessionId) return;
+    setCardError(null);
+    startCard(async () => {
+      const res = await startCopilotHandoff(sessionId, proposalId);
+      if ("error" in res) return setCardError({ index, text: res.error });
+      window.location.assign(res.url);
+    });
+  }
+
   function setUpBranch(index: number, locationId: string) {
     setCardError(null);
     startCard(async () => {
@@ -201,6 +217,10 @@ export function AssistChat({
                       onDismiss={() => cardAction(i, dismissCopilotProposal, p.id)}
                       onUndo={() => cardAction(i, undoCopilotProposal, p.id)}
                       onSetUpBranch={(id) => setUpBranch(i, id)}
+                      onStartHandoff={() => startHandoff(i, p.id)}
+                      onUploadLogo={(fd) => cardAction(i, (s, id) => uploadCopilotLogo(s, id, fd), p.id)}
+                      onSendInvite={(n, edits) => cardAction(i, (s, id) => sendCopilotInvite(s, id, n, edits), p.id)}
+                      onSkipInvite={(n) => cardAction(i, (s, id) => skipCopilotInvite(s, id, n), p.id)}
                     />
                   ))}
                   {cardError?.index === i && <p className="text-xs text-red-400">{cardError.text}</p>}
