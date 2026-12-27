@@ -1,3 +1,4 @@
+import { bookingInvoiceLines } from "@/lib/visits";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Account-customer helpers (#504 PR 2): balance and credit checks. Balance =
@@ -93,6 +94,35 @@ export async function accountBalance(admin: Admin, customerId: string): Promise<
   return { openInvoiced, unbilledJobs, unbilledJobCount, total: r2(openInvoiced + unbilledJobs) };
 }
 
+/** Lines for the invoice of a booking that was paid online: it has no job and no invoice_jobs. */
+async function paidBookingLines(admin: Admin, invoiceId: string) {
+  const { data } = await admin
+    .from("invoices")
+    .select("subtotal, vat_rate, booking:bookings(visit_postcode, visit_fee, service:services(name, category))")
+    .eq("id", invoiceId)
+    .maybeSingle();
+  const row = data as unknown as {
+    subtotal: number;
+    vat_rate: number;
+    booking: { visit_postcode: string | null; visit_fee: number | null; service: { name: string; category: string | null } | null } | null;
+  } | null;
+  if (!row?.booking) return [];
+  const { service, visit_postcode, visit_fee } = row.booking;
+  return bookingInvoiceLines({
+    service: service?.name ?? "Service",
+    subtotal: Number(row.subtotal),
+    vatRate: Number(row.vat_rate),
+    visitPostcode: visit_postcode,
+    visitFee: visit_fee,
+  }).map((l, i) => ({
+    id: `${invoiceId}-${i}`,
+    description: l.description,
+    type: service?.category ?? "service",
+    quantity: 1,
+    unit_price: l.net,
+  }));
+}
+
 // Render lines for a CONSOLIDATED invoice (#504 PR 3): one line per member
 // job — date · reg — description, net amount. Shape matches job_items so
 // every existing invoice renderer takes them unchanged.
@@ -115,7 +145,9 @@ export async function consolidatedInvoiceLines(
       vehicle: { registration: string | null } | null;
     } | null;
   };
-  return ((data ?? []) as unknown as Row[]).map((r) => {
+  const rows = (data ?? []) as unknown as Row[];
+  if (rows.length === 0) return paidBookingLines(admin, invoiceId);
+  return rows.map((r) => {
     const date = r.job?.completed_at
       ? new Date(r.job.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
       : null;

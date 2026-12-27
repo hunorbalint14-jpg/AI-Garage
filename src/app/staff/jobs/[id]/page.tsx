@@ -1,3 +1,4 @@
+import { VISIT_COLUMNS, VisitDetails, type VisitInfo } from "@/components/staff/visit-details";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
@@ -199,6 +200,10 @@ export default async function JobDetailPage({
     ? (qualRows.find((q) => q.user_id === job.assigned_to) ?? null)
     : null;
 
+  const { data: visit } = job.booking_id
+    ? await admin.from("bookings").select(VISIT_COLUMNS).eq("id", job.booking_id).maybeSingle()
+    : { data: null };
+
   const items = (itemsRes.data ?? []) as JobItem[];
   const productOptions = products.map((p) => ({
     id: p.id,
@@ -285,6 +290,8 @@ export default async function JobDetailPage({
           const rec = await balancePromptFor(admin, job.vehicle!.id, ctx.organization.id);
           return rec ? <BalancePrompt recommendation={rec} /> : null;
         })())}
+
+      {visit && <VisitDetails visit={visit as unknown as VisitInfo} />}
 
       <HighVoltageSection
         jobId={job.id}

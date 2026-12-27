@@ -18,6 +18,8 @@ export type BookingConfirmRecord = {
   status: string;
   confirmed_at: string | null;
   reschedule_requested_at: string | null;
+  visit_postcode: string | null;
+  visit_address: string | null;
 };
 
 export type BookingConfirmVerifyResult =
@@ -57,7 +59,7 @@ export async function verifyBookingConfirmAccess(
   const { data } = await admin
     .from("bookings")
     .select(
-      "id, location_id, customer_id, vehicle_id, scheduled_at, duration_minutes, type, status, confirm_token_hash, confirmed_at, reschedule_requested_at",
+      "id, location_id, customer_id, vehicle_id, scheduled_at, duration_minutes, type, status, confirm_token_hash, confirmed_at, reschedule_requested_at, visit_postcode, visit_address",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -87,6 +89,8 @@ export async function verifyBookingConfirmAccess(
       status: row.status,
       confirmed_at: row.confirmed_at,
       reschedule_requested_at: row.reschedule_requested_at,
+      visit_postcode: row.visit_postcode,
+      visit_address: row.visit_address,
     },
   };
 }

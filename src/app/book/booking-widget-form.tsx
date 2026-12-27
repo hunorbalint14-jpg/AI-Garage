@@ -6,6 +6,7 @@ import { SlotPicker } from "@/components/slot-picker";
 import { submitWidgetBooking } from "./actions";
 import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
+import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import type { WeeklyHours, SpecialHours } from "@/lib/business-hours";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
@@ -36,7 +37,7 @@ type Props = {
   garageName: string;
   // Branch picker drives the services list: each branch's active services keyed
   // by location id, plus the landing branch.
-  locations: { id: string; name: string }[];
+  locations: { id: string; name: string; inspectionPlace: VisitPlace }[];
   servicesByLocation: Record<string, Service[]>;
   // Kept for prop-compat with the page (the header hours line uses them);
   // the slot grid itself asks the server per branch.
@@ -164,8 +165,10 @@ export function BookingWidgetForm({
   );
   const forBuyer = selectedService?.pre_purchase ?? false;
   const hasReg = reg.replace(/\s+/g, "").length >= 2;
-  const willPayNow =
-    paymentsEnabled && !!selectedService?.price && selectedService.price > 0;
+  const branchPlace = locations.find((l) => l.id === locationId)?.inspectionPlace ?? "garage";
+  const visit = useVisit(locationId, forBuyer ? branchPlace : "garage");
+  const total = visit.feeUnknown ? 0 : (selectedService?.price ?? 0) + visit.feePence / 100;
+  const willPayNow = paymentsEnabled && visit.ready && total > 0;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -176,6 +179,8 @@ export function BookingWidgetForm({
       const result = await submitWidgetBooking(formData);
       if ("error" in result) {
         setError(result.error);
+        // The fee may have changed since it was shown.
+        if (visit.visit) visit.lookUp(String(formData.get("visitPostcode")));
       } else if ("paymentUrl" in result && result.paymentUrl) {
         // Redirect to Stripe Checkout for prepayment.
         window.location.href = result.paymentUrl;
@@ -196,7 +201,12 @@ export function BookingWidgetForm({
         </div>
         <h2 className="text-xl font-bold text-gray-900">Booking confirmed!</h2>
         <p className="text-sm text-gray-500 max-w-xs">
-          Your appointment is confirmed. Check your email for details. We look forward to seeing you!
+          Your appointment is confirmed. Check your email for details.{" "}
+          {visit.feeUnknown
+            ? "We'll be in touch to confirm the call-out fee."
+            : visit.visit
+              ? "We'll go to the car, so you don't need to be there."
+              : "We look forward to seeing you!"}
         </p>
         {!prefill && (
           <a
@@ -406,10 +416,23 @@ export function BookingWidgetForm({
 
         {/* ── Step 3 · Time (+ contact for signed-out visitors) ────────── */}
         <div className={step === 2 ? "flex flex-col gap-4" : "hidden"}>
+          <VisitFields
+            state={visit}
+            disabled={pending}
+            classes={{
+              input: INPUT,
+              label: "text-xs font-semibold text-gray-600",
+              text: "text-xs text-gray-600",
+              panel: "rounded-lg border border-black/10 bg-gray-50 px-3 py-2 text-xs text-gray-700",
+            }}
+          />
+
           {/* Mounting the picker only from step 3 avoids fetching availability
               for visitors who never get this far. */}
           {step === 2 && (
             <SlotPicker
+              key={String(visit.visit)}
+              visit={visit.visit}
               locationId={locationId}
               durationMinutes={selectedService?.duration_minutes || 60}
               value={scheduledAt}
@@ -484,8 +507,13 @@ export function BookingWidgetForm({
               style={{ borderColor: `${orgColor}40`, backgroundColor: `${orgColor}10` }}
             >
               <p className="font-semibold" style={{ color: orgColor }}>
-                Pay {fmtGbp(selectedService.price ?? 0)} now to confirm
+                Pay {fmtGbp(total)} now to confirm
               </p>
+              {visit.feePence > 0 && (
+                <p className="mt-0.5 text-xs text-gray-700">
+                  {selectedService.name} {fmtGbp(selectedService.price ?? 0)}, call-out fee {fmtGbp(visit.feePence / 100)}
+                </p>
+              )}
               <p className="text-xs text-gray-600 mt-0.5">
                 Secure card payment via Stripe. Your booking is held once payment succeeds.
               </p>
@@ -495,6 +523,7 @@ export function BookingWidgetForm({
           {forBuyer && (
             <BuyerAgreement
               motExpiry={vehicle?.motExpiry ?? null}
+              visit={visit.visit}
               appointment={scheduledAt ?? new Date().toISOString()}
               className="text-xs text-gray-600"
               warningClassName="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900"
@@ -536,7 +565,7 @@ export function BookingWidgetForm({
               appointment"; disabled until a slot is picked. */}
           <button
             type="submit"
-            disabled={pending || !scheduledAt || !serviceId || (forBuyer && !hasReg)}
+            disabled={pending || !scheduledAt || !serviceId || (forBuyer && !hasReg) || !visit.ready}
             className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: orgColor }}
           >
@@ -547,8 +576,10 @@ export function BookingWidgetForm({
                 : "Booking…"
               : !scheduledAt
                 ? "Pick a time above"
+                : !visit.ready
+                  ? "Enter where the car is above"
                 : willPayNow
-                  ? `Pay ${fmtGbp(selectedService?.price ?? 0)} — ${slotLong(scheduledAt)}`
+                  ? `Pay ${fmtGbp(total)} — ${slotLong(scheduledAt)}`
                   : `Confirm — ${slotLong(scheduledAt)}`}
           </button>
 

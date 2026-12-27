@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { lineTreatmentOf, STANDARD_VAT_RATE, type VatTreatment } from "@/lib/vat";
+import { lineTreatmentOf, STANDARD_VAT_RATE, vatRateFor, type VatTreatment } from "@/lib/vat";
+import { bookingInvoiceLines } from "@/lib/visits";
 import { isTenantAuthError, syncErrorMessage } from "./auth-errors";
 import {
   clearReconnectEpisode,
@@ -55,6 +56,16 @@ async function logSync(args: {
   }
 }
 
+type PaidBooking = {
+  serviceName: string;
+  when: string | null;
+  subtotal: number;
+  taxTreatment: VatTreatment;
+  visitPostcode?: string | null;
+  /** Including VAT. */
+  visitFee?: number | null;
+};
+
 // Build the provider-neutral sales lines for an invoice. Pure — unit
 // tested in sync.test.ts.
 //
@@ -68,7 +79,7 @@ export function buildSalesLines(args: {
   orgVatRegistered: boolean;
   jobItems: { description: string; quantity: number; unit_price: number; vat_rate?: number | null; vat_treatment?: string | null }[] | null;
   consolidated: { description: string; net: number; taxTreatment: VatTreatment }[] | null;
-  booking: { serviceName: string; when: string | null; subtotal: number; taxTreatment: VatTreatment } | null;
+  booking: PaidBooking | null;
   fallback: { invoiceNumber: string; subtotal: number };
   membershipCredit: { amount: number; description: string | null };
   discount: { amount: number; description: string | null };
@@ -100,12 +111,16 @@ export function buildSalesLines(args: {
   } else if (args.booking) {
     // Booking total is gross; net = subtotal. We pass net and the
     // provider is told amounts are tax-exclusive so it adds VAT.
-    lines.push({
-      description: `${args.booking.serviceName}${args.booking.when ? ` — ${args.booking.when}` : ""}`,
-      quantity: 1,
-      unitAmount: Number(args.booking.subtotal),
-      taxTreatment: treat(args.booking.taxTreatment),
-    });
+    const { serviceName, when, subtotal, taxTreatment, visitPostcode = null, visitFee = null } = args.booking;
+    for (const line of bookingInvoiceLines({
+      service: `${serviceName}${when ? ` — ${when}` : ""}`,
+      subtotal: Number(subtotal),
+      vatRate: args.orgVatRegistered ? vatRateFor(taxTreatment) : 0,
+      visitPostcode,
+      visitFee,
+    })) {
+      lines.push({ description: line.description, quantity: 1, unitAmount: line.net, taxTreatment: treat(taxTreatment) });
+    }
   } else {
     lines.push({
       description: `Invoice ${args.fallback.invoiceNumber}`,
@@ -340,7 +355,7 @@ export async function salesLinesForInvoiceRow(
 
   type JobItemRow = { description: string; quantity: number; unit_price: number; vat_rate?: number | null; vat_treatment?: string | null };
   let jobItems: JobItemRow[] | null = null;
-  let booking: { serviceName: string; when: string | null; subtotal: number; taxTreatment: VatTreatment } | null = null;
+  let booking: PaidBooking | null = null;
   let consolidated: { description: string; net: number; taxTreatment: VatTreatment }[] | null = null;
   if (inv.job_id) {
     const { data: items } = await admin
@@ -351,13 +366,15 @@ export async function salesLinesForInvoiceRow(
   } else if (inv.booking_id) {
     const { data: b } = await admin
       .from("bookings")
-      .select("scheduled_at, service:services(name, vat_treatment)")
+      .select("scheduled_at, visit_postcode, visit_fee, service:services(name, vat_treatment)")
       .eq("id", inv.booking_id)
       .maybeSingle();
-    type B = { scheduled_at: string; service: { name: string; vat_treatment: string | null } | null };
+    type B = { scheduled_at: string; visit_postcode: string | null; visit_fee: number | null; service: { name: string; vat_treatment: string | null } | null };
     const row = b as unknown as B | null;
     booking = {
       serviceName: row?.service?.name ?? "Service",
+      visitPostcode: row?.visit_postcode,
+      visitFee: row?.visit_fee,
       when: row?.scheduled_at
         ? new Date(row.scheduled_at).toLocaleString("en-GB", {
             day: "numeric",

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
+import { visitAddressLine } from "@/lib/visits";
 
 // "Add to calendar" download for a customer's own booking (UX review §1g).
 // Plain-text ICS is all calendar apps need.
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { data } = await admin
     .from("bookings")
     .select(
-      "id, customer_id, scheduled_at, duration_minutes, type, location:locations(name, address)",
+      "id, customer_id, scheduled_at, duration_minutes, type, visit_postcode, visit_address, location:locations(name, address)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -32,6 +33,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     scheduled_at: string;
     duration_minutes: number;
     type: string;
+    visit_postcode: string | null;
+    visit_address: string | null;
     location: { name: string; address: string | null } | null;
   } | null;
   if (!booking || booking.customer_id !== customer.id) {
@@ -42,7 +45,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const typeLabel = booking.type === "mot" ? "MOT" : booking.type.charAt(0).toUpperCase() + booking.type.slice(1);
   const start = new Date(booking.scheduled_at);
   const end = new Date(start.getTime() + (booking.duration_minutes || 60) * 60_000);
-  const where = [booking.location?.name, booking.location?.address].filter(Boolean).join(", ");
+  const where = visitAddressLine(booking) ?? [booking.location?.name, booking.location?.address].filter(Boolean).join(", ");
 
   const ics = [
     "BEGIN:VCALENDAR",

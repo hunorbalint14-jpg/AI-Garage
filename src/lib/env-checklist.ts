@@ -55,6 +55,9 @@ export const ENV_VARS: EnvVar[] = [
   { name: "DVSA_TOKEN_URL", level: "feature", group: "Vehicle data (DVLA/DVSA)", ifMissing: "DVSA OAuth token can't be obtained." },
   { name: "DVSA_SCOPE", level: "feature", group: "Vehicle data (DVLA/DVSA)", ifMissing: "DVSA OAuth scope missing." },
 
+  // ── Inspections at the seller's address ───────────────────────────────────
+  { name: "GOOGLE_MAPS_API_KEY", level: "feature", group: "Maps (Google Routes)", ifMissing: "Garages that charge per mile can't show a call-out fee; they confirm each one by hand." },
+
   // ── SMS / WhatsApp (Twilio) ───────────────────────────────────────────────
   { name: "TWILIO_ACCOUNT_SID", level: "feature", group: "SMS/WhatsApp (Twilio)", ifMissing: "SMS/WhatsApp reminders + the AI receptionist's texts don't send." },
   { name: "TWILIO_AUTH_TOKEN", level: "feature", group: "SMS/WhatsApp (Twilio)", ifMissing: "Twilio auth fails — no SMS/WhatsApp." },

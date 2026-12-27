@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { cancelCustomerBooking, rescheduleCustomerBooking } from "./booking-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { visitAddressLine } from "@/lib/visits";
 
 type Booking = {
   id: string;
@@ -12,6 +13,8 @@ type Booking = {
   type: string;
   status: string;
   duration_minutes: number;
+  visit_postcode: string | null;
+  visit_address: string | null;
   vehicle: { registration: string } | null;
   location: { id: string; name: string; address: string | null } | null;
 };
@@ -84,7 +87,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     );
   }
 
-  const branchLine = [booking.location?.name, booking.location?.address].filter(Boolean).join(", ");
+  const branchLine = [booking.location?.name, !booking.visit_postcode && booking.location?.address].filter(Boolean).join(", ");
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
@@ -102,6 +105,9 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
             )}
             {branchLine && ` · ${branchLine}`}
           </p>
+          {booking.visit_postcode && (
+            <p className="mt-0.5 text-sm text-gray-400">We&apos;ll come to the car at {visitAddressLine(booking)}</p>
+          )}
         </div>
         {unpaid ? (
           <span className="shrink-0 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-400">
@@ -138,6 +144,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
       {mode === "reschedule" && booking.location && (
         <div className="mt-4 flex flex-col gap-3">
           <SlotPicker
+            visit={!!booking.visit_postcode}
             locationId={booking.location.id}
             durationMinutes={booking.duration_minutes || 60}
             value={newDateTime}

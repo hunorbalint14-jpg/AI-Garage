@@ -5,6 +5,7 @@ import {
   STATUS_TONE,
   statusLabel,
   typeLabel,
+  visitSlot,
   confirmationState,
   confirmationLabel,
   CONFIRMATION_TONE,
@@ -58,7 +59,10 @@ export function BookingTable({ rows }: { rows: BookingListRow[] }) {
                   {b.customer?.full_name ?? "—"} {b.is_demo && <DemoChip />}
                 </td>
                 <td className="px-4 py-2.5 font-mono">{b.vehicle?.registration ?? "—"}</td>
-                <td className="px-4 py-2.5">{typeLabel(b.type)}</td>
+                <td className="px-4 py-2.5">
+                  {typeLabel(b.type)}
+                  <VisitLine booking={b} />
+                </td>
                 <td className="px-4 py-2.5 text-muted-foreground">{b.technicianName ?? "—"}</td>
                 <td className="px-4 py-2.5 text-muted-foreground">{b.duration_minutes} min</td>
                 <td className="px-4 py-2.5">
@@ -99,6 +103,7 @@ export function BookingTable({ rows }: { rows: BookingListRow[] }) {
               <div className="mt-1 text-xs text-muted-foreground">
                 {typeLabel(b.type)} · {b.duration_minutes} min
                 {b.technicianName ? ` · ${b.technicianName}` : ""}
+                <VisitLine booking={b} />
               </div>
             </button>
           </li>
@@ -106,6 +111,11 @@ export function BookingTable({ rows }: { rows: BookingListRow[] }) {
       </ul>
     </>
   );
+}
+
+function VisitLine({ booking }: { booking: BookingRow }) {
+  const visit = visitSlot(booking);
+  return visit && <span className="block text-xs text-muted-foreground">Visit to {visit.address}</span>;
 }
 
 function StatusPill({ status }: { status: string }) {

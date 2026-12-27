@@ -51,6 +51,7 @@ async function clean() {
   await must(admin.from("vehicles").delete().eq("organization_id", organizationId).in("registration", [REG, SELLERS_REG]));
   if (ids.length > 0) await must(admin.from("customers").delete().in("id", ids));
   await must(admin.from("services").delete().eq("name", SERVICE));
+  await must(admin.from("locations").update({ inspection_visits: null }).eq("id", locationId));
 }
 
 test.beforeAll(async () => {
@@ -95,10 +96,7 @@ test.beforeEach(async ({ context }) => {
 
 const item = (page: Page, label: string) => page.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
 
-test("a buyer's inspection goes from booking to a printed report and a new owner", async ({ page, browser }) => {
-  test.setTimeout(240_000);
-  const buyer = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-
+async function addService(page: Page) {
   await page.goto("/staff/services");
   await page.getByRole("button", { name: "+ Add service" }).click();
   await page.locator("input[name=name]").fill(SERVICE);
@@ -106,6 +104,13 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   await page.getByLabel("Inspection for someone buying a car").check();
   await page.getByRole("button", { name: "Add service", exact: true }).click();
   await expect(page.getByText("For car buyers")).toBeVisible();
+}
+
+test("a buyer's inspection goes from booking to a printed report and a new owner", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const buyer = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+
+  await addService(page);
 
   // Someone books it for themselves, signed out.
   await buyer.goto(`${TENANT_ORIGIN}/book`);
@@ -236,4 +241,96 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   await page.getByRole("button", { name: "Create draft quote" }).click();
   await page.getByRole("link", { name: "Review & send" }).click();
   await expect(page.getByText("Repairs from your pre-purchase inspection").first()).toBeVisible();
+});
+
+test("a garage offers visits, a buyer books one, and staff see where to go", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const buyer = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await clean();
+  await addService(page);
+
+  await page.goto("/staff/settings?tab=booking");
+  await page.getByLabel("Both, the buyer chooses").check();
+  await page.getByLabel("Fee, including any VAT (£)").fill("35");
+  await page.getByLabel("Postcode areas you cover").fill("sm1, cr0");
+  const visits = page.locator("section").filter({ has: page.getByRole("heading", { name: /^Pre-purchase inspections at/ }) });
+  await visits.getByRole("button", { name: "Save" }).click();
+  await expect(visits.getByText("Saved.")).toBeVisible();
+
+  const bookVisit = async (name: string, postcode: string) => {
+    await buyer.goto(`${TENANT_ORIGIN}/book`);
+    await buyer.getByLabel("Registration").first().fill(REG);
+    await buyer.getByRole("button", { name: "Continue" }).click();
+    await buyer.getByRole("button", { name: SERVICE }).click();
+    await buyer.getByLabel(/Where the car is now/).check();
+    await buyer.getByLabel("Postcode of where the car is *").fill(postcode);
+    await buyer.getByLabel("Address *").fill("12 Test Street, Sutton");
+    await buyer.getByLabel("Seller's name *").fill(SELLER);
+    await buyer.getByLabel("Seller's phone *").fill("07700 900123");
+    await buyer.locator("input[name=fullName]").fill(name);
+    await buyer.locator("input[name=email]").fill(`${name.split(" ")[0].toLowerCase()}@example.test`);
+    await buyer.getByLabel(/having their name and phone number/).check();
+    await buyer.getByLabel(/14 days after booking/).check();
+  };
+  const pickTime = () => buyer.getByRole("button", { name: /^\d\d:\d\d$/ }).and(buyer.locator(":enabled")).last().click();
+
+  await bookVisit(ONLINE_BUYER, "LS1 1AA");
+  await expect(buyer.getByText(/outside the area we visit/)).toBeVisible();
+  await pickTime();
+  await expect(buyer.getByRole("button", { name: "Enter where the car is above" })).toBeDisabled();
+  await buyer.getByLabel("Postcode of where the car is *").fill("SM1 4AB");
+  await expect(buyer.getByText("Call-out fee: £35.00")).toBeVisible();
+  await buyer.getByRole("button", { name: /^Confirm/ }).click();
+  await expect(buyer.getByText("We'll go to the car")).toBeVisible();
+
+  const booked = await must(
+    admin.from("bookings").select("id, scheduled_at, visit_postcode, visit_fee, visit_travel_minutes, bay_id, customers!inner(full_name)").eq("customers.full_name", ONLINE_BUYER).single(),
+  );
+  expect(booked).toMatchObject({ visit_postcode: "SM1 4AB", visit_fee: 35, visit_travel_minutes: 30, bay_id: null });
+
+  // The diary has it on its own row, outside the bays.
+  const day = new Date(booked!.scheduled_at).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  await page.goto(`/staff/bookings?view=day&date=${day}`);
+  await expect(page.getByText("Visits", { exact: true })).toBeVisible();
+  await expect(page.getByText("12 Test Street, Sutton, SM1 4AB").first()).toBeVisible();
+
+  await page.goto(`/staff/bookings/${booked!.id}`);
+  await expect(page.getByRole("link", { name: "Get directions" })).toHaveAttribute("href", /12%20Test%20Street/);
+  await expect(page.getByText("Bay assignment")).toHaveCount(0);
+  await page.getByRole("button", { name: /Start/ }).first().click();
+  await page.waitForURL(/\/staff\/jobs\/[0-9a-f-]{36}/);
+  await expect(page.getByRole("link", { name: "07700 900123" })).toBeVisible();
+  await expect(page.getByText("Call-out fee, visit to SM1 4AB").first()).toBeVisible();
+  await page.getByRole("link", { name: "Start check" }).click();
+  await page.getByRole("button", { name: "Start inspection" }).click();
+  await expect(page.getByRole("button", { name: "Complete inspection" })).toBeVisible();
+  const reasons = await must(
+    admin.from("inspection_items").select("label, inspections!inner(job:jobs!inner(booking_id))").eq("not_checked_reason", "No lift at this address").eq("inspections.job.booking_id", booked!.id),
+  );
+  expect(reasons!.length).toBeGreaterThan(3);
+
+  // Charged per mile, but the distance can't be measured here: nothing to pay, and the garage sets the fee.
+  await must(
+    admin
+      .from("locations")
+      .update({ inspection_visits: { place: "both", charge: "per_mile", pricePerMile: 0.75, maxMiles: 25, travelMinutes: 30, atOnce: 2 } })
+      .eq("id", locationId),
+  );
+  await bookVisit(BUYER, "SM1 4AB");
+  await expect(buyer.getByText(/We can't work out the call-out fee right now/)).toBeVisible();
+  await pickTime();
+  await buyer.getByRole("button", { name: /^Confirm/ }).click();
+  await expect(buyer.getByText("We'll be in touch to confirm the call-out fee.")).toBeVisible();
+  const unpriced = await must(admin.from("bookings").select("id, customers!inner(full_name)").eq("customers.full_name", BUYER).single());
+  await page.goto(`/staff/bookings/${unpriced!.id}`);
+  await page.getByLabel("Fee, including any VAT (£)").fill("42.50");
+  await page.getByRole("button", { name: "Save and tell the buyer" }).click();
+  await expect(page.getByText("£42.50")).toBeVisible();
+
+  // The seller didn't turn up.
+  await page.getByRole("button", { name: "Visit wasted" }).click();
+  await page.getByRole("button", { name: "Mark as wasted" }).click();
+  await page.waitForURL(/\/staff\/jobs\/[0-9a-f-]{36}/);
+  await expect(page.getByText("Call-out fee, visit to SM1 4AB").first()).toBeVisible();
+  expect((await must(admin.from("bookings").select("status").eq("id", unpriced!.id).single()))!.status).toBe("no_show");
 });

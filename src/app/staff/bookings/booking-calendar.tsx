@@ -13,6 +13,7 @@ import {
   typeLabel,
 } from "./booking-display";
 import { WorkshopBadge } from "@/components/staff/workshop";
+import { visitAddressLine } from "@/lib/visits";
 import {
   parseMonthParam,
   buildMonthGrid,
@@ -229,6 +230,9 @@ export function BookingCalendar({
                 <div className="text-xs text-muted-foreground">
                   {b.customer?.full_name ?? "Unknown customer"} · {b.duration_minutes} min
                 </div>
+                {b.visit_postcode && (
+                  <div className="text-xs text-muted-foreground">Visit to {visitAddressLine(b)}</div>
+                )}
               </Link>
             ))
           )}

@@ -47,6 +47,7 @@ export function SlotPicker({
   theme,
   primaryColor,
   initialWeek,
+  visit = false,
 }: {
   locationId: string;
   durationMinutes: number;
@@ -57,6 +58,8 @@ export function SlotPicker({
   primaryColor: string;
   /** Optional pre-fetched week (SSR or fixtures); skips the initial fetch. */
   initialWeek?: SlotDay[];
+  /** An inspection at the seller's address. Remount (key) when it changes. */
+  visit?: boolean;
 }) {
   const t = THEME[theme];
   const [weekStart, setWeekStart] = useState(() => initialWeek?.[0]?.date ?? todayKey());
@@ -71,7 +74,7 @@ export function SlotPicker({
   useEffect(() => {
     if (week?.[0]?.date === weekStart) return;
     startLoading(async () => {
-      const days = await getAvailableSlotsWeek(locationId, weekStart, durationMinutes);
+      const days = await getAvailableSlotsWeek(locationId, weekStart, durationMinutes, visit);
       setWeek(days);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

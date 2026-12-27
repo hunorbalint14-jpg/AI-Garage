@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/staff/page-header";
 import { getPickerCustomer } from "@/app/staff/customer-picker-actions";
 import { cachedActiveServices, cachedBays } from "@/lib/location-cache";
+import { parseVisitSettings } from "@/lib/visits";
 import { BookingForm } from "./booking-form";
 
 export default async function NewBookingPage({
@@ -29,8 +30,9 @@ export default async function NewBookingPage({
   // when it differs from the active branch they're being booked into.
   const { data: orgLocations } = await admin
     .from("locations")
-    .select("id, name")
+    .select("id, name, inspection_visits")
     .eq("organization_id", ctx.organization.id);
+  const branch = (orgLocations ?? []).find((l) => l.id === ctx.location.id);
   const locationNamesById: Record<string, string> = Object.fromEntries(
     ((orgLocations ?? []) as { id: string; name: string }[]).map((l) => [l.id, l.name]),
   );
@@ -51,6 +53,7 @@ export default async function NewBookingPage({
         activeLocationId={ctx.location.id}
         activeLocationName={ctx.location.name}
         locationNamesById={locationNamesById}
+        inspectionPlace={parseVisitSettings(branch?.inspection_visits).place}
       />
     </div>
   );

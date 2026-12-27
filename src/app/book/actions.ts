@@ -9,7 +9,9 @@ import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/ga
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
-import { bayCapacityAt } from "@/lib/bay-availability";
+import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
+import { readOnlineVisit } from "@/lib/visit-fee";
+import { checkoutLines, visitAddressLine, visitFeeNote } from "@/lib/visits";
 import {
   parseWeeklyHours,
   checkDateTimeWithinHours,
@@ -25,7 +27,7 @@ import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { sameEmail, customerBelongsToUser, bookingUpdatesForExistingCustomer } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
-import { BUYER_TERMS_NOTE, hasBuyerAgreed } from "@/lib/pre-purchase";
+import { buyerTermsNote, hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -158,18 +160,25 @@ export async function submitWidgetBooking(
   if (forBuyer && !hasBuyerAgreed(formData)) return { error: "Please tick both boxes to book an inspection." };
   const durationMinutes = service.duration_minutes || 60;
 
+  // A mechanic may be going to the car instead, which takes no bay.
+  const inspectAt = forBuyer ? await readOnlineVisit(admin, location.id, formData) : { visit: null, atOnce: 0 };
+  if ("error" in inspectAt) return inspectAt;
+  const { visit } = inspectAt;
   // Capacity guard — refuse if all bays at this location are already
   // occupied for the requested window. Locations with zero bays defined
   // pass through (they're not using bay-based capacity).
-  const capacity = await bayCapacityAt({
-    locationId: location.id,
-    scheduledAt: new Date(scheduledAt).toISOString(),
-    durationMinutes,
-  });
-  if (!capacity.available) {
-    return {
-      error: `That time slot is fully booked (${capacity.occupiedBays}/${capacity.totalBays} bays busy). Please pick another time.`,
-    };
+  const slot = { locationId: location.id, scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes };
+  if (visit) {
+    if (!(await visitSlotFree({ ...slot, travelMinutes: visit.visit_travel_minutes, atOnce: inspectAt.atOnce }))) {
+      return { error: "We're already out on a visit then. Please pick another time." };
+    }
+  } else {
+    const capacity = await bayCapacityAt(slot);
+    if (!capacity.available) {
+      return {
+        error: `That time slot is fully booked (${capacity.occupiedBays}/${capacity.totalBays} bays busy). Please pick another time.`,
+      };
+    }
   }
 
   // Validate registration if provided
@@ -280,10 +289,13 @@ export async function submitWidgetBooking(
 
   // Create booking — payment_pending if we're about to redirect to Stripe,
   // scheduled otherwise.
+  // While the call-out fee is still to be confirmed, there's nothing to take yet.
+  const callOut = visit?.visit_fee ? { postcode: visit.visit_postcode, pence: Math.round(visit.visit_fee * 100) } : null;
+  const totalPence = visit && visit.visit_fee === null ? 0 : chargePence + (callOut?.pence ?? 0);
   const willPayNow =
     !!location.organization.stripe_account_id &&
     !!location.organization.stripe_charges_enabled &&
-    chargePence > 0;
+    totalPence > 0;
 
   // Resolve the originating quote if the customer came in via the "Decline
   // & book separate" flow. The booking row carries from_quote_id so that
@@ -311,6 +323,7 @@ export async function submitWidgetBooking(
     covered_by_plan: coveredByPlan,
     plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
     buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
+    ...visit,
   };
 
   let booking: { id: string } | null = null;
@@ -412,8 +425,9 @@ export async function submitWidgetBooking(
   const garagePhone = location.organization.phone;
   // Name the branch (+ address) in the customer's confirmation so they know
   // which site to attend, not just the org/brand.
-  const identity = { orgName: garageName, locationName: location.name, address: location.address };
+  const identity = { orgName: garageName, locationName: location.name, address: location.address, visit: visit && visitAddressLine(visit) };
   const where = garageLabel(identity);
+  const at = visit ? "with" : "at";
   const whereInline = garageLocationInline(identity);
   const typeLabel = service.name;
   const dateStr = new Date(scheduledAt).toLocaleString("en-GB", {
@@ -427,25 +441,13 @@ export async function submitWidgetBooking(
 
   // Stripe Checkout when there's an amount to charge and the garage is connected.
   if (willPayNow) {
-    const amountPence = chargePence;
+    const amountPence = totalPence;
     try {
       const session = await stripe.checkout.sessions.create(
         {
           mode: "payment",
           customer_email: email,
-          line_items: [
-            {
-              quantity: 1,
-              price_data: {
-                currency: "gbp",
-                unit_amount: amountPence,
-                product_data: {
-                  name: `${service.name} — ${where}`,
-                  description: `Appointment on ${dateStr}${registration ? ` for ${registration}` : ""}`,
-                },
-              },
-            },
-          ],
+          line_items: checkoutLines({ name: `${service.name} — ${where}`, description: `Appointment on ${dateStr}${registration ? ` for ${registration}` : ""}`, pence: chargePence }, callOut),
           payment_intent_data: {
             application_fee_amount: platformFeePence(amountPence, effectiveFeePercent(location.organization)),
             metadata: { booking_id: booking.id },
@@ -484,11 +486,11 @@ export async function submitWidgetBooking(
   // No payment path — fire confirmation comms as before. Self-serve manage link
   // (reschedule/cancel in the portal) replaces "reply to this email".
   const manageUrl = tenantPortalUrl(slug);
-  const confirmText = `Hi ${firstName},\n\nYour ${typeLabel} appointment${registration ? ` for ${registration}` : ""} at ${where} is confirmed for ${dateStr}.\n\nLocation:\n${garageLocationBlock(identity)}\n\nNeed to reschedule or cancel? Manage your booking online below.${garagePhone ? `\nOr call us on ${garagePhone}.` : ""}${forBuyer ? `\n\n${BUYER_TERMS_NOTE}` : ""}\n\nSee you then!\n${garageName}`;
+  const confirmText = `Hi ${firstName},\n\nYour ${typeLabel} appointment${registration ? ` for ${registration}` : ""} ${at} ${where} is confirmed for ${dateStr}.\n\nLocation:\n${garageLocationBlock(identity)}\n\nNeed to reschedule or cancel? Manage your booking online below.${garagePhone ? `\nOr call us on ${garagePhone}.` : ""}${visit ? `\n\n${visitFeeNote(visit.visit_fee)}` : ""}${forBuyer ? `\n\n${buyerTermsNote(!!visit)}` : ""}\n\nSee you then!\n${garageName}`;
 
   await sendEmail({
     to: email,
-    subject: `Booking confirmed — ${typeLabel} at ${where}`,
+    subject: `Booking confirmed — ${typeLabel} ${at} ${where}`,
     text: confirmText,
     cta: { url: manageUrl, label: "Manage booking" },
   });
@@ -503,7 +505,7 @@ export async function submitWidgetBooking(
     if (smsLimit.ok) {
       await sendSms({
         to: phone,
-        body: `Hi ${firstName}, your ${typeLabel} at ${whereInline} on ${dateStr} is confirmed. Reschedule or cancel: ${manageUrl}`,
+        body: `Hi ${firstName}, your ${typeLabel} ${at} ${whereInline} on ${dateStr} is confirmed. Reschedule or cancel: ${manageUrl}`,
       });
     } else {
       console.warn("[book] confirmation SMS skipped: per-number limit reached or no valid number", { bookingId: booking.id });
@@ -522,7 +524,7 @@ export async function submitWidgetBooking(
       await sendEmail({
         to: data.user.email,
         subject: `New booking — ${typeLabel} from ${fullName}`,
-        text: `New booking via the widget:\n\nCustomer: ${fullName} (${email}${phone ? `, ${phone}` : ""})\nType: ${typeLabel}\nPreferred: ${dateStr}${registration ? `\nVehicle: ${registration}${forBuyer ? " (they want to buy it)" : ""}` : ""}${notes ? `\nNotes: ${notes}` : ""}\n\nLog in to view the booking in the staff portal.`,
+        text: `New booking via the widget:\n\nCustomer: ${fullName} (${email}${phone ? `, ${phone}` : ""})\nType: ${typeLabel}\nPreferred: ${dateStr}${registration ? `\nVehicle: ${registration}${forBuyer ? " (they want to buy it)" : ""}` : ""}${visit ? `\nVisit to: ${visitAddressLine(visit)}\n${visit.visit_fee === null ? "The call-out fee couldn't be worked out. Set it on the booking." : visitFeeNote(visit.visit_fee)}` : ""}${notes ? `\nNotes: ${notes}` : ""}\n\nLog in to view the booking in the staff portal.`,
       });
     }
   }
@@ -531,8 +533,10 @@ export async function submitWidgetBooking(
   // offer a card-save step (Stripe Checkout in setup mode on the connected
   // account). The booking is confirmed either way — abandoning the card step
   // never voids the appointment; charging the fee is a manual staff decision.
+  // Not for a visit: the call-out fee covers a wasted one.
   const noShowFeePence = Number(location.organization.no_show_fee_pence ?? 0);
   if (
+    !visit &&
     noShowFeePence > 0 &&
     location.organization.stripe_account_id &&
     location.organization.stripe_charges_enabled

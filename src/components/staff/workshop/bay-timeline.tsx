@@ -24,6 +24,7 @@ const SNAP_MIN = 15;
 const SNAP_PX = (PX_PER_HOUR * SNAP_MIN) / 60; // 22.5px per 15-min step
 const LABEL_W = 130;
 const DRAG_THRESHOLD_PX = 5;
+const VISITS_ROW = "visits";
 
 type Override = { scheduledAt: string; bayId: string | null; durationMinutes: number };
 
@@ -121,14 +122,16 @@ export function BayTimeline({
 
   // Group bookings by bayId
   const byBay = new Map<string | null, BookingSlot[]>();
-  for (const b of effective) {
+  const visits = effective.filter((b) => b.visit);
+  const inGarage = effective.filter((b) => !b.visit);
+  for (const b of inGarage) {
     const key = b.bayId ?? null;
     if (!byBay.has(key)) byBay.set(key, []);
     byBay.get(key)!.push(b);
   }
 
   type ScheduleRow = { id: string | null; name: string; sub: string | null; items: BookingSlot[] };
-  const rows: ScheduleRow[] =
+  const bayRows: ScheduleRow[] =
     bays.length > 0
       ? [
           ...bays.map((bay) => ({
@@ -143,7 +146,11 @@ export function BayTimeline({
             ? [{ id: null, name: "Unassigned", sub: null, items: byBay.get(null) ?? [] }]
             : []),
         ]
-      : [{ id: null, name: "All bookings", sub: null, items: effective }];
+      : [{ id: null, name: "All bookings", sub: null, items: inGarage }];
+  const rows: ScheduleRow[] = [
+    ...bayRows,
+    ...(visits.length > 0 ? [{ id: VISITS_ROW, name: "Visits", sub: "Shaded: the drive", items: visits }] : []),
+  ];
 
   // ── drag machinery ───────────────────────────────────────────────────────
   function applyDrop(b: BookingSlot, d: DragState) {
@@ -167,7 +174,8 @@ export function BayTimeline({
     } else {
       const newStart = new Date(new Date(b.scheduledAt).getTime() + steps * SNAP_MIN * 60_000);
       const targetRowDef = rows[d.targetRow];
-      const newBay = targetRowDef ? targetRowDef.id : (b.bayId ?? null);
+      // A visit has no bay, and nothing else can be dropped into the visits row.
+      const newBay = targetRowDef && !b.visit && targetRowDef.id !== VISITS_ROW ? targetRowDef.id : (b.bayId ?? null);
       const timeChanged = steps !== 0;
       const bayChanged = newBay !== (b.bayId ?? null);
       if (!timeChanged && !bayChanged) return;
@@ -259,8 +267,9 @@ export function BayTimeline({
     const snappedDx = isDragging ? Math.round(drag!.dx / SNAP_PX) * SNAP_PX : 0;
     const leftPx = isDragging && drag!.mode === "move" ? Math.max(0, baseLeft + snappedDx) : baseLeft;
     const widthPx = isDragging && drag!.mode === "resize" ? Math.max(SNAP_PX, baseWidth + snappedDx) : baseWidth;
-    const laneShift = isDragging && drag!.mode === "move" ? drag!.dy : 0;
+    const laneShift = isDragging && drag!.mode === "move" && !b.visit ? drag!.dy : 0;
     const isNarrow = widthPx < 40;
+    const travelPx = ((b.visit?.travelMinutes ?? 0) / 60) * PX_PER_HOUR;
 
     const endDate = new Date(startDate.getTime() + b.durationMinutes * 60000);
     const timeRange = `${fmtTime(startDate)} – ${fmtTime(endDate)}`;
@@ -297,6 +306,19 @@ export function BayTimeline({
           borderLeft: `3px solid ${s.accent}`,
         }}
       >
+        {travelPx > 0 &&
+          (["right", "left"] as const).map((side) => (
+            <div
+              key={side}
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 opacity-40"
+              style={{
+                [side]: "100%",
+                width: travelPx,
+                background: `repeating-linear-gradient(135deg, ${s.accent} 0 2px, transparent 2px 7px)`,
+              }}
+            />
+          ))}
         {!isNarrow && (
           <>
             {b.registration && (
@@ -305,7 +327,7 @@ export function BayTimeline({
               </div>
             )}
             <div className="mt-px truncate text-[10px] leading-[1.2] text-muted-foreground">
-              {b.customerName ?? b.type}
+              {b.visit?.address ?? b.customerName ?? b.type}
             </div>
           </>
         )}
@@ -341,6 +363,11 @@ export function BayTimeline({
               <div className="mb-0.5 text-[13px] font-semibold text-foreground">{b.customerName}</div>
             )}
             <div className="mb-2 text-[11px] capitalize text-muted-foreground">{b.type.replace(/_/g, " ")}</div>
+            {b.visit && (
+              <div className="mb-2 text-[11px] text-muted-foreground">
+                Visit to {b.visit.address}. {b.visit.travelMinutes} min drive each way.
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] text-foreground">{timeRange}</span>
               <span className="font-mono text-[10px] text-muted-foreground">{durStr}</span>

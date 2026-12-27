@@ -53,6 +53,9 @@ const LIMITERS = {
   // Public DVSA registration lookups (booking widget). Per IP — protects the
   // DVSA API quota from scripted enumeration on an unauthenticated surface.
   lookup: makeLimiter("lookup", 10, "60 s"),
+  // Call-out fee for a visit to a seller (booking widget). Per IP: each lookup
+  // of a distance is a paid Google request.
+  visitFee: makeLimiter("visitFee", 20, "3600 s"),
   // Support-ticket creation / replies (per user). Caps runaway scripts while
   // leaving room for a genuinely bad day at the garage.
   ticket: makeLimiter("ticket", 10, "3600 s"),

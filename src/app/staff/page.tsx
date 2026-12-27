@@ -16,6 +16,7 @@ import { WeeklyChart } from "@/components/staff/dashboard/weekly-chart";
 import { AttentionQueue } from "@/components/staff/dashboard/attention-queue";
 import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
 import { MyDay } from "@/components/staff/dashboard/my-day";
+import { visitSlot } from "./bookings/booking-display";
 import { loadSetupChecklist, type SetupChecklist } from "@/lib/setup-checklist";
 import { SetupChecklistCard } from "@/components/staff/dashboard/setup-checklist";
 import {
@@ -159,6 +160,18 @@ async function DashboardContent() {
     }
   }
 
+  // The stats RPC predates visits, so where today's are is one small query.
+  const visits: Record<string, ReturnType<typeof visitSlot>> = {};
+  const dayIds = [...stats.today_bookings, ...(stats.my_day?.bookings ?? [])].map((b) => b.id);
+  if (dayIds.length > 0) {
+    const { data: visitRows } = await admin
+      .from("bookings")
+      .select("id, visit_postcode, visit_address, visit_travel_minutes")
+      .in("id", dayIds)
+      .not("visit_postcode", "is", null);
+    for (const v of visitRows ?? []) visits[v.id] = visitSlot(v);
+  }
+
   const totalCustomers = stats.total_customers;
   const totalVehicles = stats.total_vehicles;
   const remindersMonth = stats.reminders_month;
@@ -175,6 +188,7 @@ async function DashboardContent() {
     customerName: b.customer?.full_name ?? null,
     registration: b.vehicle?.registration ?? null,
     bayId: b.bay_id ?? null,
+    visit: visits[b.id],
   }));
   const todayBookings = todaySchedule.length;
   const locationBays = stats.bays;
@@ -460,7 +474,7 @@ async function DashboardContent() {
       )}
 
       {/* The user's own day comes before the org-wide widgets. */}
-      {showMyDay && myDay && <MyDay data={myDay} now={now} />}
+      {showMyDay && myDay && <MyDay data={myDay} visits={visits} now={now} />}
 
       {/* KPI grid — single column under 400px, where the 2-col layout wraps
           the mono captions ("REVENUE · WEEK") mid-word. */}

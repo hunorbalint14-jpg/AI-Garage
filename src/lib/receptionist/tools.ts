@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { candidateSlots, freeSlots, formatSlotLabel, type SlotBooking } from "./slots";
 import { resolveCallerVehicle } from "./vehicle";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
+import { loadVisitBranch } from "@/lib/visit-fee";
 import { BUYER_TERMS, motWarning } from "@/lib/pre-purchase";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import {
@@ -119,6 +120,10 @@ export async function executeReceptionistTool(
   }
 }
 
+// A visit needs the seller's address and a fee fixed before paying, so staff arrange it.
+const ARRANGE_VISIT =
+  "Don't book it and don't give a call-out fee. Ask for the car's registration, roughly where it is and which day suits them, then hand_off with those in the reason so the garage can arrange the visit.";
+
 async function listServices(ctx: ToolContext): Promise<string> {
   const admin = createAdminClient();
   const { data } = await admin
@@ -130,10 +135,16 @@ async function listServices(ctx: ToolContext): Promise<string> {
   type Row = { id: string; name: string; category: string; price: number | null; duration_minutes: number | null; pre_purchase: boolean };
   const rows = (data ?? []) as Row[];
   if (rows.length === 0) return "No services are listed — hand off to the garage for pricing.";
+  const place = rows.some((r) => r.pre_purchase) ? (await loadVisitBranch(admin, ctx.locationId)).settings.place : "garage";
+  const placeNote = {
+    garage: "The car has to be brought to the garage.",
+    seller: `We only do these where the seller has the car, for a call-out fee. ${ARRANGE_VISIT}`,
+    both: `Ask if they want it at the garage, which you can book, or where the seller has the car, for a call-out fee. If it's at the seller's: ${ARRANGE_VISIT}`,
+  }[place];
   return rows
     .map(
       (s) =>
-        `${s.name} (id: ${s.id}) — ${s.price != null ? `£${Number(s.price).toFixed(2)}` : "price on request"}, ~${s.duration_minutes ?? 60} min${s.pre_purchase ? " — only for someone buying a car they don't own yet" : ""}`,
+        `${s.name} (id: ${s.id}) — ${s.price != null ? `£${Number(s.price).toFixed(2)}` : "price on request"}, ~${s.duration_minutes ?? 60} min${s.pre_purchase ? ` — only for someone buying a car they don't own yet. ${placeNote}` : ""}`,
     )
     .join("\n");
 }
@@ -193,6 +204,9 @@ async function createBooking(
   if (!service) return { result: "That service id doesn't exist — call list_services again." };
   const buyersCar = (service as { pre_purchase: boolean }).pre_purchase ? normalizeRegistration(registration ?? "") : null;
   if (buyersCar !== null) {
+    if ((await loadVisitBranch(admin, ctx.locationId)).settings.place === "seller") {
+      return { result: `Not booked: we only do these inspections where the seller has the car. ${ARRANGE_VISIT}` };
+    }
     if (validateRegistration(buyersCar)) return { result: "Ask for the registration of the car they want to buy, then try again." };
     if (input.buyer_agreed !== true) {
       return {

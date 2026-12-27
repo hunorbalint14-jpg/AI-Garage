@@ -26,7 +26,7 @@ export default async function BookingPaidPage({
   const admin = createAdminClient();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, scheduled_at, paid_amount_pence, service:services(name), location:locations(name, slug, organization:organizations!organization_id(name, slug))")
+    .select("id, scheduled_at, paid_amount_pence, visit_postcode, service:services(name), location:locations(name, slug, organization:organizations!organization_id(name, slug))")
     .eq("id", id)
     .maybeSingle();
 
@@ -34,6 +34,7 @@ export default async function BookingPaidPage({
     id: string;
     scheduled_at: string;
     paid_amount_pence: number | null;
+    visit_postcode: string | null;
     service: { name: string } | null;
     location: { name: string; slug: string; organization: { name: string; slug: string } | null } | null;
   };
@@ -72,7 +73,7 @@ export default async function BookingPaidPage({
         </div>
         <h1 className="text-2xl font-bold">Booking confirmed</h1>
         <p className="mt-3 text-sm text-gray-300">
-          Your <span className="font-semibold">{serviceName}</span> at{" "}
+          Your <span className="font-semibold">{serviceName}</span> {b?.visit_postcode ? "with" : "at"}{" "}
           <span className="font-semibold">{garageName}</span>
           {when ? (
             <>
@@ -82,6 +83,8 @@ export default async function BookingPaidPage({
             "."
           )}
         </p>
+        {/* Anyone with the booking's id can open this page, so not the full address. */}
+        {b?.visit_postcode && <p className="mt-2 text-sm text-gray-300">We&apos;ll come to the car at {b.visit_postcode}.</p>}
         {amount && (
           <p className="mt-2 text-sm text-gray-400">
             Payment of <span className="font-semibold text-gray-200">{amount}</span> received.
