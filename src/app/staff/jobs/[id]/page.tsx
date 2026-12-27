@@ -152,7 +152,7 @@ export default async function JobDetailPage({
     isFeatureEnabled("job_document_summaries"),
   ]);
 
-  const [jobRes, itemsRes, products, cachedServices, quotesRes, staff, timeRes, labourRate] = await Promise.all([
+  const [jobRes, itemsRes, products, cachedServices, quotesRes, staff, timeRes, labourRate, orgRes] = await Promise.all([
     admin
       .from("jobs")
       .select(
@@ -181,6 +181,7 @@ export default async function JobDetailPage({
       .eq("job_id", id)
       .order("started_at", { ascending: true }),
     readLabourChargeRate(admin, ctx.organization.id),
+    admin.from("organizations").select("vat_registered").eq("id", ctx.organization.id).maybeSingle(),
   ]);
 
   const job = jobRes.data as Job | null;
@@ -416,6 +417,7 @@ export default async function JobDetailPage({
         quotes={quotes}
         canSendQuotes={hasPermission(ctx, "quotes_send")}
         labourRate={labourRate}
+        vatRegistered={orgRes.data?.vat_registered !== false}
       />
     </div>
   );

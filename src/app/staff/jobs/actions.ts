@@ -21,7 +21,7 @@ import { logAudit } from "@/lib/audit";
 import { httpUrlOrNull } from "@/lib/safe-url";
 import { durationMinutes } from "@/lib/time-tracking";
 import { applyStockDelta } from "@/lib/stock";
-import { serviceNetUnitPrice, vatRateFor, isVatTreatment, STANDARD_VAT_RATE, type VatTreatment } from "@/lib/vat";
+import { serviceNetUnitPrice, invoicedVatRate, isVatTreatment, STANDARD_VAT_RATE, type VatTreatment } from "@/lib/vat";
 
 // Sum product-linked part quantities for a job → Map<product_id, qty>. Used to
 // move stock on completion/reopen.
@@ -579,7 +579,7 @@ export async function addJobItem(jobId: string, formData: FormData): Promise<Add
     const s = svc as { price: number | null; vat_included: boolean | null; vat_treatment: string | null } | null;
     if (s) {
       lineVatTreatment = isVatTreatment(s.vat_treatment) ? s.vat_treatment : "standard";
-      lineVatRate = vatRateFor(lineVatTreatment);
+      lineVatRate = await invoicedVatRate(admin, ctx.organization.id, lineVatTreatment);
       // A vat_included service price is the advertised gross; the invoice adds
       // VAT on top, so back it out (only when the client submitted the catalogue
       // price unchanged — a hand-edited price is trusted as net).

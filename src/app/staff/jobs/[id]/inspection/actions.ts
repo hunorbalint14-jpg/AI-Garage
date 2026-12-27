@@ -79,7 +79,7 @@ async function ownItem(admin: Admin, locationId: string, itemId: string) {
   const { data } = await admin
     .from("inspection_items")
     .select(
-      "id, template_item_id, section, label, rag, note, inspection:inspections(id, location_id, job_id, status, vehicle:vehicles(registration, make, model))",
+      "id, template_item_id, section, label, rag, note, inspection:inspections(id, location_id, job_id, status, pre_purchase, vehicle:vehicles(registration, make, model))",
     )
     .eq("id", itemId)
     .maybeSingle();
@@ -95,6 +95,7 @@ async function ownItem(admin: Admin, locationId: string, itemId: string) {
       location_id: string;
       job_id: string;
       status: string;
+      pre_purchase: boolean;
       vehicle: VehicleRow | null;
     } | null;
   } | null;
@@ -590,7 +591,7 @@ export async function generateInspectionSummaries(
   try {
     const aiBrief = await getOrgAiBrief(admin, ctx.organization.id).catch(() => null);
     rewrites = await rewriteInspectionFindings(
-      { vehicle, findings, catalogue, aiBrief },
+      { vehicle, findings, catalogue, aiBrief, prePurchase: inspection.pre_purchase },
       { locationId: ctx.location.id, organizationId: ctx.organization.id, userId: ctx.user.id, feature: AI_FEATURE },
     );
   } catch {
@@ -656,6 +657,7 @@ export async function rewriteInspectionFinding(
         findings: [{ id: item.id, section: item.section, label: item.label, rag: item.rag, note: item.note }],
         catalogue,
         aiBrief,
+        prePurchase: item.inspection!.pre_purchase,
       },
       { locationId: ctx.location.id, organizationId: ctx.organization.id, userId: ctx.user.id, feature: AI_FEATURE },
     );

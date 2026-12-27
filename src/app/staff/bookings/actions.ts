@@ -18,7 +18,7 @@ import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { formatDayHours, formatWeeklySummary } from "@/lib/business-hours";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
-import { serviceNetUnitPrice, vatRateFor, isVatTreatment, type VatTreatment } from "@/lib/vat";
+import { serviceNetUnitPrice, invoicedVatRate, isVatTreatment, type VatTreatment } from "@/lib/vat";
 import { logAudit } from "@/lib/audit";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
@@ -429,17 +429,15 @@ export type UpdateBookingStatusResult = { error: string } | { success: true; job
 /** A call-out fee as its own line on a job. The fee includes any VAT, and job lines are stored without it. */
 async function addCallOutItem(
   admin: ReturnType<typeof createAdminClient>,
-  args: { organizationId: string; jobId: string; postcode: string; fee: number; treatment: VatTreatment; paidOnline: boolean },
+  args: { jobId: string; postcode: string; fee: number; treatment: VatTreatment; rate: number; paidOnline: boolean },
 ) {
-  const { data: org } = await admin.from("organizations").select("vat_registered").eq("id", args.organizationId).maybeSingle();
-  const rate = org?.vat_registered === false ? 0 : vatRateFor(args.treatment);
   const { error } = await admin.from("job_items").insert({
     job_id: args.jobId,
     description: `${callOutLabel(args.postcode)}${args.paidOnline ? " (paid online)" : ""}`,
     type: "labour",
     quantity: 1,
-    unit_price: args.paidOnline ? 0 : serviceNetUnitPrice(args.fee, true, rate),
-    vat_rate: rate,
+    unit_price: args.paidOnline ? 0 : serviceNetUnitPrice(args.fee, true, args.rate),
+    vat_rate: args.rate,
     vat_treatment: args.treatment,
   });
   if (error) console.error("[bookings] call-out line failed", { jobId: args.jobId, error: error.message });
@@ -534,7 +532,7 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
       // With a plan, only the call-out fee was paid online. The invoice takes the service off.
       const paidOnline = paid && !booking.covered_by_plan;
       const svcTreatment = isVatTreatment(service.vat_treatment) ? service.vat_treatment : "standard";
-      const svcRate = vatRateFor(svcTreatment);
+      const svcRate = await invoicedVatRate(admin, ctx.organization.id, svcTreatment);
       await admin.from("job_items").insert({
         job_id: job.id,
         description: paidOnline ? `${service.name} (paid online)` : service.name,
@@ -551,11 +549,11 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
       });
       if (booking.visit_postcode && Number(booking.visit_fee) > 0) {
         await addCallOutItem(admin, {
-          organizationId: ctx.organization.id,
           jobId: job.id,
           postcode: booking.visit_postcode,
           fee: Number(booking.visit_fee),
           treatment: svcTreatment,
+          rate: svcRate,
           paidOnline: paid,
         });
       }
@@ -727,13 +725,14 @@ export async function markVisitWasted(bookingId: string): Promise<UpdateBookingS
     if (jobError) console.error("[markVisitWasted] job failed", { bookingId, error: jobError.message });
     else {
       jobId = job.id as string;
-      const treatment = booking.service?.vat_treatment;
+      const booked = booking.service?.vat_treatment;
+      const treatment = isVatTreatment(booked) ? booked : "standard";
       await addCallOutItem(admin, {
-        organizationId: ctx.organization.id,
         jobId,
         postcode: booking.visit_postcode,
         fee: feePence / 100,
-        treatment: isVatTreatment(treatment) ? treatment : "standard",
+        treatment,
+        rate: await invoicedVatRate(admin, ctx.organization.id, treatment),
         paidOnline: false,
       });
     }

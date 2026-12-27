@@ -74,6 +74,7 @@ export function JobDetail({
   quotes,
   canSendQuotes,
   labourRate,
+  vatRegistered,
 }: {
   job: Job;
   items: JobItem[];
@@ -84,6 +85,7 @@ export function JobDetail({
   canSendQuotes: boolean;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate: number | null;
+  vatRegistered: boolean;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -124,7 +126,7 @@ export function JobDetail({
     // Line prices are ex-VAT (the invoice adds VAT on top), so a VAT-inclusive
     // catalogue price is backed out here — the total then matches the
     // advertised price. Mirrors the server conversion in addJobItem.
-    const rate = vatRateFor(isVatTreatment(s.vat_treatment) ? s.vat_treatment : "standard");
+    const rate = vatRegistered ? vatRateFor(isVatTreatment(s.vat_treatment) ? s.vat_treatment : "standard") : 0;
     setItemUnitPrice(String(serviceNetUnitPrice(s.price ?? 0, s.vat_included, rate)));
     setLabourHint(null);
   }

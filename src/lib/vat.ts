@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 export const STANDARD_VAT_RATE = 20;
 
 // UK VAT treatment of a catalogue service. `standard` carries the standard
@@ -20,6 +22,13 @@ export function isVatTreatment(v: unknown): v is VatTreatment {
 
 export function vatRateFor(treatment: VatTreatment, standardRate: number = STANDARD_VAT_RATE): number {
   return treatment === "standard" ? standardRate : 0;
+}
+
+// The rate a garage's invoice will add for this treatment. An unregistered
+// garage adds none, so none may be taken off a VAT-inclusive price either.
+export async function invoicedVatRate(admin: SupabaseClient, organizationId: string, treatment: VatTreatment): Promise<number> {
+  const { data: org } = await admin.from("organizations").select("vat_registered").eq("id", organizationId).maybeSingle();
+  return org?.vat_registered === false ? 0 : vatRateFor(treatment);
 }
 
 // Treatment of a stored line. Lines written since the vat_treatment snapshot
