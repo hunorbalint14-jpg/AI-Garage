@@ -56,3 +56,17 @@ for (const path of SECTIONS) {
     expect(errors, `client errors on ${path}`).toEqual([]);
   });
 }
+
+// With a real sign-in: the proxy tells the page when the 12 hours end, and the
+// open page reloads itself then, once. (The server's clock hasn't moved, so
+// here it lands back on /staff rather than on the sign-in page.)
+test("an open page reloads itself at the 12-hour limit", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/staff");
+  let loads = 0;
+  page.on("load", () => loads++);
+  await page.clock.fastForward("12:00:01");
+  await expect.poll(() => loads).toBe(1);
+  await page.clock.runFor(5_000);
+  expect(loads).toBe(1);
+});

@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CookieBanner } from "@/components/cookie-banner";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { ConfirmProvider } from "@/components/confirm-provider";
+import { SessionTimeout } from "@/components/session-timeout";
 import { TrackPageview } from "@/components/track-pageview";
 
 const geistSans = Geist({
@@ -95,6 +96,7 @@ export default function RootLayout({
         {/* First-party traffic beacon → /api/collect (same-origin, cookieless).
             Admin-host hits are dropped server-side. */}
         <TrackPageview />
+        <SessionTimeout />
       </body>
     </html>
   );

@@ -26,7 +26,7 @@ Unit tests are colocated `*.test.ts` files (vitest, ~40 of them under `src/lib/`
 Multi-tenant SaaS for UK garages. Next.js 16 App Router + TypeScript + Tailwind 4 + shadcn/ui (`base-nova` style), backed by Supabase (Postgres + Auth), deployed on Vercel.
 
 ### Two portals (same Next.js app)
-- **Staff portal** — [src/app/staff/](src/app/staff/) — garage employees. Supabase auth + 12-hour absolute session timeout enforced in [src/lib/supabase/middleware.ts](src/lib/supabase/middleware.ts) via a `SESSION_STARTED_COOKIE`.
+- **Staff portal** — [src/app/staff/](src/app/staff/) — garage employees. Supabase auth + 12-hour absolute session timeout enforced in [src/lib/supabase/middleware.ts](src/lib/supabase/middleware.ts) from the sign-in time in the token (`amr`); [src/components/session-timeout.tsx](src/components/session-timeout.tsx) reloads an open page when the limit is reached.
 - **Customer-facing** — [src/app/(customer)/](src/app/(customer)/), `/dashboard`, `/book`, `/quote/[slug]`, `/invoice/[id]`, `/pay/[id]` — a mix of authenticated owner routes and token-gated public routes (no login required).
 
 ### Multi-tenancy

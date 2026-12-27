@@ -10,8 +10,6 @@
 //
 // Uses Web Crypto (not node:crypto) so it works in the Edge runtime too. A
 // tampered / legacy / expired value reads back as null.
-//
-// Mirrors src/lib/session-cookie.ts.
 
 const enc = new TextEncoder();
 const MAX_MFA_MS = 12 * 60 * 60 * 1000; // 12 hours

@@ -787,7 +787,7 @@ organization  (slug, name, branding, billing, accounting, Stripe Connect)
         <div class="tag">supabase auth · webauthn · mfa</div>
       </div>
 
-      <p class="lede2">Authentication uses Supabase Auth: email and password, a magic link for customers, and WebAuthn passkeys for staff and customers. Org-level roles get a passkey step-up as MFA. Sessions are cookie-based, with a 12-hour absolute cap enforced server-side by GoTrue's <code>[auth.sessions] timebox</code>. JWTs are ES256 and verified locally with <code>getClaims()</code>, so reading the user doesn't cost a network hop to Auth.</p>
+      <p class="lede2">Authentication uses Supabase Auth: email and password, a magic link for customers, and WebAuthn passkeys for staff and customers. Org-level roles get a passkey step-up as MFA. Sessions are cookie-based, with a 12-hour absolute cap enforced by the proxy from the token's sign-in time. JWTs are ES256 and verified locally with <code>getClaims()</code>, so reading the user doesn't cost a network hop to Auth.</p>
 
       <div class="cols-2">
         <div>
@@ -806,8 +806,8 @@ organization  (slug, name, branding, billing, accounting, Stripe Connect)
           <ol>
             <li>The login server action calls Supabase Auth, which sets the <code>sb-*</code> cookies. Staff go through <code>/staff/select-branch</code>, which lets multi-branch users pick one and sets the <code>active_location</code> cookie; single-branch users go straight in.</li>
             <li>For owners, admins and accountants the staff layout checks for a passkey step-up (the signed <code>ai_mfa_verified</code> cookie). By default it only nudges; with <code>OWNER_MFA_ENFORCED=true</code> it hard-blocks at <code>/staff/mfa</code>.</li>
-            <li>GoTrue refuses to refresh a session older than 12 h (the server-authoritative cap). The proxy also stamps <code>ai_session_started_at</code> and signs out early past 12 h, redirecting to <code>/staff/login?expired=1</code> (or returning 401 for <code>/api/*</code>). The stamp cookie must outlive the cap: when its <code>maxAge</code> equalled the cap, it deleted itself and users stayed logged in for days (#580).</li>
-            <li>Sign-out is a server action that calls <code>signOut()</code> and clears the stamp.</li>
+            <li>The proxy signs out any session more than 12 h after the sign-in time in its token (<code>amr</code>), redirecting to <code>/staff/login?expired=1</code> (or returning 401 for <code>/api/*</code>). It also sets a readable <code>ai_session_expires_at</code> cookie, which <code>SessionTimeout</code> uses to reload an open page at the limit. The check never trusts that cookie.</li>
+            <li>Sign-out is a server action that calls <code>signOut()</code>.</li>
           </ol>
         </div>
       </div>
@@ -2715,7 +2715,7 @@ it("denies without my_perm", async () =&gt; {
             <li><strong>RLS audit</strong> (#458) — each role was simulated in psql against every table. It found and fixed anonymous exposure on <code>organizations</code>. The #619 hardening added a vehicle → org cross-check to the tyre tables' <code>WITH CHECK</code> clauses.</li>
             <li><strong>Deny-all tables</strong> — <code>doc_shares</code>, <code>page_views</code>, <code>accounting_connections</code> and <code>supplier_integrations</code> have no client policies at all, and are reached only through the service role.</li>
             <li><strong>Service-role key</strong> only in <code>lib/supabase/admin.ts</code>. It's used by webhooks, cron, token-gated public routes, the operator portal, and staff actions <em>after</em> an explicit permission check.</li>
-            <li><strong>12-hour absolute session</strong> — enforced server-side by GoTrue <code>[auth.sessions] timebox = "12h"</code>. The <code>ai_session_started_at</code> cookie in <code>updateSession()</code> gives a friendlier early sign-out. Prod needs <code>supabase config push</code> (or the Dashboard setting), because the <code>[auth]</code> config isn't a migration.</li>
+            <li><strong>12-hour absolute session</strong> — enforced in <code>updateSession()</code> from the sign-in time in the verified token. GoTrue <code>[auth.sessions] timebox = "12h"</code> is a second limit, but it needs the Supabase Pro plan and is off in prod.</li>
             <li><strong>MFA</strong> — a passkey step-up for owners, admins and accountants (<code>lib/mfa.ts</code>). It nudges by default and hard-blocks with <code>OWNER_MFA_ENFORCED=true</code>. Passkeys are available to staff and customers, with the root domain as RP id.</li>
             <li><strong>Signed webhooks</strong> — Stripe, Resend (svix) and Twilio are verified; a failed signature returns 400 with no side effects. Stripe events are claimed once in <code>stripe_webhook_events</code>.</li>
             <li><strong>Cron auth</strong> — the <code>CRON_SECRET</code> bearer is compared with <code>safeEqual</code> (constant time).</li>
@@ -2756,7 +2756,7 @@ it("denies without my_perm", async () =&gt; {
 
       <div class="note warn">
         <span class="label">Open follow-ups</span>
-        Push the GoTrue session timebox to prod. Complete the data-protection review of tyre-care marketing sends before the <code>tyre_care</code> flag goes on. Get accountant sign-off on the VAT treatment (#451). Add a GC pass for orphaned videos in <code>job-quote-videos</code>.
+        Turn on the GoTrue session timebox in prod if it moves to the Supabase Pro plan. Complete the data-protection review of tyre-care marketing sends before the <code>tyre_care</code> flag goes on. Get accountant sign-off on the VAT treatment (#451). Add a GC pass for orphaned videos in <code>job-quote-videos</code>.
       </div>
     </section>
 

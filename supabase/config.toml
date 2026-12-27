@@ -277,9 +277,10 @@ max_frequency = "5s"
 # Configure logged in session timeouts.
 [auth.sessions]
 # Absolute session cap. GoTrue invalidates the refresh-token chain this long
-# after sign-in, server-side — the authoritative enforcement of the 12-hour
-# policy that src/lib/supabase/middleware.ts mirrors for UX/audit. Unlike the
-# client cookie, a deleted/tampered cookie cannot push this forward.
+# after sign-in, server-side — a second enforcement of the 12-hour
+# policy that src/lib/supabase/middleware.ts also enforces from the token's
+# sign-in time. Production is on the Supabase Free plan, which can't set this,
+# so there the middleware is the only limit.
 timebox = "12h"
 # Optional idle timeout (defense-in-depth). Left disabled to preserve current
 # UX (policy is absolute-only); enable if idle logout is desired.

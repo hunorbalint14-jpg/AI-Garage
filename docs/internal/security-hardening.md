@@ -54,6 +54,8 @@ Existing `/docs/[slug]` per-route headers are correct and more restrictive — k
 - Reset-token sig compare `sig !== expected`: `reset-password/actions.ts`.
 
 ### 1.4 Sign the session-timeout cookie — `src/lib/supabase/middleware.ts`
+> Superseded: the limit now counts from the sign-in time in the verified token (`amr`), so there is no start cookie to edit or lose.
+
 `ai_session_started_at` is a plain unsigned timestamp. httpOnly stops JS, but a user can edit it via devtools to extend their own session past the 12h cap.
 - Store `${ts}.${hmac(ts)}` (HMAC-SHA256, secret `SUPABASE_SERVICE_ROLE_KEY`, like `oauth-state.ts`).
 - On read: verify sig with `timingSafeEqual`; missing/invalid → treat as expired.

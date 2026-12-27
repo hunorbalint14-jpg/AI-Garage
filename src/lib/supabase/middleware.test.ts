@@ -11,10 +11,6 @@ const getClaims = vi.fn();
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({ auth: { getClaims, signOut: vi.fn() } }),
 }));
-vi.mock("@/lib/session-cookie", () => ({
-  makeSessionStartValue: vi.fn(async () => "stamp"),
-  readSessionStart: vi.fn(async () => 0), // a session started long ago: expired
-}));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
@@ -31,6 +27,13 @@ const forwarded = (res: Response, name: string) => res.headers.get(`x-middleware
 beforeEach(() => {
   vi.clearAllMocks();
   getClaims.mockResolvedValue({ data: { claims: null } });
+});
+
+const HOUR = 3600;
+const signedInHoursAgo = (hours: number) => ({
+  sub: "u_1",
+  email: "a@b.test",
+  amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - hours * HOUR }],
 });
 
 describe("updateSession request headers", () => {
@@ -61,7 +64,7 @@ describe("updateSession request headers", () => {
 
 describe("session-timeout audit", () => {
   const expire = (headers: Record<string, string>, extras: Record<string, string>) => {
-    getClaims.mockResolvedValue({ data: { claims: { sub: "u_1", email: "a@b.test" } } });
+    getClaims.mockResolvedValue({ data: { claims: signedInHoursAgo(13) } });
     const db = createTableFake({
       organizations: [
         { id: "o_acme", slug: "acme" },
@@ -71,7 +74,7 @@ describe("session-timeout audit", () => {
     vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
     return updateSession(
       new NextRequest("https://acme.ai-garage.test/staff", {
-        headers: { ...headers, cookie: "ai_session_started_at=old" },
+        headers,
       }),
       extras,
     );
@@ -85,5 +88,38 @@ describe("session-timeout audit", () => {
   it("never under one named by a client header", async () => {
     await expire({ "x-tenant-slug": "victim-garage" }, {});
     expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "auth.logout", organizationId: null }));
+  });
+});
+
+describe("12-hour limit", () => {
+  const visit = (claims: unknown, path = "/staff", cookie = "") => {
+    getClaims.mockResolvedValue({ data: { claims } });
+    return updateSession(new NextRequest(`https://acme.ai-garage.test${path}`, { headers: { cookie } }), {});
+  };
+
+  it("lets a recent sign-in through and tells the page when it ends", async () => {
+    const claims = signedInHoursAgo(1);
+    const res = await visit(claims);
+    expect(res.headers.get("location")).toBeNull();
+    const cookie = res.cookies.get("ai_session_expires_at");
+    expect(cookie?.value).toBe(String((claims.amr[0].timestamp + 12 * HOUR) * 1000));
+    expect(cookie?.httpOnly).toBeFalsy();
+  });
+
+  // The old limit lived in a 7-day cookie: once that was gone, a login left
+  // for longer got a fresh 12 hours without signing in.
+  it("signs out an old login that carries no cookie at all", async () => {
+    const res = await visit(signedInHoursAgo(8 * 24));
+    expect(res.headers.get("location")).toBe("https://acme.ai-garage.test/staff/login?expired=1");
+  });
+
+  it("ignores an edited expiry cookie", async () => {
+    const res = await visit(signedInHoursAgo(13), "/dashboard", `ai_session_expires_at=${Date.now() + 1e9}`);
+    expect(res.headers.get("location")).toBe("https://acme.ai-garage.test/login?expired=1");
+  });
+
+  it("treats a token with no sign-in time as expired", async () => {
+    const res = await visit({ sub: "u_1" }, "/api/x");
+    expect(res.status).toBe(401);
   });
 });
