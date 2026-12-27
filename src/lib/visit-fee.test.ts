@@ -77,9 +77,13 @@ describe("measuring the distance", () => {
     expect(body).not.toMatch(/High Street|Sam|07700/);
   });
 
-  it("isn't needed for a set fee", async () => {
+  it("isn't needed for a set fee, unless the car is outside the area and the garage goes further", async () => {
+    const further = { place: "seller" as const, ...setFee, further: true, minimumFee: 40, pricePerMile: 0.5, maxMiles: 20 };
     await read({ place: "seller", ...setFee }, { visitFeeShown: "3500" });
+    expect(await read(further, { visitFeeShown: "3500" })).toMatchObject({ visit: { visit_fee: 35 } });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(await read(further, { visitPostcode: "SM2 4AB", visitFeeShown: "5000" })).toMatchObject({ visit: { visit_fee: 50 } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([

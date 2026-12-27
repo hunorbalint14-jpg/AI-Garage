@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { getVisitFee } from "@/app/book/visit-actions";
-import { normalizePostcode, poundsText, type VisitQuote, type VisitSettings } from "@/lib/visits";
+import { milesText, normalizePostcode, poundsText, type VisitQuote, type VisitSettings } from "@/lib/visits";
 
 export type VisitPlace = VisitSettings["place"];
 
@@ -179,7 +179,7 @@ function VisitQuoteText({ quote, both, classes }: { quote: VisitQuote | { error:
   return (
     <p className={classes.panel}>
       <strong>Call-out fee: {poundsText(quote.pence / 100)}</strong>
-      {quote.miles !== undefined && ` for ${quote.miles} miles there and back. Distance from Google Maps.`}
+      {quote.miles !== undefined && `${milesText(quote)}. Distance from Google Maps.`}
     </p>
   );
 }

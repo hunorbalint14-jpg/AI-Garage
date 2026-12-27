@@ -51,7 +51,7 @@ async function clean() {
   await must(admin.from("vehicles").delete().eq("organization_id", organizationId).in("registration", [REG, SELLERS_REG]));
   if (ids.length > 0) await must(admin.from("customers").delete().in("id", ids));
   await must(admin.from("services").delete().eq("name", SERVICE));
-  await must(admin.from("locations").update({ inspection_visits: null }).eq("id", locationId));
+  await must(admin.from("locations").update({ inspection_visits: null, address: null }).eq("id", locationId));
 }
 
 test.beforeAll(async () => {
@@ -309,14 +309,18 @@ test("a garage offers visits, a buyer books one, and staff see where to go", asy
   );
   expect(reasons!.length).toBeGreaterThan(3);
 
-  // Charged per mile, but the distance can't be measured here: nothing to pay, and the garage sets the fee.
-  await must(
-    admin
-      .from("locations")
-      .update({ inspection_visits: { place: "both", charge: "per_mile", pricePerMile: 0.75, maxMiles: 25, travelMinutes: 30, atOnce: 2 } })
-      .eq("id", locationId),
-  );
-  await bookVisit(BUYER, "SM1 4AB");
+  // Outside the area the garage charges a minimum plus miles, but the distance can't be measured here:
+  // nothing to pay, and the garage sets the fee.
+  await must(admin.from("locations").update({ address: "1 Garage Lane, Sutton" }).eq("id", locationId));
+  await page.goto("/staff/settings?tab=booking");
+  await page.getByLabel("Also go further, for a minimum fee plus a charge per mile").check();
+  await page.getByLabel("Minimum fee, including any VAT (£)").fill("40");
+  await page.getByLabel("Price per mile, including any VAT (£)").fill("0.75");
+  await page.getByLabel("Furthest you'll go, one way (miles)").fill("25");
+  await page.getByLabel("Visits at the same time").fill("2");
+  await visits.getByRole("button", { name: "Save" }).click();
+  await expect(visits.getByText("Saved.")).toBeVisible();
+  await bookVisit(BUYER, "SM2 4AB");
   await expect(buyer.getByText(/We can't work out the call-out fee right now/)).toBeVisible();
   await pickTime();
   await buyer.getByRole("button", { name: /^Confirm/ }).click();
@@ -331,6 +335,6 @@ test("a garage offers visits, a buyer books one, and staff see where to go", asy
   await page.getByRole("button", { name: "Visit wasted" }).click();
   await page.getByRole("button", { name: "Mark as wasted" }).click();
   await page.waitForURL(/\/staff\/jobs\/[0-9a-f-]{36}/);
-  await expect(page.getByText("Call-out fee, visit to SM1 4AB").first()).toBeVisible();
+  await expect(page.getByText("Call-out fee, visit to SM2 4AB").first()).toBeVisible();
   expect((await must(admin.from("bookings").select("status").eq("id", unpriced!.id).single()))!.status).toBe("no_show");
 });

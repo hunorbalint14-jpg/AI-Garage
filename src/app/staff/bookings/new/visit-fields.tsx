@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { poundsText, type VisitSettings } from "@/lib/visits";
+import { milesText, poundsText, type VisitSettings } from "@/lib/visits";
 import { quoteVisitForStaff } from "../actions";
 
 /** Where a pre-purchase inspection happens. Staff can type any fee, or have it worked out. */
@@ -35,7 +35,7 @@ export function StaffVisitFields({
       setNote(
         quote.miles === undefined
           ? "Your set fee for that area."
-          : `${quote.miles} miles there and back comes to ${poundsText(quote.pence / 100)}. Distance from Google Maps.`,
+          : `${poundsText(quote.pence / 100)}${milesText(quote)}. Distance from Google Maps.`,
       );
     });
   }

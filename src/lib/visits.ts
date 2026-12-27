@@ -15,6 +15,10 @@ export type VisitSettings = {
   fee: number;
   /** Start of the postcode, e.g. "SM1", or "CR" for all of Croydon. */
   areas: string[];
+  /** With a set fee: also go outside the areas, for minimumFee plus pricePerMile. */
+  further: boolean;
+  /** Pounds, added to the miles outside the areas. */
+  minimumFee: number;
   /** Pounds, charged there and back. */
   pricePerMile: number;
   /** Furthest drive, one way. */
@@ -30,6 +34,8 @@ export const DEFAULT_VISITS: VisitSettings = {
   charge: "set_fee",
   fee: 0,
   areas: [],
+  further: false,
+  minimumFee: 0,
   pricePerMile: 0,
   maxMiles: 0,
   travelMinutes: 30,
@@ -56,23 +62,32 @@ export function validateVisitSettings(form: FormData, hasAddress: boolean): { er
   if (!Number.isInteger(atOnce) || atOnce < 1 || atOnce > 20) return { error: "Visits at once must be between 1 and 20." };
   const shared = { ...DEFAULT_VISITS, place, travelMinutes, atOnce };
 
-  if (text("charge") === "per_mile") {
-    const pricePerMile = Math.round(Number(text("pricePerMile")) * 100) / 100;
+  const pounds = (name: string) => Math.round(Number(text(name) || NaN) * 100) / 100;
+  const charge = text("charge") === "per_mile" ? "per_mile" : "set_fee";
+  const further = charge === "set_fee" && form.get("further") === "on";
+  let mileage = {};
+  if (charge === "per_mile" || further) {
+    const pricePerMile = pounds("pricePerMile");
     if (!(pricePerMile > 0 && pricePerMile <= 20)) return { error: "Enter a price per mile, up to £20." };
     const maxMiles = Number(text("maxMiles"));
     if (!(maxMiles >= 1 && maxMiles <= 200)) return { error: "Furthest distance must be between 1 and 200 miles." };
     if (!hasAddress) return { error: "Add this branch's address first, so the miles can be worked out from it." };
-    return { value: { ...shared, charge: "per_mile", pricePerMile, maxMiles } };
+    mileage = { pricePerMile, maxMiles };
   }
+  if (charge === "per_mile") return { value: { ...shared, charge, ...mileage } };
 
-  const fee = Math.round(Number(text("fee") || NaN) * 100) / 100;
+  const fee = pounds("fee");
   if (!(fee >= 0 && fee <= 1000)) return { error: "Enter the call-out fee, up to £1,000. Use 0 if visits are free." };
   const areas = [...new Set(text("areas").toUpperCase().split(/[\s,;]+/).filter(Boolean))];
   if (areas.length === 0) return { error: "Enter the postcode areas you cover, such as SM1, CR0." };
   const wrong = areas.find((a) => !AREA_RE.test(a));
   if (wrong) return { error: `"${wrong.slice(0, 20)}" isn't the start of a postcode. Use areas such as SM1 or CR0.` };
   if (areas.length > 100) return { error: "Enter up to 100 postcode areas." };
-  return { value: { ...shared, charge: "set_fee", fee, areas } };
+  if (!further) return { value: { ...shared, charge, fee, areas } };
+
+  const minimumFee = pounds("minimumFee");
+  if (!(minimumFee >= 0 && minimumFee <= 1000)) return { error: "Enter the minimum fee for cars further away, up to £1,000." };
+  return { value: { ...shared, charge, fee, areas, further, minimumFee, ...mileage } };
 }
 
 /** "sm14ab" → "SM1 4AB". Null when it isn't a full UK postcode. */
@@ -88,17 +103,22 @@ export function inAreas(postcode: string, areas: string[]): boolean {
 }
 
 export type VisitQuote =
-  /** miles: there and back, only when charged per mile. */
-  | { kind: "fee"; pence: number; miles?: number }
+  /** miles: there and back, only when charged per mile. minimumPence: the part of pence that isn't for miles. */
+  | { kind: "fee"; pence: number; miles?: number; minimumPence?: number }
   | { kind: "too_far" }
   /** The distance lookup failed: the garage confirms the fee. Never guessed. */
   | { kind: "unknown" };
 
 const METRES_PER_MILE = 1609.344;
 
+/** False when a set fee, or a refusal, needs no distance lookup. */
+export function chargesMiles(s: VisitSettings, postcode: string): boolean {
+  return s.charge === "per_mile" || (s.further && !inAreas(postcode, s.areas));
+}
+
 /** drivingMetres is one way, or null when it couldn't be looked up. */
 export function priceVisit(s: VisitSettings, postcode: string, drivingMetres: number | null): VisitQuote {
-  if (s.charge === "set_fee") {
+  if (!chargesMiles(s, postcode)) {
     return inAreas(postcode, s.areas) ? { kind: "fee", pence: Math.round(s.fee * 100) } : { kind: "too_far" };
   }
   if (drivingMetres === null) return { kind: "unknown" };
@@ -106,7 +126,13 @@ export function priceVisit(s: VisitSettings, postcode: string, drivingMetres: nu
   const oneWay = Math.round((drivingMetres / METRES_PER_MILE) * 10) / 10;
   if (oneWay > s.maxMiles) return { kind: "too_far" };
   const miles = Math.round(oneWay * 20) / 10;
-  return { kind: "fee", pence: Math.round(miles * s.pricePerMile * 100), miles };
+  const minimumPence = s.charge === "set_fee" ? Math.round(s.minimumFee * 100) : 0;
+  return {
+    kind: "fee",
+    pence: minimumPence + Math.round(miles * s.pricePerMile * 100),
+    miles,
+    ...(minimumPence > 0 && { minimumPence }),
+  };
 }
 
 export type VisitDetails = { visit_postcode: string; visit_address: string; seller_name: string; seller_phone: string };
@@ -132,6 +158,13 @@ type Visit = { visit_postcode?: string | null; visit_address?: string | null };
 /** One line. Just the postcode once the seller's details are deleted, null when the car comes to the garage. */
 export function visitAddressLine(b: Visit): string | null {
   return b.visit_postcode ? [b.visit_address, b.visit_postcode].filter(Boolean).join(", ") : null;
+}
+
+/** " for 24.6 miles there and back", with the sum spelled out when there's a minimum fee. Empty for a set fee. */
+export function milesText(q: VisitQuote & { kind: "fee" }): string {
+  if (q.miles === undefined) return "";
+  const drive = `${q.miles} miles there and back`;
+  return q.minimumPence ? `: ${poundsText(q.minimumPence / 100)}, plus ${poundsText((q.pence - q.minimumPence) / 100)} for ${drive}` : ` for ${drive}`;
 }
 
 export function directionsUrl(address: string): string {

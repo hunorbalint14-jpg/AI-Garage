@@ -4,6 +4,7 @@ import {
   checkoutLines,
   DEFAULT_VISITS,
   inAreas,
+  milesText,
   normalizePostcode,
   parseVisitSettings,
   priceVisit,
@@ -20,6 +21,8 @@ const form = (values: Record<string, string>) => {
 const setFee = { place: "seller", charge: "set_fee", fee: "35", areas: "sm1, SM2 cr;sm1", travelMinutes: "30", atOnce: "1" };
 const perMile = { place: "both", charge: "per_mile", pricePerMile: "0.75", maxMiles: "25", travelMinutes: "45", atOnce: "2" };
 
+const goFurther = { ...setFee, further: "on", minimumFee: "40", pricePerMile: "0.75", maxMiles: "25" };
+
 describe("validateVisitSettings", () => {
   it("keeps only what the chosen way of charging needs", () => {
     expect(validateVisitSettings(form(setFee), false)).toEqual({
@@ -28,6 +31,11 @@ describe("validateVisitSettings", () => {
     expect(validateVisitSettings(form(perMile), true)).toEqual({
       value: { ...DEFAULT_VISITS, place: "both", charge: "per_mile", pricePerMile: 0.75, maxMiles: 25, travelMinutes: 45, atOnce: 2 },
     });
+    expect(validateVisitSettings(form(goFurther), true)).toMatchObject({
+      value: { charge: "set_fee", fee: 35, areas: ["SM1", "SM2", "CR"], further: true, minimumFee: 40, pricePerMile: 0.75, maxMiles: 25 },
+    });
+    // Only an option of the set fee.
+    expect(validateVisitSettings(form({ ...goFurther, charge: "per_mile" }), true)).toMatchObject({ value: { further: false, minimumFee: 0 } });
     expect(validateVisitSettings(form({ ...perMile, place: "garage" }), true)).toEqual({ value: DEFAULT_VISITS });
   });
 
@@ -40,6 +48,9 @@ describe("validateVisitSettings", () => {
     ["a full postcode as an area", { ...setFee, areas: "SM1 4AB" }],
     ["no price per mile", { ...perMile, pricePerMile: "0" }],
     ["no furthest distance", { ...perMile, maxMiles: "" }],
+    ["going further with no minimum fee", { ...goFurther, minimumFee: "" }],
+    ["going further with no price per mile", { ...goFurther, pricePerMile: "" }],
+    ["going further with no furthest distance", { ...goFurther, maxMiles: "" }],
     ["travel that isn't a number", { ...perMile, travelMinutes: "soon" }],
     ["nobody to send", { ...perMile, atOnce: "0" }],
   ])("refuses %s", (_what, values) => {
@@ -48,6 +59,7 @@ describe("validateVisitSettings", () => {
 
   it("won't charge per mile from a branch with no address", () => {
     expect(validateVisitSettings(form(perMile), false)).toEqual({ error: expect.stringContaining("address") });
+    expect(validateVisitSettings(form(goFurther), false)).toEqual({ error: expect.stringContaining("address") });
   });
 
   it("treats a branch that never set this as garage only", () => {
@@ -89,6 +101,16 @@ describe("priceVisit", () => {
   it("stops at the furthest distance", () => {
     expect(priceVisit(byMile, "SM1 4AB", miles(25))).toMatchObject({ kind: "fee", miles: 50 });
     expect(priceVisit(byMile, "SM1 4AB", miles(25.1))).toEqual({ kind: "too_far" });
+  });
+
+  it("outside the area, charges a minimum fee plus the miles if the garage goes further", () => {
+    const both = { ...fixed, further: true, minimumFee: 40, pricePerMile: 0.75, maxMiles: 25 };
+    expect(priceVisit(both, "SM1 4AB", null)).toEqual({ kind: "fee", pence: 3500 });
+    const quote = priceVisit(both, "SM2 4AB", miles(12.34));
+    expect(quote).toEqual({ kind: "fee", pence: 5845, miles: 24.6, minimumPence: 4000 });
+    expect(milesText(quote as never)).toBe(": £40.00, plus £18.45 for 24.6 miles there and back");
+    expect(priceVisit(both, "SM2 4AB", miles(25.1))).toEqual({ kind: "too_far" });
+    expect(priceVisit(both, "SM2 4AB", null)).toEqual({ kind: "unknown" });
   });
 
   it("never guesses a distance it couldn't look up", () => {

@@ -1,6 +1,6 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { addressOneLine } from "@/lib/garage-identity";
-import { parseVisitSettings, priceVisit, readVisitDetails, type VisitDetails, type VisitQuote, type VisitSettings } from "@/lib/visits";
+import { chargesMiles, parseVisitSettings, priceVisit, readVisitDetails, type VisitDetails, type VisitQuote, type VisitSettings } from "@/lib/visits";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -49,7 +49,7 @@ export async function quoteVisit(
   { address, settings }: { address: string | null; settings: VisitSettings },
   postcode: string,
 ): Promise<VisitQuote> {
-  const metres = settings.charge === "per_mile" && address ? await drivingMetres(address, postcode) : null;
+  const metres = address && chargesMiles(settings, postcode) ? await drivingMetres(address, postcode) : null;
   return priceVisit(settings, postcode, metres);
 }
 
