@@ -99,28 +99,6 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
       {visit && (
         <>
           <div className="flex flex-col gap-1">
-            <label htmlFor="visit-address" className={classes.label}>Address *</label>
-            <AddressInput
-              key={state.locationId}
-              locationId={state.locationId}
-              id="visit-address"
-              name="visitAddress"
-              required
-              maxLength={300}
-              autoComplete="off"
-              placeholder="House number, street and town"
-              className={classes.input}
-              value={address}
-              onValueChange={setAddress}
-              onPick={(found, text) => {
-                setAddress(found?.line || text);
-                // Google sometimes has no postcode. Never keep the last address's postcode and fee.
-                setPostcode(found?.postcode ?? "");
-                state.lookUp(found?.postcode ?? "");
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
             <label htmlFor="visit-postcode" className={classes.label}>Postcode of where the car is *</label>
             <input
               id="visit-postcode"
@@ -138,6 +116,28 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
               onBlur={() => !quote && !looking && state.lookUp(postcode)}
               aria-describedby="visit-fee"
               className={`${classes.input} uppercase`}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="visit-address" className={classes.label}>Address *</label>
+            <AddressInput
+              key={state.locationId}
+              locationId={state.locationId}
+              postcode={postcode}
+              id="visit-address"
+              name="visitAddress"
+              required
+              maxLength={300}
+              autoComplete="off"
+              placeholder={normalizePostcode(postcode) ? "Start with the house number" : "House number, street and town"}
+              className={classes.input}
+              value={address}
+              onValueChange={setAddress}
+              onPick={(found) => {
+                setAddress(found.line);
+                setPostcode(found.postcode);
+                if (found.postcode !== normalizePostcode(postcode)) state.lookUp(found.postcode);
+              }}
             />
           </div>
           <input

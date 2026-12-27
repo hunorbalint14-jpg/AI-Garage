@@ -4,6 +4,7 @@ import { findAddress, suggestAddresses, type AddressSuggestion, type FoundAddres
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadVisitBranch } from "@/lib/visit-fee";
+import { normalizePostcode } from "@/lib/visits";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,9 +20,11 @@ export async function searchAddresses(
   locationId: string,
   input: string,
   session: string | null,
-): Promise<{ session: string; suggestions: AddressSuggestion[] } | null> {
-  if (String(input).trim().length < 4 || !(await allowed(locationId))) return null;
-  return suggestAddresses(String(input), session === null ? null : String(session));
+  postcode: string,
+): Promise<{ session: string; near: boolean; suggestions: AddressSuggestion[] } | null> {
+  const area = normalizePostcode(String(postcode));
+  if (String(input).trim().length < (area ? 1 : 4) || !(await allowed(locationId))) return null;
+  return suggestAddresses(String(input), session === null ? null : String(session), area);
 }
 
 export async function pickAddress(locationId: string, id: string, session: string): Promise<FoundAddress | null> {

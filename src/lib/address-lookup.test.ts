@@ -23,11 +23,30 @@ describe("suggestAddresses", () => {
     fetchMock.mockImplementation(async () =>
       Response.json({ suggestions: [{ placePrediction: { placeId: "p_1", text: { text: "12 High Street, Sutton, UK" } } }, { queryPrediction: {} }] }),
     );
-    const first = await suggestAddresses("12 High", null);
+    const first = await suggestAddresses("12 High", null, null);
     expect(first!.suggestions).toEqual([{ id: "p_1", text: "12 High Street, Sutton" }]);
-    const again = await suggestAddresses("12 High St", first!.session);
+    const again = await suggestAddresses("12 High St", first!.session, null);
     expect(again!.session).toBe(first!.session);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ sessionToken: first!.session, includedRegionCodes: ["gb"] });
+  });
+
+  it("looks at the postcode first, so a house number is enough", async () => {
+    const box = { low: { latitude: 51.36, longitude: -0.2 }, high: { latitude: 51.37, longitude: -0.19 } };
+    const here = [{ placePrediction: { placeId: "p_1", text: { text: "12 High Street, Sutton, UK" } } }];
+    const google = (nearby: object[]) => async (url: string, init: { body?: string }) => {
+      if (url.endsWith("/places/area_1")) return Response.json({ viewport: box });
+      const body = JSON.parse(init.body!);
+      if (body.includedPrimaryTypes[0] === "postal_code") return Response.json({ suggestions: [{ placePrediction: { placeId: "area_1" } }] });
+      return Response.json({ suggestions: body.locationRestriction ? nearby : [{ placePrediction: { placeId: "p_2", text: { text: "12 High Street, Leeds, UK" } } }] });
+    };
+    fetchMock.mockImplementation(google(here));
+    expect(await suggestAddresses("12", null, "SM1 4AB")).toMatchObject({ near: true, suggestions: [{ id: "p_1" }] });
+    expect(JSON.parse(fetchMock.mock.lastCall![1].body).locationRestriction).toEqual({ rectangle: box });
+
+    // Nothing there: the whole country, but only with enough to go on.
+    fetchMock.mockImplementation(google([]));
+    expect(await suggestAddresses("12 High", null, "SM1 4AB")).toMatchObject({ near: false, suggestions: [{ id: "p_2" }] });
+    expect(await suggestAddresses("12", null, "SM1 4AB")).toMatchObject({ near: false, suggestions: [] });
   });
 
   it.each([
@@ -37,7 +56,7 @@ describe("suggestAddresses", () => {
   ])("gives nothing when %s, so the address is typed by hand", async (_why, arrange) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     arrange();
-    expect(await suggestAddresses("12 High", null)).toBeNull();
+    expect(await suggestAddresses("12 High", null, null)).toBeNull();
   });
 });
 

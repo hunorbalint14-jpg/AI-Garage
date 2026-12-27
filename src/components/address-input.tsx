@@ -3,18 +3,21 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { pickAddress, searchAddresses } from "@/app/address-actions";
 import type { AddressSuggestion, FoundAddress } from "@/lib/address-lookup";
+import { normalizePostcode } from "@/lib/visits";
 
 type Props = Omit<React.ComponentProps<"input">, "value" | "onChange"> & {
   value: string;
   onValueChange: (value: string) => void;
   /** The branch being booked, which decides whether addresses are suggested. */
   locationId: string;
-  /** found is null if the full address couldn't be fetched, so only its text is known. */
-  onPick: (found: FoundAddress | null, text: string) => void;
+  /** What's in the postcode box. Once it's complete, a house number is enough to find an address there. */
+  postcode: string;
+  /** postcode is empty if it isn't known. */
+  onPick: (address: FoundAddress) => void;
 };
 
 /** An address box that suggests UK addresses. It stays a plain text box if the lookup is off or finds nothing. */
-export function AddressInput({ value, onValueChange, locationId, onPick, ...input }: Props) {
+export function AddressInput({ value, onValueChange, locationId, postcode, onPick, ...input }: Props) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -22,6 +25,8 @@ export function AddressInput({ value, onValueChange, locationId, onPick, ...inpu
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef(0);
   const off = useRef(false);
+  const near = useRef(false);
+  const picking = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function close() {
@@ -33,13 +38,14 @@ export function AddressInput({ value, onValueChange, locationId, onPick, ...inpu
 
   function search(text: string) {
     clearTimeout(timer.current);
-    if (off.current || text.length < 4) return close();
+    if (off.current || text.length < (normalizePostcode(postcode) ? 1 : 4)) return close();
     const turn = ++latest.current;
     timer.current = setTimeout(async () => {
-      const found = await searchAddresses(locationId, text, session.current).catch(() => null);
+      const found = await searchAddresses(locationId, text, session.current, postcode).catch(() => null);
       off.current = !found;
       session.current = found?.session ?? null;
       if (turn !== latest.current) return;
+      near.current = !!found?.near;
       setSuggestions(found?.suggestions ?? []);
       setActive(-1);
     }, 300);
@@ -50,8 +56,12 @@ export function AddressInput({ value, onValueChange, locationId, onPick, ...inpu
     close();
     session.current = null;
     const turn = latest.current;
+    picking.current = true;
     const found = token ? await pickAddress(locationId, id, token).catch(() => null) : null;
-    if (turn === latest.current) onPick(found, text);
+    picking.current = false;
+    if (turn !== latest.current) return;
+    // Google doesn't know every postcode. The one typed is right if the address was found there.
+    onPick({ line: found?.line || text, postcode: found?.postcode || (near.current ? normalizePostcode(postcode)! : "") });
   }
 
   const open = suggestions.length > 0;
@@ -69,7 +79,8 @@ export function AddressInput({ value, onValueChange, locationId, onPick, ...inpu
           onValueChange(e.target.value);
           search(e.target.value.trim());
         }}
-        onBlur={close}
+        // Moving on mustn't lose an address that's still being fetched.
+        onBlur={() => !picking.current && close()}
         onKeyDown={(e) => {
           if (!open) return;
           if (e.key === "ArrowDown") setActive((active + 1) % suggestions.length);
