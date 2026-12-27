@@ -48,3 +48,24 @@ export function unfinishedReason(items: { rag: string; not_checked_reason: strin
   if (left === 0) return null;
   return `${left} item${left === 1 ? "" : "s"} still need${left === 1 ? "s" : ""} a mark, or a reason ${left === 1 ? "it wasn't" : "they weren't"} checked.`;
 }
+
+/** What a buyer agrees to when booking without staff. Repeated in their confirmation. */
+export const BUYER_TERMS = {
+  sellerAgreed: "The seller has agreed to the inspection, and to the car being brought to the garage.",
+  goAhead:
+    "I have 14 days after booking to change my mind. Please do the inspection on the day I've booked, even if that's sooner. I understand I can't cancel once it's been done.",
+} as const;
+
+export function hasBuyerAgreed(form: FormData): boolean {
+  return Object.keys(BUYER_TERMS).every((name) => form.get(name) === "on");
+}
+
+/** For the buyer's confirmation: the law wants what they agreed to in writing. */
+export const BUYER_TERMS_NOTE = `You confirmed that the seller has agreed to the inspection. You can cancel within 14 days of booking for a full refund, but not once the inspection has been done, because you asked for it to go ahead on the day you booked.`;
+
+/** Dates are YYYY-MM-DD. A car without an MOT can't legally be driven to an inspection. */
+export function motWarning(motExpiry: string | null, appointment: string): string | null {
+  if (!motExpiry || motExpiry >= appointment) return null;
+  const date = new Date(motExpiry).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `This car's MOT ends on ${date}, before your appointment. Without one it can only be driven to a repair or a pre-booked MOT test, so check with the seller how it will get to the garage.`;
+}

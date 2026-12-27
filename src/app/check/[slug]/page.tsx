@@ -6,6 +6,8 @@ import { garageLabel } from "@/lib/garage-identity";
 import { CheckResponse, type PricedFinding } from "./check-response";
 import { PrePurchaseReport } from "./pre-purchase-report";
 import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
+import { loadBuyersCar } from "@/lib/pre-purchase-server";
+import { BoughtCar } from "./bought-car";
 
 // eVHC customer report (#497 Phase 5). Token-gated, no login — the
 // /quote/[slug] recipe. Green items render read-only (the trust builder);
@@ -178,8 +180,20 @@ export default async function CheckPage({
     const { data: performer } = inspection.performed_by
       ? await admin.auth.admin.getUserById(inspection.performed_by)
       : { data: null };
+    const car = await loadBuyersCar(admin, inspection.id);
     return (
       <PrePurchaseReport
+        boughtCar={
+          car && (
+            <BoughtCar
+              slug={slug}
+              token={token!}
+              garageName={garageName}
+              hasProblems={advisories.length > 0}
+              bought={car.boughtAt ? { isTheirs: car.owner?.id === car.buyer.id, quoteWanted: car.quoteWanted } : null}
+            />
+          )
+        }
         garage={{
           name: garageLabel({ orgName: garageName, locationName: inspection.location?.name ?? null, address: null }),
           address: inspection.location?.address ?? null,

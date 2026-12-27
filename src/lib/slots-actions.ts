@@ -7,7 +7,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedBays, cachedLocationHours } from "@/lib/location-cache";
-import { ACTIVE_STATUSES } from "@/lib/bay-availability";
+import { holdsBayFilter } from "@/lib/bay-availability";
 import { parseWeeklyHours, APP_TZ, type SpecialHours } from "@/lib/business-hours";
 import { computeDaySlots, addDays, type SlotDay, type SlotBooking } from "@/lib/slots";
 
@@ -47,7 +47,7 @@ async function fetchSlotContext(locationId: string, startDate: string, days: num
     .from("bookings")
     .select("scheduled_at, duration_minutes, bay_id")
     .eq("location_id", locationId)
-    .in("status", ACTIVE_STATUSES as unknown as string[])
+    .or(holdsBayFilter())
     .gte("scheduled_at", windowFrom.toISOString())
     .lt("scheduled_at", windowTo.toISOString());
 

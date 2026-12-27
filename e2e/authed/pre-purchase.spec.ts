@@ -5,9 +5,10 @@ import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
 import { latestRelease } from "../../src/lib/release-notes";
 import { STAFF_STATE, TENANT_ORIGIN, localEnv } from "./helpers";
 
-// The whole journey for someone buying a car: staff book it by registration,
-// the mechanic marks every item, picks the result, and the buyer reads and
-// prints the report. The buyer never ends up owning the car.
+// The whole journey for someone buying a car: they book online or staff book it
+// by registration, the mechanic marks every item, picks the result, and the
+// buyer reads and prints the report. The car becomes theirs only once they say
+// they bought it.
 
 test.use({ storageState: STAFF_STATE, actionTimeout: 15_000, screenshot: "only-on-failure" });
 
@@ -23,6 +24,10 @@ const admin = createClient(url, localEnv("SUPABASE_SERVICE_ROLE_KEY"), {
 // The seeded Golf is stored with a space, so this one is a new car.
 const REG = "AB19CDE";
 const BUYER = "Bea Buyer";
+// Books online, for a car that is on file for the seller.
+const ONLINE_BUYER = "Olive Online";
+const SELLER = "Sam Seller";
+const SELLERS_REG = "SE11ERX";
 const SERVICE = "Pre-purchase inspection (test)";
 
 let locationId = "";
@@ -36,14 +41,15 @@ const must = async <T>(q: PromiseLike<{ data: T; error: { message: string } | nu
 };
 
 async function clean() {
-  const buyers = (await must(admin.from("customers").select("id").eq("full_name", BUYER))) ?? [];
+  const buyers = (await must(admin.from("customers").select("id").in("full_name", [BUYER, ONLINE_BUYER, SELLER]))) ?? [];
   const ids = buyers.map((b) => b.id as string);
   if (ids.length > 0) {
     await must(admin.from("jobs").delete().in("customer_id", ids));
     await must(admin.from("bookings").delete().in("customer_id", ids));
-    await must(admin.from("customers").delete().in("id", ids));
+    await must(admin.from("quotes").delete().in("customer_id", ids));
   }
-  await must(admin.from("vehicles").delete().eq("organization_id", organizationId).eq("registration", REG));
+  await must(admin.from("vehicles").delete().eq("organization_id", organizationId).in("registration", [REG, SELLERS_REG]));
+  if (ids.length > 0) await must(admin.from("customers").delete().in("id", ids));
   await must(admin.from("services").delete().eq("name", SERVICE));
 }
 
@@ -63,6 +69,14 @@ test.beforeAll(async () => {
       .single(),
   );
   customerId = buyer!.id;
+  const seller = await must(
+    admin
+      .from("customers")
+      .insert({ organization_id: organizationId, preferred_location_id: locationId, full_name: SELLER, email: "sam@example.test" })
+      .select("id")
+      .single(),
+  );
+  await must(admin.from("vehicles").insert({ location_id: locationId, customer_id: seller!.id, registration: SELLERS_REG }));
 });
 
 test.afterAll(async () => {
@@ -81,8 +95,9 @@ test.beforeEach(async ({ context }) => {
 
 const item = (page: Page, label: string) => page.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
 
-test("a buyer's inspection goes from staff booking to a printed report", async ({ page, browser }) => {
-  test.setTimeout(180_000);
+test("a buyer's inspection goes from booking to a printed report and a new owner", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const buyer = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
 
   await page.goto("/staff/services");
   await page.getByRole("button", { name: "+ Add service" }).click();
@@ -92,9 +107,31 @@ test("a buyer's inspection goes from staff booking to a printed report", async (
   await page.getByRole("button", { name: "Add service", exact: true }).click();
   await expect(page.getByText("For car buyers")).toBeVisible();
 
-  // Customers can't book it for themselves yet.
-  await page.goto("/book");
-  await expect(page.getByText(SERVICE)).toHaveCount(0);
+  // Someone books it for themselves, signed out.
+  await buyer.goto(`${TENANT_ORIGIN}/book`);
+  await buyer.getByRole("button", { name: "Continue" }).click();
+  await buyer.getByRole("button", { name: SERVICE }).click();
+  // No registration yet, so it sends them back for one.
+  await buyer.getByLabel("Registration of the car you want inspected").fill("se11 erx");
+  await buyer.getByRole("button", { name: "Continue" }).click();
+  await buyer.getByRole("button", { name: /^\d\d:\d\d$/ }).and(buyer.locator(":enabled")).last().click();
+  await buyer.locator("input[name=fullName]").fill(ONLINE_BUYER);
+  await buyer.locator("input[name=email]").fill("olive@example.test");
+  const confirm = buyer.getByRole("button", { name: /^Confirm/ });
+  await confirm.click();
+  // The browser holds the form until both are ticked.
+  await expect(confirm).toBeVisible();
+  await buyer.getByLabel(/The seller has agreed/).check();
+  await buyer.getByLabel(/14 days after booking/).check();
+  await confirm.click();
+  await expect(buyer.getByRole("heading", { name: "Booking confirmed!" })).toBeVisible();
+  const online = await must(
+    admin.from("bookings").select("id, buyer_agreed_at, customers!inner(full_name), vehicles(registration, owner:customers(full_name))").eq("customers.full_name", ONLINE_BUYER).single(),
+  );
+  expect(online!.buyer_agreed_at).not.toBeNull();
+  expect(online!.vehicles).toMatchObject({ registration: SELLERS_REG, owner: { full_name: SELLER } });
+  await page.goto(`/staff/bookings/${online!.id}`);
+  await expect(page.getByText("on file for another of your customers")).toBeVisible();
 
   await page.goto(`/staff/bookings/new?customer=${customerId}`);
   await page.locator("#type").selectOption(SERVICE);
@@ -170,7 +207,6 @@ test("a buyer's inspection goes from staff booking to a printed report", async (
       .update({ status: "sent", sent_at: new Date().toISOString(), slug: "hc-e2e0000001", token_hash: createHash("sha256").update(token).digest("hex") })
       .eq("id", inspection!.id),
   );
-  const buyer = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
   await buyer.goto(`${TENANT_ORIGIN}/check/hc-e2e0000001?t=${token}`);
   await expect(buyer.getByRole("heading", { name: "Problems to negotiate on" })).toBeVisible();
   await expect(buyer.getByText("About £240 to put right, including VAT, plus 1 problem we haven't priced.")).toBeVisible();
@@ -183,4 +219,21 @@ test("a buyer's inspection goes from staff booking to a printed report", async (
 
   // Nothing to chase afterwards: no owner, no advised work waiting for a follow-up.
   expect(await must(admin.from("deferred_work").select("id").eq("vehicle_id", car!.id))).toHaveLength(0);
+
+  // Until they buy it.
+  await buyer.emulateMedia({ media: "screen" });
+  await buyer.getByLabel("Send me a quote for the repairs").check();
+  await buyer.getByRole("button", { name: "I bought this car" }).click();
+  await expect(buyer.getByText("now has it on file as yours")).toBeVisible();
+  expect((await must(admin.from("vehicles").select("customer_id").eq("id", car!.id).single()))!.customer_id).toBe(customerId);
+
+  // The inspection job is finished by now, so the quote stands on its own.
+  await must(admin.from("jobs").update({ status: "complete" }).eq("vehicle_id", car!.id));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: `${BUYER} bought this car` })).toBeVisible();
+  await page.getByRole("button", { name: "Quote the red & amber items" }).click();
+  await page.getByPlaceholder("0.00").first().fill("200");
+  await page.getByRole("button", { name: "Create draft quote" }).click();
+  await page.getByRole("link", { name: "Review & send" }).click();
+  await expect(page.getByText("Repairs from your pre-purchase inspection").first()).toBeVisible();
 });

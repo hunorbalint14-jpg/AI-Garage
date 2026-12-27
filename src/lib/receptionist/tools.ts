@@ -1,10 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { bayCapacityAt } from "@/lib/bay-availability";
+import { bayCapacityAt, holdsBayFilter } from "@/lib/bay-availability";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { logAudit } from "@/lib/audit";
 import { candidateSlots, freeSlots, formatSlotLabel, type SlotBooking } from "./slots";
 import { resolveCallerVehicle } from "./vehicle";
+import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
+import { BUYER_TERMS, motWarning } from "@/lib/pre-purchase";
+import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import {
   resolveHoursForDate,
   formatWeeklySummary,
@@ -49,7 +52,14 @@ export const RECEPTIONIST_TOOLS: Anthropic.Tool[] = [
           type: "string",
           description: "Confirmed slot start time, ISO 8601 (from check_availability)",
         },
-        registration: { type: "string", description: "Vehicle registration, if given" },
+        registration: {
+          type: "string",
+          description: "Vehicle registration, if given. Required for an inspection of a car they want to buy.",
+        },
+        buyer_agreed: {
+          type: "boolean",
+          description: `Only for an inspection of a car they want to buy. True only once you have asked, and they have said yes to both: (1) "${BUYER_TERMS.sellerAgreed}" (2) "${BUYER_TERMS.goAhead}"`,
+        },
       },
       required: ["full_name", "service_id", "scheduled_at"],
     },
@@ -113,18 +123,17 @@ async function listServices(ctx: ToolContext): Promise<string> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("services")
-    .select("id, name, category, price, duration_minutes")
+    .select("id, name, category, price, duration_minutes, pre_purchase")
     .eq("location_id", ctx.locationId)
     .eq("active", true)
-    .eq("pre_purchase", false)
     .order("name");
-  type Row = { id: string; name: string; category: string; price: number | null; duration_minutes: number | null };
+  type Row = { id: string; name: string; category: string; price: number | null; duration_minutes: number | null; pre_purchase: boolean };
   const rows = (data ?? []) as Row[];
   if (rows.length === 0) return "No services are listed — hand off to the garage for pricing.";
   return rows
     .map(
       (s) =>
-        `${s.name} (id: ${s.id}) — ${s.price != null ? `£${Number(s.price).toFixed(2)}` : "price on request"}, ~${s.duration_minutes ?? 60} min`,
+        `${s.name} (id: ${s.id}) — ${s.price != null ? `£${Number(s.price).toFixed(2)}` : "price on request"}, ~${s.duration_minutes ?? 60} min${s.pre_purchase ? " — only for someone buying a car they don't own yet" : ""}`,
     )
     .join("\n");
 }
@@ -147,7 +156,7 @@ async function checkAvailability(date: string, ctx: ToolContext): Promise<string
       .from("bookings")
       .select("scheduled_at, duration_minutes, bay_id")
       .eq("location_id", ctx.locationId)
-      .in("status", ["scheduled", "in_progress", "payment_pending"])
+      .or(holdsBayFilter())
       .gte("scheduled_at", new Date(dayStart.getTime() - 8 * 60 * 60 * 1000).toISOString())
       .lt("scheduled_at", dayEnd.toISOString()),
   ]);
@@ -177,12 +186,20 @@ async function createBooking(
   const admin = createAdminClient();
   const { data: service } = await admin
     .from("services")
-    .select("id, name, category, duration_minutes")
+    .select("id, name, category, duration_minutes, pre_purchase")
     .eq("id", serviceId)
     .eq("location_id", ctx.locationId)
-    .eq("pre_purchase", false)
     .maybeSingle();
   if (!service) return { result: "That service id doesn't exist — call list_services again." };
+  const buyersCar = (service as { pre_purchase: boolean }).pre_purchase ? normalizeRegistration(registration ?? "") : null;
+  if (buyersCar !== null) {
+    if (validateRegistration(buyersCar)) return { result: "Ask for the registration of the car they want to buy, then try again." };
+    if (input.buyer_agreed !== true) {
+      return {
+        result: `Not booked yet. Ask them to agree to both of these, then call create_booking again with buyer_agreed: ${Object.values(BUYER_TERMS).join(" ")}`,
+      };
+    }
+  }
 
   const duration = (service as { duration_minutes: number | null }).duration_minutes ?? 60;
   const capacity = await bayCapacityAt({
@@ -212,13 +229,18 @@ async function createBooking(
     customerId = (created as { id: string }).id;
   }
 
+  const buyers = buyersCar
+    ? await findOrAddBuyersCar(admin, { organizationId: ctx.organizationId, locationId: ctx.locationId, registration: buyersCar })
+    : null;
   // Never reassigns an existing vehicle to the caller (AI Scan alert #36).
-  const vehicle = await resolveCallerVehicle(admin, {
-    organizationId: ctx.organizationId,
-    locationId: ctx.locationId,
-    customerId,
-    registration,
-  });
+  const vehicle = buyers
+    ? { vehicleId: buyers.id, onFileForSomeoneElse: false }
+    : await resolveCallerVehicle(admin, {
+        organizationId: ctx.organizationId,
+        locationId: ctx.locationId,
+        customerId,
+        registration,
+      });
   const vehicleId = vehicle.vehicleId;
   const bookingNotes = vehicle.onFileForSomeoneElse
     ? `Booked by AI receptionist. Caller gave registration ${registration}, which is on file for a different customer: confirm the vehicle with them.`
@@ -230,6 +252,8 @@ async function createBooking(
       location_id: ctx.locationId,
       customer_id: customerId,
       vehicle_id: vehicleId,
+      service_id: serviceId,
+      buyer_agreed_at: buyers ? new Date().toISOString() : null,
       scheduled_at: new Date(scheduledAt).toISOString(),
       duration_minutes: duration,
       type: (service as { category: string }).category || "service",
@@ -273,8 +297,9 @@ async function createBooking(
   const vehicleNote = vehicle.onFileForSomeoneElse
     ? " Tell them the garage will confirm the vehicle details before the appointment."
     : "";
+  const motNote = buyers ? motWarning(buyers.mot_expiry, dateKey) : null;
   return {
-    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(new Date(scheduledAt))} for ${fullName}. Confirm this to the customer.${vehicleNote}`,
+    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(new Date(scheduledAt))} for ${fullName}. Confirm this to the customer.${vehicleNote}${motNote ? ` Also tell them: ${motNote}` : ""}`,
     bookingId,
   };
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { lookupRegistration } from "@/app/book/lookup-actions";
+import { BuyerAgreement } from "@/components/buyer-agreement";
 import { requestBooking } from "./actions";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
@@ -11,6 +13,8 @@ type Service = {
   category: string;
   duration_minutes: number;
   price: number | null;
+  /** An inspection of a car the customer wants to buy. */
+  pre_purchase: boolean;
 };
 
 // Per-service plan coverage computed server-side (display-only). Absent service
@@ -66,6 +70,20 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     () => services.find((s) => s.id === serviceId) ?? null,
     [services, serviceId],
   );
+  const forBuyer = selectedService?.pre_purchase ?? false;
+  const [appointment, setAppointment] = useState(defaultDateTime);
+  const [buyersCarMot, setBuyersCarMot] = useState<string | null>(null);
+
+  const [, startLookup] = useTransition();
+
+  function checkMot(registration: string) {
+    setBuyersCarMot(null);
+    if (registration.trim() === "") return;
+    startLookup(async () => {
+      const car = await lookupRegistration(registration);
+      if (car.found) setBuyersCarMot(car.motExpiry);
+    });
+  }
   const coverage = serviceId ? coverageByServiceId[serviceId] : undefined;
   const walkInPence = selectedService?.price ? Math.round(selectedService.price * 100) : 0;
   // Coverage (covered → £0, discount → member price) wins over the walk-in price.
@@ -131,18 +149,20 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         <input type="hidden" name="locationId" value={locationId} />
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vehicle</label>
-        <select name="vehicleId" disabled={pending} className={inputClass}>
-          <option value="">— No specific vehicle —</option>
-          {vehicles.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.registration}
-              {v.make || v.model ? ` — ${[v.make, v.model].filter(Boolean).join(" ")}` : ""}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!forBuyer && (
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vehicle</label>
+          <select name="vehicleId" disabled={pending} className={inputClass}>
+            <option value="">— No specific vehicle —</option>
+            {vehicles.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.registration}
+                {v.make || v.model ? ` — ${[v.make, v.model].filter(Boolean).join(" ")}` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Appointment type</label>
@@ -173,13 +193,31 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         </select>
       </div>
 
+      {forBuyer && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="buyers-car" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            Registration of the car you want to buy
+          </label>
+          <input
+            id="buyers-car"
+            name="registration"
+            required
+            maxLength={10}
+            placeholder="AB12 CDE"
+            onBlur={(e) => checkMot(e.target.value)}
+            className={inputClass + " font-mono uppercase"}
+          />
+        </div>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Preferred date & time</label>
         <input
           name="scheduledAt"
           type="datetime-local"
           required
-          defaultValue={defaultDateTime()}
+          value={appointment}
+          onChange={(e) => setAppointment(e.target.value)}
           disabled={pending}
           className={inputClass}
         />
@@ -195,6 +233,15 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
           className={inputClass + " resize-none"}
         />
       </div>
+
+      {forBuyer && (
+        <BuyerAgreement
+          motExpiry={buyersCarMot}
+          appointment={appointment}
+          className="text-sm text-gray-300"
+          warningClassName="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-amber-200"
+        />
+      )}
 
       {coverage?.kind === "covered" && selectedService && (
         <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-3 py-2.5 text-sm">

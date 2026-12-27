@@ -21,6 +21,7 @@ vi.mock("@/lib/bay-availability", () => ({
   bayCapacityAt: vi.fn().mockResolvedValue({ available: true, occupiedBays: 0, totalBays: 1 }),
 }));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn().mockResolvedValue({ message: null }) }));
+vi.mock("@/lib/dvla", () => ({ lookupVehicle: vi.fn().mockResolvedValue({ success: false, error: "off" }) }));
 vi.mock("@/lib/service-plans", () => ({
   getCustomerPlanState: vi.fn().mockResolvedValue(null),
   evaluateCoverage: vi.fn(() => ({ kind: "none" })),
@@ -45,10 +46,10 @@ function fixture() {
     customers: [{ id: "c_me", organization_id: "o_1", user_id: "u_cust", full_name: "Me", email: "me@example.test", phone: null }],
     vehicles: [
       { id: "v_mine", customer_id: "c_me", organization_id: "o_1" },
-      { id: "v_neighbour", customer_id: "c_other", organization_id: "o_1" },
+      { id: "v_neighbour", customer_id: "c_other", organization_id: "o_1", registration: "SE11ER" },
       { id: "v_other_tenant", customer_id: "c_x", organization_id: "o_2" },
     ],
-    services: [{ id: "s_1", location_id: "l_1", name: "Service", category: "service", price: 0, duration_minutes: 120, pre_purchase: false }],
+    services: [{ id: "s_check", location_id: "l_1", name: "Pre-purchase inspection", category: "diagnostics", price: 0, duration_minutes: 120, pre_purchase: true }, { id: "s_1", location_id: "l_1", name: "Service", category: "service", price: 0, duration_minutes: 120, pre_purchase: false }],
     bookings: [],
   });
 }
@@ -82,5 +83,42 @@ describe("requestBooking vehicle ownership", () => {
     expect(db.writes).toContainEqual(
       expect.objectContaining({ table: "bookings", op: "insert", values: expect.objectContaining({ vehicle_id: "v_mine", duration_minutes: 120 }) }),
     );
+  });
+});
+
+describe("requestBooking for a car the customer wants to buy", () => {
+  const buying = (registration: string, agreed = true) => {
+    const fd = form("");
+    fd.set("serviceId", "s_check");
+    fd.set("registration", registration);
+    if (agreed) for (const name of ["sellerAgreed", "goAhead"]) fd.set(name, "on");
+    return fd;
+  };
+
+  it.each([
+    ["without a registration", buying("")],
+    ["without both ticks", buying("AB19CDE", false)],
+  ])("refuses %s", async (_label, fd) => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await requestBooking(fd)).toHaveProperty("error");
+    expect(db.writes).toEqual([]);
+  });
+
+  it("puts a new car on file without an owner", async () => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await requestBooking(buying("ab19 cde"))).toEqual({ success: true });
+    const car = db.tables.vehicles.find((v) => v.registration === "AB19CDE")!;
+    expect(car.customer_id).toBeUndefined();
+    expect(db.tables.bookings[0]).toMatchObject({ vehicle_id: car.id, buyer_agreed_at: expect.any(String) });
+  });
+
+  it("books the seller's car without changing its owner or saying it's on file", async () => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await requestBooking(buying("SE11 ER"))).toEqual({ success: true });
+    expect(db.tables.bookings[0].vehicle_id).toBe("v_neighbour");
+    expect(db.tables.vehicles.find((v) => v.id === "v_neighbour")!.customer_id).toBe("c_other");
   });
 });

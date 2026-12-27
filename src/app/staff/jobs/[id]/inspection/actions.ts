@@ -9,7 +9,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { logAudit } from "@/lib/audit";
 import { isHighVoltageFuel } from "@/lib/ev-readiness";
 import { VERDICTS, isVerdict, unfinishedReason, type Verdict } from "@/lib/pre-purchase";
-import { isPrePurchaseJob, loadVehicleFacts } from "@/lib/pre-purchase-server";
+import { isPrePurchaseJob, loadBuyersCar, loadVehicleFacts } from "@/lib/pre-purchase-server";
 import {
   inspectionPhotoPath,
   createInspectionUploadUrl,
@@ -27,6 +27,7 @@ import {
 } from "@/lib/ai-inspection";
 import { getOrgAiBrief } from "@/lib/ai-profile";
 import { createQuote } from "../quote-actions";
+import { createStandaloneQuote } from "@/app/staff/quotes/actions";
 import { generateCheckToken, generateCheckSlug, hashCheckToken, tenantCheckUrl } from "@/lib/inspection-links";
 import { bankInspectionFindings } from "@/lib/deferred-work";
 import { generateQuoteToken, generateQuoteSlug, hashQuoteToken } from "@/lib/quote-links";
@@ -713,10 +714,14 @@ export async function generateInspectionQuote(
 
   const inspection = await ownInspection(admin, ctx.location.id, inspectionId);
   if (!inspection) return { error: "Inspection not found." };
-  if (inspection.status !== "complete") {
+  // A buyer only owns the car once they've had the report and bought it.
+  const buyersCar = inspection.pre_purchase ? await loadBuyersCar(admin, inspectionId) : null;
+  if (inspection.pre_purchase && (!buyersCar?.boughtAt || buyersCar.owner?.id !== buyersCar.buyer.id)) {
+    return { error: "The customer doesn't own this car yet, so there's no work to quote for." };
+  }
+  if (inspection.status !== "complete" && !buyersCar) {
     return { error: "Complete the check before quoting the findings." };
   }
-  if (inspection.pre_purchase) return { error: "The customer doesn't own this car yet, so there's no work to quote for." };
   if (selections.length === 0) return { error: "Select at least one finding to quote." };
   for (const s of selections) {
     if (!Number.isFinite(s.price) || s.price < 0) return { error: "Every selected finding needs a price of £0 or more." };
@@ -784,6 +789,22 @@ export async function generateInspectionQuote(
       inspection_item_id: r.id,
     }));
 
+  // The inspection job is usually finished by now, so the repairs get a quote
+  // of their own that turns into a new booking.
+  if (buyersCar) {
+    const repairs = await createStandaloneQuote({
+      customerId: buyersCar.buyer.id,
+      vehicleId: buyersCar.vehicle.id,
+      title: "Repairs from your pre-purchase inspection",
+      items: items.map(({ description, type, quantity, unit_price }) => ({ description, type, quantity, unit_price })),
+    });
+    if ("error" in repairs) return repairs;
+    const { error } = await admin.from("inspections").update({ quote_id: repairs.quoteId }).eq("id", inspectionId);
+    if (error) return { error: error.message };
+    revalidatePath(`/staff/jobs/${inspection.job_id}`);
+    return { success: true, quoteId: repairs.quoteId, quotedItemIds: ids };
+  }
+
   const result = await createQuote({
     jobId: inspection.job_id,
     title: "Vehicle health check — recommended work",
@@ -811,6 +832,58 @@ export async function generateInspectionQuote(
 
   revalidatePath(`/staff/jobs/${inspection.job_id}`);
   return { success: true, quoteId: result.quoteId, quotedItemIds };
+}
+
+// ── The buyer bought the car ───────────────────────────────────────────────
+// Only needed when it was on file for someone else, usually the seller.
+
+export async function confirmNewOwner(inspectionId: string): Promise<{ error: string } | { success: true }> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "customers")) return { error: "Permission denied." };
+  const admin = createAdminClient();
+
+  const inspection = await ownInspection(admin, ctx.location.id, inspectionId);
+  const car = inspection && (await loadBuyersCar(admin, inspectionId));
+  if (!car) return { error: "Inspection not found." };
+  if (!car.boughtAt) return { error: "The buyer hasn't said they bought this car." };
+  if (!car.owner || car.owner.id === car.buyer.id) return { error: "This car isn't on file for someone else." };
+
+  // moted_elsewhere_at describes a lapsed customer, which the new owner isn't.
+  const { error } = await admin
+    .from("vehicles")
+    .update({ customer_id: car.buyer.id, moted_elsewhere_at: null })
+    .eq("id", car.vehicle.id)
+    .eq("organization_id", ctx.organization.id);
+  if (error) return { error: error.message };
+
+  // Stop chasing the old owner about a car they've sold.
+  const now = new Date().toISOString();
+  await Promise.all([
+    admin
+      .from("deferred_work")
+      .update({ status: "dismissed", dismissed_reason: "Car sold", updated_at: now })
+      .eq("vehicle_id", car.vehicle.id)
+      .eq("customer_id", car.owner.id)
+      .eq("status", "open"),
+    admin
+      .from("tyre_recommendations")
+      .update({ status: "expired" })
+      .eq("vehicle_id", car.vehicle.id)
+      .eq("customer_id", car.owner.id)
+      .eq("status", "pending_review"),
+  ]);
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "vehicle.owner_change",
+    entityType: "vehicle",
+    entityId: car.vehicle.id,
+    metadata: { from_customer_id: car.owner.id, to_customer_id: car.buyer.id, inspection_id: inspectionId },
+  });
+  revalidatePath(`/staff/jobs/${car.jobId}/inspection`);
+  return { success: true };
 }
 
 // ── Send the customer report (Phase 5) ─────────────────────────────────────
@@ -874,7 +947,8 @@ export async function sendInspectionReport(
     .select("quote_id")
     .eq("id", inspectionId)
     .maybeSingle();
-  const quoteId = (inspFull as { quote_id: string | null } | null)?.quote_id ?? null;
+  // A buyer's repair quote is sent on its own, not through their report.
+  const quoteId = inspection.pre_purchase ? null : ((inspFull as { quote_id: string | null } | null)?.quote_id ?? null);
   if (quoteId) {
     const { data: q } = await admin.from("quotes").select("id, status").eq("id", quoteId).maybeSingle();
     if ((q as { status: string } | null)?.status === "draft") {

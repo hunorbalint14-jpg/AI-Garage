@@ -1,9 +1,15 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedBays } from "@/lib/location-cache";
+import { occupiedBayCount } from "@/lib/slots";
 
-// Bookings that occupy a bay (don't block the bay if cancelled, complete, no-show).
-// Exported so the slot-grid query (slots-actions.ts) blocks on exactly the same set.
-export const ACTIVE_STATUSES = ["scheduled", "in_progress", "payment_pending"] as const;
+// For .or() on bookings: the ones that take up a bay. An unpaid booking holds
+// its slot for 30 minutes; nothing cleans up the abandoned ones.
+// shortcut: someone who pays after that can land on a slot that has since been
+// taken, end the Stripe session at 30 minutes if garages see it happen.
+export function holdsBayFilter(): string {
+  const cutoff = new Date(Date.now() - 30 * 60_000).toISOString();
+  return `status.in.(scheduled,in_progress),and(status.eq.payment_pending,created_at.gt.${cutoff})`;
+}
 
 type OverlapRow = {
   id: string;
@@ -42,7 +48,7 @@ async function fetchOverlappingBookings(args: {
     .from("bookings")
     .select("id, bay_id, scheduled_at, duration_minutes")
     .eq("location_id", args.locationId)
-    .in("status", ACTIVE_STATUSES as unknown as string[])
+    .or(holdsBayFilter())
     .gte("scheduled_at", windowFromIso)
     .lt("scheduled_at", windowToIso);
 
@@ -102,14 +108,13 @@ export async function bayCapacityAt(args: {
     scheduledAt: args.scheduledAt,
     durationMinutes: args.durationMinutes,
   });
-  const occupiedBayIds = new Set(
-    overlapping.map((r) => r.bay_id).filter((id): id is string => !!id),
-  );
-  const occupied = occupiedBayIds.size;
+  const start = new Date(args.scheduledAt).getTime();
+  const occupied = occupiedBayCount(start, start + args.durationMinutes * 60_000, overlapping);
   return {
     available: occupied < bayCount,
     totalBays: bayCount,
-    occupiedBays: occupied,
-    freeBays: bayCount - occupied,
+    // Staff can book more in than there are bays.
+    occupiedBays: Math.min(occupied, bayCount),
+    freeBays: Math.max(0, bayCount - occupied),
   };
 }

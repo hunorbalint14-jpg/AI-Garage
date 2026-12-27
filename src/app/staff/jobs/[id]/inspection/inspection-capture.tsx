@@ -77,6 +77,7 @@ export function InspectionCapture({
   initialItems,
   initialQuote,
   prePurchase,
+  buyerOwnsCar,
   initialVerdict,
 }: {
   jobId: string;
@@ -87,6 +88,8 @@ export function InspectionCapture({
   initialItems: CaptureItem[];
   initialQuote: { id: string; status: string } | null;
   prePurchase: boolean;
+  /** Pre-purchase only: they bought it, so the repairs can be quoted. */
+  buyerOwnsCar: boolean;
   initialVerdict: Verdict | null;
 }) {
   const confirm = useConfirm();
@@ -697,12 +700,12 @@ export function InspectionCapture({
 
       {/* Quote generation (Phase 4) — price up the advisories into a draft
           unified quote; the existing quote pipeline handles everything after. */}
-      {(complete || readOnly) && !prePurchase && (
+      {(prePurchase ? buyerOwnsCar : complete || readOnly) && (
         <InspectionQuotePanel
           inspectionId={inspectionId}
           items={items}
           quote={quote}
-          readOnly={readOnly}
+          readOnly={readOnly && !prePurchase}
           onQuoted={(quoteId, itemIds) => {
             setQuote({ id: quoteId, status: "draft" });
             setItems((prev) => prev.map((i) => (itemIds.includes(i.id) ? { ...i, outcome: "quoted" } : i)));
@@ -717,7 +720,7 @@ export function InspectionCapture({
           inspectionId={inspectionId}
           status={status}
           items={items}
-          hasQuote={!!quote && quote.status !== "cancelled"}
+          hasQuote={!prePurchase && !!quote && quote.status !== "cancelled"}
           prePurchase={prePurchase}
           needsVerdict={prePurchase && !verdict}
           onSent={() => {

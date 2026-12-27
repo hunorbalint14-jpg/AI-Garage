@@ -4,6 +4,7 @@ import { vatRateFor, isVatTreatment } from "@/lib/vat";
 import { sendEmail } from "@/lib/email";
 import { buildInvoiceHtml } from "@/lib/invoice-html";
 import { garageLabel } from "@/lib/garage-identity";
+import { BUYER_TERMS_NOTE } from "@/lib/pre-purchase";
 import { pushInvoiceToAccounting, pushPaymentToAccounting } from "@/lib/accounting/sync";
 
 type GenerateArgs = {
@@ -39,7 +40,7 @@ export async function generateInvoiceForPaidBooking({
   const { data: bookingRow } = await admin
     .from("bookings")
     .select(
-      "id, location_id, customer_id, scheduled_at, notes, service:services(name, category, vat_treatment), customer:customers(full_name, email), location:locations(name, address, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number))",
+      "id, location_id, customer_id, scheduled_at, notes, buyer_agreed_at, service:services(name, category, vat_treatment), customer:customers(full_name, email), location:locations(name, address, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -50,6 +51,7 @@ export async function generateInvoiceForPaidBooking({
     customer_id: string;
     scheduled_at: string;
     notes: string | null;
+    buyer_agreed_at: string | null;
     service: { name: string; category: string; vat_treatment: string | null } | null;
     customer: { full_name: string | null; email: string | null } | null;
     location: {
@@ -178,7 +180,7 @@ export async function generateInvoiceForPaidBooking({
     vatAmount,
     total,
     amountPaid: total,
-    notes: booking.notes,
+    notes: [booking.notes, booking.buyer_agreed_at && BUYER_TERMS_NOTE].filter(Boolean).join("\n\n") || null,
     payUrl: null,
   });
 
@@ -188,7 +190,7 @@ export async function generateInvoiceForPaidBooking({
   await sendEmail({
     to: customerEmail,
     subject: `Receipt ${invoiceNumber} from ${where} — ${fmt(total)} paid`,
-    text: `Receipt ${invoiceNumber} from ${where}. Total paid: ${fmt(total)}. Service: ${serviceName} on ${dateStr}. Thanks for your booking.`,
+    text: `Receipt ${invoiceNumber} from ${where}. Total paid: ${fmt(total)}. Service: ${serviceName} on ${dateStr}. Thanks for your booking.${booking.buyer_agreed_at ? ` ${BUYER_TERMS_NOTE}` : ""}`,
     html,
   });
 

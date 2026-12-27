@@ -33,7 +33,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
   // SlotPicker value — naive "YYYY-MM-DDTHH:mm", same shape the action expects.
   const [newDateTime, setNewDateTime] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cancelled, setCancelled] = useState(false);
+  const [cancelled, setCancelled] = useState<{ refundDue?: string } | null>(null);
 
   // Self-serve changes only make sense before work starts — once the booking is
   // in progress (or beyond), cancelling would orphan the job on the workshop
@@ -54,7 +54,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     startTransition(async () => {
       const result = await cancelCustomerBooking(booking.id);
       if ("error" in result) setError(result.error);
-      else setCancelled(true);
+      else setCancelled("refundDue" in result ? { refundDue: result.refundDue } : {});
     });
   }
 
@@ -70,11 +70,16 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
 
   if (cancelled) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm opacity-50">
-        <p className="text-sm text-gray-400 line-through">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
+        <p className="text-sm text-gray-500 line-through">
           {typeLabel(booking.type)} — {new Date(booking.scheduled_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
         </p>
         <p className="text-xs text-gray-500 mt-1">Cancelled</p>
+        {cancelled.refundDue && (
+          <p className="mt-2 text-sm text-gray-300">
+            You paid {cancelled.refundDue} online, so a refund is due. The garage will arrange it.
+          </p>
+        )}
       </div>
     );
   }
