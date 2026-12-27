@@ -110,7 +110,7 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   // Someone books it for themselves, signed out.
   await buyer.goto(`${TENANT_ORIGIN}/book`);
   await buyer.getByRole("button", { name: "Continue" }).click();
-  await buyer.getByRole("button", { name: new RegExp(`^${SERVICE.replace(/[()]/g, "\\$&")}`) }).click();
+  await buyer.getByRole("button", { name: SERVICE }).click();
   // No registration yet, so it sends them back for one.
   await buyer.getByLabel("Registration of the car you want inspected").fill("se11 erx");
   await buyer.getByRole("button", { name: "Continue" }).click();
