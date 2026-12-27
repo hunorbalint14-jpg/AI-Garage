@@ -73,6 +73,7 @@ export function JobDetail({
   services,
   quotes,
   canSendQuotes,
+  canOrderParts,
   labourRate,
   vatRegistered,
 }: {
@@ -83,6 +84,7 @@ export function JobDetail({
   quotes: QuoteSummary[];
   /** quotes_send: without it the quote builder only saves drafts. */
   canSendQuotes: boolean;
+  canOrderParts: boolean;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate: number | null;
   vatRegistered: boolean;
@@ -369,8 +371,13 @@ export function JobDetail({
       </form>
 
       <section className="rounded-lg border">
-        <div className="p-4 border-b">
+        <div className="flex items-center justify-between gap-3 p-4 border-b">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Items</h2>
+          {isOpen && canOrderParts && items.some((it) => it.type === "part") && (
+            <Link href={`/staff/purchase-orders?job=${job.id}`} className="text-sm text-primary underline">
+              Order parts for this job
+            </Link>
+          )}
         </div>
 
         {items.length === 0 ? (

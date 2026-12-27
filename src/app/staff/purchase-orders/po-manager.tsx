@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, ChevronDown, ChevronRight, PackageCheck, Send, ClipboardPaste, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,14 @@ import {
   importSupplierConfirmation,
   type NewPOItem,
 } from "./actions";
+import type { ReorderGroup } from "@/lib/inventory";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-provider";
 
 export type POProduct = { id: string; name: string; cost_price: number | null; unit_price: number };
 export type POSupplier = { id: string; name: string };
-export type POItem = { id: string; description: string; quantity: number; unit_cost: number; product_id: string | null };
+export type POItem = { id: string; description: string; quantity: number; unit_cost: number; product_id: string | null; jobId: string | null };
+/** A new order filled in for staff to check. */
+export type PODraft = { supplierId: string | null; reference: string; lines: NewPOItem[] };
 export type PORow = {
   id: string;
   reference: string | null;
@@ -54,31 +58,60 @@ export function PurchaseOrderManager({
   orders,
   suppliers,
   products,
+  lowStock,
+  jobDraft,
   canEdit,
   orderableSupplierIds = [],
 }: {
   orders: PORow[];
   suppliers: POSupplier[];
   products: POProduct[];
+  lowStock: ReorderGroup[];
+  /** Parts for one job, when staff came here from it. */
+  jobDraft: PODraft | null;
   canEdit: boolean;
   /** Suppliers with ordering set up and switched on. */
   orderableSupplierIds?: string[];
 }) {
   const orderable = new Set(orderableSupplierIds);
-  const [showNew, setShowNew] = useState(false);
+  // The order being written, blank or filled in; null when the form is closed.
+  const [draft, setDraft] = useState<PODraft | null>(jobDraft);
 
   return (
     <div className="flex flex-col gap-4">
       {canEdit && (
         <div>
-          <Button onClick={() => setShowNew((v) => !v)}>
+          <Button onClick={() => setDraft((d) => (d ? null : { supplierId: null, reference: "", lines: [] }))}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {showNew ? "Cancel" : "New purchase order"}
+            {draft ? "Cancel" : "New purchase order"}
           </Button>
         </div>
       )}
 
-      {showNew && canEdit && <NewPOForm suppliers={suppliers} products={products} onDone={() => setShowNew(false)} />}
+      {draft && canEdit && <NewPOForm draft={draft} suppliers={suppliers} products={products} onDone={() => setDraft(null)} />}
+
+      {!draft && canEdit && lowStock.length > 0 && (
+        <section className="rounded-lg border p-4">
+          <h2 className="font-medium">Low on stock</h2>
+          <p className="text-sm text-muted-foreground">Parts at or below their reorder level that aren&apos;t on an order yet.</p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {lowStock.map((g) => (
+              <li key={g.supplierName ?? ""} className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm">
+                  <span className="font-medium">{g.supplierName ?? "No supplier set"}</span>
+                  <span className="ml-2 text-muted-foreground">
+                    {g.lines.slice(0, 3).map((l) => l.description).join(", ")}
+                    {g.lines.length > 3 && ` and ${g.lines.length - 3} more`}
+                  </span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setDraft({ supplierId: g.supplierId, reference: "", lines: g.lines })}>
+                  Order {g.lines.length} part{g.lines.length === 1 ? "" : "s"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {orders.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
@@ -186,7 +219,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
             <tbody>
               {po.items.map((it) => (
                 <tr key={it.id} className="border-b last:border-0">
-                  <td className="py-1.5">{it.description}{!it.product_id && <span className="ml-1 text-[10px] text-muted-foreground">(no stock link)</span>}</td>
+                  <td className="py-1.5">{it.description}{!it.product_id && <span className="ml-1 text-[10px] text-muted-foreground">(no stock link)</span>}{it.jobId && <Link href={`/staff/jobs/${it.jobId}`} className="ml-2 text-xs text-ws-blue underline">View job</Link>}</td>
                   <td className="py-1.5 text-right tabular-nums text-muted-foreground">×{it.quantity}</td>
                   <td className="py-1.5 text-right tabular-nums">{fmt(it.quantity * it.unit_cost)}</td>
                 </tr>
@@ -221,7 +254,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
                 </Button>
               )}
               {(po.status === "draft" || po.status === "ordered") && (
-                <Button size="sm" disabled={pending} onClick={() => run(() => receivePurchaseOrder(po.id), { title: `Receive ${po.reference || "this order"}?`, description: "Stock levels for its parts are increased.", confirmLabel: "Receive order" })}>
+                <Button size="sm" disabled={pending} onClick={() => run(() => receivePurchaseOrder(po.id), { title: `Receive ${po.reference || "this order"}?`, description: "Stock levels for its parts are increased. Parts ordered for a job put their cost on that job.", confirmLabel: "Receive order" })}>
                   <PackageCheck className="mr-1.5 h-4 w-4" /> Receive into stock
                 </Button>
               )}
@@ -280,16 +313,20 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
   );
 }
 
-type DraftLine = { productId: string; description: string; quantity: string; unitCost: string };
+type DraftLine = { productId: string; description: string; quantity: string; unitCost: string; jobItemId?: string | null };
 const emptyLine = (): DraftLine => ({ productId: "", description: "", quantity: "1", unitCost: "0" });
 
-function NewPOForm({ suppliers, products, onDone }: { suppliers: POSupplier[]; products: POProduct[]; onDone: () => void }) {
+function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; suppliers: POSupplier[]; products: POProduct[]; onDone: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [supplierId, setSupplierId] = useState("");
-  const [reference, setReference] = useState("");
-  const [lines, setLines] = useState<DraftLine[]>([emptyLine()]);
+  const [supplierId, setSupplierId] = useState(draft.supplierId ?? "");
+  const [reference, setReference] = useState(draft.reference);
+  const [lines, setLines] = useState<DraftLine[]>(
+    draft.lines.length === 0
+      ? [emptyLine()]
+      : draft.lines.map((l) => ({ ...l, productId: l.productId ?? "", quantity: String(l.quantity), unitCost: String(l.unitCost) })),
+  );
 
   function setLine(idx: number, patch: Partial<DraftLine>) {
     setLines((ls) => ls.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
@@ -318,6 +355,7 @@ function NewPOForm({ suppliers, products, onDone }: { suppliers: POSupplier[]; p
         description: l.description.trim(),
         quantity: parseFloat(l.quantity) || 0,
         unitCost: parseFloat(l.unitCost) || 0,
+        jobItemId: l.jobItemId ?? null,
       }))
       .filter((it) => it.description && it.quantity > 0);
     if (items.length === 0) {
