@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import type { SupportTicket, SupportTicketMessage } from "@/lib/support-tickets-shared";
 import type { SupportLauncherProps } from "./support-launcher";
@@ -40,6 +41,7 @@ type PanelProps = SupportLauncherProps & {
 // bottom sheet (mobile), view switching. State lives in the launcher so chat
 // history and the open thread survive view changes.
 export function SupportPanel(props: PanelProps) {
+  const router = useRouter();
   const panelRef = useRef<HTMLElement>(null);
   const [form, setForm] = useState<EscalateFormState>({
     type: "question",
@@ -174,6 +176,7 @@ export function SupportPanel(props: PanelProps) {
             onSent={(ref) => {
               setSentRef(ref);
               props.setView("sent");
+              router.refresh(); // the TICKETS count comes from the server layout
             }}
           />
         )}
