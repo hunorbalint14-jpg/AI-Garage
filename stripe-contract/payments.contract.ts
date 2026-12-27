@@ -112,8 +112,8 @@ function setup(accountId: string) {
     locations: [{ ...branch, organization }],
     customers: [customer],
     services: [
-      { id: "s_paid", location_id: "l_1", name: "Full service", category: "service", price: 180 },
-      { id: "s_free", location_id: "l_1", name: "Quick check", category: "service", price: 0 },
+      { id: "s_paid", location_id: "l_1", name: "Full service", category: "service", price: 180, pre_purchase: false },
+      { id: "s_free", location_id: "l_1", name: "Quick check", category: "service", price: 0, pre_purchase: false },
     ],
     invoices: [
       {
