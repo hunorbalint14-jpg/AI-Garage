@@ -17,7 +17,7 @@ export default async function RemindersPage() {
     admin
       .from("vehicles")
       .select(
-        "id, registration, make, model, year, mot_expiry, service_due, customer:customers(id, full_name, email, phone)",
+        "id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(id, full_name, email, phone)",
       )
       .eq("organization_id", ctx.organization.id)
       .or(

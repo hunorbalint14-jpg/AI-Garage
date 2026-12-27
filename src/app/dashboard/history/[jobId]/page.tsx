@@ -65,7 +65,7 @@ export default async function ServiceHistoryDetailPage({
 
   const [vehicleRes, itemsRes, quotesRes, tyreRes] = await Promise.all([
     job.vehicle_id
-      ? admin.from("vehicles").select("registration, make, model, year").eq("id", job.vehicle_id).maybeSingle()
+      ? admin.from("vehicles").select("customer_id, registration, make, model, year").eq("id", job.vehicle_id).maybeSingle()
       : Promise.resolve({ data: null }),
     admin.from("job_items").select("id, description, type, quantity, unit_price").eq("job_id", job.id).order("created_at", { ascending: true }),
     admin
@@ -84,10 +84,12 @@ export default async function ServiceHistoryDetailPage({
       : Promise.resolve({ data: null }),
   ]);
 
-  const vehicle = vehicleRes.data as { registration: string; make: string | null; model: string | null; year: number | null } | null;
+  const vehicle = vehicleRes.data as { customer_id: string | null; registration: string; make: string | null; model: string | null; year: number | null } | null;
   const items = (itemsRes.data ?? []) as LineItem[];
   const quotes = (quotesRes.data ?? []) as Quote[];
-  const tyre = tyreRes.data as TyreCheck | null;
+  // The latest check may be from another customer's visit, so only the car's
+  // owner sees it.
+  const tyre = vehicle?.customer_id === customer.id ? (tyreRes.data as TyreCheck | null) : null;
 
   // Quote line items for all of this job's quotes, grouped by quote.
   const quoteIds = quotes.map((q) => q.id);

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { z } from "zod";
@@ -157,16 +158,20 @@ export async function importCSV(formData: FormData): Promise<ImportResult> {
       if (!Number.isNaN(parsed) && parsed >= 1900 && parsed <= current + 1) year = parsed;
     }
 
+    const details = { make, model, year, mot_expiry: motExpiry, service_due: serviceDue };
     const { error: vErr } = await admin.from("vehicles").insert({
       location_id: ctx.location.id,
       customer_id: customerId,
-      registration, make, model, year,
-      mot_expiry: motExpiry || null,
-      service_due: serviceDue || null,
+      registration,
+      ...details,
     });
 
-    if (vErr) {
-      if (vErr.code !== "23505") errors.push(`Row ${rowNum}: vehicle — ${vErr.message}`);
+    if (vErr?.code === "23505") {
+      if (await claimOwnerlessVehicle(admin, { organizationId: ctx.organization.id, registration, customerId: customerId!, details })) {
+        vehiclesAdded++;
+      }
+    } else if (vErr) {
+      errors.push(`Row ${rowNum}: vehicle — ${vErr.message}`);
     } else {
       vehiclesAdded++;
     }

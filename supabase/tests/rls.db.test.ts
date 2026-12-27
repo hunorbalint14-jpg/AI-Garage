@@ -19,6 +19,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bankInspectionFindings } from "@/lib/deferred-work";
+import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 
 function loadEnv() {
   const p = path.join(process.cwd(), ".env.local");
@@ -336,6 +338,89 @@ describe("prepaid AI top-ups (migration 20261224010000)", () => {
       expect(after.data).toEqual([{ kind: "ai", balance: -50.5, used_this_month: 20.5 }]);
     } finally {
       await admin.from("ai_topups").delete().eq("organization_id", smithOrg);
+    }
+  });
+});
+
+describe("cars without an owner (migration 20261227130000)", () => {
+  const reg = "PP33 BUY";
+  const today = new Date().toISOString().slice(0, 10);
+
+  it("are visible to the garage's staff only, reach no reminder or attention list, and go to one customer once claimed", async () => {
+    const ins = await admin
+      .from("vehicles")
+      .insert({ organization_id: greenOrg, location_id: greenLocation, registration: reg, mot_expiry: today })
+      .select("id, customer_id")
+      .single();
+    expect(ins.error).toBeNull();
+    const id = ins.data!.id as string;
+    try {
+      expect(ins.data!.customer_id).toBeNull();
+      const seenBy = async (c: SupabaseClient) => ((await c.from("vehicles").select("id").eq("id", id)).data ?? []).length;
+      expect(await seenBy(greenOwner)).toBe(1);
+      expect(await seenBy(smithOwner)).toBe(0);
+      expect(await seenBy(smithCustomer)).toBe(0);
+      expect(await seenBy(anon)).toBe(0);
+
+      // The join every reminder, digest and tyre-care query uses.
+      const remindable = async () =>
+        (await admin.from("vehicles").select("id, customer:customers!inner(id)").eq("id", id)).data!.length;
+      const attention = async () => {
+        const now = new Date().toISOString();
+        const { data, error } = await admin.rpc("dashboard_stats_v2", {
+          p_location_id: greenLocation,
+          p_now: now,
+          p_today_start: now,
+          p_today_end: now,
+          p_week_start: now,
+          p_week_end: now,
+          p_due_cutoff: today,
+          p_quote_cutoff: now,
+          p_month_start: now,
+          p_eight_weeks_ago: now,
+        });
+        expect(error).toBeNull();
+        return (data.attention_vehicles as { id: string }[]).filter((v) => v.id === id).length;
+      };
+      expect(await remindable()).toBe(0);
+      expect(await attention()).toBe(0);
+
+      const claim = (customerId: string, organizationId = greenOrg) =>
+        claimOwnerlessVehicle(admin as never, { organizationId, registration: reg, customerId, details: { make: "FORD", mot_expiry: null } });
+      expect(await claim(smithCustomerId, smithOrg)).toBeNull();
+      expect(await claim(greenCustomerId)).toBe(id);
+      const owned = await admin.from("vehicles").select("customer_id, make, mot_expiry").eq("id", id).single();
+      expect(owned.data).toEqual({ customer_id: greenCustomerId, make: "FORD", mot_expiry: today });
+      expect(await claim(greenCustomerId)).toBeNull();
+      expect(await remindable()).toBe(1);
+      expect(await attention()).toBe(1);
+    } finally {
+      await admin.from("vehicles").delete().eq("id", id);
+    }
+  });
+
+  it("a pre-purchase inspection's repairs are never banked for follow-up", async () => {
+    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId }).select("id").single();
+    if (job.error) throw job.error;
+    try {
+      const inspection = await admin
+        .from("inspections")
+        .insert({ location_id: greenLocation, job_id: job.data.id, pre_purchase: true })
+        .select("id")
+        .single();
+      if (inspection.error) throw inspection.error;
+      const item = await admin
+        .from("inspection_items")
+        .insert({ inspection_id: inspection.data.id, section: "Brakes", label: "Front pads", rag: "red", sort_order: 1 });
+      expect(item.error).toBeNull();
+      expect(await bankInspectionFindings(admin as never, inspection.data.id)).toBe(0);
+
+      // The same findings on a health check are banked.
+      await admin.from("inspections").update({ pre_purchase: false }).eq("id", inspection.data.id);
+      expect(await bankInspectionFindings(admin as never, inspection.data.id)).toBe(1);
+    } finally {
+      await admin.from("deferred_work").delete().eq("job_id", job.data.id);
+      await admin.from("jobs").delete().eq("id", job.data.id);
     }
   });
 });

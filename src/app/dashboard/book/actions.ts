@@ -134,16 +134,17 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
 
   const { data: service } = await admin
     .from("services")
-    .select("id, name, category, price")
+    .select("id, name, category, price, duration_minutes")
     .eq("id", serviceIdInput)
     .eq("location_id", branchId)
     .maybeSingle();
   if (!service) return { error: "Selected service is no longer available." };
+  const durationMinutes = service.duration_minutes || 60;
 
   const capacity = await bayCapacityAt({
     locationId: branchId,
     scheduledAt: new Date(scheduledAt).toISOString(),
-    durationMinutes: 60,
+    durationMinutes,
   });
   if (!capacity.available) {
     return {
@@ -179,7 +180,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       vehicle_id: vehicleId || null,
       service_id: service.id,
       scheduled_at: new Date(scheduledAt).toISOString(),
-      duration_minutes: 60,
+      duration_minutes: durationMinutes,
       type,
       notes,
       status: willPayNow ? "payment_pending" : "scheduled",

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { removeJobDocuments } from "@/lib/job-documents";
 import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
@@ -151,22 +152,29 @@ export async function addVehicle(customerId: string, formData: FormData): Promis
     year = parsed;
   }
 
-  const { data: customer } = await ctx.supabase
+  // Service role: the API roles can only read vehicles (migration 20261205120000).
+  const admin = createAdminClient();
+  const { data: customer } = await admin
     .from("customers")
     .select("id")
     .eq("id", customerId)
+    .eq("organization_id", ctx.organization.id)
     .maybeSingle();
   if (!customer) return { error: "Customer not found." };
 
-  const { data, error } = await ctx.supabase
+  const details = { make, model, year, mot_expiry: motExpiry, service_due: serviceDue, tax_due_date: taxDueDate };
+  const { data, error } = await admin
     .from("vehicles")
-    .insert({ location_id: ctx.location.id, customer_id: customerId, registration, make, model, year, mot_expiry: motExpiry, service_due: serviceDue, tax_due_date: taxDueDate })
+    .insert({ location_id: ctx.location.id, customer_id: customerId, registration, ...details })
     .select("id")
     .single();
 
-  if (error) {
-    if (error.code === "23505") return { error: "A vehicle with that registration is already on file." };
-    return { error: error.message };
+  let vehicleId = (data as { id: string } | null)?.id ?? null;
+  if (error?.code === "23505") {
+    vehicleId = await claimOwnerlessVehicle(admin, { organizationId: ctx.organization.id, registration, customerId, details });
+    if (!vehicleId) return { error: "A vehicle with that registration is already on file." };
+  } else if (error || !vehicleId) {
+    return { error: error?.message ?? "Could not add the vehicle." };
   }
 
   await logAudit({
@@ -175,12 +183,12 @@ export async function addVehicle(customerId: string, formData: FormData): Promis
     actorEmail: ctx.user.email ?? null,
     action: "vehicle.create",
     entityType: "vehicle",
-    entityId: data.id,
-    metadata: { registration, customer_id: customerId, make, model, year },
+    entityId: vehicleId,
+    metadata: { registration, customer_id: customerId, make, model, year, ...(error ? { claimed: true } : {}) },
   });
 
   revalidatePath(`/staff/customers/${customerId}`);
-  return { vehicleId: data.id, customerId };
+  return { vehicleId, customerId };
 }
 
 export type SendReminderResult = { error: string } | { success: true; channels: string[] };

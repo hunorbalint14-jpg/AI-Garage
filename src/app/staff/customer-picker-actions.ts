@@ -96,6 +96,7 @@ export async function searchCustomersForPicker(query: string): Promise<PickerCus
       .from("vehicles")
       .select("customer_id")
       .eq("organization_id", ctx.organization.id)
+      .not("customer_id", "is", null)
       .ilike("registration", `%${q}%`)
       .limit(PICKER_LIMIT),
   ]);

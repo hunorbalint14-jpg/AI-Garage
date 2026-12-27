@@ -48,7 +48,7 @@ function fixture() {
       { id: "v_neighbour", customer_id: "c_other", organization_id: "o_1" },
       { id: "v_other_tenant", customer_id: "c_x", organization_id: "o_2" },
     ],
-    services: [{ id: "s_1", location_id: "l_1", name: "Service", category: "service", price: 0 }],
+    services: [{ id: "s_1", location_id: "l_1", name: "Service", category: "service", price: 0, duration_minutes: 120 }],
     bookings: [],
   });
 }
@@ -75,12 +75,12 @@ describe("requestBooking vehicle ownership", () => {
     expect(db.writes.filter((w) => w.table === "bookings")).toEqual([]);
   });
 
-  it("books the customer's own vehicle", async () => {
+  it("books the customer's own vehicle for the service's full length", async () => {
     const db = fixture();
     vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
     await requestBooking(form("v_mine"));
     expect(db.writes).toContainEqual(
-      expect.objectContaining({ table: "bookings", op: "insert", values: expect.objectContaining({ vehicle_id: "v_mine" }) }),
+      expect.objectContaining({ table: "bookings", op: "insert", values: expect.objectContaining({ vehicle_id: "v_mine", duration_minutes: 120 }) }),
     );
   });
 });
