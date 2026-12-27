@@ -16,7 +16,7 @@ import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAdd
 import { inspectionToPay } from "@/lib/booking-pay";
 import { refundInvoice } from "@/app/staff/invoices/actions";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
-import { formatDayHours, formatWeeklySummary } from "@/lib/business-hours";
+import { formatDayHours, formatWeeklySummary, ukInstant } from "@/lib/business-hours";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
 import { serviceNetUnitPrice, invoicedVatRate, isVatTreatment, type VatTreatment } from "@/lib/vat";
@@ -45,6 +45,7 @@ function bookingTypeLabel(type: string): string {
 
 function formatBookingDateTime(scheduledAt: string): string {
   return new Date(scheduledAt).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -192,7 +193,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
     }
   }
 
-  const isoScheduled = new Date(scheduledAt).toISOString();
+  const isoScheduled = ukInstant(scheduledAt).toISOString();
 
   // Warn (but let staff confirm through) when the time falls on a closed day or
   // outside the branch's opening hours — staff may legitimately book early
@@ -1087,7 +1088,7 @@ export async function moveBooking(args: {
     }
     const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, args.scheduledAt);
     if (hoursCheck.message) return { error: hoursCheck.message };
-    scheduledIso = new Date(args.scheduledAt).toISOString();
+    scheduledIso = ukInstant(args.scheduledAt).toISOString();
   }
 
   if (booking.visit_postcode) {

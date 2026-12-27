@@ -14,6 +14,7 @@ import { visitSlotFree } from "@/lib/bay-availability";
 import { loadVisitBranch } from "@/lib/visit-fee";
 import { visitAddressLine } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
+import { ukInstant } from "@/lib/business-hours";
 
 async function getCustomerAndBooking(bookingId: string) {
   const supabase = await createClient();
@@ -91,6 +92,7 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
   const firstName = customer!.full_name?.split(" ")[0] ?? "there";
   const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
   const dateStr = new Date(booking!.scheduled_at).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
   });
 
@@ -136,7 +138,7 @@ export async function rescheduleCustomerBooking(
     return { error: "Work on this booking has already started — please call the garage to make changes." };
   }
 
-  const newDate = new Date(newDateTime);
+  const newDate = ukInstant(newDateTime);
   if (isNaN(newDate.getTime())) return { error: "Invalid date." };
 
   const admin = createAdminClient();
@@ -176,6 +178,7 @@ export async function rescheduleCustomerBooking(
   const firstName = customer!.full_name?.split(" ")[0] ?? "there";
   const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
   const newDateStr = newDate.toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
   });
 

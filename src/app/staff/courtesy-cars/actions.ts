@@ -17,6 +17,7 @@ import {
   COURTESY_PHOTO_MAX_BYTES,
   COURTESY_PHOTO_MAX_COUNT,
 } from "@/lib/courtesy-photos";
+import { ukInstant } from "@/lib/business-hours";
 
 // Courtesy car fleet + loan lifecycle. Reads are RLS-gated member selects;
 // every write lands here behind the bookings permission.
@@ -158,7 +159,7 @@ export async function checkOutCourtesyCar(formData: FormData): Promise<CheckOutR
     car_id: carId,
     customer_id: customerId,
     job_id: jobId,
-    due_back_at: dueBackAt ? new Date(dueBackAt).toISOString() : null,
+    due_back_at: dueBackAt ? ukInstant(dueBackAt).toISOString() : null,
     fuel_out: fuelOut,
     odometer_out: odometerOut ? Number(odometerOut) : null,
     condition_out: conditionOut,

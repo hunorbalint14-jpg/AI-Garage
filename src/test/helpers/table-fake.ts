@@ -11,7 +11,7 @@ import { vi } from "vitest";
 //   expect(db.writes).toContainEqual(expect.objectContaining({ table: "location_users", op: "update" }));
 //
 // Supported: select (incl. { count: "exact", head: true }), eq, neq, in, is, not is null,
-// lt, gt, ilike (literal match after unescaping), order/limit (ignored), update,
+// lt, gt, lte, gte, ilike (literal match after unescaping), range, order/limit/or (ignored), update,
 // delete, insert, upsert, maybeSingle, single, and awaiting the builder.
 // `failOn` makes every query on that table error.
 
@@ -35,6 +35,7 @@ export function createTableFake(
     let returning = false;
     let countRequested = false;
     let head = false;
+    let window: [number, number] | null = null;
 
     const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
 
@@ -62,7 +63,7 @@ export function createTableFake(
         writes.push({ table, op, matched: rows });
         return { data: returning ? rows : null, error: null };
       }
-      return { data: head ? null : rows, count: countRequested ? rows.length : null, error: null };
+      return { data: head ? null : window ? rows.slice(window[0], window[1] + 1) : rows, count: countRequested ? rows.length : null, error: null };
     };
 
     const chain: Record<string, unknown> = {
@@ -74,6 +75,8 @@ export function createTableFake(
       },
       order: () => chain,
       limit: () => chain,
+      or: () => chain,
+      range: (from: number, to: number) => ((window = [from, to]), chain),
       eq: (col: string, val: unknown) => (filters.push((r) => r[col] === val), chain),
       neq: (col: string, val: unknown) => (filters.push((r) => r[col] !== val), chain),
       in: (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain),
@@ -82,6 +85,8 @@ export function createTableFake(
       not: (col: string) => (filters.push((r) => (r[col] ?? null) !== null), chain),
       lt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) < val), chain),
       gt: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) > val), chain),
+      lte: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) <= val), chain),
+      gte: (col: string, val: string | number) => (filters.push((r) => (r[col] as string | number) >= val), chain),
       ilike: (col: string, pattern: string) => {
         const literal = pattern.replace(/\\([\\%_])/g, "$1").toLowerCase();
         filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);
@@ -142,7 +147,11 @@ export function createTableFake(
     },
   };
 
-  const rpc = vi.fn(async () => ({ data: null, error: null }));
+  // Only user_id_by_email does anything; mock the rest in the test.
+  const rpc = vi.fn(async (fn: string, args?: Row) => ({
+    data: fn === "user_id_by_email" ? ([...users.values()].find((u) => u.email?.toLowerCase() === args?.p_email)?.id ?? null) : null,
+    error: null,
+  }));
 
   return { admin: { from, auth, rpc }, writes, tables, users };
 }

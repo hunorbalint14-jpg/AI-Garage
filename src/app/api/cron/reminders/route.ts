@@ -1,6 +1,7 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { sendEmail, tenantBookingUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
@@ -97,14 +98,20 @@ async function fetchSentSet(
   vehicleIds: string[],
   dedupCutoff: Date,
 ): Promise<Set<string>> {
-  if (vehicleIds.length === 0) return new Set();
-  const { data } = await admin
-    .from("reminders")
-    .select("vehicle_id, type, channel")
-    .in("vehicle_id", vehicleIds)
-    .eq("status", "sent")
-    .gte("sent_at", dedupCutoff.toISOString());
-  return new Set((data ?? []).map((r) => `${r.vehicle_id}:${r.type}:${r.channel}`));
+  const sent = new Set<string>();
+  // In batches: the ids go in the request's URL, which has a size limit.
+  for (let i = 0; i < vehicleIds.length; i += 100) {
+    const { data, error } = await admin
+      .from("reminders")
+      .select("vehicle_id, type, channel")
+      .in("vehicle_id", vehicleIds.slice(i, i + 100))
+      .eq("status", "sent")
+      .gte("sent_at", dedupCutoff.toISOString());
+    // Without this list everyone would be reminded again.
+    if (error) throw new Error(`reminders: ${error.message}`);
+    for (const r of data ?? []) sent.add(`${r.vehicle_id}:${r.type}:${r.channel}`);
+  }
+  return sent;
 }
 
 // Insert a reminders row and make a failure loud. A silently failed insert is
@@ -267,17 +274,20 @@ export async function GET(request: NextRequest) {
       // serviced at several branches would otherwise get one reminder per
       // branch; this guarantees a single reminder, sent from (and branded as)
       // their home branch. !inner so the home-branch filter excludes the parent.
-      const { data: vehicles } = (await admin
-        .from("vehicles")
-        .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
-        .eq("customer.preferred_location_id", location.id)
-        // Sandbox rows never trigger comms (belt over the @demo.invalid braces).
-        .eq("is_demo", false)
-        .or(`mot_expiry.lte.${windowEndDynStr},service_due.lte.${windowEndDynStr}`)
-        .gt("mot_expiry", todayStr)
-        .limit(100)) as { data: VehicleRow[] | null };
-
-      const vehicleRows = vehicles ?? [];
+      const dueSoon = (column: string) => `and(${column}.gte.${todayStr},${column}.lte.${windowEndDynStr})`;
+      const vehicleRows = await allRows<VehicleRow>((from, to) =>
+        admin
+          .from("vehicles")
+          .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
+          .eq("customer.preferred_location_id", location.id)
+          // Sandbox rows never trigger comms (belt over the @demo.invalid braces).
+          .eq("is_demo", false)
+          .or(`${dueSoon("mot_expiry")},${dueSoon("service_due")}`)
+          .order("mot_expiry")
+          .order("service_due")
+          .order("id")
+          .range(from, to),
+      );
       const sentSet = await fetchSentSet(admin, vehicleRows.map((v) => v.id), dedupCutoff);
 
       await mapPool(vehicleRows, VEHICLE_CONCURRENCY, async (vehicle) => {
@@ -460,17 +470,18 @@ export async function GET(request: NextRequest) {
       const taxWindowEndStr = taxWindowEnd.toISOString().split("T")[0];
 
       // Same home-branch routing as the MOT/service pass above.
-      const { data: vedVehicles } = (await admin
-        .from("vehicles")
-        .select("id, registration, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
-        .eq("customer.preferred_location_id", location.id)
-        .eq("is_demo", false)
-        .not("tax_due_date", "is", null)
-        .lte("tax_due_date", taxWindowEndStr)
-        .gte("tax_due_date", todayStr)
-        .limit(100)) as { data: { id: string; registration: string; tax_due_date: string; customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null }[] | null };
-
-      const vedRows = vedVehicles ?? [];
+      const vedRows = await allRows<VehicleRow & { tax_due_date: string }>((from, to) =>
+        admin
+          .from("vehicles")
+          .select("id, registration, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
+          .eq("customer.preferred_location_id", location.id)
+          .eq("is_demo", false)
+          .lte("tax_due_date", taxWindowEndStr)
+          .gte("tax_due_date", todayStr)
+          .order("tax_due_date")
+          .order("id")
+          .range(from, to),
+      );
       const taxSentSet = await fetchSentSet(admin, vedRows.map((v) => v.id), dedupCutoff);
 
       await mapPool(vedRows, VEHICLE_CONCURRENCY, async (v) => {

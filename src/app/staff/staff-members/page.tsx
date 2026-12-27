@@ -127,8 +127,8 @@ export default async function StaffMembersPage() {
   ];
 
   // Fetch auth user details
-  const { data: { users: authUsers } } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const userMap = new Map(authUsers.map((u) => [u.id, u]));
+  const authUsers = await Promise.all(allUserIds.map((id) => admin.auth.admin.getUserById(id)));
+  const userMap = new Map(authUsers.flatMap(({ data }) => (data.user ? [[data.user.id, data.user] as const] : [])));
 
   // A registered passkey counts as MFA too — our owner/admin step-up uses
   // WebAuthn (webauthn_credentials), which is separate from Supabase Auth's

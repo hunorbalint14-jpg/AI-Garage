@@ -25,6 +25,7 @@ function pct(num: number, denom: number) {
 
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "2-digit",
     month: "short",
     year: "numeric",

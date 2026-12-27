@@ -377,6 +377,7 @@ export async function salesLinesForInvoiceRow(
       visitFee: row?.visit_fee,
       when: row?.scheduled_at
         ? new Date(row.scheduled_at).toLocaleString("en-GB", {
+            timeZone: "Europe/London",
             day: "numeric",
             month: "long",
             hour: "2-digit",

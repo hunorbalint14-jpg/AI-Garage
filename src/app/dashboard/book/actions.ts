@@ -21,6 +21,7 @@ import {
   reserveCoverage,
   computeMemberDiscount,
 } from "@/lib/service-plans";
+import { ukInstant } from "@/lib/business-hours";
 
 export type BookingRequestResult =
   | { error: string }
@@ -156,7 +157,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   const inspectAt = forBuyer ? await readOnlineVisit(admin, branchId, formData) : { visit: null, atOnce: 0 };
   if ("error" in inspectAt) return inspectAt;
   const { visit } = inspectAt;
-  const slot = { locationId: branchId, scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes };
+  const slot = { locationId: branchId, scheduledAt: ukInstant(scheduledAt).toISOString(), durationMinutes };
   if (visit) {
     if (!(await visitSlotFree({ ...slot, travelMinutes: visit.visit_travel_minutes, atOnce: inspectAt.atOnce }))) {
       return { error: "We're already out on a visit then. Please pick another time." };
@@ -206,7 +207,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       customer_id: cust.id,
       vehicle_id: vehicleId || null,
       service_id: service.id,
-      scheduled_at: new Date(scheduledAt).toISOString(),
+      scheduled_at: ukInstant(scheduledAt).toISOString(),
       duration_minutes: durationMinutes,
       type,
       notes,
@@ -228,7 +229,8 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   const orgName = location.organization?.name ?? location.name;
   const firstName = cust.full_name?.split(" ")[0] ?? "there";
   const typeLabel = service.name;
-  const dateStr = new Date(scheduledAt).toLocaleString("en-GB", {
+  const dateStr = ukInstant(scheduledAt).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",

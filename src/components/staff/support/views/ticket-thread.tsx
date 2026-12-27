@@ -9,6 +9,7 @@ import { StatusPill } from "../status-pill";
 
 function fmtWhen(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "numeric",
     month: "short",
     hour: "2-digit",

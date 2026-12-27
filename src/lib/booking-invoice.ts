@@ -151,6 +151,7 @@ export async function generateInvoiceForPaidBooking({
   const locationAddress = booking.location?.address ?? null;
   const where = garageLabel({ orgName: garageName, locationName });
   const dateStr = new Date(booking.scheduled_at).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",
