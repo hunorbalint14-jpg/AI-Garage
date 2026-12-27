@@ -178,7 +178,11 @@ export async function answerAssist(
     answer:
       answer ||
       (stored
-        ? "Here's the change. Check it and press Apply."
+        ? stored.proposals.every((p) => p.kind === "handoff")
+          ? "Press the button on the card below when you're ready."
+          : stored.proposals.every((p) => p.kind === "team_invites")
+            ? "The invite is on the card below. Nothing is emailed until you press Send."
+            : "Here's the change. Check it and press Apply."
         : "I couldn't put an answer together for that — the fastest route is to raise a ticket."),
     sources,
     ...(stored ? { cards: stored } : {}),

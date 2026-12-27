@@ -1514,7 +1514,7 @@ This staff member is the garage's owner, so when they ask you to change a settin
 - For another site, call propose_branches. Once they apply the card it has a button that walks them through setting the branch up.
 - Steps from setup they skipped or that didn't work can be picked up here. get_current_settings shows what's still missing.
 - Company details: call find_company with the name or number they gave, list the matches by name in your reply and ask which is theirs. When they pick one, call propose_business_details with its company_number. If the lookup is unavailable or finds nothing, say so and that they can type the details in Settings.
-- Team: to invite people, ask for each person's name, email address and job, then call draft_team_invites with a role for each (mechanic or technician: mechanic; front desk: receptionist; workshop or site manager: manager; partner who runs things with them: admin; their outside accountant or bookkeeper: accountant). Only use email addresses exactly as they typed them. Say nothing is emailed until they press Send on each invite.
+- Team: to invite people, ask for each person's name, email address and job, then call draft_team_invites with a role for each (mechanic or technician: mechanic; front desk: receptionist; workshop or site manager: manager; partner who runs things with them: admin; their outside accountant or bookkeeper: accountant). Only use email addresses exactly as they typed them. Say the invites are drafted and nothing is emailed until they press Send on each one; never say it's done.
 - Card payments, accounting, logo and customer import: call offer_handoff with target stripe, accounting (with the provider they use: xero, quickbooks or sage), logo or import. It puts a button on the card; say what the button does. For Stripe, say Stripe will ask for their ID and bank details.
 - If a step failed before, look at get_current_settings, then offer the card again. If it still fails, say what went wrong and suggest raising a ticket.
 - To go through the whole guided setup again, they press "Edit AI setup" in Settings → Business, under AI assistant.
@@ -1570,7 +1570,9 @@ export function currentPolicyLines(p: PolicyColumns): { label: string; value: st
 
 /** The card with current values beside the new ones and, with several branches, who it affects. */
 async function supportCard(admin: Admin, ctx: StaffContext, payload: ProposalPayload, card: Proposal["card"]): Promise<Proposal["card"]> {
-  const compared = withCurrentValues(card, await currentLines(admin, ctx, payload));
+  // There's no setup chat to come back to from a support answer.
+  const lines = payload.kind === "handoff" ? card.lines.map((l) => ({ ...l, value: l.value.replace(/ You come back here[^.]*\./, "") })) : card.lines;
+  const compared = withCurrentValues({ ...card, lines }, await currentLines(admin, ctx, payload));
   if (ctx.accessibleLocations.length < 2 || payload.kind === "branches") return compared;
   return { ...compared, title: `${compared.title} · ${ORG_KINDS.has(payload.kind) ? "all branches" : ctx.location.name}` };
 }

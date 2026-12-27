@@ -135,6 +135,12 @@ describe("support assistant changing settings", () => {
     expect(db.writes).toEqual([]);
   });
 
+  it("offers a Stripe button without promising a way back to the chat", async () => {
+    const out = await runSupportSettingsTool(db.admin as never, ctxAt(main), "offer_handoff", { target: "stripe" });
+    expect(out.proposal).toMatchObject({ kind: "handoff", status: "pending" });
+    expect(out.proposal!.card.lines.map((l) => l.value).join(" ")).not.toMatch(/come back/i);
+  });
+
   it("waits for Apply even when no branch is live yet", async () => {
     const leeds = { ...main, live_at: null };
     const out = await runSupportSettingsTool(db.admin as never, ctxAt(leeds as never, { accessibleLocations: [leeds] }), "add_bays", { count: 1 });
