@@ -157,7 +157,7 @@ export function AuthorisePanel({
                 {auth.authorisedAt && (
                   <>
                     {" · signed "}
-                    {new Date(auth.authorisedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {new Date(auth.authorisedAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </>
                 )}
                 {" · "}
@@ -195,7 +195,7 @@ export function AuthorisePanel({
           Re-authorisation for <span className="font-semibold tabular-nums">{formatGBP(pending.total)}</span> is with
           the customer
           {pending.requestedAt &&
-            ` (sent ${new Date(pending.requestedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})`}
+            ` (sent ${new Date(pending.requestedAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})`}
           . You&apos;ll get a notification when they respond.
         </p>
       )}

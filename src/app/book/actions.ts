@@ -18,6 +18,7 @@ import {
   formatWeeklySummary,
   formatDayHours,
   type SpecialHours,
+  ukInstant,
 } from "@/lib/business-hours";
 import { verifyQuoteAccess } from "@/lib/quote-links";
 import { markDeferredRecovered } from "@/lib/deferred-followup";
@@ -167,7 +168,7 @@ export async function submitWidgetBooking(
   // Capacity guard — refuse if all bays at this location are already
   // occupied for the requested window. Locations with zero bays defined
   // pass through (they're not using bay-based capacity).
-  const slot = { locationId: location.id, scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes };
+  const slot = { locationId: location.id, scheduledAt: ukInstant(scheduledAt).toISOString(), durationMinutes };
   if (visit) {
     if (!(await visitSlotFree({ ...slot, travelMinutes: visit.visit_travel_minutes, atOnce: inspectAt.atOnce }))) {
       return { error: "We're already out on a visit then. Please pick another time." };
@@ -315,7 +316,7 @@ export async function submitWidgetBooking(
     customer_id: customerId,
     vehicle_id: vehicleId,
     service_id: service.id,
-    scheduled_at: new Date(scheduledAt).toISOString(),
+    scheduled_at: ukInstant(scheduledAt).toISOString(),
     duration_minutes: durationMinutes,
     type,
     notes,
@@ -414,7 +415,7 @@ export async function submitWidgetBooking(
       organizationId: location.organization.id,
       kind: "quote.rebooked",
       title: `Quote → new booking from ${fullName}`,
-      body: `${registration ?? "vehicle"} · ${totalFmt} · ${new Date(scheduledAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
+      body: `${registration ?? "vehicle"} · ${totalFmt} · ${ukInstant(scheduledAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
       href: `/staff/bookings/${booking.id}`,
       entityType: "booking",
       entityId: booking.id,
@@ -430,7 +431,8 @@ export async function submitWidgetBooking(
   const at = visit ? "with" : "at";
   const whereInline = garageLocationInline(identity);
   const typeLabel = service.name;
-  const dateStr = new Date(scheduledAt).toLocaleString("en-GB", {
+  const dateStr = ukInstant(scheduledAt).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",

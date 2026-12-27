@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentTenant } from "@/lib/tenant-data";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
@@ -21,6 +21,7 @@ import {
   reserveCoverage,
   computeMemberDiscount,
 } from "@/lib/service-plans";
+import { ukInstant } from "@/lib/business-hours";
 
 export type BookingRequestResult =
   | { error: string }
@@ -33,9 +34,8 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated." };
 
-  const headersList = await headers();
-  const slug = headersList.get("x-tenant-slug");
-  if (!slug) return { error: "Garage not found." };
+  const tenant = await getCurrentTenant();
+  if (!tenant) return { error: "Garage not found." };
 
   const admin = createAdminClient();
 
@@ -44,7 +44,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     .select(
       "id, name, organization:organizations!organization_id(id, name, phone, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end)",
     )
-    .eq("slug", slug)
+    .eq("id", tenant.location.id)
     .maybeSingle();
 
   const location = locationRow as {
@@ -157,7 +157,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   const inspectAt = forBuyer ? await readOnlineVisit(admin, branchId, formData) : { visit: null, atOnce: 0 };
   if ("error" in inspectAt) return inspectAt;
   const { visit } = inspectAt;
-  const slot = { locationId: branchId, scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes };
+  const slot = { locationId: branchId, scheduledAt: ukInstant(scheduledAt).toISOString(), durationMinutes };
   if (visit) {
     if (!(await visitSlotFree({ ...slot, travelMinutes: visit.visit_travel_minutes, atOnce: inspectAt.atOnce }))) {
       return { error: "We're already out on a visit then. Please pick another time." };
@@ -207,7 +207,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       customer_id: cust.id,
       vehicle_id: vehicleId || null,
       service_id: service.id,
-      scheduled_at: new Date(scheduledAt).toISOString(),
+      scheduled_at: ukInstant(scheduledAt).toISOString(),
       duration_minutes: durationMinutes,
       type,
       notes,
@@ -229,7 +229,8 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   const orgName = location.organization?.name ?? location.name;
   const firstName = cust.full_name?.split(" ")[0] ?? "there";
   const typeLabel = service.name;
-  const dateStr = new Date(scheduledAt).toLocaleString("en-GB", {
+  const dateStr = ukInstant(scheduledAt).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -251,8 +252,8 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
             receipt_email: cust.email ?? undefined,
           },
           metadata: { booking_id: booking.id },
-          success_url: `${tenantOrigin(slug)}/book/${booking.id}/paid?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${tenantOrigin(slug)}/book/${booking.id}/cancelled`,
+          success_url: `${tenantOrigin(tenant.organization.slug)}/book/${booking.id}/paid?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${tenantOrigin(tenant.organization.slug)}/book/${booking.id}/cancelled`,
         },
         { stripeAccount: location.organization!.stripe_account_id! },
       );

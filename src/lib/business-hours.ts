@@ -165,6 +165,22 @@ export function instantMinuteOfDay(iso: string, tz: string = APP_TZ): number {
   return (h % 24) * 60 + min;
 }
 
+// The moment a UK clock shows this date and time ("YYYY-MM-DDTHH:mm"). Our
+// servers run on UTC, so `new Date("…T09:00")` there means 10:00 in a UK summer.
+export function ukInstant(dateTime: string): Date {
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(dateTime.slice(10))) return new Date(dateTime);
+  const winter = new Date(`${dateTime}Z`);
+  if (isNaN(winter.getTime())) return winter;
+  const summer = new Date(winter.getTime() - 60 * 60_000);
+  return instantMinuteOfDay(summer.toISOString()) === minuteOfLocalDateTime(dateTime) ? summer : winter;
+}
+
+// The other way round: what a UK clock shows at this moment, "YYYY-MM-DDTHH:mm".
+export function ukDateTime(at: Date): string {
+  const date = at.toLocaleDateString("en-CA", { timeZone: APP_TZ });
+  return `${date}T${minutesToLabel(instantMinuteOfDay(at.toISOString()))}`;
+}
+
 export type HoursCheck = {
   status: "open" | "closed_day" | "outside_hours";
   hours: DayHours | null;

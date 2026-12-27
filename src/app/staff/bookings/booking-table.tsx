@@ -25,6 +25,7 @@ export function BookingTable({ rows }: { rows: BookingListRow[] }) {
 
   const fmtDateTime = (iso: string) =>
     new Date(iso).toLocaleString("en-GB", {
+      timeZone: "Europe/London",
       day: "2-digit",
       month: "short",
       hour: "2-digit",

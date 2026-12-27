@@ -45,23 +45,13 @@ export async function resolvePortalForUser(
   userId: string,
 ): Promise<{ portal: "staff" | "customer"; organizationId: string | null }> {
   const tenant = await getCurrentTenant();
-  const organizationId = tenant?.organization.id ?? null;
-
-  if (!organizationId) {
+  if (!tenant) {
     // Root domain — default to staff (passkey / magic-link handoff flows)
     return { portal: "staff", organizationId: null };
   }
+  const organizationId = tenant.organization.id;
 
   const admin = createAdminClient();
-  const { data: location } = await admin
-    .from("locations")
-    .select("id")
-    .eq("organization_id", organizationId)
-    .limit(1)
-    .maybeSingle();
-
-  if (!location) return { portal: "customer", organizationId };
-
   const [orgCheck, locCheck] = await Promise.all([
     admin
       .from("org_users")
@@ -69,15 +59,16 @@ export async function resolvePortalForUser(
       .eq("user_id", userId)
       .eq("organization_id", organizationId)
       .maybeSingle(),
+    // Any branch counts, not just the main one.
     admin
       .from("location_users")
       .select("id")
       .eq("user_id", userId)
-      .eq("location_id", location.id)
-      .maybeSingle(),
+      .in("location_id", tenant.locations.map((l) => l.id))
+      .limit(1),
   ]);
 
-  if (orgCheck.data || locCheck.data) {
+  if (orgCheck.data || locCheck.data?.length) {
     return { portal: "staff", organizationId };
   }
   return { portal: "customer", organizationId };

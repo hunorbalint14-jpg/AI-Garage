@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { getCurrentTenant } from "@/lib/tenant-data";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedActiveServices } from "@/lib/location-cache";
@@ -26,16 +26,15 @@ export default async function BookPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const headersList = await headers();
-  const slug = headersList.get("x-tenant-slug");
-  if (!slug) redirect("/");
+  const tenant = await getCurrentTenant();
+  if (!tenant) redirect("/");
 
   const admin = createAdminClient();
 
   const { data: location } = await admin
     .from("locations")
     .select("id, name, organization:organizations!organization_id(id, name, primary_color, logo_url, stripe_account_id, stripe_charges_enabled)")
-    .eq("slug", slug)
+    .eq("id", tenant.location.id)
     .maybeSingle() as {
     data: {
       id: string;

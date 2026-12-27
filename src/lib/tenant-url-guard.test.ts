@@ -6,9 +6,11 @@ import { fileURLToPath } from "node:url";
 // Regression guard for the org-scoped tenancy bug (#463): the tenant subdomain
 // resolves to the ORGANISATION slug, so tenant URLs must be built from
 // `organization.slug`, never a branch/location slug. This flags any
-// tenantOrigin()/tenantQuoteUrl() call whose first argument is a `location.slug`
-// / `loc.slug` (incl. `ctx.location.slug`, `b.location.slug`, `q.location.slug`).
-const BAD = /tenant(?:Origin|QuoteUrl)\(\s*[^,)]*\b(?:loc|location)\.slug\b/;
+// tenantOrigin()/tenant…Url() call whose first argument is a `location.slug`
+// / `loc.slug` (incl. `ctx.location.slug`, `b.location.slug`, `q.location.slug`)
+// without `organization?.slug ??` before it, and `https://${l.slug}.` strings.
+const BAD =
+  /tenant(?:Origin|\w*Url)\((?![^,)]*slug \?\?)[^,)]*\b(?:loc|location)\??\.slug\b|:\/\/\$\{(?:\w+\.)*(?:l|loc|location|branch)\??\.slug\}/;
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 

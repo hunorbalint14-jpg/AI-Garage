@@ -18,13 +18,11 @@ export function LocationsManager({
   locations,
   primaryLocationId,
   canManage,
-  rootHost,
   guidedSetup = false,
 }: {
   locations: Loc[];
   primaryLocationId: string | null;
   canManage: boolean;
-  rootHost: string;
   /** The owner can open the copilot on a branch that isn't live yet. */
   guidedSetup?: boolean;
 }) {
@@ -108,9 +106,6 @@ export function LocationsManager({
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
-                  {l.slug}.{rootHost}
-                </span>
                 {canManage &&
                   (editing ? (
                     <>

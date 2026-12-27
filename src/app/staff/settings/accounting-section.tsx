@@ -269,6 +269,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
                       </span>{" "}
                       —{" "}
                       {new Date(f.createdAt).toLocaleString("en-GB", {
+                        timeZone: "Europe/London",
                         day: "numeric",
                         month: "short",
                         hour: "2-digit",

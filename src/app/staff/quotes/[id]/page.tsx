@@ -84,6 +84,7 @@ function fmt(n: number) {
 function fmtDateTime(s: string | null): string {
   if (!s) return "—";
   return new Date(s).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }

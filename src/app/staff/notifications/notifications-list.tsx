@@ -14,7 +14,7 @@ const KIND_DOT: Record<string, string> = {
 };
 
 function formatRelative(s: string): string {
-  return new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(s).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 export function NotificationsList({ notifications }: { notifications: StaffNotification[] }) {

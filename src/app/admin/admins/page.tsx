@@ -14,12 +14,14 @@ export default async function AdminsPage() {
   } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
-  const [{ data: rows }, { data: list }] = await Promise.all([
-    admin.from("platform_admins").select("user_id, invited_by, created_at").order("created_at", { ascending: true }),
-    admin.auth.admin.listUsers({ perPage: 1000 }),
-  ]);
-  const emailById = new Map((list?.users ?? []).map((u) => [u.id, u.email ?? "(unknown)"]));
+  const { data: rows } = await admin
+    .from("platform_admins")
+    .select("user_id, invited_by, created_at")
+    .order("created_at", { ascending: true });
   const admins = (rows ?? []) as AdminRow[];
+  const ids = [...new Set(admins.flatMap((a) => [a.user_id, a.invited_by ?? a.user_id]))];
+  const users = await Promise.all(ids.map((id) => admin.auth.admin.getUserById(id)));
+  const emailById = new Map(users.flatMap(({ data }) => (data.user ? [[data.user.id, data.user.email ?? "(unknown)"] as const] : [])));
 
   return (
     <div className="flex flex-col gap-6">

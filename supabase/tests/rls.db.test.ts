@@ -494,6 +494,44 @@ describe("payments and invoices at the same moment", () => {
   });
 });
 
+describe("customer_totals and user_id_by_email", () => {
+  it("adds up one garage's invoices and only the branches asked for", async () => {
+    const at = "2026-02-03T10:00:00+00:00";
+    const inv = (n: number, status: string, total: number, amount_paid: number) => ({
+      location_id: greenLocation, customer_id: greenCustomerId, invoice_number: `TOT-${n}-${Date.now()}`, status,
+      subtotal: total, vat_rate: 0, vat_amount: 0, total, amount_paid, issued_at: "2026-01-01", due_at: "2026-02-01",
+      paid_at: status === "paid" ? at : null,
+    });
+    const before = (await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [greenLocation] })).data[greenCustomerId];
+    const invoices = await admin.from("invoices").insert([inv(1, "sent", 100, 30), inv(2, "sent", 50, 60), inv(3, "paid", 80, 80), inv(4, "draft", 999, 0)]).select("id");
+    if (invoices.error) throw invoices.error;
+    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId, status: "complete", completed_at: at }).select("id").single();
+    if (job.error) throw job.error;
+    try {
+      const totals = await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [greenLocation] });
+      expect(totals.error).toBeNull();
+      const now = totals.data[greenCustomerId];
+      expect(now.balance - (before?.balance ?? 0)).toBeCloseTo(70);
+      expect(now.spent - (before?.spent ?? 0)).toBeCloseTo(80);
+      expect(now.visits - (before?.visits ?? 0)).toBe(1);
+      expect(now.last_paid >= at && now.last_job >= at).toBe(true);
+      expect(totals.data).not.toHaveProperty(smithCustomerId);
+      const noBranch = await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [] });
+      expect(noBranch.data[greenCustomerId]).toMatchObject({ visits: 0, last_job: null });
+    } finally {
+      await admin.from("invoices").delete().in("id", invoices.data.map((i) => i.id));
+      await admin.from("jobs").delete().eq("id", job.data.id);
+    }
+  });
+
+  it("finds an account whatever case the email is typed in", async () => {
+    const { data } = await admin.auth.admin.listUsers({ perPage: 1 });
+    const user = data.users[0];
+    expect((await admin.rpc("user_id_by_email", { p_email: ` ${user.email!.toUpperCase()} ` })).data).toBe(user.id);
+    expect((await admin.rpc("user_id_by_email", { p_email: "nobody@nowhere.test" })).data).toBeNull();
+  });
+});
+
 // Keep this last: some local Postgres images restart on a refused function call.
 describe("server-only functions", () => {
   it("can't be called by API roles", async () => {
@@ -503,5 +541,8 @@ describe("server-only functions", () => {
     }
     const payment = { p_organization_id: smithOrg, p_customer_id: smithCustomerId, p_location_id: smithOrg, p_amount: 1, p_method: "cash" };
     expect((await smithOwner.rpc("apply_account_payment", payment)).error).not.toBeNull();
+    const totals = { p_organization_id: smithOrg, p_location_ids: [] };
+    expect((await smithOwner.rpc("customer_totals", totals)).error).not.toBeNull();
+    expect((await anon.rpc("user_id_by_email", { p_email: "owner@smith-motors.demo" })).error).not.toBeNull();
   });
 });

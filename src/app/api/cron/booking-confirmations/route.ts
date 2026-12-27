@@ -112,7 +112,8 @@ export async function GET(request: NextRequest) {
   const branch = { orgName: garageName, locationName: location.name, address: location.address };
   const where = garageLabel(branch);
   // Self-serve reschedule/cancel in the customer portal (org-slug subdomain).
-  const manageUrl = tenantPortalUrl(location.organization?.slug ?? location.slug);
+  const orgSlug = location.organization?.slug ?? location.slug;
+  const manageUrl = tenantPortalUrl(orgSlug);
 
   let sent = 0;
   let skippedNoContact = 0;
@@ -126,7 +127,7 @@ export async function GET(request: NextRequest) {
         customerId: b.customer?.id ?? null,
         refTable: "bookings",
         refId: b.id,
-        summary: `${b.customer?.full_name ?? "Customer"} — ${new Date(b.scheduled_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${b.vehicle?.registration ? ` (${b.vehicle.registration})` : ""}`,
+        summary: `${b.customer?.full_name ?? "Customer"} — ${new Date(b.scheduled_at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${b.vehicle?.registration ? ` (${b.vehicle.registration})` : ""}`,
       }));
     // No token minted and confirmation_sent_at left null, so the real send
     // still happens for these bookings once the branch goes live.
@@ -153,9 +154,10 @@ export async function GET(request: NextRequest) {
       .is("confirmation_sent_at", null);
     if (stampError) continue;
 
-    const confirmUrl = tenantBookingConfirmUrl(location.slug, booking.id, token);
+    const confirmUrl = tenantBookingConfirmUrl(orgSlug, booking.id, token);
     const firstName = customer.full_name?.split(" ")[0] ?? "there";
     const when = new Date(booking.scheduled_at).toLocaleString("en-GB", {
+      timeZone: "Europe/London",
       weekday: "long",
       day: "numeric",
       month: "long",

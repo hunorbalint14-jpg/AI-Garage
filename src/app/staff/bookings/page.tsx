@@ -25,6 +25,7 @@ import {
   APP_TZ,
   type WeeklyHours,
   type SpecialHours,
+  ukInstant,
 } from "@/lib/business-hours";
 import type { BookingSlot } from "@/lib/dashboard";
 
@@ -102,7 +103,7 @@ export default async function BookingsPage({
   }));
 
   const isValidDate = !!sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && !isNaN(new Date(`${sp.date}T00:00:00`).getTime());
-  const theDate = isValidDate ? sp.date! : localDateParam(new Date());
+  const theDate = isValidDate ? sp.date! : instantDayKey(new Date().toISOString());
 
   const params: Params = { view, date: sp.date, month: sp.month, filter, assignee, status };
 
@@ -197,8 +198,8 @@ async function renderDaySurface({
   const weekStart = addDays(theDate, -((weekdayOfLocalDate(theDate) + 6) % 7));
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const weekStartD = new Date(`${weekDates[0]}T00:00:00`);
-  const weekEndD = new Date(`${addDays(weekDates[6], 1)}T00:00:00`);
+  const weekStartD = ukInstant(`${weekDates[0]}T00:00`);
+  const weekEndD = ukInstant(`${addDays(weekDates[6], 1)}T00:00`);
 
   let query = admin
     .from("bookings")
@@ -218,7 +219,7 @@ async function renderDaySurface({
   const all = weekBookings ?? [];
 
   // Per-day count + utilisation (booked minutes vs bays × open minutes).
-  const todayStr = localDateParam(new Date());
+  const todayStr = instantDayKey(new Date().toISOString());
   const bayCount = Math.max(1, bays.length);
   const days: WeekDay[] = weekDates.map((date) => {
     const resolved = resolveHoursForDate(weekly, specialHours, date);
@@ -266,7 +267,7 @@ async function renderDaySurface({
         <BayTimeline
           bookings={dayRows}
           bays={bays}
-          date={new Date(`${theDate}T00:00:00`).toISOString()}
+          date={ukInstant(`${theDate}T00:00`).toISOString()}
           now={new Date().toISOString()}
           interactive
           workStart={workStart}
@@ -362,13 +363,10 @@ async function renderListView({
   } else if (filter === "past") {
     query = query.lt("scheduled_at", now).order("scheduled_at", { ascending: false });
   } else if (filter === "today") {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
+    const today = instantDayKey(now);
     query = query
-      .gte("scheduled_at", todayStart.toISOString())
-      .lte("scheduled_at", todayEnd.toISOString())
+      .gte("scheduled_at", ukInstant(`${today}T00:00`).toISOString())
+      .lt("scheduled_at", ukInstant(`${addDays(today, 1)}T00:00`).toISOString())
       .order("scheduled_at", { ascending: true });
   } else {
     query = query.order("scheduled_at", { ascending: false });
