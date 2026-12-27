@@ -60,4 +60,4 @@ and the environment variables in Vercel.
 | Date | From → to | Result |
 |---|---|---|
 | 2026-12-23 | Local stack with the demo garage → empty local stack | 2 s. Row counts, access rules, function permissions and triggers matched; staff login and a stored file worked |
-| | Production → throwaway stack | Not run yet: the first **Run workflow** does this. Record the time here |
+| 2026-12-27 | Production → throwaway stack | 5 s, inside a 4-minute backup run. Garages, customers, invoices, logins and uploaded files all matched the live counts |
