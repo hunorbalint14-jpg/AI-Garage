@@ -69,6 +69,21 @@ describe("buildSalesLines", () => {
     ]);
   });
 
+  it("a visit's call-out fee is its own line, with the service's treatment", () => {
+    const lines = buildSalesLines({
+      orgVatRegistered: true,
+      jobItems: null,
+      consolidated: null,
+      booking: { serviceName: "Inspection", when: null, subtotal: 129.17, taxTreatment: "standard", visitPostcode: "SM1 4AB", visitFee: 35 },
+      fallback: { invoiceNumber: "INV-0002", subtotal: 129.17 },
+      ...NO_DEDUCTIONS,
+    });
+    expect(lines).toEqual([
+      { description: "Inspection", quantity: 1, unitAmount: 100, taxTreatment: "standard" },
+      { description: "Call-out fee, visit to SM1 4AB", quantity: 1, unitAmount: 29.17, taxTreatment: "standard" },
+    ]);
+  });
+
   it("MOT booking invoice carries outside_scope", () => {
     const lines = buildSalesLines({
       orgVatRegistered: true,

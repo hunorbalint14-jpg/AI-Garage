@@ -4,7 +4,8 @@ import { vatRateFor, isVatTreatment } from "@/lib/vat";
 import { sendEmail } from "@/lib/email";
 import { buildInvoiceHtml } from "@/lib/invoice-html";
 import { garageLabel } from "@/lib/garage-identity";
-import { BUYER_TERMS_NOTE } from "@/lib/pre-purchase";
+import { buyerTermsNote } from "@/lib/pre-purchase";
+import { bookingInvoiceLines, visitAddressLine } from "@/lib/visits";
 import { pushInvoiceToAccounting, pushPaymentToAccounting } from "@/lib/accounting/sync";
 
 type GenerateArgs = {
@@ -40,7 +41,7 @@ export async function generateInvoiceForPaidBooking({
   const { data: bookingRow } = await admin
     .from("bookings")
     .select(
-      "id, location_id, customer_id, scheduled_at, notes, buyer_agreed_at, service:services(name, category, vat_treatment), customer:customers(full_name, email), location:locations(name, address, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number))",
+      "id, location_id, customer_id, scheduled_at, notes, buyer_agreed_at, visit_postcode, visit_address, visit_fee, service:services(name, category, vat_treatment), customer:customers(full_name, email), location:locations(name, address, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -52,6 +53,9 @@ export async function generateInvoiceForPaidBooking({
     scheduled_at: string;
     notes: string | null;
     buyer_agreed_at: string | null;
+    visit_postcode: string | null;
+    visit_address: string | null;
+    visit_fee: number | null;
     service: { name: string; category: string; vat_treatment: string | null } | null;
     customer: { full_name: string | null; email: string | null } | null;
     location: {
@@ -154,6 +158,10 @@ export async function generateInvoiceForPaidBooking({
   });
   const serviceName = booking.service?.name ?? "Service";
 
+  const visitTo = visitAddressLine(booking);
+  const visitNote = visitTo && `We'll come to the car at: ${visitTo}.`;
+  const termsNote = booking.buyer_agreed_at && buyerTermsNote(!!visitTo);
+
   const html = buildInvoiceHtml({
     invoiceNumber,
     issuedAt: today.toISOString().split("T")[0],
@@ -167,20 +175,19 @@ export async function generateInvoiceForPaidBooking({
     logoUrl: org?.logo_url ?? null,
     brandColor: org?.primary_color ?? "#22c55e",
     customerName: booking.customer?.full_name ?? "Customer",
-    items: [
-      {
-        description: `${serviceName} — appointment on ${dateStr}`,
-        type: booking.service?.category ?? "service",
-        quantity: 1,
-        unit_price: subtotal,
-      },
-    ],
+    items: bookingInvoiceLines({
+      service: `${serviceName} — appointment on ${dateStr}`,
+      subtotal,
+      vatRate,
+      visitPostcode: booking.visit_postcode,
+      visitFee: booking.visit_fee,
+    }).map((l) => ({ description: l.description, type: booking.service?.category ?? "service", quantity: 1, unit_price: l.net })),
     subtotal,
     vatRate,
     vatAmount,
     total,
     amountPaid: total,
-    notes: [booking.notes, booking.buyer_agreed_at && BUYER_TERMS_NOTE].filter(Boolean).join("\n\n") || null,
+    notes: [booking.notes, visitNote, termsNote].filter(Boolean).join("\n\n") || null,
     payUrl: null,
   });
 
@@ -190,7 +197,7 @@ export async function generateInvoiceForPaidBooking({
   await sendEmail({
     to: customerEmail,
     subject: `Receipt ${invoiceNumber} from ${where} — ${fmt(total)} paid`,
-    text: `Receipt ${invoiceNumber} from ${where}. Total paid: ${fmt(total)}. Service: ${serviceName} on ${dateStr}. Thanks for your booking.${booking.buyer_agreed_at ? ` ${BUYER_TERMS_NOTE}` : ""}`,
+    text: `Receipt ${invoiceNumber} from ${where}. Total paid: ${fmt(total)}. Service: ${serviceName} on ${dateStr}. Thanks for your booking.${[visitNote, termsNote].filter(Boolean).map((n) => ` ${n}`).join("")}`,
     html,
   });
 

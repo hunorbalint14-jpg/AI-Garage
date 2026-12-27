@@ -9,7 +9,7 @@ import { BayTimeline } from "@/components/staff/workshop/bay-timeline";
 import { BookingCalendar } from "./booking-calendar";
 import { AssigneeFilter } from "./assignee-filter";
 import { StatusFilter } from "./status-filter";
-import { type BookingRow } from "./booking-display";
+import { visitSlot, type BookingRow } from "./booking-display";
 import { BookingTable, type BookingListRow } from "./booking-table";
 import { WeekStrip, type WeekDay } from "./week-strip";
 import {
@@ -29,7 +29,7 @@ import {
 import type { BookingSlot } from "@/lib/dashboard";
 
 const BOOKING_SELECT =
-  "id, scheduled_at, duration_minutes, type, status, notes, assigned_to, bay_id, confirmation_sent_at, confirmed_at, reschedule_requested_at, is_demo, customer:customers(id, full_name), vehicle:vehicles(registration)";
+  "id, scheduled_at, duration_minutes, type, status, notes, assigned_to, bay_id, confirmation_sent_at, confirmed_at, reschedule_requested_at, is_demo, visit_postcode, visit_address, visit_travel_minutes, customer:customers(id, full_name), vehicle:vehicles(registration)";
 
 type BookingRowWithBay = BookingRow & { bay_id: string | null };
 
@@ -224,7 +224,7 @@ async function renderDaySurface({
     const resolved = resolveHoursForDate(weekly, specialHours, date);
     const dayBookings = all.filter((b) => instantDayKey(b.scheduled_at) === date && b.status !== "cancelled");
     const openMinutes = resolved.hours ? resolved.hours.close - resolved.hours.open : 0;
-    const bookedMinutes = dayBookings.reduce((s, b) => s + (b.duration_minutes ?? 60), 0);
+    const bookedMinutes = dayBookings.reduce((s, b) => s + (b.visit_postcode ? 0 : (b.duration_minutes ?? 60)), 0);
     return {
       date,
       weekdayShort: WEEKDAY_SHORT[weekdayOfLocalDate(date)].toUpperCase(),
@@ -249,6 +249,7 @@ async function renderDaySurface({
       customerName: b.customer?.full_name ?? null,
       registration: b.vehicle?.registration ?? null,
       bayId: b.bay_id,
+      visit: visitSlot(b),
     }));
 
   const resolvedDay = resolveHoursForDate(weekly, specialHours, theDate);

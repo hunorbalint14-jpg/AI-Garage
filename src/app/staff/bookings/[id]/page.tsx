@@ -11,8 +11,10 @@ import { BookingActions } from "./booking-actions";
 import { BaySelector } from "./bay-selector";
 import { STATUS_TONE } from "../booking-display";
 import { WorkshopBadge } from "@/components/staff/workshop";
+import { VISIT_COLUMNS, VisitDetails, type VisitInfo } from "@/components/staff/visit-details";
+import { VisitFeeForm } from "./visit-fee-form";
 
-type Booking = {
+type Booking = VisitInfo & {
   id: string;
   scheduled_at: string;
   duration_minutes: number;
@@ -26,6 +28,8 @@ type Booking = {
   vehicle: { id: string; registration: string; make: string | null; model: string | null; year: number | null; customer_id: string | null } | null;
   service: { pre_purchase: boolean } | null;
   buyer_agreed_at: string | null;
+  paid_at: string | null;
+  paid_amount_pence: number | null;
   location_id: string;
   card_on_file_at: string | null;
   no_show_charged_at: string | null;
@@ -59,7 +63,7 @@ export default async function BookingDetailPage({
     admin
       .from("bookings")
       .select(
-        "id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at",
+        `id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at, paid_at, paid_amount_pence, ${VISIT_COLUMNS}`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -79,7 +83,7 @@ export default async function BookingDetailPage({
     .maybeSingle();
   const noShowFeePence = Number((orgFeeRow as { no_show_fee_pence?: number } | null)?.no_show_fee_pence ?? 0);
 
-  const booking = bookingRes.data as Booking | null;
+  const booking = bookingRes.data as unknown as Booking | null;
   if (!booking || booking.location_id !== ctx.location.id) notFound();
 
   const job = jobRes.data as LinkedJob | null;
@@ -180,6 +184,10 @@ export default async function BookingDetailPage({
         )}
       </section>
 
+      <VisitDetails visit={booking}>
+        {booking.visit_fee === null && booking.status === "scheduled" && <VisitFeeForm bookingId={booking.id} />}
+      </VisitDetails>
+
       {booking.notes && (
         <section className="rounded-lg border p-4">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">Notes</h2>
@@ -188,12 +196,14 @@ export default async function BookingDetailPage({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-lg border p-4">
-          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">
-            Bay assignment
-          </h2>
-          <BaySelector bookingId={booking.id} bays={bays} currentBayId={booking.bay_id} />
-        </section>
+        {!booking.visit_postcode && (
+          <section className="rounded-lg border p-4">
+            <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">
+              Bay assignment
+            </h2>
+            <BaySelector bookingId={booking.id} bays={bays} currentBayId={booking.bay_id} />
+          </section>
+        )}
 
         <section className="rounded-lg border p-4">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">
@@ -224,6 +234,14 @@ export default async function BookingDetailPage({
         bookingId={booking.id}
         status={booking.status}
         hasJob={!!job}
+        visit={
+          booking.visit_postcode
+            ? {
+                feePence: Math.round(Number(booking.visit_fee ?? 0) * 100),
+                paidPence: booking.paid_at ? (booking.paid_amount_pence ?? 0) : null,
+              }
+            : null
+        }
         jobId={job?.id}
         cardOnFile={!!booking.card_on_file_at}
         noShowFeePence={noShowFeePence}

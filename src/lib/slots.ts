@@ -35,6 +35,20 @@ export type SlotBooking = {
   bay_id: string | null;
 };
 
+export type VisitBooking = { scheduled_at: string; duration_minutes: number | null; visit_travel_minutes: number | null };
+
+/** A visit keeps the mechanic busy for the drive there and back too. */
+export function visitsAsBusyTimes(visits: VisitBooking[]): SlotBooking[] {
+  return visits.map((v) => {
+    const travel = v.visit_travel_minutes ?? 0;
+    return {
+      scheduled_at: new Date(new Date(v.scheduled_at).getTime() - travel * 60_000).toISOString(),
+      duration_minutes: (v.duration_minutes ?? 60) + 2 * travel,
+      bay_id: null,
+    };
+  });
+}
+
 // Instant (epoch ms) of a naive local date + minute-of-day, using the same
 // parse rules as the booking submit path.
 export function slotInstant(date: string, minute: number): number {
@@ -90,9 +104,11 @@ export function computeDaySlots(args: {
   bookings: SlotBooking[];
   bayCount: number;
   durationMinutes: number;
+  /** For a visit: the drive each way also has to fit in the day. */
+  travelMinutes?: number;
   now?: Date;
 }): SlotDay {
-  const { date, weekly, special, bookings, bayCount, durationMinutes } = args;
+  const { date, weekly, special, bookings, bayCount, durationMinutes, travelMinutes = 0 } = args;
   const resolved = resolveHoursForDate(weekly, special, date);
   if (!resolved.open || !resolved.hours) {
     return { date, open: false, slots: [] };
@@ -103,14 +119,15 @@ export function computeDaySlots(args: {
   // Slot must FIT before close: last start ≤ close − duration.
   for (
     let minute = resolved.hours.open;
-    minute + durationMinutes <= resolved.hours.close;
+    minute + durationMinutes + travelMinutes <= resolved.hours.close;
     minute += SLOT_STEP_MINUTES
   ) {
+    if (minute - travelMinutes < resolved.hours.open) continue;
     const start = slotInstant(date, minute);
     if (start <= nowMs) continue; // never offer past times (today)
     slots.push({
       time: minutesToLabel(minute),
-      available: slotAvailable(start, durationMinutes, bookings, bayCount),
+      available: slotAvailable(start - travelMinutes * 60_000, durationMinutes + 2 * travelMinutes, bookings, bayCount),
     });
   }
 

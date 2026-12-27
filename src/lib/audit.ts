@@ -205,6 +205,8 @@ export type AuditAction =
   | "receptionist.number_released"
   | "receptionist.config_update"
   // No-show defence
+  | "booking.visit_fee_set"
+  | "booking.visit_wasted"
   | "booking.no_show_charged"
   | "booking.no_show_charge_failed"
   // Courtesy cars

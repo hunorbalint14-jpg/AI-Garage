@@ -11,6 +11,7 @@ import {
   tenantBookingConfirmUrl,
 } from "@/lib/booking-confirm";
 import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
+import { visitAddressLine } from "@/lib/visits";
 import { isPrelive, PRELIVE_SKIP } from "@/lib/prelive";
 import { recordHeld } from "@/lib/held-comms";
 
@@ -33,6 +34,8 @@ type BookingRow = {
   id: string;
   scheduled_at: string;
   type: string;
+  visit_postcode: string | null;
+  visit_address: string | null;
   customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
   vehicle: { registration: string } | null;
 };
@@ -93,7 +96,7 @@ export async function GET(request: NextRequest) {
   const { data: bookingsData } = await admin
     .from("bookings")
     .select(
-      "id, scheduled_at, type, customer:customers(id, full_name, email, phone), vehicle:vehicles(registration)",
+      "id, scheduled_at, type, visit_postcode, visit_address, customer:customers(id, full_name, email, phone), vehicle:vehicles(registration)",
     )
     .eq("location_id", locationId)
     .eq("status", "scheduled")
@@ -106,8 +109,8 @@ export async function GET(request: NextRequest) {
   const garageName = location.organization?.name ?? location.name;
   // Confirm the branch (+ address) in every channel so the customer knows which
   // site to attend, not just the org/brand.
-  const identity = { orgName: garageName, locationName: location.name, address: location.address };
-  const where = garageLabel(identity);
+  const branch = { orgName: garageName, locationName: location.name, address: location.address };
+  const where = garageLabel(branch);
   // Self-serve reschedule/cancel in the customer portal (org-slug subdomain).
   const manageUrl = tenantPortalUrl(location.organization?.slug ?? location.slug);
 
@@ -160,20 +163,29 @@ export async function GET(request: NextRequest) {
       minute: "2-digit",
     });
     const vehicleBit = booking.vehicle?.registration ? ` for ${booking.vehicle.registration}` : "";
-    const subject = `Please confirm your booking — ${when}`;
-    const emailText = `Hi ${firstName},
+    // The reminders log keeps only the postcode, because the seller's address is deleted after the visit.
+    const message = (visit: string | null) => {
+      const identity = { ...branch, visit };
+      const at = visit ? "with" : "at";
+      return {
+        emailText: `Hi ${firstName},
 
-A quick reminder of your booking${vehicleBit} at ${where} on ${when}.
+A quick reminder of your booking${vehicleBit} ${at} ${where} on ${when}.
 
 Location:
 ${garageLocationBlock(identity)}
 
-Please tap the button below to confirm you're coming — it only takes a second and helps us keep your slot ready.
+Please tap the button below to confirm ${visit ? "the visit is still going ahead" : "you're coming"} — it only takes a second and helps us keep your slot ready.
 
 Need to reschedule or cancel? Manage your booking online: ${manageUrl}
 
-See you soon!`;
-    const smsText = `Hi ${firstName}, reminder: booking${vehicleBit} at ${garageLocationInline(identity)}, ${when}. Confirm: ${confirmUrl} — or reschedule/cancel: ${manageUrl}`;
+${visit ? "Thank you!" : "See you soon!"}`,
+        smsText: `Hi ${firstName}, reminder: booking${vehicleBit} ${at} ${garageLocationInline(identity)}, ${when}. Confirm: ${confirmUrl} — or reschedule/cancel: ${manageUrl}`,
+      };
+    };
+    const { emailText, smsText } = message(visitAddressLine(booking));
+    const logged = message(booking.visit_postcode);
+    const subject = `Please confirm your booking — ${when}`;
 
     if (channels.includes("email") && customer.email) {
       const result = await sendEmail({
@@ -191,7 +203,7 @@ See you soon!`;
         recipient_email: customer.email,
         recipient_phone: null,
         subject,
-        message_text: emailText,
+        message_text: logged.emailText,
         status: result.success ? "sent" : "failed",
         error_message: result.success ? null : result.error,
         resend_email_id: result.success ? result.messageId : null,
@@ -212,7 +224,7 @@ See you soon!`;
         recipient_email: null,
         recipient_phone: customer.phone,
         subject,
-        message_text: smsText,
+        message_text: logged.smsText,
         status: result.success ? "sent" : "failed",
         error_message: result.success ? null : result.error,
       });

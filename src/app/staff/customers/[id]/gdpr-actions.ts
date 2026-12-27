@@ -1,5 +1,6 @@
 "use server";
 
+import { NO_SELLER_DETAILS } from "@/lib/visits";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createHash } from "crypto";
@@ -98,6 +99,10 @@ export async function anonymizeCustomer(
     .eq("id", customerId);
 
   if (updErr) return { error: updErr.message };
+
+  // Who they were buying a car from, and where it was.
+  const { error: sellerErr } = await admin.from("bookings").update(NO_SELLER_DETAILS).eq("customer_id", customerId);
+  if (sellerErr) return { error: `Seller's details not deleted: ${sellerErr.message}` };
 
   await admin.from("data_deletion_log").insert({
     location_id: ctx.location.id,

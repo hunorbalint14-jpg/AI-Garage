@@ -10,6 +10,8 @@ export type GarageIdentity = {
   locationName?: string | null;
   /** The branch's freeform postal address (locations.address). */
   address?: string | null;
+  /** Where the car is, when a mechanic goes to it instead (visitAddressLine). */
+  visit?: string | null;
 };
 
 // "Smith Motors — Camden". The branch is appended only when it actually differs
@@ -38,6 +40,7 @@ export function addressOneLine(address?: string | null): string | null {
 // address is set, so the line is always safe to drop into a confirmation.
 export function garageLocationBlock(g: GarageIdentity): string {
   const label = garageLabel(g);
+  if (g.visit) return `${label}\nWe'll come to the car at: ${g.visit}`;
   const a = (g.address ?? "").trim();
   return a ? `${label}\n${a}` : label;
 }
@@ -45,6 +48,7 @@ export function garageLocationBlock(g: GarageIdentity): string {
 // One-line variant for SMS / WhatsApp: "Smith Motors — Camden, 12 High St, …".
 export function garageLocationInline(g: GarageIdentity): string {
   const label = garageLabel(g);
+  if (g.visit) return `${label} (we'll come to the car at ${g.visit})`;
   const a = addressOneLine(g.address);
   return a ? `${label}, ${a}` : label;
 }

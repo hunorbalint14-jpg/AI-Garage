@@ -7,7 +7,8 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedBays, cachedLocationHours } from "@/lib/location-cache";
-import { holdsBayFilter } from "@/lib/bay-availability";
+import { fetchVisits, holdsBayFilter } from "@/lib/bay-availability";
+import { loadVisitBranch } from "@/lib/visit-fee";
 import { parseWeeklyHours, APP_TZ, type SpecialHours } from "@/lib/business-hours";
 import { computeDaySlots, addDays, type SlotDay, type SlotBooking } from "@/lib/slots";
 
@@ -31,7 +32,7 @@ function validateInputs(locationId: string, dateISO: string, durationMinutes: nu
 
 // Hours + bays + every active booking overlapping [start, start+days). One
 // round of queries however many days the caller renders.
-async function fetchSlotContext(locationId: string, startDate: string, days: number) {
+async function fetchSlotContext(locationId: string, startDate: string, days: number, visit: boolean) {
   const [hours, bays] = await Promise.all([
     cachedLocationHours(locationId, todayKey()),
     cachedBays(locationId),
@@ -43,15 +44,26 @@ async function fetchSlotContext(locationId: string, startDate: string, days: num
   // filtering happens in computeDaySlots.
   const windowFrom = new Date(new Date(`${startDate}T00:00`).getTime() - 8 * 60 * 60_000);
   const windowTo = new Date(`${addDays(startDate, days)}T00:00`);
-  const { data } = await admin
-    .from("bookings")
-    .select("scheduled_at, duration_minutes, bay_id")
-    .eq("location_id", locationId)
-    .or(holdsBayFilter())
-    .gte("scheduled_at", windowFrom.toISOString())
-    .lt("scheduled_at", windowTo.toISOString());
+  const capacity = async () => {
+    if (visit) {
+      const [{ settings }, bookings] = await Promise.all([
+        loadVisitBranch(admin, locationId),
+        fetchVisits(locationId, windowFrom, windowTo),
+      ]);
+      return { bookings, bayCount: settings.atOnce, travelMinutes: settings.travelMinutes };
+    }
+    const { data } = await admin
+      .from("bookings")
+      .select("scheduled_at, duration_minutes, bay_id")
+      .eq("location_id", locationId)
+      .or(holdsBayFilter())
+      .gte("scheduled_at", windowFrom.toISOString())
+      .lt("scheduled_at", windowTo.toISOString());
+    return { bookings: (data ?? []) as SlotBooking[], bayCount: bays.length };
+  };
 
   return {
+    ...(await capacity()),
     weekly: parseWeeklyHours(hours.weekly),
     special: hours.special.map(
       (s): SpecialHours => ({
@@ -61,8 +73,6 @@ async function fetchSlotContext(locationId: string, startDate: string, days: num
         closeMinute: s.close_minute,
       }),
     ),
-    bayCount: bays.length,
-    bookings: (data ?? []) as SlotBooking[],
   };
 }
 
@@ -76,10 +86,12 @@ export async function getAvailableSlots(
   locationId: string,
   dateISO: string,
   durationMinutes: number,
+  /** True for an inspection at the seller's address, which takes a mechanic and not a bay. */
+  visit = false,
 ): Promise<SlotDay> {
   validateInputs(locationId, dateISO, durationMinutes);
   if (!clampToWindow(dateISO).ok) return { date: dateISO, open: false, slots: [] };
-  const ctx = await fetchSlotContext(locationId, dateISO, 1);
+  const ctx = await fetchSlotContext(locationId, dateISO, 1, visit);
   return computeDaySlots({ date: dateISO, durationMinutes, ...ctx });
 }
 
@@ -88,9 +100,10 @@ export async function getAvailableSlotsWeek(
   locationId: string,
   startDateISO: string,
   durationMinutes: number,
+  visit = false,
 ): Promise<SlotDay[]> {
   validateInputs(locationId, startDateISO, durationMinutes);
-  const ctx = await fetchSlotContext(locationId, startDateISO, 7);
+  const ctx = await fetchSlotContext(locationId, startDateISO, 7, visit);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(startDateISO, i);
     if (!clampToWindow(date).ok) return { date, open: false, slots: [] } as SlotDay;

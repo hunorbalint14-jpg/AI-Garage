@@ -42,7 +42,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
   }
 
   return (
-    <section className="rounded-lg border bg-white overflow-hidden">
+    <section className="rounded-lg border bg-white text-slate-900 overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

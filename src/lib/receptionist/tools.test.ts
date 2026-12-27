@@ -29,7 +29,8 @@ const book = (extra: object) =>
 
 beforeEach(() => {
   db = createTableFake({
-    services: [{ id: "s_check", location_id: "l_1", name: "Pre-purchase inspection", category: "diagnostics", duration_minutes: 120, pre_purchase: true }],
+    locations: [{ id: "l_1", address: null, inspection_visits: null }],
+    services: [{ id: "s_check", location_id: "l_1", name: "Pre-purchase inspection", category: "diagnostics", duration_minutes: 120, pre_purchase: true, active: true }],
     customers: [],
     vehicles: [{ id: "v_seller", organization_id: "o_1", registration: "SE11ER", customer_id: "c_seller", mot_expiry: "2027-08-01" }],
     bookings: [],
@@ -60,5 +61,19 @@ describe("receptionist booking an inspection for someone buying a car", () => {
     expect(db.tables.bookings[0].vehicle_id).toBe("v_seller");
     expect(db.tables.vehicles[0].customer_id).toBe("c_seller");
     expect(result).not.toMatch(/confirm the vehicle|on file/i);
+  });
+
+  it("leaves a visit to the seller for the garage to arrange", async () => {
+    const services = async () => (await executeReceptionistTool("list_services", {}, ctx)).result;
+    expect(await services()).toContain("has to be brought to the garage");
+
+    db.tables.locations[0].inspection_visits = { place: "both" };
+    expect(await services()).toContain("hand_off");
+    expect((await book({ registration: "AB19 CDE", buyer_agreed: true })).bookingId).toBeDefined();
+
+    db.tables.locations[0].inspection_visits = { place: "seller" };
+    const refused = await book({ registration: "AB19 CDE", buyer_agreed: true });
+    expect(refused.bookingId).toBeUndefined();
+    expect(refused.result).toContain("hand_off");
   });
 });

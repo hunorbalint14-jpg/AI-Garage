@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { startBooking, cancelBooking, markNoShow, deleteBooking, chargeNoShowFee } from "../actions";
+import { startBooking, cancelBooking, markNoShow, markVisitWasted, deleteBooking, chargeNoShowFee } from "../actions";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 
@@ -10,6 +10,8 @@ type Props = {
   bookingId: string;
   status: string;
   hasJob: boolean;
+  /** Set when a mechanic goes to the car. paidPence is null when nothing was paid online. */
+  visit?: { feePence: number; paidPence: number | null } | null;
   jobId?: string;
   cardOnFile?: boolean;
   noShowFeePence?: number;
@@ -25,6 +27,7 @@ export function BookingActions({
   bookingId,
   status,
   hasJob,
+  visit = null,
   jobId,
   cardOnFile = false,
   noShowFeePence = 0,
@@ -40,7 +43,7 @@ export function BookingActions({
 
   const isFinal = status === "complete" || status === "cancelled" || status === "no_show";
   const canChargeNoShow =
-    status === "no_show" && cardOnFile && noShowFeePence > 0 && !noShowChargedAt;
+    status === "no_show" && !visit && cardOnFile && noShowFeePence > 0 && !noShowChargedAt;
 
   async function handleChargeNoShow() {
     const ok = await confirm({
@@ -101,6 +104,31 @@ export function BookingActions({
     });
   }
 
+  async function handleVisitWasted() {
+    const { feePence, paidPence } = visit!;
+    const refund = Math.max(0, (paidPence ?? 0) - feePence);
+    const ok = await confirm({
+      title: "Mark this visit as wasted?",
+      description: `Use this when the mechanic set off but couldn't inspect the car. ${
+        paidPence === null
+          ? feePence > 0
+            ? `Nothing was paid online, so you get a job with just the ${fmtGBP(feePence)} call-out fee on it, ready to invoice.`
+            : "There's no call-out fee to charge."
+          : refund > 0
+            ? `The buyer gets ${fmtGBP(refund)} back${feePence > 0 ? ` and you keep the ${fmtGBP(feePence)} call-out fee` : ""}.`
+            : `You keep the ${fmtGBP(feePence)} call-out fee.`
+      } The buyer is told.`,
+      confirmLabel: refund > 0 ? `Refund ${fmtGBP(refund)}` : "Mark as wasted",
+    });
+    if (!ok) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await markVisitWasted(bookingId);
+      if ("error" in result) setError(result.error);
+      else if (result.jobId) router.push(`/staff/jobs/${result.jobId}`);
+    });
+  }
+
   async function handleDelete() {
     const ok = await confirm({
       title: "Delete this booking permanently?",
@@ -136,8 +164,8 @@ export function BookingActions({
               Cancel booking
             </Button>
             {status === "scheduled" && (
-              <Button variant="outline" onClick={handleNoShow} disabled={pending}>
-                Mark no-show
+              <Button variant="outline" onClick={visit ? handleVisitWasted : handleNoShow} disabled={pending}>
+                {visit ? "Visit wasted" : "Mark no-show"}
               </Button>
             )}
           </>
@@ -160,7 +188,7 @@ export function BookingActions({
       {noShowChargeError && !noShowChargedAt && (
         <p className="text-sm text-ws-amber">Last charge attempt failed: {noShowChargeError}</p>
       )}
-      {status === "no_show" && !cardOnFile && noShowFeePence > 0 && (
+      {status === "no_show" && !visit && !cardOnFile && noShowFeePence > 0 && (
         <p className="text-xs text-muted-foreground">
           No card on file for this booking — the no-show fee can&apos;t be charged.
         </p>

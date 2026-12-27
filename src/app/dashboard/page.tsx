@@ -41,6 +41,8 @@ type BookingRow = {
   type: string;
   status: string;
   duration_minutes: number;
+  visit_postcode: string | null;
+  visit_address: string | null;
   vehicle: { registration: string } | null;
   location: { id: string; name: string; address: string | null } | null;
 };
@@ -108,7 +110,7 @@ export default async function CustomerDashboard() {
         admin
           .from("bookings")
           .select(
-            "id, scheduled_at, type, status, duration_minutes, vehicle:vehicles(registration), location:locations(id, name, address)",
+            "id, scheduled_at, type, status, duration_minutes, visit_postcode, visit_address, vehicle:vehicles(registration), location:locations(id, name, address)",
           )
           .eq("customer_id", customer.id)
           .gte("scheduled_at", now)

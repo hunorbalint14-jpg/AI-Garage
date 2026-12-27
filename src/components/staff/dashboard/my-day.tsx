@@ -20,7 +20,16 @@ function timeLabel(iso: string): string {
 // The signed-in user's own work for today: assigned bookings, open assigned
 // jobs and the running/paused clock entry. Rendered before everything else so
 // technicians land on their day, not the org's.
-export function MyDay({ data, now }: { data: MyDayData; now: Date }) {
+export function MyDay({
+  data,
+  visits,
+  now,
+}: {
+  data: MyDayData;
+  /** By booking id, for the ones at a seller's address. */
+  visits: Record<string, { address: string } | null>;
+  now: Date;
+}) {
   const entry = data.open_entry;
   const entryMinutes = entry
     ? liveActiveMinutes(
@@ -77,6 +86,7 @@ export function MyDay({ data, now }: { data: MyDayData; now: Date }) {
               <span className="min-w-0">
                 {b.registration && <Plate reg={b.registration} className="mr-2" />}
                 <span className="text-foreground">{b.customer_name ?? b.type.replace(/_/g, " ")}</span>
+                {visits[b.id] && <span className="block text-xs text-muted-foreground">Visit to {visits[b.id]!.address}</span>}
               </span>
               <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
                 {b.status.replace(/_/g, " ")}

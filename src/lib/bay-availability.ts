@@ -1,14 +1,19 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedBays } from "@/lib/location-cache";
-import { occupiedBayCount } from "@/lib/slots";
+import { occupiedBayCount, visitsAsBusyTimes, type VisitBooking } from "@/lib/slots";
 
-// For .or() on bookings: the ones that take up a bay. An unpaid booking holds
-// its slot for 30 minutes; nothing cleans up the abandoned ones.
+// For .or() on bookings: the ones that hold their slot. An unpaid booking holds
+// it for 30 minutes; nothing cleans up the abandoned ones.
 // shortcut: someone who pays after that can land on a slot that has since been
 // taken, end the Stripe session at 30 minutes if garages see it happen.
-export function holdsBayFilter(): string {
+export function holdsSlotFilter(): string {
   const cutoff = new Date(Date.now() - 30 * 60_000).toISOString();
   return `status.in.(scheduled,in_progress),and(status.eq.payment_pending,created_at.gt.${cutoff})`;
+}
+
+/** The ones that also take up a bay: not a visit to a seller. */
+export function holdsBayFilter(): string {
+  return `and(visit_postcode.is.null,or(${holdsSlotFilter()}))`;
 }
 
 type OverlapRow = {
@@ -117,4 +122,37 @@ export async function bayCapacityAt(args: {
     occupiedBays: Math.min(occupied, bayCount),
     freeBays: Math.max(0, bayCount - occupied),
   };
+}
+
+/** Every visit that could touch the days between from and to, as busy time with the drive included. */
+export async function fetchVisits(locationId: string, from: Date, to: Date, excludeBookingId?: string) {
+  const admin = createAdminClient();
+  const pad = 15 * 60 * 60_000; // 12h of work and 3h of driving, the most there can be
+  let query = admin
+    .from("bookings")
+    .select("scheduled_at, duration_minutes, visit_travel_minutes")
+    .eq("location_id", locationId)
+    .not("visit_postcode", "is", null)
+    .or(holdsSlotFilter())
+    .gte("scheduled_at", new Date(from.getTime() - pad).toISOString())
+    .lt("scheduled_at", new Date(to.getTime() + pad).toISOString());
+  if (excludeBookingId) query = query.neq("id", excludeBookingId);
+  const { data, error } = await query;
+  if (error) throw new Error(`visits lookup failed: ${error.message}`);
+  return visitsAsBusyTimes((data ?? []) as VisitBooking[]);
+}
+
+/** Is a mechanic free to go out? Counts visits, not bays. */
+export async function visitSlotFree(args: {
+  locationId: string;
+  scheduledAt: string;
+  durationMinutes: number;
+  travelMinutes: number;
+  atOnce: number;
+  excludeBookingId?: string;
+}): Promise<boolean> {
+  const start = new Date(args.scheduledAt).getTime() - args.travelMinutes * 60_000;
+  const end = start + (args.durationMinutes + 2 * args.travelMinutes) * 60_000;
+  const visits = await fetchVisits(args.locationId, new Date(start), new Date(end), args.excludeBookingId);
+  return occupiedBayCount(start, end, visits) < args.atOnce;
 }

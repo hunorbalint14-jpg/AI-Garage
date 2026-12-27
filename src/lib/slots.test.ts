@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeDaySlots, addDays, slotInstant, type SlotBooking } from "./slots";
+import { computeDaySlots, addDays, slotInstant, visitsAsBusyTimes, type SlotBooking } from "./slots";
 import type { WeeklyHours, SpecialHours } from "./business-hours";
 
 // Mon–Fri 09:00–12:00 keeps grids small (6 half-hour marks, 09:00–11:30).
@@ -95,6 +95,19 @@ describe("computeDaySlots", () => {
       date: MON, weekly, special: [], bookings, bayCount: 0, durationMinutes: 30, now: past,
     });
     expect(day.slots.every((s) => s.available)).toBe(true);
+  });
+
+  it("a visit needs the drive to fit too, in the day and around other visits", () => {
+    const times = (visits: { scheduled_at: string; duration_minutes: number; visit_travel_minutes: number }[], atOnce: number) =>
+      computeDaySlots({
+        date: MON, weekly, special: [], bookings: visitsAsBusyTimes(visits), bayCount: atOnce, durationMinutes: 30, travelMinutes: 30, now: past,
+      }).slots.filter((s) => s.available).map((s) => s.time);
+    // Open 09:00 to 12:00.
+    expect(times([], 1)).toEqual(["09:30", "10:00", "10:30", "11:00"]);
+    // Out from 09:00 to 10:30, so the next drive can start at 10:30.
+    const out = { scheduled_at: new Date(slotInstant(MON, 570)).toISOString(), duration_minutes: 30, visit_travel_minutes: 30 };
+    expect(times([out], 1)).toEqual(["11:00"]);
+    expect(times([out], 2)).toHaveLength(4);
   });
 
   it("excludes past times for today", () => {

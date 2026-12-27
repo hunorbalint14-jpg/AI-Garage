@@ -10,12 +10,15 @@ import { checkCredit } from "@/lib/account";
 import { sendEmail, tenantPortalUrl, renderBrandedEmail, paragraphsToHtml, type EmailDetailRow } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
-import { isBayFreeAt } from "@/lib/bay-availability";
+import { isBayFreeAt, visitSlotFree } from "@/lib/bay-availability";
+import { loadVisitBranch, quoteVisit } from "@/lib/visit-fee";
+import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAddressLine, visitFeeNote, type VisitDetails, type VisitQuote } from "@/lib/visits";
+import { refundInvoice } from "@/app/staff/invoices/actions";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { formatDayHours, formatWeeklySummary } from "@/lib/business-hours";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
-import { serviceNetUnitPrice, vatRateFor, isVatTreatment } from "@/lib/vat";
+import { serviceNetUnitPrice, vatRateFor, isVatTreatment, type VatTreatment } from "@/lib/vat";
 import { logAudit } from "@/lib/audit";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
@@ -62,7 +65,10 @@ async function sendBookingConfirmation(args: {
   type: string;
   scheduledAt: string;
   registration: string | null;
+  /** Where the car is, when a mechanic goes to it. */
+  visit?: { address: string; fee: number | null } | null;
 }): Promise<{ email: boolean; sms: boolean }> {
+  const { visit = null } = args;
   const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, manageUrl, type, scheduledAt, registration } = args;
   const firstName = customerName.split(" ")[0] || "there";
   const dateStr = formatBookingDateTime(scheduledAt);
@@ -70,8 +76,10 @@ async function sendBookingConfirmation(args: {
   const regSuffix = registration ? ` for ${registration}` : "";
   // The branch the customer is booked into — named in every channel so they
   // know which site to attend (org name alone is ambiguous for multi-branch).
-  const identity = { orgName: garageName, locationName, address };
+  const identity = { orgName: garageName, locationName, address, visit: visit?.address };
   const where = garageLabel(identity);
+  const at = visit ? "with" : "at";
+  const feeNote = visit ? `\n\n${visitFeeNote(visit.fee)}` : "";
   const locationBlock = garageLocationBlock(identity); // label + address, multi-line
   const addrLine = address?.trim() ? address.trim() : null;
   // Self-serve reschedule/cancel in the customer portal instead of "reply/call".
@@ -79,10 +87,10 @@ async function sendBookingConfirmation(args: {
 
   const emailText = `Hi ${firstName},
 
-Your ${typeLabel} appointment${regSuffix} at ${where} is confirmed for ${dateStr}.
+Your ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.
 
 Location:
-${locationBlock}
+${locationBlock}${feeNote}
 
 ${manageLine}
 
@@ -91,7 +99,8 @@ ${garageName}`;
 
   const details: EmailDetailRow[] = [
     { label: "When", value: dateStr },
-    { label: "Where", value: addrLine ? `${where}\n${addrLine}` : where },
+    { label: "Where", value: visit ? locationBlock : addrLine ? `${where}\n${addrLine}` : where },
+    ...(visit?.fee != null ? [{ label: "Call-out fee", value: poundsText(visit.fee) }] : []),
     ...(registration ? [{ label: "Vehicle", value: registration } as EmailDetailRow] : []),
     { label: "Service", value: typeLabel },
   ];
@@ -100,20 +109,20 @@ ${garageName}`;
     logoUrl: garageLogoUrl,
     badge: "Confirmed",
     heading: "Booking confirmed",
-    bodyHtml: paragraphsToHtml(`Hi ${firstName},\n\nYour ${typeLabel} appointment${regSuffix} at ${where} is confirmed for ${dateStr}.`),
+    bodyHtml: paragraphsToHtml(`Hi ${firstName},\n\nYour ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.`),
     details,
     cta: { url: manageUrl, label: "Manage booking" },
     footerNote: `Reschedule or cancel anytime${garagePhone ? ` · or call us on ${garagePhone}` : ""}.`,
   });
 
-  const smsText = `Hi ${firstName}, your ${typeLabel} appointment${regSuffix} at ${garageLocationInline(identity)} is confirmed for ${dateStr}. Reschedule or cancel: ${manageUrl}`;
+  const smsText = `Hi ${firstName}, your ${typeLabel} appointment${regSuffix} ${at} ${garageLocationInline(identity)} is confirmed for ${dateStr}.${visit ? ` ${visitFeeNote(visit.fee)}` : ""} Reschedule or cancel: ${manageUrl}`;
 
   const result = { email: false, sms: false };
 
   if (customerEmail) {
     const emailResult = await sendEmail({
       to: customerEmail,
-      subject: `Booking confirmed — ${typeLabel} at ${where}`,
+      subject: `Booking confirmed — ${typeLabel} ${at} ${where}`,
       text: emailText,
       html: emailHtml,
     });
@@ -135,7 +144,8 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
 
   const customerId = (formData.get("customerId") as string | null)?.trim();
   let vehicleId = (formData.get("vehicleId") as string | null)?.trim() || null;
-  const bayId = (formData.get("bayId") as string | null)?.trim() || null;
+  const isVisit = formData.get("inspectAt") === "seller";
+  const bayId = isVisit ? null : (formData.get("bayId") as string | null)?.trim() || null;
   const scheduledAt = (formData.get("scheduledAt") as string | null)?.trim();
   const durationStr = (formData.get("durationMinutes") as string | null)?.trim();
   const type = (formData.get("type") as string | null)?.trim();
@@ -261,6 +271,22 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   const service = serviceRes.data as { id: string; location_id: string; pre_purchase: boolean } | null;
   const validServiceId = service && service.location_id === ctx.location.id ? service.id : null;
 
+  let visit: (VisitDetails & { visit_fee: number; visit_travel_minutes: number }) | null = null;
+  if (isVisit) {
+    if (!validServiceId || !service?.pre_purchase) return { error: "Only a pre-purchase inspection can be a visit to the seller." };
+    const { settings } = await loadVisitBranch(admin, ctx.location.id);
+    if (settings.place === "garage") return { error: "This branch doesn't do visits. You can turn them on in Settings." };
+    const details = readVisitDetails(formData);
+    if ("error" in details) return details;
+    const fee = parseVisitFee(formData.get("visitFee"));
+    if (fee === null) return { error: "Enter the call-out fee, up to £1,000. Use 0 if the visit is free." };
+    const slot = { locationId: ctx.location.id, scheduledAt: isoScheduled, durationMinutes: duration };
+    if (!(await visitSlotFree({ ...slot, travelMinutes: settings.travelMinutes, atOnce: settings.atOnce }))) {
+      return { error: ALREADY_OUT };
+    }
+    visit = { ...details.value, visit_fee: fee, visit_travel_minutes: settings.travelMinutes };
+  }
+
   // A buyer's inspection is for a car that isn't theirs, so it is found by
   // registration, not in their vehicles. Last step before the booking, so a
   // refused or unconfirmed booking adds no car.
@@ -292,6 +318,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       type,
       service_id: validServiceId,
       notes,
+      ...visit,
       ...(fromQuoteId ? { from_quote_id: fromQuoteId } : {}),
     })
     .select("id")
@@ -313,6 +340,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       type,
       scheduledAt: isoScheduled,
       registration: vehicle?.registration ?? null,
+      visit: visit && { address: visitAddressLine(visit)!, fee: visit.visit_fee },
     });
   }
 
@@ -320,7 +348,102 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   return { success: true, bookingId: booking.id };
 }
 
+const ALREADY_OUT = "Your mechanics are already out on a visit then, counting the drive. Pick a different time.";
+
+function parseVisitFee(raw: FormDataEntryValue | null): number | null {
+  const fee = Math.round(Number(typeof raw === "string" && raw.trim() ? raw : NaN) * 100) / 100;
+  return fee >= 0 && fee <= 1000 ? fee : null;
+}
+
+/** For the staff booking form. Staff can still type their own fee. */
+export async function quoteVisitForStaff(rawPostcode: string): Promise<VisitQuote | { error: string }> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
+  const postcode = normalizePostcode(String(rawPostcode));
+  if (!postcode) return { error: "Enter the full postcode, such as SM1 4AB." };
+  return quoteVisit(await loadVisitBranch(createAdminClient(), ctx.location.id), postcode);
+}
+
+/** The buyer booked while the distance couldn't be looked up, so the garage sets the fee and tells them. */
+export async function setVisitFee(bookingId: string, rawFee: string): Promise<UpdateBookingStatusResult> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
+  const fee = parseVisitFee(rawFee);
+  if (fee === null) return { error: "Enter the call-out fee, up to £1,000. Use 0 if the visit is free." };
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("bookings")
+    .update({ visit_fee: fee })
+    .eq("id", bookingId)
+    .eq("location_id", ctx.location.id)
+    .eq("status", "scheduled")
+    .not("visit_postcode", "is", null)
+    .is("visit_fee", null)
+    .select("type, scheduled_at, visit_postcode, visit_address, customer:customers(full_name, email, phone), vehicle:vehicles(registration)");
+  if (error) return { error: error.message };
+  const booking = (data as unknown as VisitMessageRow[] | null)?.[0];
+  if (!booking) return { error: "This booking's call-out fee is already set." };
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "booking.visit_fee_set",
+    entityType: "booking",
+    entityId: bookingId,
+    metadata: { visit_fee: fee },
+  });
+  const { data: org } = await admin.from("organizations").select("name, phone, logo_url").eq("id", ctx.organization.id).maybeSingle();
+  await sendBookingConfirmation({
+    customerName: booking.customer?.full_name ?? "there",
+    customerEmail: booking.customer?.email ?? null,
+    customerPhone: booking.customer?.phone ?? null,
+    garageName: org?.name ?? ctx.organization.name,
+    locationName: ctx.location.name,
+    address: null,
+    garagePhone: org?.phone ?? null,
+    garageLogoUrl: org?.logo_url ?? null,
+    manageUrl: tenantPortalUrl(ctx.organization.slug),
+    type: booking.type,
+    scheduledAt: booking.scheduled_at,
+    registration: booking.vehicle?.registration ?? null,
+    visit: { address: visitAddressLine(booking)!, fee },
+  });
+
+  revalidatePath(`/staff/bookings/${bookingId}`);
+  return { success: true };
+}
+
+type VisitMessageRow = {
+  type: string;
+  scheduled_at: string;
+  visit_postcode: string | null;
+  visit_address: string | null;
+  customer: { full_name: string | null; email: string | null; phone: string | null } | null;
+  vehicle: { registration: string } | null;
+};
+
 export type UpdateBookingStatusResult = { error: string } | { success: true; jobId?: string };
+
+/** A call-out fee as its own line on a job. The fee includes any VAT, and job lines are stored without it. */
+async function addCallOutItem(
+  admin: ReturnType<typeof createAdminClient>,
+  args: { organizationId: string; jobId: string; postcode: string; fee: number; treatment: VatTreatment; paidOnline: boolean },
+) {
+  const { data: org } = await admin.from("organizations").select("vat_registered").eq("id", args.organizationId).maybeSingle();
+  const rate = org?.vat_registered === false ? 0 : vatRateFor(args.treatment);
+  const { error } = await admin.from("job_items").insert({
+    job_id: args.jobId,
+    description: `${callOutLabel(args.postcode)}${args.paidOnline ? " (paid online)" : ""}`,
+    type: "labour",
+    quantity: 1,
+    unit_price: args.paidOnline ? 0 : serviceNetUnitPrice(args.fee, true, rate),
+    vat_rate: rate,
+    vat_treatment: args.treatment,
+  });
+  if (error) console.error("[bookings] call-out line failed", { jobId: args.jobId, error: error.message });
+}
 
 export async function startBooking(bookingId: string): Promise<UpdateBookingStatusResult> {
   const ctx = await requireStaffContext();
@@ -329,7 +452,7 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
 
   const { data: booking, error: bookingFetchErr } = await admin
     .from("bookings")
-    .select("id, location_id, customer_id, vehicle_id, service_id, assigned_to, type, notes, status, paid_at")
+    .select("id, location_id, customer_id, vehicle_id, service_id, assigned_to, type, notes, status, paid_at, covered_by_plan, visit_postcode, visit_fee")
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -398,16 +521,18 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
     if (service) {
       // Paid online: the booking already has its own paid invoice, so the job
       // must not charge for the service again, unless that payment was refunded.
-      let paidOnline = !!booking.paid_at;
-      if (paidOnline) {
+      let paid = !!booking.paid_at;
+      if (paid) {
         const { data: refunded } = await admin
           .from("invoices")
           .select("id")
           .eq("booking_id", booking.id)
           .eq("status", "refunded")
           .maybeSingle();
-        paidOnline = !refunded;
+        paid = !refunded;
       }
+      // With a plan, only the call-out fee was paid online. The invoice takes the service off.
+      const paidOnline = paid && !booking.covered_by_plan;
       const svcTreatment = isVatTreatment(service.vat_treatment) ? service.vat_treatment : "standard";
       const svcRate = vatRateFor(svcTreatment);
       await admin.from("job_items").insert({
@@ -424,6 +549,16 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
         vat_rate: svcRate,
         vat_treatment: svcTreatment,
       });
+      if (booking.visit_postcode && Number(booking.visit_fee) > 0) {
+        await addCallOutItem(admin, {
+          organizationId: ctx.organization.id,
+          jobId: job.id,
+          postcode: booking.visit_postcode,
+          fee: Number(booking.visit_fee),
+          treatment: svcTreatment,
+          paidOnline: paid,
+        });
+      }
     }
   }
 
@@ -515,6 +650,131 @@ export async function markNoShow(bookingId: string): Promise<UpdateBookingStatus
   revalidatePath(`/staff/bookings/${bookingId}`);
   revalidatePath("/staff");
   return { success: true };
+}
+
+/**
+ * The mechanic set off but couldn't inspect the car. The garage keeps the
+ * call-out fee, as the buyer agreed, and anything else paid online goes back.
+ */
+export async function markVisitWasted(bookingId: string): Promise<UpdateBookingStatusResult> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
+  const admin = createAdminClient();
+
+  const { data } = await admin
+    .from("bookings")
+    .select("type, scheduled_at, customer_id, vehicle_id, visit_postcode, visit_address, visit_fee, paid_at, paid_amount_pence, customer:customers(full_name, email, phone), vehicle:vehicles(registration), service:services(vat_treatment)")
+    .eq("id", bookingId)
+    .eq("location_id", ctx.location.id)
+    .maybeSingle();
+  const booking = data as unknown as
+    | (VisitMessageRow & {
+        customer_id: string | null;
+        vehicle_id: string | null;
+        visit_fee: number | null;
+        paid_at: string | null;
+        paid_amount_pence: number | null;
+        service: { vat_treatment: string | null } | null;
+      })
+    | null;
+  if (!booking?.visit_postcode) return { error: "Visit not found." };
+
+  const feePence = Math.round(Number(booking.visit_fee ?? 0) * 100);
+  let invoiceId: string | null = null;
+  let refundPence = 0;
+  if (booking.paid_at) {
+    const { data: invoice } = await admin.from("invoices").select("id").eq("booking_id", bookingId).maybeSingle();
+    invoiceId = (invoice?.id as string | undefined) ?? null;
+    if (!invoiceId) return { error: "This was paid online but its invoice isn't ready yet. Try again in a minute." };
+    const { data: notes } = await admin.from("credit_notes").select("total").eq("invoice_id", invoiceId);
+    const refunded = ((notes ?? []) as { total: number }[]).reduce((sum, n) => sum + Math.round(Number(n.total) * 100), 0);
+    refundPence = Math.max(0, (booking.paid_amount_pence ?? 0) - feePence - refunded);
+    if (refundPence > 0 && !hasPermission(ctx, "invoices")) {
+      return { error: "This gives the buyer a refund, so ask someone who can manage invoices to do it." };
+    }
+  }
+
+  // Claimed first, so two clicks can't refund twice. Put back if the refund fails.
+  const setStatus = (from: string, to: string) =>
+    admin.from("bookings").update({ status: to }).eq("id", bookingId).eq("location_id", ctx.location.id).eq("status", from).select("id");
+  const { data: claimed, error } = await setStatus("scheduled", "no_show");
+  if (error) return { error: error.message };
+  if (!claimed?.length) return { error: "Only a visit that hasn't started can be marked as wasted." };
+  if (invoiceId && refundPence > 0) {
+    const refund = await refundInvoice(invoiceId, { amountPence: refundPence, reason: "Visit wasted: the inspection couldn't go ahead" });
+    if ("error" in refund) {
+      await setStatus("no_show", "scheduled");
+      return refund;
+    }
+  }
+  await releaseCoverage(admin, bookingId);
+
+  // Not paid yet: a finished job holding just the call-out fee, ready to invoice.
+  let jobId: string | undefined;
+  if (!booking.paid_at && feePence > 0) {
+    const { data: job, error: jobError } = await admin
+      .from("jobs")
+      .insert({
+        location_id: ctx.location.id,
+        customer_id: booking.customer_id,
+        vehicle_id: booking.vehicle_id,
+        booking_id: bookingId,
+        description: "Wasted visit",
+        status: "complete",
+      })
+      .select("id")
+      .single();
+    if (jobError) console.error("[markVisitWasted] job failed", { bookingId, error: jobError.message });
+    else {
+      jobId = job.id as string;
+      const treatment = booking.service?.vat_treatment;
+      await addCallOutItem(admin, {
+        organizationId: ctx.organization.id,
+        jobId,
+        postcode: booking.visit_postcode,
+        fee: feePence / 100,
+        treatment: isVatTreatment(treatment) ? treatment : "standard",
+        paidOnline: false,
+      });
+    }
+  }
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "booking.visit_wasted",
+    entityType: "booking",
+    entityId: bookingId,
+    metadata: { call_out_pence: feePence, refunded_pence: refundPence },
+  });
+
+  const where = garageLabel({ orgName: ctx.organization.name, locationName: ctx.location.name });
+  const reg = booking.vehicle?.registration ? ` ${booking.vehicle.registration}` : " the car";
+  const money = [
+    refundPence > 0 && `We've refunded ${poundsText(refundPence / 100)}. It can take 5 to 10 days to reach your card.`,
+    feePence > 0 &&
+      (booking.paid_at
+        ? `We've kept the ${poundsText(feePence / 100)} call-out fee, because our mechanic had already set off.`
+        : `The ${poundsText(feePence / 100)} call-out fee is still to pay, because our mechanic had already set off. We'll send you an invoice.`),
+  ].filter(Boolean);
+  const body = [
+    `Hi ${booking.customer?.full_name?.split(" ")[0] || "there"},`,
+    `We went to inspect${reg} on ${formatBookingDateTime(booking.scheduled_at)}, but the inspection couldn't go ahead.`,
+    ...money,
+    `If you'd still like it inspected, book again or get in touch with us.`,
+    where,
+  ];
+  if (booking.customer?.email) {
+    await sendEmail({ to: booking.customer.email, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
+  } else if (booking.customer?.phone) {
+    await sendSms({ to: booking.customer.phone, body: body.join(" ") });
+  }
+
+  revalidatePath("/staff/bookings");
+  revalidatePath(`/staff/bookings/${bookingId}`);
+  revalidatePath("/staff");
+  return { success: true, jobId };
 }
 
 export type ChargeNoShowResult = { error: string } | { success: true; amountPence: number };
@@ -637,6 +897,8 @@ export async function chargeNoShowFee(bookingId: string): Promise<ChargeNoShowRe
   }
 }
 
+const VISIT_HAS_NO_BAY = "This inspection is at the seller's address, so it doesn't use a bay.";
+
 export type AssignBayResult = { error: string } | { success: true };
 
 export async function assignBay(bookingId: string, bayId: string | null): Promise<AssignBayResult> {
@@ -656,11 +918,12 @@ export async function assignBay(bookingId: string, bayId: string | null): Promis
     // Load this booking's window to check overlap on the chosen bay.
     const { data: thisBooking } = await admin
       .from("bookings")
-      .select("scheduled_at, duration_minutes")
+      .select("scheduled_at, duration_minutes, visit_postcode")
       .eq("id", bookingId)
       .eq("location_id", ctx.location.id)
       .maybeSingle();
     if (!thisBooking) return { error: "Booking not found." };
+    if (thisBooking.visit_postcode) return { error: VISIT_HAS_NO_BAY };
 
     const free = await isBayFreeAt({
       locationId: ctx.location.id,
@@ -772,7 +1035,7 @@ export async function moveBooking(args: {
 
   const { data } = await admin
     .from("bookings")
-    .select("id, status, scheduled_at, duration_minutes, bay_id")
+    .select("id, status, scheduled_at, duration_minutes, bay_id, visit_postcode, visit_travel_minutes")
     .eq("id", args.bookingId)
     .eq("location_id", ctx.location.id)
     .maybeSingle();
@@ -782,8 +1045,11 @@ export async function moveBooking(args: {
     scheduled_at: string;
     duration_minutes: number | null;
     bay_id: string | null;
+    visit_postcode: string | null;
+    visit_travel_minutes: number | null;
   } | null;
   if (!booking) return { error: "Booking not found." };
+  if (booking.visit_postcode && args.bayId) return { error: VISIT_HAS_NO_BAY };
 
   const movesTimeOrBay = args.scheduledAt !== undefined || args.bayId !== undefined;
   if (movesTimeOrBay && booking.status !== "scheduled") {
@@ -806,6 +1072,19 @@ export async function moveBooking(args: {
     const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, args.scheduledAt);
     if (hoursCheck.message) return { error: hoursCheck.message };
     scheduledIso = new Date(args.scheduledAt).toISOString();
+  }
+
+  if (booking.visit_postcode) {
+    const { settings } = await loadVisitBranch(admin, ctx.location.id);
+    const free = await visitSlotFree({
+      locationId: ctx.location.id,
+      scheduledAt: scheduledIso,
+      durationMinutes: duration,
+      travelMinutes: booking.visit_travel_minutes ?? 0,
+      atOnce: settings.atOnce,
+      excludeBookingId: booking.id,
+    });
+    if (!free) return { error: ALREADY_OUT };
   }
 
   const targetBay = args.bayId === undefined ? booking.bay_id : args.bayId;

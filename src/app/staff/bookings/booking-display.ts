@@ -2,6 +2,7 @@
 // (page.tsx) and the client calendar so status colours + labels stay in sync.
 
 import type { WorkshopTone } from "@/components/staff/workshop";
+import { visitAddressLine } from "@/lib/visits";
 
 export type BookingRow = {
   id: string;
@@ -15,9 +16,18 @@ export type BookingRow = {
   confirmed_at: string | null;
   reschedule_requested_at: string | null;
   is_demo?: boolean;
+  visit_postcode?: string | null;
+  visit_address?: string | null;
+  visit_travel_minutes?: number | null;
   customer: { id: string; full_name: string | null } | null;
   vehicle: { registration: string } | null;
 };
+
+/** For the diary, when a mechanic goes to the car. */
+export function visitSlot(b: Pick<BookingRow, "visit_postcode" | "visit_address" | "visit_travel_minutes">) {
+  const address = visitAddressLine(b);
+  return address ? { address, travelMinutes: b.visit_travel_minutes ?? 0 } : null;
+}
 
 // T-24h confirmation state, shown only for upcoming scheduled bookings.
 export type ConfirmationState = "confirmed" | "reschedule_requested" | "awaiting" | null;

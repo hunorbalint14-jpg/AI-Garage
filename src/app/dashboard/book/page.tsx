@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedActiveServices } from "@/lib/location-cache";
+import { parseVisitSettings } from "@/lib/visits";
 import { AnimatedBackground } from "@/components/animated-background";
 import { CustomerSignOutButton } from "../sign-out-button";
 import { BookingRequestForm, type ServiceCoverage } from "./booking-request-form";
@@ -68,10 +69,14 @@ export default async function BookPage() {
   type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
   const { data: branchData } = await admin
     .from("locations")
-    .select("id, name")
+    .select("id, name, inspection_visits")
     .eq("organization_id", location.organization.id)
     .order("name");
-  const locations = (branchData ?? []) as { id: string; name: string }[];
+  const locations = ((branchData ?? []) as { id: string; name: string; inspection_visits: unknown }[]).map((l) => ({
+    id: l.id,
+    name: l.name,
+    inspectionPlace: parseVisitSettings(l.inspection_visits).place,
+  }));
 
   const [vehiclesRes, perBranchServices] = await Promise.all([
     customer

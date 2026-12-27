@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { lookupRegistration } from "@/app/book/lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
+import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import { requestBooking } from "./actions";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
@@ -29,7 +30,7 @@ type Props = {
   vehicles: Vehicle[];
   // Branch picker drives the services list: each branch's active services keyed
   // by location id, plus the landing branch.
-  locations: { id: string; name: string }[];
+  locations: { id: string; name: string; inspectionPlace: VisitPlace }[];
   servicesByLocation: Record<string, Service[]>;
   defaultLocationId: string;
   orgColor: string;
@@ -88,7 +89,10 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
   const walkInPence = selectedService?.price ? Math.round(selectedService.price * 100) : 0;
   // Coverage (covered → £0, discount → member price) wins over the walk-in price.
   const chargePence = coverage ? coverage.chargePence : walkInPence;
-  const willPayNow = paymentsEnabled && chargePence > 0;
+  const branchPlace = locations.find((l) => l.id === locationId)?.inspectionPlace ?? "garage";
+  const visit = useVisit(locationId, forBuyer ? branchPlace : "garage");
+  const totalPence = visit.feeUnknown ? 0 : chargePence + visit.feePence;
+  const willPayNow = paymentsEnabled && visit.ready && totalPence > 0;
 
   const inputClass =
     "w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-white/30 transition-colors [&>option]:bg-[#0d1525] [&>option]:text-white";
@@ -101,6 +105,8 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       const result = await requestBooking(formData);
       if ("error" in result) {
         setError(result.error);
+        // The fee may have changed since it was shown.
+        if (visit.visit) visit.lookUp(String(formData.get("visitPostcode")));
       } else if ("paymentUrl" in result && result.paymentUrl) {
         window.location.href = result.paymentUrl;
       } else {
@@ -210,6 +216,17 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         </div>
       )}
 
+      <VisitFields
+        state={visit}
+        disabled={pending}
+        classes={{
+          input: inputClass,
+          label: "text-xs font-semibold uppercase tracking-wider text-gray-500",
+          text: "text-sm text-gray-300",
+          panel: "rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-gray-200",
+        }}
+      />
+
       <div className="flex flex-col gap-1.5">
         <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Preferred date & time</label>
         <input
@@ -238,6 +255,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         <BuyerAgreement
           motExpiry={buyersCarMot}
           appointment={appointment}
+          visit={visit.visit}
           className="text-sm text-gray-300"
           warningClassName="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-amber-200"
         />
@@ -247,7 +265,9 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-3 py-2.5 text-sm">
           <p className="font-semibold text-green-400">{coverage.label}</p>
           <p className="mt-0.5 text-xs text-gray-400">
-            No payment needed — this appointment is covered by your plan.
+            {visit.feePence > 0
+              ? "The inspection is covered by your plan. You only pay the call-out fee."
+              : "No payment needed — this appointment is covered by your plan."}
           </p>
         </div>
       )}
@@ -258,8 +278,13 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
           style={{ borderColor: `${orgColor}55`, backgroundColor: `${orgColor}18` }}
         >
           <p className="font-semibold" style={{ color: orgColor }}>
-            Pay {fmtGbp(chargePence / 100)} now to confirm
+            Pay {fmtGbp(totalPence / 100)} now to confirm
           </p>
+          {visit.feePence > 0 && (
+            <p className="mt-0.5 text-xs text-gray-300">
+              {selectedService.name} {fmtGbp(chargePence / 100)}, call-out fee {fmtGbp(visit.feePence / 100)}
+            </p>
+          )}
           {coverage?.kind === "discount" && walkInPence > chargePence && (
             <p className="mt-0.5 text-xs text-green-400">
               {coverage.label} — was {fmtGbp(walkInPence / 100)}
@@ -275,7 +300,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
 
       <button
         type="submit"
-        disabled={pending || services.length === 0}
+        disabled={pending || services.length === 0 || !visit.ready}
         className="mt-2 rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-50"
         style={{ backgroundColor: orgColor }}
       >
@@ -284,7 +309,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
             ? "Redirecting to payment…"
             : "Submitting…"
           : willPayNow
-          ? `Pay ${fmtGbp(chargePence / 100)} and book`
+          ? `Pay ${fmtGbp(totalPence / 100)} and book`
           : "Request appointment"}
       </button>
     </form>

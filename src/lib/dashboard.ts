@@ -25,6 +25,8 @@ export type BookingSlot = {
   customerName: string | null;
   registration: string | null;
   bayId: string | null;
+  /** A mechanic goes to the car: no bay, and the drive on top of the duration, each way. */
+  visit?: { address: string; travelMinutes: number } | null;
 };
 
 export type BayRow = { id: string; name: string; description: string | null };

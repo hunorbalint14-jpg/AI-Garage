@@ -24,6 +24,10 @@ import { getBooksHealth } from "@/lib/accounting/health";
 import { PROVIDER_LABELS } from "@/lib/accounting/types";
 import { FinanceSection } from "./finance-section";
 import { NoShowFeeSection } from "./no-show-fee-section";
+import { InspectionVisitsSection } from "./inspection-visits-section";
+import { parseVisitSettings } from "@/lib/visits";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { hasPermission } from "@/lib/permissions";
 import { SermiCard, type SermiView } from "./sermi-card";
 import { EvQualsRoster, type StaffQualView } from "./ev-quals-roster";
 import { listLocationStaff } from "@/lib/staff-directory";
@@ -64,7 +68,7 @@ export default async function SettingsPage({
       .order("created_at", { ascending: true }),
     admin
       .from("locations")
-      .select("business_hours")
+      .select("business_hours, inspection_visits")
       .eq("id", ctx.location.id)
       .single(),
     admin
@@ -261,7 +265,7 @@ export default async function SettingsPage({
         <>
           {ctx.accessibleLocations.length > 1 && (
             <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-              Editing business hours for{" "}
+              Editing{" "}
               <span className="font-medium text-foreground">{ctx.location.name}</span>. Use the branch
               switcher in the top bar to configure a different branch.
             </p>
@@ -269,6 +273,17 @@ export default async function SettingsPage({
           <BusinessHoursForm initialWeekly={weeklyHours} canEdit={isOwner} />
 
           <SpecialHoursSection initial={specialHours} canEdit={isOwner} />
+
+          {(await isFeatureEnabled("evhc")) && (
+            <InspectionVisitsSection
+              key={ctx.location.id}
+              locationId={ctx.location.id}
+              locationName={ctx.location.name}
+              initial={parseVisitSettings((currentLocRes.data as { inspection_visits?: unknown } | null)?.inspection_visits)}
+              canManage={hasPermission(ctx, "org_settings")}
+              canMeasure={!!process.env.GOOGLE_MAPS_API_KEY}
+            />
+          )}
 
           <section className="flex flex-col gap-3 rounded-lg border p-4">
             <div>

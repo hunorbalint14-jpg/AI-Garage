@@ -10,6 +10,9 @@ import { sendEmail, tenantPortalUrl } from "@/lib/email";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
 import { sendSms } from "@/lib/sms";
 import { garageLabel, garageLocationInline } from "@/lib/garage-identity";
+import { visitSlotFree } from "@/lib/bay-availability";
+import { loadVisitBranch } from "@/lib/visit-fee";
+import { visitAddressLine } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 
 async function getCustomerAndBooking(bookingId: string) {
@@ -31,13 +34,13 @@ async function getCustomerAndBooking(bookingId: string) {
       .maybeSingle(),
     admin
       .from("bookings")
-      .select("id, customer_id, scheduled_at, type, status, location_id")
+      .select("id, customer_id, scheduled_at, type, status, location_id, duration_minutes, visit_postcode, visit_address, visit_travel_minutes")
       .eq("id", bookingId)
       .maybeSingle(),
   ]);
 
   const location = locationRes.data as { id: string; name: string; address: string | null; organization: { id: string; slug: string; name: string; phone: string | null } | null } | null;
-  const booking = bookingRes.data as { id: string; customer_id: string | null; scheduled_at: string; type: string; status: string; location_id: string } | null;
+  const booking = bookingRes.data as { id: string; customer_id: string | null; scheduled_at: string; type: string; status: string; location_id: string; duration_minutes: number | null; visit_postcode: string | null; visit_address: string | null; visit_travel_minutes: number | null } | null;
 
   if (!location || !booking || !location.organization) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
   if (booking.location_id !== location.id) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
@@ -85,7 +88,7 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
   const refund = await onlinePaymentToRefund(admin, bookingId);
 
   const garageName = org?.name ?? "";
-  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null };
+  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null, visit: visitAddressLine(booking!) };
   const where = garageLabel(identity);
   const firstName = customer!.full_name?.split(" ")[0] ?? "there";
   const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
@@ -101,7 +104,7 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
     });
   }
   if (customer!.phone) {
-    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} at ${garageLocationInline(identity)} on ${dateStr} has been cancelled.${refund ? ` Your refund of ${refund.amount} is due from us.` : ""} Contact us to rebook.` });
+    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} on ${dateStr} has been cancelled.${refund ? ` Your refund of ${refund.amount} is due from us.` : ""} Contact us to rebook.` });
   }
 
   // Notify staff
@@ -151,13 +154,26 @@ export async function rescheduleCustomerBooking(
   );
   if (hoursCheck.message) return { error: hoursCheck.message };
 
+  if (booking!.visit_postcode) {
+    const { settings } = await loadVisitBranch(admin, booking!.location_id);
+    const free = await visitSlotFree({
+      locationId: booking!.location_id,
+      scheduledAt: newDate.toISOString(),
+      durationMinutes: booking!.duration_minutes ?? 60,
+      travelMinutes: booking!.visit_travel_minutes ?? 0,
+      atOnce: settings.atOnce,
+      excludeBookingId: bookingId,
+    });
+    if (!free) return { error: "We're already out on a visit then. Please pick another time." };
+  }
+
   await admin
     .from("bookings")
     .update({ scheduled_at: newDate.toISOString() })
     .eq("id", bookingId);
 
   const garageName = org?.name ?? "";
-  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null };
+  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null, visit: visitAddressLine(booking!) };
   const where = garageLabel(identity);
   const firstName = customer!.full_name?.split(" ")[0] ?? "there";
   const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
@@ -169,11 +185,11 @@ export async function rescheduleCustomerBooking(
     await sendEmail({
       to: customer!.email,
       subject: `Appointment rescheduled — ${typeLabel} at ${where}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment at ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.\n\nIf you need to make further changes, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nSee you then!\n${garageName}`,
+      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.\n\nIf you need to make further changes, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nSee you then!\n${garageName}`,
     });
   }
   if (customer!.phone) {
-    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} at ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.${org?.phone ? ` Questions? Call ${org.phone}.` : ""}` });
+    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.${org?.phone ? ` Questions? Call ${org.phone}.` : ""}` });
   }
 
   // Notify staff

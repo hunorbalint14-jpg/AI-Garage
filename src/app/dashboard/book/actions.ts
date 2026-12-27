@@ -8,11 +8,13 @@ import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
-import { bayCapacityAt } from "@/lib/bay-availability";
+import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
+import { readOnlineVisit } from "@/lib/visit-fee";
+import { checkoutLines, visitAddressLine, visitFeeNote } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
-import { BUYER_TERMS_NOTE, hasBuyerAgreed } from "@/lib/pre-purchase";
+import { buyerTermsNote, hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -151,15 +153,22 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   }
   const durationMinutes = service.duration_minutes || 60;
 
-  const capacity = await bayCapacityAt({
-    locationId: branchId,
-    scheduledAt: new Date(scheduledAt).toISOString(),
-    durationMinutes,
-  });
-  if (!capacity.available) {
-    return {
-      error: `That time slot is fully booked (${capacity.occupiedBays}/${capacity.totalBays} bays busy). Please pick another time.`,
-    };
+  // A mechanic may be going to the car instead, which takes no bay.
+  const inspectAt = forBuyer ? await readOnlineVisit(admin, branchId, formData) : { visit: null, atOnce: 0 };
+  if ("error" in inspectAt) return inspectAt;
+  const { visit } = inspectAt;
+  const slot = { locationId: branchId, scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes };
+  if (visit) {
+    if (!(await visitSlotFree({ ...slot, travelMinutes: visit.visit_travel_minutes, atOnce: inspectAt.atOnce }))) {
+      return { error: "We're already out on a visit then. Please pick another time." };
+    }
+  } else {
+    const capacity = await bayCapacityAt(slot);
+    if (!capacity.available) {
+      return {
+        error: `That time slot is fully booked (${capacity.occupiedBays}/${capacity.totalBays} bays busy). Please pick another time.`,
+      };
+    }
   }
 
   // A car they want to buy, so it must not go on file as theirs.
@@ -183,10 +192,13 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     chargePence = Math.max(0, servicePricePence - Math.round(discountPounds * 100));
   }
 
+  // While the call-out fee is still to be confirmed, there's nothing to take yet.
+  const callOut = visit?.visit_fee ? { postcode: visit.visit_postcode, pence: Math.round(visit.visit_fee * 100) } : null;
+  const totalPence = visit && visit.visit_fee === null ? 0 : chargePence + (callOut?.pence ?? 0);
   const willPayNow =
     !!location.organization?.stripe_account_id &&
     !!location.organization?.stripe_charges_enabled &&
-    chargePence > 0;
+    totalPence > 0;
 
   const { data: booking, error } = await admin
     .from("bookings")
@@ -203,6 +215,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       covered_by_plan: coveredByPlan,
       plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
       buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
+      ...visit,
     })
     .select("id")
     .single();
@@ -225,25 +238,13 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   });
 
   if (willPayNow) {
-    const amountPence = chargePence;
+    const amountPence = totalPence;
     try {
       const session = await stripe.checkout.sessions.create(
         {
           mode: "payment",
           customer_email: cust.email ?? undefined,
-          line_items: [
-            {
-              quantity: 1,
-              price_data: {
-                currency: "gbp",
-                unit_amount: amountPence,
-                product_data: {
-                  name: `${service.name} — ${orgName}`,
-                  description: `Appointment on ${dateStr}`,
-                },
-              },
-            },
-          ],
+          line_items: checkoutLines({ name: `${service.name} — ${orgName}`, description: `Appointment on ${dateStr}`, pence: chargePence }, callOut),
           payment_intent_data: {
             application_fee_amount: platformFeePence(amountPence, effectiveFeePercent(location.organization!)),
             metadata: { booking_id: booking.id },
@@ -277,7 +278,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     await sendEmail({
       to: cust.email,
       subject: `Booking request received — ${typeLabel} at ${orgName}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.${forBuyer ? `\n\n${BUYER_TERMS_NOTE}` : ""}\n\nThank you,\n${orgName}`,
+      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.${visit ? `\n\nWe'll come to the car at: ${visitAddressLine(visit)}\n${visitFeeNote(visit.visit_fee)}` : ""}${forBuyer ? `\n\n${buyerTermsNote(!!visit)}` : ""}\n\nThank you,\n${orgName}`,
     });
   }
   if (cust.phone) {

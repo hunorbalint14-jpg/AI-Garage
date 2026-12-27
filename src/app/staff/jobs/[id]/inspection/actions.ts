@@ -9,6 +9,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { logAudit } from "@/lib/audit";
 import { isHighVoltageFuel } from "@/lib/ev-readiness";
 import { VERDICTS, isVerdict, unfinishedReason, type Verdict } from "@/lib/pre-purchase";
+import { NO_LIFT_REASON } from "@/lib/visits";
 import { isPrePurchaseJob, loadBuyersCar, loadVehicleFacts } from "@/lib/pre-purchase-server";
 import {
   inspectionPhotoPath,
@@ -118,7 +119,7 @@ export async function startInspection(
 
   const { data: job } = await admin
     .from("jobs")
-    .select("id, location_id, vehicle_id, status, vehicle:vehicles(registration, fuel_type)")
+    .select("id, location_id, vehicle_id, status, vehicle:vehicles(registration, fuel_type), booking:bookings(visit_postcode)")
     .eq("id", jobId)
     .maybeSingle();
   const jobRow = job as unknown as {
@@ -127,6 +128,7 @@ export async function startInspection(
     vehicle_id: string | null;
     status: string;
     vehicle: { registration: string; fuel_type: string | null } | null;
+    booking: { visit_postcode: string | null } | null;
   } | null;
   if (!jobRow || jobRow.location_id !== ctx.location.id) return { error: "Job not found." };
 
@@ -141,7 +143,7 @@ export async function startInspection(
 
   const { data: template } = await admin
     .from("inspection_templates")
-    .select("id, items:inspection_template_items(id, section, label, sort_order)")
+    .select("id, items:inspection_template_items(id, section, label, sort_order, needs_lift)")
     .eq("organization_id", ctx.organization.id)
     .eq("active", true)
     .eq("pre_purchase", prePurchase)
@@ -150,7 +152,7 @@ export async function startInspection(
     .maybeSingle();
   const tpl = template as unknown as {
     id: string;
-    items: { id: string; section: string; label: string; sort_order: number }[];
+    items: { id: string; section: string; label: string; sort_order: number; needs_lift: boolean }[];
   } | null;
 
   // Sections the fuel type rules out would each need a "not checked" reason.
@@ -187,6 +189,8 @@ export async function startInspection(
           section: it.section,
           label: it.label,
           sort_order: it.sort_order,
+          // The mechanic can still check it and change this.
+          not_checked_reason: prePurchase && it.needs_lift && jobRow.booking?.visit_postcode ? NO_LIFT_REASON : null,
         })),
     );
     if (itemsErr) {

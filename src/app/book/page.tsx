@@ -9,6 +9,7 @@ import { matchTyreService, SERVICE_LABEL } from "@/lib/tyre-care-messages";
 import { BookingWidgetForm } from "./booking-widget-form";
 import { parseWeeklyHours, formatWeeklySummary, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
 import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache";
+import { parseVisitSettings } from "@/lib/visits";
 import { httpUrlOrNull } from "@/lib/safe-url";
 
 export default async function BookingWidgetPage({
@@ -61,10 +62,14 @@ export default async function BookingWidgetPage({
   };
   const { data: branchData } = await admin
     .from("locations")
-    .select("id, name")
+    .select("id, name, inspection_visits")
     .eq("organization_id", org.id)
     .order("name");
-  const locations = (branchData ?? []) as { id: string; name: string }[];
+  const locations = ((branchData ?? []) as { id: string; name: string; inspection_visits: unknown }[]).map((l) => ({
+    id: l.id,
+    name: l.name,
+    inspectionPlace: parseVisitSettings(l.inspection_visits).place,
+  }));
 
   // Per-branch weekly hours + upcoming overrides (so the widget can show the
   // resolved hours / "Closed" for the picked date; the server re-checks before

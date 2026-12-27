@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import type { PickerCustomer } from "@/app/staff/customer-picker-actions";
 import { dvlaLookup } from "@/app/staff/customers/actions";
+import type { VisitSettings } from "@/lib/visits";
+import { StaffVisitFields } from "./visit-fields";
 
 type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
 type Bay = { id: string; name: string; description: string | null };
@@ -51,6 +53,7 @@ export function BookingForm({
   activeLocationId,
   activeLocationName,
   locationNamesById,
+  inspectionPlace,
 }: {
   services: Service[];
   bays: Bay[];
@@ -59,6 +62,8 @@ export function BookingForm({
   activeLocationId: string;
   activeLocationName: string;
   locationNamesById: Record<string, string>;
+  /** Where this branch does pre-purchase inspections. */
+  inspectionPlace: VisitSettings["place"];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -91,6 +96,8 @@ export function BookingForm({
   const selectedServiceId = selectedService?.id ?? "";
   // A buyer's inspection: the car isn't one of the customer's vehicles.
   const forBuyer = selectedService?.pre_purchase ?? false;
+  const [visitChosen, setVisitChosen] = useState(inspectionPlace === "seller");
+  const visit = forBuyer && inspectionPlace !== "garage" && visitChosen;
   const [carFound, setCarFound] = useState<string | null>(null);
 
   // Shows which car the plate belongs to, so a typo is caught before the visit.
@@ -248,6 +255,10 @@ export function BookingForm({
         <input type="hidden" name="serviceId" value={selectedServiceId} />
       </div>
 
+      {forBuyer && inspectionPlace !== "garage" && (
+        <StaffVisitFields locationId={activeLocationId} place={inspectionPlace} visit={visit} onVisitChange={setVisitChosen} disabled={pending} />
+      )}
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notes">Notes</Label>
         <textarea
@@ -260,7 +271,7 @@ export function BookingForm({
         />
       </div>
 
-      {bays.length > 0 && (
+      {bays.length > 0 && !visit && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="bayId">Bay (optional)</Label>
           <select id="bayId" name="bayId" disabled={pending} className={inputClass}>

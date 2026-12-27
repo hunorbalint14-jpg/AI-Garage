@@ -1,5 +1,6 @@
 import { verifyBookingConfirmAccess } from "@/lib/booking-confirm";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { visitAddressLine } from "@/lib/visits";
 import { ConfirmButtons } from "./confirm-buttons";
 
 export const dynamic = "force-dynamic";
@@ -91,6 +92,12 @@ export default async function ConfirmBookingPage({
           <dt className="text-gray-500">When</dt>
           <dd className="text-right font-medium text-gray-900">{when}</dd>
         </div>
+        {booking.visit_postcode && (
+          <div className="flex justify-between gap-4">
+            <dt className="shrink-0 text-gray-500">We&apos;ll come to</dt>
+            <dd className="text-right font-medium text-gray-900">{visitAddressLine(booking)}</dd>
+          </div>
+        )}
         {vehicle && (
           <div className="flex justify-between gap-4">
             <dt className="text-gray-500">Vehicle</dt>

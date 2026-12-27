@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { garageLabel } from "@/lib/garage-identity";
+import { checkoutLines } from "@/lib/visits";
 
 // Recover an abandoned booking payment: /book/{id}/pay re-opens the Stripe
 // Checkout for a payment_pending booking. The original session is reused
@@ -18,6 +19,8 @@ type Row = {
   scheduled_at: string;
   stripe_checkout_session_id: string | null;
   type: string;
+  visit_postcode: string | null;
+  visit_fee: number | null;
   customer: { email: string | null; full_name: string | null } | null;
   vehicle: { registration: string | null } | null;
   service: { name: string } | null;
@@ -44,7 +47,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { data } = await admin
     .from("bookings")
     .select(
-      "id, status, scheduled_at, stripe_checkout_session_id, type, customer:customers(email, full_name), vehicle:vehicles(registration), service:services(name), location:locations(name, address, organization:organizations!organization_id(slug, name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
+      "id, status, scheduled_at, stripe_checkout_session_id, type, visit_postcode, visit_fee, customer:customers(email, full_name), vehicle:vehicles(registration), service:services(name), location:locations(name, address, organization:organizations!organization_id(slug, name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -100,23 +103,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const serviceName =
       booking.service?.name ?? (booking.type === "mot" ? "MOT" : booking.type);
 
+    const callOutPence = Math.min(amountPence, Math.round(Number(booking.visit_fee ?? 0) * 100));
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
         customer_email: booking.customer?.email ?? undefined,
-        line_items: [
+        line_items: checkoutLines(
           {
-            quantity: 1,
-            price_data: {
-              currency: "gbp",
-              unit_amount: amountPence,
-              product_data: {
-                name: `${serviceName} — ${where}`,
-                description: `Appointment on ${dateStr}${reg ? ` for ${reg}` : ""}`,
-              },
-            },
+            name: `${serviceName} — ${where}`,
+            description: `Appointment on ${dateStr}${reg ? ` for ${reg}` : ""}`,
+            pence: amountPence - callOutPence,
           },
-        ],
+          booking.visit_postcode ? { postcode: booking.visit_postcode, pence: callOutPence } : null,
+        ),
         payment_intent_data: {
           application_fee_amount: platformFeePence(amountPence, effectiveFeePercent(org)),
           metadata: { booking_id: booking.id },
