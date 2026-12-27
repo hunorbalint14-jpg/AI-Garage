@@ -393,10 +393,12 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "paid-online-invoices",
     title: "Money already paid online on job invoices",
-    keywords: ["paid online", "prepaid", "deposit", "booking payment", "invoice total", "pay link", "double charge"],
+    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refunded invoice", "booking payment", "invoice total", "pay link", "double charge"],
     body: [
       "A booking the customer paid online starts its job with that service at £0, so it isn't charged twice. A quote deposit paid online is recorded as a payment against the job's invoice.",
       "The invoice's pay link and finance offer only charge what is still owed, and only once the invoice has been sent. A plan service reserved at booking covers its own line; the member discount then applies to the rest of the work.",
+      "A customer who approved a quote but left Stripe's page before paying the deposit can still pay it: their quote link and their account show a \"Pay deposit\" button.",
+      "Only draft and sent invoices can be sent, marked paid or deleted. A refunded or part-paid invoice can't be.",
     ].join("\n"),
   },
 ];
