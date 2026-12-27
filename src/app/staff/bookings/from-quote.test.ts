@@ -137,3 +137,15 @@ describe("startBooking with an online payment", () => {
     expect(await run("2026-06-01T10:00:00Z", "refunded")).toMatchObject({ unit_price: 100 });
   });
 });
+
+describe("startBooking twice", () => {
+  it("makes one job", async () => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    await Promise.all([startBooking("b_legacy"), startBooking("b_legacy")]);
+    expect(db.tables.jobs).toHaveLength(1);
+    // Clicking again later just opens the job that was made.
+    expect(await startBooking("b_legacy")).toEqual({ success: true, jobId: db.tables.jobs[0].id });
+    expect(db.tables.jobs).toHaveLength(1);
+  });
+});

@@ -7,6 +7,9 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
 vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+const applyStockDelta = vi.fn();
+vi.mock("@/lib/stock", () => ({ applyStockDelta }));
+vi.mock("@/lib/review-links", () => ({ enqueueReviewRequest: vi.fn() }));
 vi.mock("@/lib/ai-labour", () => ({ estimateLabourTime: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -59,6 +62,21 @@ describe("adding a service whose price includes VAT", () => {
     for (const [k, v] of Object.entries({ description: "Service", type: "labour", unitPrice: "120", serviceId: "s_1" })) fd.set(k, v);
     expect(await addJobItem("j_1", fd)).toHaveProperty("success", true);
     expect(db.tables.job_items).toMatchObject([line]);
+  });
+});
+
+describe("completing and reopening", () => {
+  it("moves the stock once, however often it's clicked", async () => {
+    const ctx = mockStaffContext({ orgRole: "owner" });
+    vi.mocked(requireStaffContext).mockResolvedValue(ctx);
+    const job = { id: "j_1", location_id: ctx.location.id, status: "open", booking_id: null, customer_id: null };
+    const db = createTableFake({ jobs: [job], job_items: [{ job_id: "j_1", product_id: "p_1", quantity: 2, type: "part" }] });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+
+    expect((await Promise.all([completeJob("j_1"), completeJob("j_1")])).filter((r) => "success" in r)).toHaveLength(1);
+    expect((await Promise.all([reopenJob("j_1"), reopenJob("j_1")])).filter((r) => "success" in r)).toHaveLength(1);
+    expect(await reopenJob("j_1")).toEqual({ error: "This job is already open." });
+    expect(applyStockDelta.mock.calls.map((c) => (c[1] as { delta: number }).delta)).toEqual([-2, 2]);
   });
 });
 

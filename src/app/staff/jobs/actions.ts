@@ -685,12 +685,16 @@ export async function completeJob(jobId: string): Promise<UpdateJobResult> {
 
   const completedAt = new Date().toISOString();
 
-  const { error } = await admin
+  // Only an open job moves, so two clicks can't take the parts out of stock twice.
+  const { data: completed, error } = await admin
     .from("jobs")
     .update({ status: "complete", completed_at: completedAt })
-    .eq("id", jobId);
+    .eq("id", jobId)
+    .eq("status", "open")
+    .select("id");
 
   if (error) return { error: error.message };
+  if (!completed?.length) return { error: "Job already complete." };
 
   // Decrement stock for product-linked parts — they're now consumed. Best-effort
   // (applyStockDelta never throws), so it can't block completion.
@@ -749,12 +753,16 @@ export async function reopenJob(jobId: string): Promise<UpdateJobResult> {
   if (!job || job.location_id !== ctx.location.id) return { error: "Job not found." };
   if (job.status === "invoiced") return { error: "Cannot reopen an invoiced job." };
 
-  const { error } = await admin
+  // Only a complete job moves, so its parts can't go back into stock twice.
+  const { data: reopened, error } = await admin
     .from("jobs")
     .update({ status: "open", completed_at: null })
-    .eq("id", jobId);
+    .eq("id", jobId)
+    .eq("status", "complete")
+    .select("id");
 
   if (error) return { error: error.message };
+  if (!reopened?.length) return { error: "This job is already open." };
 
   // Credit stock back for product-linked parts — mirror of the consumption on
   // completion, so reopening a job returns its parts to the shelf.

@@ -13,6 +13,7 @@ vi.mock("@/lib/document-numbers", () => ({ nextDocumentNumber: vi.fn(async () =>
 vi.mock("@/lib/accounting/sync", () => ({
   pushInvoiceToAccounting: vi.fn(async () => null),
   pushAllocationToAccounting: vi.fn(async () => null),
+  pushPaymentToAccounting: vi.fn(async () => null),
   voidInvoiceInAccounting: vi.fn(async () => true),
 }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
@@ -22,7 +23,8 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { pushAllocationToAccounting } = await import("@/lib/accounting/sync");
-const { createInvoiceFromJob, deleteInvoice } = await import("./actions");
+const { sendEmail } = await import("@/lib/email");
+const { createInvoiceFromJob, deleteInvoice, markInvoicePaid, sendInvoice } = await import("./actions");
 
 type Tables = Parameters<typeof createTableFake>[0];
 
@@ -44,6 +46,13 @@ function setup(over: Tables = {}, opts: { failOn?: string } = {}) {
     },
     opts,
   );
+  // apply_account_payment for one invoice. The real function is tested in supabase/tests.
+  db.admin.rpc = vi.fn(async (_fn: string, a: Record<string, never>) => {
+    if (opts.failOn === "payments") return { data: null, error: { message: "payments failed" } };
+    db.tables.payments.push({ id: "p_new", amount: a.p_amount, method: a.p_method, reference: a.p_reference, received_at: a.p_received_at });
+    Object.assign(db.tables.invoices.find((i) => i.id === a.p_invoice_id)!, { amount_paid: a.p_amount });
+    return { data: [{ payment_id: "p_new", unallocated: 0, allocation_ids: ["a_new"] }], error: null };
+  }) as never;
   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
   return db;
 }
@@ -155,5 +164,19 @@ describe("plan service reserved at booking", () => {
     });
     expect(await create(db)).toMatchObject({ success: true });
     expect(db.tables.invoices[0]).toMatchObject({ membership_credit_amount: 100, total });
+  });
+});
+
+describe("invoices that are already settled", () => {
+  it.each(["paid", "part_refunded", "refunded"])("a %s invoice can't be sent, marked paid or deleted", async (status) => {
+    const db = setup({
+      invoices: [{ id: "i_1", location_id: "l_test", job_id: "j_1", status, total: 100, amount_paid: 0, customer: { email: "a@b.test" } }],
+    });
+    for (const action of [sendInvoice, markInvoicePaid, deleteInvoice]) {
+      expect(await action("i_1")).toHaveProperty("error");
+    }
+    expect(db.tables.invoices).toMatchObject([{ status }]);
+    expect(db.tables.jobs[0].status).toBe("complete");
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 });

@@ -21,6 +21,16 @@ import { paymentIsBound, type PaymentTargetKind } from "@/lib/stripe-payment-bin
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// A run that hasn't finished after this long died part-way (past any function
+// time limit), so the next delivery takes it over.
+const STALE_CLAIM_MS = 5 * 60 * 1000;
+
+/** Stop on a failed read or write, so the event is released and Stripe sends it again. */
+function must<R extends { error: { message: string } | null }>(what: string, result: R): R {
+  if (result.error) throw new Error(`${what}: ${result.error.message}`);
+  return result;
+}
+
 // Stripe Connect + invoice pay webhook handler. Verifies the signature
 // against STRIPE_WEBHOOK_SECRET, then routes the event:
 //
@@ -73,15 +83,36 @@ export async function POST(request: NextRequest) {
     .insert({ id: event.id, type: event.type });
   if (claimErr) {
     if (claimErr.code === "23505") {
-      console.log("[stripe-webhook] duplicate event ignored", { id: event.id, type: event.type });
-      return NextResponse.json({ received: true, duplicate: true });
+      const { data: claim } = await admin
+        .from("stripe_webhook_events")
+        .select("processed_at")
+        .eq("id", event.id)
+        .maybeSingle();
+      if (claim?.processed_at) {
+        console.log("[stripe-webhook] duplicate event ignored", { id: event.id, type: event.type });
+        return NextResponse.json({ received: true, duplicate: true });
+      }
+      // Not finished: either still running, or the server stopped part-way.
+      const { data: takenOver } = await admin
+        .from("stripe_webhook_events")
+        .update({ received_at: new Date().toISOString() })
+        .eq("id", event.id)
+        .is("processed_at", null)
+        .lt("received_at", new Date(Date.now() - STALE_CLAIM_MS).toISOString())
+        .select("id");
+      if (!takenOver?.length) {
+        // Not a 200, or Stripe would never send it again if that run dies.
+        return NextResponse.json({ error: "already being processed" }, { status: 409 });
+      }
+      console.warn("[stripe-webhook] resuming an unfinished event", { id: event.id, type: event.type });
+    } else {
+      // Fail open on any other claim error so a transient table issue doesn't
+      // drop a real payment event — the handlers below are mostly idempotent.
+      console.error("[stripe-webhook] idempotency claim failed (continuing)", {
+        id: event.id,
+        error: claimErr.message,
+      });
     }
-    // Fail open on any other claim error so a transient table issue doesn't
-    // drop a real payment event — the handlers below are mostly idempotent.
-    console.error("[stripe-webhook] idempotency claim failed (continuing)", {
-      id: event.id,
-      error: claimErr.message,
-    });
   }
 
   const startedAt = Date.now();
@@ -143,7 +174,7 @@ async function handleStripeEvent(
   switch (event.type) {
     case "account.updated": {
       const account = event.data.object as Stripe.Account;
-      const { error, count } = await admin
+      const { count } = must("account flags", await admin
         .from("organizations")
         .update(
           {
@@ -153,11 +184,10 @@ async function handleStripeEvent(
           },
           { count: "exact" },
         )
-        .eq("stripe_account_id", account.id);
+        .eq("stripe_account_id", account.id));
       console.log("[stripe-webhook] account.updated", {
         accountId: account.id,
         rowsUpdated: count,
-        error: error?.message,
       });
       break;
     }
@@ -179,7 +209,7 @@ async function handleStripeEvent(
         const subId =
           typeof session.subscription === "string" ? session.subscription : session.subscription.id;
         const sub = await stripe.subscriptions.retrieve(subId);
-        await recordTenantSubscription(admin, sub);
+        must("tenant subscription", await recordTenantSubscription(admin, sub));
         // Billing receipt only — getting-started onboarding is the signup
         // welcome email (sendOrgWelcomeEmail), sent once at org creation.
         await sendTenantSubscriptionReceipt(sub);
@@ -211,7 +241,7 @@ async function handleStripeEvent(
           });
           const planLocationId = sub.metadata?.location_id;
           if (!planLocationId || !(await bound("location", planLocationId, null))) break;
-          await recordSubscriptionFromStripe(admin, sub);
+          if ((await recordSubscriptionFromStripe(admin, sub)).retry) throw new Error("service plan subscription not saved");
           await sendServicePlanReceipt(admin, sub);
 
           // Mark the originating staff invite (if any) as redeemed.
@@ -247,7 +277,7 @@ async function handleStripeEvent(
           const customerId =
             typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
           if (paymentMethodId && customerId) {
-            const { error } = await admin
+            must("no-show card", await admin
               .from("bookings")
               .update({
                 stripe_customer_id: customerId,
@@ -255,11 +285,8 @@ async function handleStripeEvent(
                 card_payment_method_id: paymentMethodId,
                 card_on_file_at: new Date().toISOString(),
               })
-              .eq("id", cardBookingId);
-            console.log("[stripe-webhook] no_show_card saved", {
-              bookingId: cardBookingId,
-              error: error?.message,
-            });
+              .eq("id", cardBookingId));
+            console.log("[stripe-webhook] no_show_card saved", { bookingId: cardBookingId });
           }
         }
         break;
@@ -284,11 +311,11 @@ async function handleStripeEvent(
         // account, so a tenant could put another garage's customer_id in the
         // metadata of a session on their own account and settle that garage's
         // invoices with money paid to themselves.
-        const [{ data: custRow }, { data: locRow }] = await Promise.all([
+        const [custRes, locRes] = await Promise.all([
           admin.from("customers").select("id").eq("id", custId).eq("organization_id", orgId).maybeSingle(),
           admin.from("locations").select("id").eq("id", locId).eq("organization_id", orgId).maybeSingle(),
         ]);
-        if (!custRow || !locRow) {
+        if (!must("customer", custRes).data || !must("branch", locRes).data) {
           console.error("[stripe-webhook] account_balance not applied: customer or branch outside the organisation", {
             id: session.id,
           });
@@ -297,12 +324,12 @@ async function handleStripeEvent(
         // Idempotency: Stripe retries webhooks — the session id in the
         // reference is the dedupe key.
         const reference = `Stripe ${session.id}`;
-        const { data: dupe } = await admin
+        const { data: dupe } = must("earlier payment", await admin
           .from("payments")
           .select("id")
           .eq("customer_id", custId)
           .eq("reference", reference)
-          .maybeSingle();
+          .maybeSingle());
         if (dupe) break;
 
         const applied = await applyAccountPayment(admin, {
@@ -313,10 +340,7 @@ async function handleStripeEvent(
           method: "card",
           reference,
         });
-        if ("error" in applied) {
-          console.error("[stripe-webhook] account_balance apply failed", { id: session.id, error: applied.error });
-          break;
-        }
+        if ("error" in applied) throw new Error(`account payment: ${applied.error}`);
         await logAudit({
           organizationId: orgId,
           action: "payment.recorded",
@@ -369,7 +393,7 @@ async function handleStripeEvent(
       }
 
       if (invoiceId && (await bound("invoice", invoiceId, session.amount_total))) {
-        const { error, count } = await admin
+        const { count } = must("invoice paid", await admin
           .from("invoices")
           .update(
             {
@@ -382,11 +406,10 @@ async function handleStripeEvent(
             },
             { count: "exact" },
           )
-          .eq("id", invoiceId);
+          .eq("id", invoiceId));
         console.log("[stripe-webhook] checkout.session.completed invoice", {
           invoiceId,
           rowsUpdated: count,
-          error: error?.message,
         });
 
         // Push payment to the accounting provider so the invoice is
@@ -417,16 +440,12 @@ async function handleStripeEvent(
 
         // Generate + email the branded paid invoice for the booking.
         if (recorded) {
-          try {
-            await generateInvoiceForPaidBooking({
-              bookingId,
-              amountPence: session.amount_total ?? 0,
-              stripePaymentIntentId: paymentIntentId,
-              stripeCheckoutSessionId: session.id,
-            });
-          } catch (err) {
-            console.error("[stripe-webhook] booking invoice generation failed", err);
-          }
+          await generateInvoiceForPaidBooking({
+            bookingId,
+            amountPence: session.amount_total ?? 0,
+            stripePaymentIntentId: paymentIntentId,
+            stripeCheckoutSessionId: session.id,
+          });
         }
       }
       break;
@@ -437,7 +456,7 @@ async function handleStripeEvent(
       const invoiceId = pi.metadata?.invoice_id;
       const bookingId = pi.metadata?.booking_id;
       if (invoiceId && (await bound("invoice", invoiceId, pi.amount_received ?? pi.amount))) {
-        const { count } = await admin
+        const { count } = must("invoice paid", await admin
           .from("invoices")
           .update(
             {
@@ -450,7 +469,7 @@ async function handleStripeEvent(
             { count: "exact" },
           )
           .eq("id", invoiceId)
-          .neq("status", "paid");
+          .neq("status", "paid"));
         console.log("[stripe-webhook] payment_intent.succeeded invoice", {
           invoiceId,
           rowsUpdated: count,
@@ -479,7 +498,7 @@ async function handleStripeEvent(
         pi.metadata?.kind !== "no_show_fee" &&
         (await bound("booking", bookingId, null))
       ) {
-        const { count } = await admin
+        const { count } = must("booking paid", await admin
           .from("bookings")
           .update(
             {
@@ -492,7 +511,7 @@ async function handleStripeEvent(
           )
           .eq("id", bookingId)
           .eq("status", "payment_pending")
-          .is("paid_at", null);
+          .is("paid_at", null));
         console.log("[stripe-webhook] payment_intent.succeeded booking", {
           bookingId,
           rowsUpdated: count,
@@ -506,11 +525,11 @@ async function handleStripeEvent(
       const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
       if (!pi) break;
 
-      const { data: inv } = await admin
+      const { data: inv } = must("refunded invoice", await admin
         .from("invoices")
         .select("id, location_id, customer_id, vat_rate")
         .eq("stripe_payment_intent_id", pi)
-        .maybeSingle();
+        .maybeSingle());
       if (!inv) {
         if (!event.account && charge.refunded) await refundAiTopup(admin, pi);
         console.log("[stripe-webhook] charge.refunded — no matching invoice", { pi });
@@ -552,20 +571,19 @@ async function handleStripeEvent(
           stripeRefundId: r.id,
           createdBy: null,
         });
+        if (!creditNoteId) throw new Error(`credit note for refund ${r.id} not saved`);
         // Push to the accounting provider (idempotent) — dashboard-initiated
         // refunds previously only reached the books via the manual retry
         // button. Duplicates of in-app refunds are already stamped, so the
         // push no-ops for them.
-        if (creditNoteId) {
-          try {
-            await pushCreditNoteToAccounting(creditNoteId);
-          } catch (err) {
-            console.error("[stripe-webhook] charge.refunded accounting push failed", err);
-          }
+        try {
+          await pushCreditNoteToAccounting(creditNoteId);
+        } catch (err) {
+          console.error("[stripe-webhook] charge.refunded accounting push failed", err);
         }
       }
 
-      await recomputeInvoiceRefundStatus(admin, invRow.id);
+      must("refund status", await recomputeInvoiceRefundStatus(admin, invRow.id));
       console.log("[stripe-webhook] charge.refunded reconciled", { pi, invoiceId: invRow.id });
       break;
     }
@@ -591,7 +609,7 @@ async function handleStripeEvent(
               await admin.from("organizations").select("tenant_plan").eq("id", tbOrgId).maybeSingle()
             ).data?.tenant_plan ?? null
           : null;
-        await recordTenantSubscription(admin, sub);
+        must("tenant subscription", await recordTenantSubscription(admin, sub));
         if (tbOrgId) {
           const newTier =
             (
@@ -614,7 +632,7 @@ async function handleStripeEvent(
         // plan_subscriptions row's status / period / cancel flag in sync.
         const planLocationId = sub.metadata?.location_id;
         if (planLocationId && (await bound("location", planLocationId, null))) {
-          await recordSubscriptionFromStripe(admin, sub);
+          if ((await recordSubscriptionFromStripe(admin, sub)).retry) throw new Error("service plan subscription not saved");
         }
       }
       console.log("[stripe-webhook] subscription synced", {
@@ -642,11 +660,11 @@ async function handleStripeEvent(
       // Look up the subscription row (present unless this invoice.paid raced
       // ahead of the checkout.session.completed that creates it).
       const { data: ps } = subId
-        ? await admin
+        ? must("plan subscription", await admin
             .from("plan_subscriptions")
             .select("id, paid_in_pence")
             .eq("stripe_subscription_id", subId)
-            .maybeSingle()
+            .maybeSingle())
         : { data: null };
 
       // Service plans are created with their branch in the subscription
@@ -676,10 +694,10 @@ async function handleStripeEvent(
       }
       if (decision.action === "accrue" && ps) {
         const row = ps as { id: string; paid_in_pence: number | null };
-        await admin
+        must("plan funding", await admin
           .from("plan_subscriptions")
           .update({ paid_in_pence: Number(row.paid_in_pence ?? 0) + decision.amountPence })
-          .eq("id", row.id);
+          .eq("id", row.id));
         console.log("[stripe-webhook] plan funding accrued", { sub: subId, amountPaid: decision.amountPence });
       } else if (decision.action === "skip" && decision.reason === "grace-expired-no-row") {
         console.warn(
