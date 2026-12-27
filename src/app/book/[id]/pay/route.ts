@@ -4,6 +4,8 @@ import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { garageLabel } from "@/lib/garage-identity";
 import { checkoutLines } from "@/lib/visits";
+import { inspectionToPay } from "@/lib/booking-pay";
+import { buyerTerms } from "@/lib/pre-purchase";
 
 // Recover an abandoned booking payment: /book/{id}/pay re-opens the Stripe
 // Checkout for a payment_pending booking. The original session is reused
@@ -12,10 +14,16 @@ import { checkoutLines } from "@/lib/visits";
 // applied at booking time are preserved). Linked from the payment-cancelled
 // page — without this, a customer who closed the Stripe tab was stranded
 // with a payment_pending booking and no way back.
+//
+// Also the payment link in the confirmation of an inspection booked without
+// paying (staff booked it, or its call-out fee was set later). That amount
+// comes from inspectionToPay, and the booking stands whether it's paid or not.
 
 type Row = {
   id: string;
   status: string;
+  paid_at: string | null;
+  buyer_agreed_at: string | null;
   scheduled_at: string;
   stripe_checkout_session_id: string | null;
   type: string;
@@ -47,7 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { data } = await admin
     .from("bookings")
     .select(
-      "id, status, scheduled_at, stripe_checkout_session_id, type, visit_postcode, visit_fee, customer:customers(email, full_name), vehicle:vehicles(registration), service:services(name), location:locations(name, address, organization:organizations!organization_id(slug, name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
+      "id, status, paid_at, buyer_agreed_at, scheduled_at, stripe_checkout_session_id, type, visit_postcode, visit_fee, customer:customers(email, full_name), vehicle:vehicles(registration), service:services(name), location:locations(name, address, organization:organizations!organization_id(slug, name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -56,35 +64,33 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const org = booking?.location?.organization ?? null;
   const fallback = org ? `${tenantOrigin(org.slug)}/book` : "/";
 
-  if (
-    !booking ||
-    !org ||
-    booking.status !== "payment_pending" ||
-    !org.stripe_account_id ||
-    !org.stripe_charges_enabled ||
-    !booking.stripe_checkout_session_id
-  ) {
+  if (!booking || !org || !org.stripe_account_id || !org.stripe_charges_enabled) {
+    return NextResponse.redirect(fallback, 303);
+  }
+  const paidPage = `${tenantOrigin(org.slug)}/book/${booking.id}/paid`;
+  if (booking.status === "scheduled" && booking.paid_at) return NextResponse.redirect(paidPage, 303);
+
+  const toPay = await inspectionToPay(admin, booking.id);
+  if (!toPay && (booking.status !== "payment_pending" || !booking.stripe_checkout_session_id)) {
     return NextResponse.redirect(fallback, 303);
   }
 
   try {
     const stripeAccount = { stripeAccount: org.stripe_account_id };
-    const existing = await stripe.checkout.sessions.retrieve(
-      booking.stripe_checkout_session_id,
-      {},
-      stripeAccount,
-    );
+    const saved = booking.stripe_checkout_session_id
+      ? await stripe.checkout.sessions.retrieve(booking.stripe_checkout_session_id, {}, stripeAccount)
+      : null;
+    // A "setup" session only saved a card for the no-show fee.
+    const existing = saved?.mode === "payment" ? saved : null;
 
     // Still open (sessions live 24h) → straight back in.
-    if (existing.status === "open" && existing.url) {
+    if (existing?.status === "open" && existing.url) {
       return NextResponse.redirect(existing.url, 303);
     }
     // Paid meanwhile (webhook race) → nothing to pay.
-    if (existing.payment_status === "paid") {
-      return NextResponse.redirect(`${tenantOrigin(org.slug)}/book/${booking.id}/paid`, 303);
-    }
+    if (existing?.payment_status === "paid") return NextResponse.redirect(paidPage, 303);
 
-    const amountPence = existing.amount_total ?? 0;
+    const amountPence = toPay?.pence ?? existing?.amount_total ?? 0;
     if (amountPence <= 0) return NextResponse.redirect(fallback, 303);
 
     const where = garageLabel({
@@ -105,6 +111,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const callOutPence = Math.min(amountPence, Math.round(Number(booking.visit_fee ?? 0) * 100));
 
+    // Staff booked it, so the buyer hasn't seen the terms yet. Paying accepts them.
+    const terms = toPay && !booking.buyer_agreed_at ? buyerTerms(!!booking.visit_postcode) : null;
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -122,8 +131,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           metadata: { booking_id: booking.id },
           receipt_email: booking.customer?.email ?? undefined,
         },
-        metadata: { booking_id: booking.id },
-        success_url: `${tenantOrigin(org.slug)}/book/${booking.id}/paid?session_id={CHECKOUT_SESSION_ID}`,
+        metadata: { booking_id: booking.id, ...(terms ? { buyer_agreed: "1" } : {}) },
+        ...(terms
+          ? { custom_text: { submit: { message: `By paying, you agree to this: ${terms.sellerAgreed} ${terms.goAhead}` } } }
+          : {}),
+        success_url: `${paidPage}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${tenantOrigin(org.slug)}/book/${booking.id}/cancelled`,
       },
       stripeAccount,
