@@ -823,6 +823,8 @@ const staff: Section[] = [
     purpose: "Order parts from suppliers, send the order, and receive them into stock.",
     steps: [
       "Raise a PO against a supplier; add product lines and quantities.",
+      "Low on stock lists the parts at or below their reorder level that aren't on an order yet, grouped by supplier. Order parts fills in an order for that supplier — check the amounts, then Create order.",
+      "To order parts for one job, open the job and use Order parts for this job. When you receive that order, the price you paid goes onto the job, so its profit uses the real cost.",
       "Send to supplier appears once that supplier has ordering set up. With an order email the order is sent for you and the PO becomes Ordered.",
       "If the supplier only has a catalogue link, you get an Open supplier basket link instead — nothing has been sent, so finish the order on their site and then use Mark ordered.",
       "Import confirmation — paste the supplier's confirmation email or printout. We read their order reference and update the line costs to the prices they confirmed.",
@@ -831,6 +833,8 @@ const staff: Section[] = [
     ],
     notes: [
       "The order email names the branch that placed it, your trade account number and your PO reference, so the parts desk can price and match it.",
+      "Suggested amounts bring a part up to twice its reorder level. A supplier is filled in when the name on the product matches one of your saved suppliers.",
+      "A line left at £0 doesn't change the job's cost.",
       "Importing a confirmation only changes the costs it can match with confidence — anything it can't place is reported so you can check it by hand.",
     ],
     troubleshooting: [

@@ -13,7 +13,14 @@ import { isConnectorError, type OrderLine } from "@/lib/suppliers/types";
 
 type ActionResult = { error: string } | { success: true };
 
-export type NewPOItem = { productId: string | null; description: string; quantity: number; unitCost: number };
+export type NewPOItem = {
+  productId: string | null;
+  description: string;
+  quantity: number;
+  unitCost: number;
+  /** The job line this part is for. Receiving the order puts its cost there. */
+  jobItemId?: string | null;
+};
 
 export async function createPurchaseOrder(input: {
   supplierId: string | null;
@@ -54,8 +61,16 @@ export async function createPurchaseOrder(input: {
   const { data: prods } = await admin.from("products").select("id").eq("location_id", ctx.location.id);
   const validProductIds = new Set((prods ?? []).map((p) => (p as { id: string }).id));
 
+  // Likewise job lines: receiving the order writes a cost onto them.
+  const jobItemIds = items.map((it) => it.jobItemId).filter((id): id is string => !!id);
+  const { data: jobItems } = jobItemIds.length
+    ? await admin.from("job_items").select("id, job:jobs!inner(location_id)").in("id", jobItemIds).eq("job.location_id", ctx.location.id)
+    : { data: [] };
+  const validJobItemIds = new Set((jobItems ?? []).map((j) => (j as { id: string }).id));
+
   const rows = items.map((it, i) => ({
     purchase_order_id: po.id,
+    job_item_id: it.jobItemId && validJobItemIds.has(it.jobItemId) ? it.jobItemId : null,
     product_id: it.productId && validProductIds.has(it.productId) ? it.productId : null,
     description: it.description.trim(),
     quantity: it.quantity,
@@ -108,8 +123,9 @@ export async function markPurchaseOrderOrdered(poId: string): Promise<ActionResu
   return { success: true };
 }
 
-// Receive a PO: add each product-linked line's quantity back into stock, then
-// mark the PO received. Idempotent via the status guard (a received PO can't be
+// Receive a PO: put the price paid onto the job lines the parts were ordered
+// for, add each product-linked line's quantity back into stock, then mark the
+// PO received. Idempotent via the status guard (a received PO can't be
 // received again).
 export async function receivePurchaseOrder(poId: string): Promise<ActionResult> {
   const ctx = await requireStaffContext();
@@ -121,18 +137,29 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
   if (po.status === "received") return { error: "This purchase order is already received." };
   if (po.status === "cancelled") return { error: "This purchase order was cancelled." };
 
-  const { data: items } = await admin
+  const { data, error: itemsErr } = await admin
     .from("purchase_order_items")
-    .select("product_id, quantity")
-    .eq("purchase_order_id", poId)
-    .not("product_id", "is", null);
+    .select("product_id, quantity, unit_cost, job_item_id")
+    .eq("purchase_order_id", poId);
+  if (itemsErr) return { error: itemsErr.message };
+  const items = (data ?? []) as { product_id: string | null; quantity: number; unit_cost: number; job_item_id: string | null }[];
+
+  // Before the stock, so a failure here can be retried without counting the
+  // parts in twice. A zero is a price nobody filled in, not a free part. The
+  // job may already be finished: this is what its parts really cost.
+  const jobLines = items.filter((it) => it.job_item_id && Number(it.unit_cost) > 0);
+  for (const it of jobLines) {
+    const { error } = await admin.from("job_items").update({ unit_cost: it.unit_cost }).eq("id", it.job_item_id);
+    if (error) return { error: error.message };
+  }
 
   // Add each product-linked line back into stock via the shared helper — it
   // clamps at zero, scopes to the location, and writes the product.stock_adjust
   // audit row (reason po_receipt). The purchase_order.receive row below records
   // the PO id + product count.
   const byProduct = new Map<string, number>();
-  for (const it of (items ?? []) as { product_id: string; quantity: number }[]) {
+  for (const it of items) {
+    if (!it.product_id) continue;
     byProduct.set(it.product_id, (byProduct.get(it.product_id) ?? 0) + Number(it.quantity || 0));
   }
   for (const [productId, qty] of byProduct) {
@@ -162,7 +189,7 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
     action: "purchase_order.receive",
     entityType: "purchase_order",
     entityId: poId,
-    metadata: { products: byProduct.size },
+    metadata: { products: byProduct.size, job_lines_costed: jobLines.length },
   });
 
   revalidatePath("/staff/purchase-orders");
