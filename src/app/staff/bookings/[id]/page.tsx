@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { onlinePaymentToRefund } from "@/lib/booking-refund";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { cachedBays } from "@/lib/location-cache";
 import { TechnicianSelector } from "@/components/staff/technician-selector";
@@ -80,6 +81,7 @@ export default async function BookingDetailPage({
   if (!booking || booking.location_id !== ctx.location.id) notFound();
 
   const job = jobRes.data as LinkedJob | null;
+  const refund = booking.status === "cancelled" ? await onlinePaymentToRefund(admin, booking.id) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -111,6 +113,17 @@ export default async function BookingDetailPage({
           {statusLabel(booking.status)}
         </WorkshopBadge>
       </div>
+
+      {refund && (
+        <p role="status" className="rounded-lg border border-ws-amber-border p-4 text-sm">
+          <strong>Refund due.</strong> The customer paid {refund.amount} online for this cancelled booking.{" "}
+          {refund.invoiceId && (
+            <Link href={`/staff/invoices/${refund.invoiceId}`} className="underline">
+              Refund it from the invoice
+            </Link>
+          )}
+        </p>
+      )}
 
       <section className="rounded-lg border p-4">
         <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">

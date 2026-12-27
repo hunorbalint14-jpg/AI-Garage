@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { bayCapacityAt } from "@/lib/bay-availability";
+import { bayCapacityAt, holdsBayFilter } from "@/lib/bay-availability";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { logAudit } from "@/lib/audit";
 import { candidateSlots, freeSlots, formatSlotLabel, type SlotBooking } from "./slots";
@@ -147,7 +147,7 @@ async function checkAvailability(date: string, ctx: ToolContext): Promise<string
       .from("bookings")
       .select("scheduled_at, duration_minutes, bay_id")
       .eq("location_id", ctx.locationId)
-      .in("status", ["scheduled", "in_progress", "payment_pending"])
+      .or(holdsBayFilter())
       .gte("scheduled_at", new Date(dayStart.getTime() - 8 * 60 * 60 * 1000).toISOString())
       .lt("scheduled_at", dayEnd.toISOString()),
   ]);

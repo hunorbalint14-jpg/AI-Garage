@@ -78,12 +78,15 @@ describe("computeDaySlots", () => {
     ]);
   });
 
-  it("one free bay keeps the slot available; unassigned bookings never block", () => {
-    const bookings = [booking(MON, 540, 180, "bay-1"), booking(MON, 540, 180, null)];
-    const day = computeDaySlots({
-      date: MON, weekly, special: [], bookings, bayCount: 2, durationMinutes: 30, now: past,
-    });
-    expect(day.slots.every((s) => s.available)).toBe(true);
+  it("counts bookings without a bay yet, but lets back-to-back ones share a bay", () => {
+    const free = (bookings: SlotBooking[], bayCount: number, durationMinutes = 180) =>
+      computeDaySlots({ date: MON, weekly, special: [], bookings, bayCount, durationMinutes, now: past }).slots[0].available;
+    // Ten online bookings for one bay (#741).
+    expect(free(Array.from({ length: 10 }, () => booking(MON, 540, 60, null)), 1, 60)).toBe(false);
+    expect(free([booking(MON, 540, 180, "bay-1"), booking(MON, 540, 180, null)], 2)).toBe(false);
+    expect(free([booking(MON, 540, 180, "bay-1"), booking(MON, 540, 180, null)], 3)).toBe(true);
+    expect(free([booking(MON, 540, 60, null), booking(MON, 600, 60, null)], 2)).toBe(true);
+    expect(free([booking(MON, 540, 90, null), booking(MON, 600, 60, null)], 2)).toBe(false);
   });
 
   it("a location with no bays never blocks (legacy behaviour)", () => {

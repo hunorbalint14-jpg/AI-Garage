@@ -45,10 +45,32 @@ function rangesOverlap(aStart: number, aEnd: number, bStart: number, bEnd: numbe
   return aStart < bEnd && bStart < aEnd;
 }
 
+/**
+ * Bays in use at some point between start and end (epoch ms). Online bookings
+ * have no bay until staff pick one, so those count as the most that overlap at
+ * once: two one after the other can share a bay.
+ */
+export function occupiedBayCount(start: number, end: number, bookings: SlotBooking[]): number {
+  const overlapping = bookings
+    .map((b) => {
+      const from = new Date(b.scheduled_at).getTime();
+      return { bay: b.bay_id, from, to: from + (b.duration_minutes ?? 60) * 60_000 };
+    })
+    .filter((b) => rangesOverlap(start, end, b.from, b.to));
+  const assigned = new Set(overlapping.flatMap((b) => b.bay ?? []));
+  const unassigned = overlapping.filter((b) => !b.bay);
+  const peak = Math.max(
+    0,
+    ...unassigned.map(({ from }) => {
+      const at = Math.max(from, start);
+      return unassigned.filter((b) => b.from <= at && at < b.to).length;
+    }),
+  );
+  return assigned.size + peak;
+}
+
 // A slot is unavailable when every bay is occupied for the full service
-// duration — mirroring bayCapacityAt (src/lib/bay-availability.ts): distinct
-// assigned bays count as occupied, unassigned (null bay_id) bookings don't
-// block, and a location with no bays defined never blocks.
+// duration. A location with no bays defined never blocks.
 function slotAvailable(
   start: number,
   durationMinutes: number,
@@ -57,14 +79,7 @@ function slotAvailable(
 ): boolean {
   if (bayCount === 0) return true;
   const end = start + durationMinutes * 60_000;
-  const occupied = new Set<string>();
-  for (const b of bookings) {
-    if (!b.bay_id) continue;
-    const bStart = new Date(b.scheduled_at).getTime();
-    const bEnd = bStart + (b.duration_minutes ?? 60) * 60_000;
-    if (rangesOverlap(start, end, bStart, bEnd)) occupied.add(b.bay_id);
-  }
-  return occupied.size < bayCount;
+  return occupiedBayCount(start, end, bookings) < bayCount;
 }
 
 // One day's slot grid. `now` exists for tests; production callers omit it.

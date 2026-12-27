@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { releaseCoverage } from "@/lib/service-plans";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, tenantPortalUrl } from "@/lib/email";
+import { onlinePaymentToRefund } from "@/lib/booking-refund";
 import { sendSms } from "@/lib/sms";
 import { garageLabel, garageLocationInline } from "@/lib/garage-identity";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
@@ -25,7 +26,7 @@ async function getCustomerAndBooking(bookingId: string) {
   const [locationRes, bookingRes] = await Promise.all([
     admin
       .from("locations")
-      .select("id, name, address, organization:organizations!organization_id(id, name, phone)")
+      .select("id, name, address, organization:organizations!organization_id(id, slug, name, phone)")
       .eq("slug", slug)
       .maybeSingle(),
     admin
@@ -35,7 +36,7 @@ async function getCustomerAndBooking(bookingId: string) {
       .maybeSingle(),
   ]);
 
-  const location = locationRes.data as { id: string; name: string; address: string | null; organization: { id: string; name: string; phone: string | null } | null } | null;
+  const location = locationRes.data as { id: string; name: string; address: string | null; organization: { id: string; slug: string; name: string; phone: string | null } | null } | null;
   const booking = bookingRes.data as { id: string; customer_id: string | null; scheduled_at: string; type: string; status: string; location_id: string } | null;
 
   if (!location || !booking || !location.organization) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
@@ -62,7 +63,7 @@ async function getCustomerAndBooking(bookingId: string) {
   return { error: null, customer, booking, org: location.organization, location };
 }
 
-export type BookingActionResult = { error: string } | { success: true };
+export type BookingActionResult = { error: string } | { success: true; refundDue?: string };
 
 export async function cancelCustomerBooking(bookingId: string): Promise<BookingActionResult> {
   const { error, customer, booking, org, location } = await getCustomerAndBooking(bookingId);
@@ -81,6 +82,7 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
   await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
   // Free any included-service allowance this booking reserved.
   await releaseCoverage(admin, bookingId);
+  const refund = await onlinePaymentToRefund(admin, bookingId);
 
   const garageName = org?.name ?? "";
   const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null };
@@ -95,11 +97,11 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
     await sendEmail({
       to: customer!.email,
       subject: `Appointment cancelled — ${typeLabel} at ${where}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment on ${dateStr} at ${where} has been cancelled.\n\nIf you'd like to rebook, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nThank you,\n${garageName}`,
+      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment on ${dateStr} at ${where} has been cancelled.${refund ? `\n\nYou paid ${refund.amount} online, so a refund is due. ${garageName} will arrange it.${refund.invoiceId ? `\nYour invoice: ${tenantPortalUrl(org!.slug, `/invoice/${refund.invoiceId}`)}` : ""}` : ""}\n\nIf you'd like to rebook, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nThank you,\n${garageName}`,
     });
   }
   if (customer!.phone) {
-    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} at ${garageLocationInline(identity)} on ${dateStr} has been cancelled. Contact us to rebook.` });
+    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} at ${garageLocationInline(identity)} on ${dateStr} has been cancelled.${refund ? ` Your refund of ${refund.amount} is due from us.` : ""} Contact us to rebook.` });
   }
 
   // Notify staff
@@ -110,13 +112,13 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
       await sendEmail({
         to: data.user.email,
         subject: `Booking cancelled by customer — ${typeLabel} from ${customer!.full_name ?? "customer"}`,
-        text: `${customer!.full_name ?? "A customer"} has cancelled their ${typeLabel} appointment on ${dateStr}.\n\nYou can view this in the staff portal.`,
+        text: `${customer!.full_name ?? "A customer"} has cancelled their ${typeLabel} appointment on ${dateStr}.${refund ? `\n\nThey paid ${refund.amount} online, so a refund is due. Refund it here: ${tenantPortalUrl(org!.slug, refund.invoiceId ? `/staff/invoices/${refund.invoiceId}` : `/staff/bookings/${bookingId}`)}` : ""}\n\nYou can view this in the staff portal.`,
       });
     }
   }
 
   revalidatePath("/dashboard");
-  return { success: true };
+  return { success: true, ...(refund ? { refundDue: refund.amount } : {}) };
 }
 
 export async function rescheduleCustomerBooking(

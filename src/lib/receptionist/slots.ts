@@ -1,11 +1,9 @@
 // Pure slot maths for the receptionist's availability tool. No DB imports —
 // the tool layer fetches bookings/bays once per day and feeds them in.
 
-export type SlotBooking = {
-  scheduled_at: string;
-  duration_minutes: number;
-  bay_id: string | null;
-};
+import { occupiedBayCount, type SlotBooking } from "@/lib/slots";
+
+export type { SlotBooking };
 
 // Candidate start times for a date within the day's open hours (minutes from
 // midnight), stepped hourly from the opening time, skipping anything in the past
@@ -30,9 +28,8 @@ export function candidateSlots(
   return slots;
 }
 
-// Which candidate slots still have a free bay. Mirrors bay-availability.ts
-// semantics: bookings without a bay don't block one; zero bays defined means
-// the location doesn't manage capacity, so everything is available.
+// Which candidate slots still have a free bay. Zero bays defined means the
+// location doesn't manage capacity, so everything is available.
 export function freeSlots(
   candidates: Date[],
   bookings: SlotBooking[],
@@ -42,15 +39,7 @@ export function freeSlots(
   if (bayCount === 0) return candidates;
   return candidates.filter((slot) => {
     const start = slot.getTime();
-    const end = start + durationMinutes * 60_000;
-    const occupied = new Set<string>();
-    for (const b of bookings) {
-      if (!b.bay_id) continue;
-      const bStart = new Date(b.scheduled_at).getTime();
-      const bEnd = bStart + (b.duration_minutes ?? 60) * 60_000;
-      if (start < bEnd && bStart < end) occupied.add(b.bay_id);
-    }
-    return occupied.size < bayCount;
+    return occupiedBayCount(start, start + durationMinutes * 60_000, bookings) < bayCount;
   });
 }
 

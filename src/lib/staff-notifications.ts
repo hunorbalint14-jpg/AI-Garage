@@ -6,6 +6,8 @@ export type StaffNotificationKind =
   | "quote.declined"
   | "quote.rebooked"
   | "quote.deposit_paid"
+  | "booking.refund_due"
+  | "vehicle.bought"
   | "review.low_score"
   | "authorisation.approved"
   | "authorisation.declined"

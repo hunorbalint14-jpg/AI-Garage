@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { generateInvoiceForPaidBooking } from "@/lib/booking-invoice";
+import { recordBookingPayment } from "@/lib/booking-refund";
 import { pushCreditNoteToAccounting, pushPaymentToAccounting, pushPayoutToAccounting } from "@/lib/accounting/sync";
 import { applyQuoteDeposit } from "@/lib/quote-deposit";
 import { applyStandaloneQuoteDeposit } from "@/lib/quote-apply";
@@ -405,27 +406,16 @@ async function handleStripeEvent(
       }
 
       if (bookingId && (await bound("booking", bookingId, null))) {
-        const { error, count } = await admin
-          .from("bookings")
-          .update(
-            {
-              status: "scheduled",
-              paid_at: new Date().toISOString(),
-              paid_amount_pence: session.amount_total ?? null,
-              stripe_payment_intent_id: paymentIntentId,
-              stripe_checkout_session_id: session.id,
-            },
-            { count: "exact" },
-          )
-          .eq("id", bookingId);
-        console.log("[stripe-webhook] checkout.session.completed booking", {
-          bookingId,
-          rowsUpdated: count,
-          error: error?.message,
+        const recorded = await recordBookingPayment(admin, bookingId, {
+          paid_at: new Date().toISOString(),
+          paid_amount_pence: session.amount_total ?? null,
+          stripe_payment_intent_id: paymentIntentId,
+          stripe_checkout_session_id: session.id,
         });
+        console.log("[stripe-webhook] checkout.session.completed booking", { bookingId, recorded });
 
         // Generate + email the branded paid invoice for the booking.
-        if (count && count > 0) {
+        if (recorded) {
           try {
             await generateInvoiceForPaidBooking({
               bookingId,
@@ -500,6 +490,7 @@ async function handleStripeEvent(
             { count: "exact" },
           )
           .eq("id", bookingId)
+          .eq("status", "payment_pending")
           .is("paid_at", null);
         console.log("[stripe-webhook] payment_intent.succeeded booking", {
           bookingId,

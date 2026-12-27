@@ -62,9 +62,10 @@ describe("freeSlots", () => {
     expect(freeSlots(candidates, [booking(9, "b1")], 2)).toHaveLength(1);
   });
 
-  it("ignores bookings without a bay", () => {
+  it("counts a booking without a bay yet as using one", () => {
     const candidates = [at(9)];
-    expect(freeSlots(candidates, [booking(9, null)], 1)).toHaveLength(1);
+    expect(freeSlots(candidates, [booking(9, null)], 1)).toHaveLength(0);
+    expect(freeSlots(candidates, [booking(9, null)], 2)).toHaveLength(1);
   });
 
   it("respects long bookings spanning multiple slots", () => {
