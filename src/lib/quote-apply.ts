@@ -16,16 +16,18 @@ import { createStaffNotification } from "@/lib/staff-notifications";
 // ---------------------------------------------------------------------------
 // Apply approved items to the job. Used by both the immediate-approval path
 // (no deposit) and the webhook (deposit-paid). Idempotent — checks that
-// applied_job_item_ids is still empty before inserting.
+// applied_job_item_ids is still empty before inserting. `failed` means a save
+// went wrong and nothing was added, so it's safe to run again.
 // ---------------------------------------------------------------------------
-export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds: string[]; jobOpen: boolean }> {
+export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds: string[]; jobOpen: boolean; failed?: true }> {
   const admin = createAdminClient();
 
-  const { data: quote } = await admin
+  const { data: quote, error: quoteErr } = await admin
     .from("quotes")
     .select("id, job_id, approved_item_ids, applied_job_item_ids")
     .eq("id", quoteId)
     .maybeSingle();
+  if (quoteErr) return { appliedIds: [], jobOpen: false, failed: true };
   type QuoteRow = { id: string; job_id: string; approved_item_ids: string[]; applied_job_item_ids: string[] };
   const q = quote as QuoteRow | null;
   if (!q) return { appliedIds: [], jobOpen: false };
@@ -35,11 +37,12 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
     return { appliedIds: q.applied_job_item_ids, jobOpen: true };
   }
 
-  const { data: job } = await admin
+  const { data: job, error: jobErr } = await admin
     .from("jobs")
     .select("id, status")
     .eq("id", q.job_id)
     .maybeSingle();
+  if (jobErr) return { appliedIds: [], jobOpen: false, failed: true };
   type JobRow = { id: string; status: string };
   const jobRow = job as JobRow | null;
   if (!jobRow || jobRow.status !== "open") return { appliedIds: [], jobOpen: false };
@@ -52,7 +55,8 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
   if (q.approved_item_ids && q.approved_item_ids.length > 0) {
     itemsQuery = itemsQuery.in("id", q.approved_item_ids);
   }
-  const { data: snapshot } = await itemsQuery;
+  const { data: snapshot, error: snapshotErr } = await itemsQuery;
+  if (snapshotErr) return { appliedIds: [], jobOpen: true, failed: true };
 
   type SnapshotLine = {
     description: string;
@@ -85,14 +89,20 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
     .select("id");
   if (insertErr) {
     console.error("[quote] applyApprovedItems insert failed", insertErr);
-    return { appliedIds: [], jobOpen: true };
+    return { appliedIds: [], jobOpen: true, failed: true };
   }
   const appliedIds = (inserted ?? []).map((r) => (r as { id: string }).id);
 
-  await admin
+  const { error: stampErr } = await admin
     .from("quotes")
     .update({ applied_job_item_ids: appliedIds })
     .eq("id", q.id);
+  if (stampErr) {
+    // Without this record a second run would add the lines again.
+    console.error("[quote] applyApprovedItems could not record the added lines", stampErr);
+    await admin.from("job_items").delete().in("id", appliedIds);
+    return { appliedIds: [], jobOpen: true, failed: true };
+  }
 
   return { appliedIds, jobOpen: true };
 }
@@ -175,7 +185,8 @@ export async function notifyStaffOfStandaloneDecision(args: {
 
 // Called from the Stripe webhook when a deposit Checkout session completes
 // against a standalone quote. Idempotent: deposit_paid_at gate prevents
-// double-application on webhook replays.
+// double-application on webhook replays. Throws if the payment isn't saved, so
+// Stripe sends it again.
 export async function applyStandaloneQuoteDeposit(args: {
   quoteId: string;
   paymentIntentId: string | null;
@@ -184,11 +195,12 @@ export async function applyStandaloneQuoteDeposit(args: {
 }): Promise<void> {
   const admin = createAdminClient();
 
-  const { data } = await admin
+  const { data, error } = await admin
     .from("quotes")
     .select("id, location_id, organization_id, total, created_by, deposit_paid_at, customer:customers(full_name), vehicle:vehicles(registration)")
     .eq("id", args.quoteId)
     .maybeSingle();
+  if (error) throw new Error(`quote lookup: ${error.message}`);
   type Row = {
     id: string;
     location_id: string;
@@ -203,7 +215,7 @@ export async function applyStandaloneQuoteDeposit(args: {
   if (!q) return;
   if (q.deposit_paid_at) return;
 
-  await admin
+  const { error: paidErr } = await admin
     .from("quotes")
     .update({
       deposit_paid_at: new Date().toISOString(),
@@ -212,6 +224,7 @@ export async function applyStandaloneQuoteDeposit(args: {
     })
     .eq("id", q.id)
     .is("deposit_paid_at", null);
+  if (paidErr) throw new Error(`quote deposit not saved: ${paidErr.message}`);
 
   await logAudit({
     organizationId: q.organization_id,

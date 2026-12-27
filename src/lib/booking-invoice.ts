@@ -18,7 +18,8 @@ type GenerateArgs = {
 // Called from the Stripe webhook after a booking payment succeeds. Inserts
 // a paid invoice row tied to the booking, then sends the branded invoice
 // email to the customer. Idempotent: if an invoice already exists for this
-// booking the function exits silently.
+// booking the function exits silently. Throws when the invoice can't be saved,
+// so Stripe sends the payment again.
 export async function generateInvoiceForPaidBooking({
   bookingId,
   amountPence,
@@ -28,23 +29,25 @@ export async function generateInvoiceForPaidBooking({
   const admin = createAdminClient();
 
   // Idempotency: skip if an invoice for this booking already exists.
-  const { data: existing } = await admin
+  const { data: existing, error: existingErr } = await admin
     .from("invoices")
     .select("id")
     .eq("booking_id", bookingId)
     .maybeSingle();
+  if (existingErr) throw new Error(`booking invoice lookup: ${existingErr.message}`);
   if (existing) {
     console.log("[booking-invoice] invoice already exists for booking", bookingId);
     return;
   }
 
-  const { data: bookingRow } = await admin
+  const { data: bookingRow, error: bookingErr } = await admin
     .from("bookings")
     .select(
       "id, location_id, customer_id, scheduled_at, notes, buyer_agreed_at, visit_postcode, visit_address, visit_fee, service:services(name, category, vat_treatment), customer:customers(full_name, email), location:locations(name, address, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number))",
     )
     .eq("id", bookingId)
     .maybeSingle();
+  if (bookingErr) throw new Error(`booking lookup: ${bookingErr.message}`);
 
   type BookingRow = {
     id: string;
@@ -101,8 +104,7 @@ export async function generateInvoiceForPaidBooking({
   // migration — the old count-based scheme raced and reused numbers).
   const allocated = await nextDocumentNumber(admin, booking.location_id, "invoice");
   if ("error" in allocated) {
-    console.error("[booking-invoice] number allocation failed", allocated.error);
-    return;
+    throw new Error(`booking invoice number: ${allocated.error}`);
   }
   const invoiceNumber = allocated.number;
   const today = new Date();
@@ -132,8 +134,7 @@ export async function generateInvoiceForPaidBooking({
     .single();
 
   if (insertErr || !invoice) {
-    console.error("[booking-invoice] insert failed", insertErr?.message);
-    return;
+    throw new Error(`booking invoice not saved: ${insertErr?.message}`);
   }
 
   console.log("[booking-invoice] invoice created", {

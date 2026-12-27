@@ -92,18 +92,24 @@ export async function recordRefundCreditNote(
   }
 }
 
-// Re-derive an invoice's refund status from the sum of its credit notes.
-export async function recomputeInvoiceRefundStatus(admin: Admin, invoiceId: string): Promise<void> {
+// Re-derive an invoice's refund status from the sum of its credit notes. Never throws.
+export async function recomputeInvoiceRefundStatus(
+  admin: Admin,
+  invoiceId: string,
+): Promise<{ error: { message: string } | null }> {
   try {
-    const { data: inv } = await admin.from("invoices").select("total").eq("id", invoiceId).maybeSingle();
-    if (!inv) return;
-    const { data: cns } = await admin.from("credit_notes").select("total").eq("invoice_id", invoiceId);
+    const { data: inv, error: invErr } = await admin.from("invoices").select("total").eq("id", invoiceId).maybeSingle();
+    if (invErr || !inv) return { error: invErr };
+    const { data: cns, error: cnsErr } = await admin.from("credit_notes").select("total").eq("invoice_id", invoiceId);
+    if (cnsErr) return { error: cnsErr };
     const refunded = ((cns ?? []) as { total: number }[]).reduce((s, c) => s + (Number(c.total) || 0), 0);
     const invTotal = Number((inv as { total: number }).total) || 0;
-    if (refunded <= 0) return;
+    if (refunded <= 0) return { error: null };
     const status = refunded + 0.005 >= invTotal ? "refunded" : "part_refunded";
-    await admin.from("invoices").update({ status }).eq("id", invoiceId);
+    const { error } = await admin.from("invoices").update({ status }).eq("id", invoiceId);
+    return { error };
   } catch (err) {
     console.error("[credit-notes] recomputeInvoiceRefundStatus threw", err);
+    return { error: { message: err instanceof Error ? err.message : String(err) } };
   }
 }

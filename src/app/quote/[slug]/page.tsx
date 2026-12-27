@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { readDepositMinTotal } from "@/lib/settings-writes";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
+import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,10 +61,10 @@ export default async function QuotePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ t?: string; finance?: string }>;
+  searchParams: Promise<{ t?: string; finance?: string; deposit?: string }>;
 }) {
   const { slug } = await params;
-  const { t: token, finance: financeOutcome } = await searchParams;
+  const { t: token, finance: financeOutcome, deposit: depositOutcome } = await searchParams;
 
   const verify = await verifyQuoteAccess(slug, token ?? null, ["pending"]);
   if (!verify.ok) {
@@ -74,6 +75,11 @@ export default async function QuotePage({
       tokenLen: token?.length ?? 0,
       tokenHead: token?.slice(0, 6) ?? null,
     });
+    if (verify.reason === "wrong_status") {
+      const approved = await verifyQuoteAccess(slug, token ?? null, ["approved"]);
+      const deposit = approved.ok ? await unpaidDeposit(approved.quote.id) : null;
+      if (deposit) return renderDepositDue(deposit, slug, token ?? "", depositOutcome === "failed");
+    }
     return renderGate(verify.reason);
   }
 
@@ -398,6 +404,33 @@ async function loadStandalone(admin: ReturnType<typeof createAdminClient>, id: s
     location_name: r.location?.name ?? null,
     items: (itemRows ?? []) as NormalisedQuote["items"],
   };
+}
+
+function renderDepositDue(deposit: UnpaidDeposit, slug: string, token: string, failed: boolean) {
+  return (
+    <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4 text-slate-900">
+      <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+        <h1 className="text-2xl font-bold mb-2">Pay your deposit</h1>
+        <p className="text-sm text-slate-600 mb-6">
+          You&apos;ve approved this quote. {deposit.org.name} will go ahead once your {formatGBP(deposit.amount)} deposit is paid.
+        </p>
+        {failed && (
+          <p role="alert" className="mb-4 text-sm text-red-700">We couldn&apos;t open the payment page. Please try again.</p>
+        )}
+        <a
+          href={`/quote/${slug}/pay-deposit?t=${encodeURIComponent(token)}`}
+          className="block w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
+        >
+          Pay {formatGBP(deposit.amount)} deposit
+        </a>
+        {deposit.org.phone && (
+          <p className="mt-4 text-xs text-slate-500">
+            Any questions? <a href={`tel:${deposit.org.phone}`} className="underline">{deposit.org.phone}</a>
+          </p>
+        )}
+      </div>
+    </main>
+  );
 }
 
 function renderGate(reason: QuoteVerifyReason) {
