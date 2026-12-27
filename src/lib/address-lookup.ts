@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const PLACE_ID_RE = /^[\w-]{10,500}$/;
 
 /** Null when it's switched off, refused or down: the person types the address themselves. */
-async function askGoogle<T>(path: string, fields: string, body?: object): Promise<T | null> {
+async function askGoogle<T>(path: string, fields: string, body?: object, cache: RequestInit = { cache: "no-store" }): Promise<T | null> {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return null;
   try {
@@ -23,7 +23,7 @@ async function askGoogle<T>(path: string, fields: string, body?: object): Promis
       method: body ? "POST" : "GET",
       headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": fields },
       body: body && JSON.stringify(body),
-      cache: "no-store",
+      ...cache,
       signal: AbortSignal.timeout(5000),
     });
     if (res.ok) return (await res.json()) as T;
@@ -34,29 +34,55 @@ async function askGoogle<T>(path: string, fields: string, body?: object): Promis
   return null;
 }
 
-/** session groups one person's typing with their pick, which is how Google bills it. Pass back the one returned. */
+type Found = { suggestions?: { placePrediction?: { placeId?: string; text?: { text?: string } } }[] };
+
+/** The box on the map around a postcode. Google finds nothing for a house number and a postcode typed together. */
+async function areaOf(postcode: string): Promise<object | null> {
+  // Google lets us keep place ids and positions, for up to 30 days.
+  const day = { next: { revalidate: 86_400 } };
+  const found = await askGoogle<Found>(
+    "places:autocomplete",
+    "suggestions.placePrediction.placeId",
+    { input: postcode, includedRegionCodes: ["gb"], includedPrimaryTypes: ["postal_code"] },
+    day,
+  );
+  const id = found?.suggestions?.[0]?.placePrediction?.placeId;
+  return (id && (await askGoogle<{ viewport?: object }>(`places/${id}`, "viewport", undefined, day))?.viewport) || null;
+}
+
+/**
+ * session groups one person's typing with their pick, which is how Google bills it. Pass back the one returned.
+ * near: the suggestions are at the postcode given, not from all over the country.
+ */
 export async function suggestAddresses(
   input: string,
   session: string | null,
-): Promise<{ session: string; suggestions: AddressSuggestion[] } | null> {
+  postcode: string | null,
+): Promise<{ session: string; near: boolean; suggestions: AddressSuggestion[] } | null> {
   const sessionToken = session && UUID_RE.test(session) ? session : randomUUID();
-  const found = await askGoogle<{ suggestions?: { placePrediction?: { placeId?: string; text?: { text?: string } } }[] }>(
-    "places:autocomplete",
-    "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text",
-    {
+  const search = async (area: object | null) => {
+    const found = await askGoogle<Found>("places:autocomplete", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text", {
       input: input.trim().slice(0, 200),
       sessionToken,
       includedRegionCodes: ["gb"],
       languageCode: "en-GB",
       // Homes and buildings only: the terms above don't cover businesses.
       includedPrimaryTypes: ["street_address", "premise", "subpremise"],
-    },
-  );
-  if (!found) return null;
-  const suggestions = (found.suggestions ?? []).flatMap(({ placePrediction: p }) =>
-    p?.placeId && p.text?.text ? [{ id: p.placeId, text: p.text.text.replace(/, UK$/, "") }] : [],
-  );
-  return { session: sessionToken, suggestions };
+      ...(area && { locationRestriction: { rectangle: area } }),
+    });
+    return (
+      found &&
+      (found.suggestions ?? []).flatMap(({ placePrediction: p }) =>
+        p?.placeId && p.text?.text ? [{ id: p.placeId, text: p.text.text.replace(/, UK$/, "") }] : [],
+      )
+    );
+  };
+  const area = postcode && (await areaOf(postcode));
+  const nearby = area ? await search(area) : [];
+  if (nearby?.length) return { session: sessionToken, near: true, suggestions: nearby };
+  // Too little to go on without a postcode.
+  const suggestions = input.trim().length < 4 ? [] : await search(null);
+  return suggestions && { session: sessionToken, near: false, suggestions };
 }
 
 export async function findAddress(id: string, session: string): Promise<FoundAddress | null> {

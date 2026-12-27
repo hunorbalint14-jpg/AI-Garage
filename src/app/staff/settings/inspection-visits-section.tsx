@@ -148,7 +148,7 @@ export function InspectionVisitsSection({
                 Suggest addresses as people type them
               </label>
               <p id="visits-suggest-note" className="text-xs text-muted-foreground">
-                This sends what buyers and your staff type in the address box to Google Maps, which uses it under{" "}
+                This sends what buyers and your staff type in the postcode and address boxes to Google Maps, which uses it under{" "}
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google&apos;s privacy policy</a>.
                 If you publish your own privacy policy, mention it there.
               </p>

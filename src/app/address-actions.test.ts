@@ -12,12 +12,12 @@ beforeEach(() => vi.clearAllMocks());
 
 it("sends nothing to Google until the branch switches suggestions on", async () => {
   state.on = false;
-  expect(await searchAddresses(BRANCH, "12 High", null)).toBeNull();
+  expect(await searchAddresses(BRANCH, "12 High", null, "")).toBeNull();
   expect(await pickAddress(BRANCH, "ChIJ_place-id", BRANCH)).toBeNull();
   expect(state.suggest).not.toHaveBeenCalled();
   expect(state.find).not.toHaveBeenCalled();
 
   state.on = true;
-  expect(await searchAddresses(BRANCH, "12 High", null)).not.toBeNull();
+  expect(await searchAddresses(BRANCH, "12 High", null, "")).not.toBeNull();
   expect(await pickAddress(BRANCH, "ChIJ_place-id", BRANCH)).not.toBeNull();
 });
