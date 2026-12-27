@@ -208,12 +208,16 @@ export function tenantBillingActive(org: OrgBilling, now: Date = new Date()): bo
 
 // Apply a platform-account tenant subscription to its organization (idempotent).
 // Cancelled/expired → drop back to the free Starter tier. Never throws.
-export async function recordTenantSubscription(admin: Admin, sub: Stripe.Subscription): Promise<void> {
+/** `error` is set when a retry could help: the plan wasn't saved. */
+export async function recordTenantSubscription(
+  admin: Admin,
+  sub: Stripe.Subscription,
+): Promise<{ error: { message: string } | null }> {
   try {
     const orgId = sub.metadata?.organization_id;
     if (!orgId) {
       console.error("[tenant-billing] subscription missing organization_id", { sub: sub.id });
-      return;
+      return { error: null };
     }
     const item = sub.items?.data?.[0];
     const priceId = item?.price?.id;
@@ -242,7 +246,9 @@ export async function recordTenantSubscription(admin: Admin, sub: Stripe.Subscri
       })
       .eq("id", orgId);
     if (error) console.error("[tenant-billing] org update failed", { orgId, error: error.message });
+    return { error };
   } catch (err) {
     console.error("[tenant-billing] recordTenantSubscription threw", err);
+    return { error: { message: err instanceof Error ? err.message : String(err) } };
   }
 }

@@ -4,6 +4,7 @@ import { Video, CheckCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { createSignedReadUrl } from "@/lib/quote-storage";
+import { unpaidDeposit } from "@/lib/quote-deposit-pay";
 import { PortalShell } from "../../portal-shell";
 import { QuoteResponseOwner } from "./quote-response-owner";
 
@@ -72,6 +73,7 @@ export default async function PortalQuoteDetailPage({
   const expired = detail.status === "pending" && isQuoteExpired(quote.expires_at);
   const isPending = detail.status === "pending" && !expired;
   const justPaid = deposit === "success";
+  const depositDue = justPaid || isQuoteExpired(quote.expires_at) ? null : await unpaidDeposit(quote.id);
   const banner = STATUS_BANNER[expired ? "expired" : detail.status];
 
   return (
@@ -93,6 +95,19 @@ export default async function PortalQuoteDetailPage({
         </p>
       )}
       {!justPaid && banner && <p className={`rounded-xl border p-3 text-sm ${banner.style}`}>{banner.label}</p>}
+
+      {depositDue && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+          <p>
+            {deposit === "failed"
+              ? "We couldn't open the payment page. Please try again."
+              : `The garage will go ahead once your ${fmt(depositDue.amount)} deposit is paid.`}
+          </p>
+          <a href={`/dashboard/quotes/${quote.id}/pay-deposit`} className="rounded-lg bg-white px-4 py-2 font-semibold text-black">
+            Pay deposit
+          </a>
+        </div>
+      )}
 
       {detail.description && <p className="text-sm text-gray-300">{detail.description}</p>}
 

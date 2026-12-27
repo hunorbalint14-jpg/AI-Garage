@@ -76,18 +76,18 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
     });
   }
 
-  const isPaid = status === "paid";
+  const isUnpaid = status === "draft" || status === "sent";
 
   return (
     <div className="rounded-lg border p-4 flex flex-col gap-3">
       <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Actions</h2>
       <div className="flex flex-wrap gap-2">
-        {!isPaid && hasCustomerEmail && (
+        {isUnpaid && hasCustomerEmail && (
           <Button onClick={() => handle(() => sendInvoice(invoiceId), "Invoice sent.")} loading={pending}>
             Send to customer
           </Button>
         )}
-        {!isPaid && (
+        {isUnpaid && (
           <Button
             variant="outline"
             onClick={() => handle(() => markInvoicePaid(invoiceId), "Marked as paid.")}
@@ -96,7 +96,7 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
             Mark as paid
           </Button>
         )}
-        {!isPaid && (
+        {isUnpaid && (
           <Button variant="destructive" onClick={handleDelete} disabled={pending}>
             Delete
           </Button>
@@ -131,7 +131,7 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
 
       {success && <p className="text-sm text-ws-green">{success}</p>}
       {error && <p className="text-sm text-ws-red">{error}</p>}
-      {!hasCustomerEmail && !isPaid && (
+      {!hasCustomerEmail && isUnpaid && (
         <p className="text-xs text-muted-foreground">Customer has no email — cannot send electronically.</p>
       )}
     </div>

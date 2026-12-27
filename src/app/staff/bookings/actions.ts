@@ -482,6 +482,19 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   if (booking.status === "complete" || booking.status === "cancelled") {
     return { error: `Booking is ${booking.status}.` };
   }
+  // Claimed first, so two clicks can't make two jobs.
+  const { data: claimed, error: claimErr } = await admin
+    .from("bookings")
+    .update({ status: "in_progress" })
+    .eq("id", bookingId)
+    .eq("status", booking.status)
+    .neq("status", "in_progress")
+    .select("id");
+  if (claimErr) return { error: claimErr.message };
+  if (!claimed?.length) {
+    const { data: started } = await admin.from("jobs").select("id").eq("booking_id", bookingId).limit(1).maybeSingle();
+    return started ? { success: true, jobId: started.id } : { error: "This booking has just changed. Refresh the page." };
+  }
 
   // Create job linked to this booking. Carry over the booking's assigned
   // technician so staff don't have to reassign on the job — without this the
@@ -500,7 +513,10 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
     .select("id")
     .single();
 
-  if (jobErr) return { error: jobErr.message };
+  if (jobErr) {
+    await admin.from("bookings").update({ status: booking.status }).eq("id", bookingId).eq("status", "in_progress");
+    return { error: jobErr.message };
+  }
 
   // Auto-flag high voltage from the vehicle's DVLA fuel type (EV / hybrid).
   // Best-effort: a failed/again-unavailable lookup just leaves it unflagged,
@@ -604,13 +620,6 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
       if (rows.length > 0) await admin.from("job_items").insert(rows);
     }
   }
-
-  const { error: bookingUpdateErr } = await admin
-    .from("bookings")
-    .update({ status: "in_progress" })
-    .eq("id", bookingId);
-
-  if (bookingUpdateErr) return { error: `Job created but booking status update failed: ${bookingUpdateErr.message}` };
 
   revalidatePath("/staff/bookings");
   revalidatePath(`/staff/bookings/${bookingId}`);

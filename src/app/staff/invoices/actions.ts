@@ -196,7 +196,8 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
     .select("id")
     .single();
 
-  if (error) return { error: error.message };
+  // One invoice per job is a database rule, so a second click at the same moment stops here.
+  if (error) return { error: error.code === "23505" ? "Invoice already exists for this job." : error.message };
 
   const deposits = job.customer_id
     ? await creditQuoteDeposits(admin, {
@@ -263,6 +264,10 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
 
 export type InvoiceActionResult = { error: string } | { success: true };
 
+// Only these can still be sent, marked paid or deleted. A part-paid invoice is "sent".
+const UNPAID = ["draft", "sent"];
+const CLOSED = "This invoice is already paid or refunded.";
+
 export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "invoices")) return { error: "Permission denied." };
@@ -271,7 +276,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const [invoiceRes, orgRes, locRes] = await Promise.all([
     admin
       .from("invoices")
-      .select("id, location_id, invoice_number, subtotal, vat_rate, vat_amount, total, amount_paid, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, notes, customer:customers(full_name, email), job:jobs(id)")
+      .select("id, location_id, status, invoice_number, subtotal, vat_rate, vat_amount, total, amount_paid, discount_amount, discount_description, membership_credit_amount, membership_credit_description, issued_at, due_at, notes, customer:customers(full_name, email), job:jobs(id)")
       .eq("id", invoiceId)
       .maybeSingle(),
     admin
@@ -284,7 +289,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const locationAddress = (locRes.data as { address: string | null } | null)?.address ?? null;
 
   type InvoiceRow = {
-    id: string; location_id: string; invoice_number: string;
+    id: string; location_id: string; status: string; invoice_number: string;
     subtotal: number; vat_rate: number; vat_amount: number; total: number; amount_paid: number;
     discount_amount: number; discount_description: string | null;
     membership_credit_amount: number; membership_credit_description: string | null;
@@ -295,6 +300,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
 
   const invoice = invoiceRes.data as InvoiceRow | null;
   if (!invoice || invoice.location_id !== ctx.location.id) return { error: "Invoice not found." };
+  if (!UNPAID.includes(invoice.status)) return { error: CLOSED };
   if (!invoice.customer?.email) return { error: "Customer has no email address." };
 
   const itemsRes = invoice.job
@@ -357,7 +363,8 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
 
   if (!emailResult.success) return { error: emailResult.error };
 
-  await admin.from("invoices").update({ status: "sent" }).eq("id", invoiceId);
+  // Only a draft moves: one paid while the email was going out stays paid.
+  await admin.from("invoices").update({ status: "sent" }).eq("id", invoiceId).eq("status", "draft");
 
   await logAudit({
     organizationId: ctx.organization.id,
@@ -393,13 +400,16 @@ export async function markInvoicePaid(invoiceId: string): Promise<InvoiceActionR
   if (!invoice) return { error: "Invoice not found." };
 
   const paidAt = new Date().toISOString();
-  const { error } = await admin
+  const { data: marked, error } = await admin
     .from("invoices")
     .update({ status: "paid", paid_at: paidAt })
     .eq("id", invoiceId)
-    .eq("location_id", ctx.location.id);
+    .eq("location_id", ctx.location.id)
+    .in("status", UNPAID)
+    .select("id");
 
   if (error) return { error: error.message };
+  if (!marked?.length) return { error: CLOSED };
 
   // Sync the payment to the accounting provider, fire-and-forget.
   pushPaymentToAccounting({
@@ -540,7 +550,7 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionRes
     .maybeSingle();
 
   if (!invoice || invoice.location_id !== ctx.location.id) return { error: "Invoice not found." };
-  if (invoice.status === "paid") return { error: "Cannot delete a paid invoice." };
+  if (!UNPAID.includes(invoice.status)) return { error: "Only an unpaid invoice can be deleted." };
 
   const blocked = await releaseQuoteDeposits(admin, invoiceId);
   if (blocked) return blocked;
