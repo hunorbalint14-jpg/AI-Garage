@@ -252,6 +252,7 @@ const concepts: Section[] = [
     prose: [
       "Every staff page has a Support button (the life-ring, top right, next to the bell). It opens a small panel with an assistant that answers from this manual and from the garage's own settings — opening hours, connected integrations, services — and it respects roles, so it will never reveal something the signed-in person couldn't see in the app.",
       "The account owner can also ask it to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back.",
+      "It can also pick up setup steps that were skipped or didn't work: look up the company on Companies House, draft team invites (each one is only emailed when the owner presses Send), and show buttons to connect Stripe or accounting, upload a logo or import customers.",
       "When the assistant can't help, 'Still stuck — raise a ticket' sends the question to the AI Garage team with helpful context attached automatically (the page you were on, your branch and role, and an optional screenshot you can switch off).",
       "Replies land back in the widget and by email; the launcher shows a red badge when there's an unread reply. Bugs, questions and feature requests all go through the same place — feature requests the team adopts are marked 'planned' on your ticket.",
     ],

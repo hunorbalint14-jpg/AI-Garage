@@ -39,6 +39,8 @@ const MODEL_SONNET = "claude-sonnet-5";
 // Tool rounds are capped: each round is a model call, and a support answer
 // should never need more than a couple of lookups.
 const MAX_TOOL_ROUNDS = 4;
+/** A reply that talks about a settings card or the Apply button (not card payments). */
+const CLAIMS_CARD = /\b(?:the|this|a) card\b(?! (?:payment|machine|reader|terminal))|\bApply\b/i;
 
 // The org ai_brief (aiBriefSystemBlock) is deliberately NOT injected here,
 // deviating from the usual "every AI feature injects the brief" convention:
@@ -104,7 +106,8 @@ export async function answerAssist(
       return { type: "tool_result", tool_use_id: tu.id, content: await executeAssistTool(ctx, tu.name, tu.input) };
     }
     try {
-      const out = await runSupportSettingsTool(admin, ctx, tu.name, tu.input);
+      const ownerSaid = [...history.filter((m) => m.role === "user").map((m) => m.body), question].join("\n");
+      const out = await runSupportSettingsTool(admin, ctx, tu.name, tu.input, ownerSaid);
       if (out.proposal) {
         const fresh = out.proposal;
         // A corrected card replaces the one it corrects.
@@ -123,6 +126,7 @@ export async function answerAssist(
   }
 
   let finalText: string | null = null;
+  let nudged = false;
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const lastRound = round === MAX_TOOL_ROUNDS;
     const response = await anthropic.messages.create({
@@ -154,6 +158,13 @@ export async function answerAssist(
     }
 
     finalText = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? null;
+    // The model sometimes says a card is ready without having made one. Ask it once to make it or drop the claim.
+    if (canChangeSettings && !nudged && !lastRound && cards.length === 0 && finalText && CLAIMS_CARD.test(finalText)) {
+      nudged = true;
+      messages.push({ role: "assistant", content: response.content });
+      messages.push({ role: "user", content: "There is no card: you didn't call a tool. Call the tool now to make it, or answer again without mentioning a card or Apply." });
+      continue;
+    }
     break;
   }
 
@@ -177,7 +188,11 @@ export async function answerAssist(
     answer:
       answer ||
       (stored
-        ? "Here's the change. Check it and press Apply."
+        ? stored.proposals.every((p) => p.kind === "handoff")
+          ? "Press the button on the card below when you're ready."
+          : stored.proposals.every((p) => p.kind === "team_invites")
+            ? "The invite is on the card below. Nothing is emailed until you press Send."
+            : "Here's the change. Check it and press Apply."
         : "I couldn't put an answer together for that — the fastest route is to raise a ticket."),
     sources,
     ...(stored ? { cards: stored } : {}),

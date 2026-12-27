@@ -5,6 +5,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CookieBanner } from "@/components/cookie-banner";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { ConfirmProvider } from "@/components/confirm-provider";
+import { OutOfDatePage } from "@/components/out-of-date-page";
+import { SessionTimeout } from "@/components/session-timeout";
 import { TrackPageview } from "@/components/track-pageview";
 
 const geistSans = Geist({
@@ -86,7 +88,10 @@ export default function RootLayout({
       style={rootFontScope}
     >
       <body className="min-h-full flex flex-col">
-        <ConfirmProvider>{children}</ConfirmProvider>
+        <ConfirmProvider>
+          {children}
+          <OutOfDatePage />
+        </ConfirmProvider>
         <ImpersonationBanner />
         <CookieBanner />
         {/* Real-user TTFB/LCP/CLS per route → Vercel dashboard. Script + beacon
@@ -95,6 +100,7 @@ export default function RootLayout({
         {/* First-party traffic beacon → /api/collect (same-origin, cookieless).
             Admin-host hits are dropped server-side. */}
         <TrackPageview />
+        <SessionTimeout />
       </body>
     </html>
   );

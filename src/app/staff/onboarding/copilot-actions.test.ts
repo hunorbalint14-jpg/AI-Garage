@@ -210,6 +210,18 @@ describe("copilot hand-offs", () => {
     expect(saved.proposals?.[0].status).toBe("pending");
   });
 
+  it("from a support answer, opens Stripe and accounting the way Settings does", async () => {
+    const support = (p: Proposal) => ({ ...sessionWith(p), purpose: "support" as const });
+    vi.mocked(copilot.loadSession).mockResolvedValue(support(handoff({ kind: "handoff", target: "stripe" })));
+    vi.mocked(startStripeConnect).mockResolvedValue({ url: "https://connect.stripe.com/setup/abc" });
+    expect(await startCopilotHandoff("s1", "p1")).toMatchObject({ url: "https://connect.stripe.com/setup/abc" });
+    expect(cookieJar.set).not.toHaveBeenCalled();
+    expect(vi.mocked(copilot.saveSession).mock.calls[0][2].proposals?.[0].payload).not.toHaveProperty("startedAt");
+
+    vi.mocked(copilot.loadSession).mockResolvedValue(support(handoff({ kind: "handoff", target: "accounting", provider: "xero" })));
+    expect(await startCopilotHandoff("s1", "p1")).toMatchObject({ url: "/api/xero/connect/begin" });
+  });
+
   it("doesn't mark Stripe started when Stripe refuses", async () => {
     vi.mocked(copilot.loadSession).mockResolvedValue(sessionWith(handoff({ kind: "handoff", target: "stripe" })));
     vi.mocked(startStripeConnect).mockResolvedValue({ error: "Stripe account create failed." });

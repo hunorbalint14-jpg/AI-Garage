@@ -25,7 +25,12 @@ export type HandoffStartResult = { error: string } | { proposals: Proposal[]; ur
 
 type Act = (
   p: Proposal,
-  deps: { admin: ReturnType<typeof createAdminClient>; ctx: Awaited<ReturnType<typeof requireStaffContext>> },
+  deps: {
+    admin: ReturnType<typeof createAdminClient>;
+    ctx: Awaited<ReturnType<typeof requireStaffContext>>;
+    /** A card under a support answer: there's no chat to come back to. */
+    support: boolean;
+  },
 ) => Promise<{ error: string } | { next: Proposal; note?: string; url?: string }>;
 
 async function withProposal(sessionId: string, proposalId: string, act: Act): Promise<{ error: string } | { proposals: Proposal[]; url?: string }> {
@@ -44,7 +49,7 @@ async function withProposal(sessionId: string, proposalId: string, act: Act): Pr
   const branchCtx = contextForBranch(ctx, session.location_id);
   if (!branchCtx) return { error: "That branch isn't available any more." };
 
-  const out = await act(proposal, { admin, ctx: branchCtx });
+  const out = await act(proposal, { admin, ctx: branchCtx, support: session.purpose === "support" });
   if ("error" in out) return out;
 
   const proposals = session.proposals.map((p) => (p.id === proposalId ? out.next : p));
@@ -117,25 +122,28 @@ export async function skipCopilotSetup(): Promise<{ error: string } | { success:
  * checks what changed (settleReturnedHandoffs).
  */
 export async function startCopilotHandoff(sessionId: string, proposalId: string): Promise<HandoffStartResult> {
-  const out = await withProposal(sessionId, proposalId, async (p, { admin, ctx }) => {
+  const out = await withProposal(sessionId, proposalId, async (p, { admin, ctx, support }) => {
     if (p.payload.kind !== "handoff" || p.status !== "pending") return { error: "That button has already been used." };
     const h = p.payload;
-    const startedAt = new Date().toISOString();
+    // From a support answer it's a plain link: the card stays as it is, and
+    // Stripe, the sign-in and the import end where they do from Settings.
+    const next = (extra: Partial<typeof h>) => (support ? p : { ...p, payload: { ...h, startedAt: new Date().toISOString(), ...extra } });
+    const from = support ? "" : "?from=setup";
     switch (h.target) {
       case "stripe": {
         const started = await startStripeConnect();
         if ("error" in started) return started;
-        (await cookies()).set(setupReturnCookie(ctx.organization.slug));
-        return { next: { ...p, payload: { ...h, startedAt } }, url: started.url };
+        if (!support) (await cookies()).set(setupReturnCookie(ctx.organization.slug));
+        return { next: next({}), url: started.url };
       }
       case "accounting": {
         if (!entitledTo(ctx.tenantBilling, "accounting")) return { error: UPGRADE_MESSAGE.accounting };
         // The begin route sets the return cookie for ?from=setup.
-        return { next: { ...p, payload: { ...h, startedAt } }, url: `/api/${h.provider ?? "xero"}/connect/begin?from=setup` };
+        return { next: next({}), url: `/api/${h.provider ?? "xero"}/connect/begin${from}` };
       }
       case "import": {
         const { customers } = await readHandoffState(admin, ctx.organization.id);
-        return { next: { ...p, payload: { ...h, startedAt, customersBefore: customers } }, url: "/staff/customers/import?from=setup" };
+        return { next: next({ customersBefore: customers }), url: `/staff/customers/import${from}` };
       }
       case "logo":
         return { error: "Upload the logo on the card." };

@@ -345,7 +345,60 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["gdpr", "privacy", "delete customer", "data protection", "retention", "dpa"],
     body: [
       "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Compliance. Data retention length is configurable per organisation.",
-      "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required.",
+      "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. Erasing or deleting a customer also removes their AI receptionist chats.",
+    ].join("\n"),
+  },
+  {
+    id: "ai-setup-chat",
+    title: "AI setup chat for new garages",
+    keywords: ["copilot", "setup", "onboarding", "first login", "guided setup", "edit ai setup", "companies house", "restart setup", "set up again"],
+    body: [
+      "On an owner's first sign-in, a new garage is set up in a chat. It asks short questions, mostly with buttons to pick from, about the business and VAT, opening hours, bays, MOTs, the price list, labour rate and quote rules, other branches, team, card payments, logo, customers and accounting.",
+      "For a limited company or LLP it can look the company up on Companies House. The owner picks their company from the matches, and its registered name and office go on a card to apply.",
+      "While the garage isn't live, opening hours, bays, the MOT arrangement and the AI profile save straight away with an Undo button. Business and VAT details, prices, quote rules and new branches always wait for the owner to press Apply. Once any branch is live, every change waits for Apply.",
+      "Team invites are drafted on a card and each one is only emailed when the owner presses its Send. Stripe, accounting, the logo upload and the customer import are buttons the owner presses when ready, and the chat picks up again when they come back.",
+      "'Use the forms instead' opens the step-by-step forms, and 'Skip to dashboard' leaves the setup for later. To open the chat again, the owner goes to Settings → Business and presses 'Edit AI setup' under AI assistant. An unfinished chat carries on where it stopped; a finished one starts again.",
+      "A branch added later has its own short setup chat: Settings → Locations → Guided setup.",
+      "If the chat shows 'Sorry, I couldn't answer', try again, use the forms, or ask this assistant: the owner can ask it for any step that was skipped or didn't work.",
+    ].join("\n"),
+  },
+  {
+    id: "labour-rates",
+    title: "Labour charge-out rate and cost rate",
+    keywords: ["labour rate", "hourly rate", "charge out", "charge-out", "cost rate", "per hour"],
+    body: [
+      "Settings → Payments & Quotes → Labour rates has two figures. The charge-out rate is what customers pay per hour, before VAT. It fills in new labour lines on job quotes, jobs and standalone quotes, and can be changed on any line.",
+      "The cost rate is what an hour of technician time costs the business (wages and overheads divided by productive hours). It drives labour cost and gross profit on jobs and reports; left empty, those figures show as unknown.",
+    ].join("\n"),
+  },
+  {
+    id: "sign-in-emails",
+    title: "Password reset and sign-in link emails",
+    keywords: ["password reset", "forgot password", "email link", "magic link", "reset email", "spam", "link expired", "link not working", "confirm email"],
+    body: [
+      "Password resets, customer 'Email link' sign-ins and sign-up confirmations are sent by AI Garage's own email service. The link works in any browser, so it can be opened on another device from the one that asked for it.",
+      "Each link expires after 1 hour and works once. Asking again sends a new link and the older ones stop working, so always use the newest email. If a link has expired, the page says so: ask for a new one.",
+      "If nothing arrives within a few minutes, check the spam or junk folder and that the address is spelled right. For a staff member, an owner or admin can also reset their access from the Team page.",
+    ].join("\n"),
+  },
+  {
+    id: "signup-email-checks",
+    title: "Signing up a new garage: email checks",
+    keywords: ["sign up", "signup", "register garage", "confirmation email", "email bounced", "invalid email", "subdomain"],
+    body: [
+      "When a garage signs up, the owner's email address is checked first: a badly formed address, a domain with no mail server, or an address that bounced before is refused with a message saying why, and nothing is created.",
+      "The confirmation email is sent during sign-up. If it can't be sent, the sign-up stops and no garage, web address or account is left behind, so the owner can try again with another address. A sign-up whose confirmation email bounces later is removed too.",
+    ].join("\n"),
+  },
+  {
+    id: "paid-online-invoices",
+    title: "Money already paid online on job invoices",
+    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refunded invoice", "booking payment", "invoice total", "pay link", "double charge"],
+    body: [
+      "A booking the customer paid online starts its job with that service at £0, so it isn't charged twice. A quote deposit paid online is recorded as a payment against the job's invoice.",
+      "The invoice's pay link and finance offer only charge what is still owed, and only once the invoice has been sent. A plan service reserved at booking covers its own line; the member discount then applies to the rest of the work.",
+      "A customer who approved a quote but left Stripe's page before paying the deposit can still pay it: their quote link and their account show a \"Pay deposit\" button.",
+      "Only draft and sent invoices can be sent, marked paid or deleted. A refunded or part-paid invoice can't be.",
     ].join("\n"),
   },
 ];

@@ -91,6 +91,22 @@ describe("support assistant changing settings", () => {
     });
   });
 
+  it("makes the card when the model only said there was one", async () => {
+    create
+      .mockResolvedValueOnce(text("Here's the card to change it to £90. Check it and press Apply.\nSOURCES: none"))
+      .mockResolvedValueOnce(calls(["propose_policies", { labour_rate: 90 }]))
+      .mockResolvedValueOnce(text("Ready for you to check and apply.\nSOURCES: none"));
+    const res = await answerAssist(ctxAt(main), ask("put our labour rate up to £90 an hour"));
+    expect(res.cards!.proposals[0].payload).toMatchObject({ values: { labourRate: 90 } });
+    expect(create).toHaveBeenCalledTimes(3);
+  });
+
+  it("doesn't nudge an answer about card payments", async () => {
+    create.mockResolvedValueOnce(text("Card payments go through Stripe. A card payment shows on the invoice.\nSOURCES: none"));
+    await answerAssist(ctxAt(main), ask("how do card payments work?"));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps only the corrected card when the model fixes one", async () => {
     create
       .mockResolvedValueOnce(calls(["propose_policies", { deposit_pct: 15 }]))
@@ -124,6 +140,21 @@ describe("support assistant changing settings", () => {
     expect(out.isError).toBe(true);
     expect(out.text).toMatch(/Nothing to change/);
     expect(out.proposal).toBeUndefined();
+  });
+
+  it("drafts team invites only for addresses the owner typed", async () => {
+    const invites = { invites: [{ name: "Jo", email: "jo@example.com", role: "mechanic" }] };
+    const guessed = await runSupportSettingsTool(db.admin as never, ctxAt(main), "draft_team_invites", invites, "add Jo as a mechanic");
+    expect(guessed).toMatchObject({ isError: true });
+    const typed = await runSupportSettingsTool(db.admin as never, ctxAt(main), "draft_team_invites", invites, "add Jo, jo@example.com, mechanic");
+    expect(typed.proposal).toMatchObject({ kind: "team_invites", status: "pending" });
+    expect(db.writes).toEqual([]);
+  });
+
+  it("offers a Stripe button without promising a way back to the chat", async () => {
+    const out = await runSupportSettingsTool(db.admin as never, ctxAt(main), "offer_handoff", { target: "stripe" });
+    expect(out.proposal).toMatchObject({ kind: "handoff", status: "pending" });
+    expect(out.proposal!.card.lines.map((l) => l.value).join(" ")).not.toMatch(/come back/i);
   });
 
   it("waits for Apply even when no branch is live yet", async () => {
