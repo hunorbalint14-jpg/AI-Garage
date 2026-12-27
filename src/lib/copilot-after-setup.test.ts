@@ -91,6 +91,22 @@ describe("support assistant changing settings", () => {
     });
   });
 
+  it("makes the card when the model only said there was one", async () => {
+    create
+      .mockResolvedValueOnce(text("Here's the card to change it to £90. Check it and press Apply.\nSOURCES: none"))
+      .mockResolvedValueOnce(calls(["propose_policies", { labour_rate: 90 }]))
+      .mockResolvedValueOnce(text("Ready for you to check and apply.\nSOURCES: none"));
+    const res = await answerAssist(ctxAt(main), ask("put our labour rate up to £90 an hour"));
+    expect(res.cards!.proposals[0].payload).toMatchObject({ values: { labourRate: 90 } });
+    expect(create).toHaveBeenCalledTimes(3);
+  });
+
+  it("doesn't nudge an answer about card payments", async () => {
+    create.mockResolvedValueOnce(text("Card payments go through Stripe. A card payment shows on the invoice.\nSOURCES: none"));
+    await answerAssist(ctxAt(main), ask("how do card payments work?"));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps only the corrected card when the model fixes one", async () => {
     create
       .mockResolvedValueOnce(calls(["propose_policies", { deposit_pct: 15 }]))

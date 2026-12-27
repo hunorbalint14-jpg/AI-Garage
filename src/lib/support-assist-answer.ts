@@ -39,6 +39,8 @@ const MODEL_SONNET = "claude-sonnet-5";
 // Tool rounds are capped: each round is a model call, and a support answer
 // should never need more than a couple of lookups.
 const MAX_TOOL_ROUNDS = 4;
+/** A reply that talks about a settings card or the Apply button (not card payments). */
+const CLAIMS_CARD = /\b(?:the|this|a) card\b(?! (?:payment|machine|reader|terminal))|\bApply\b/i;
 
 // The org ai_brief (aiBriefSystemBlock) is deliberately NOT injected here,
 // deviating from the usual "every AI feature injects the brief" convention:
@@ -124,6 +126,7 @@ export async function answerAssist(
   }
 
   let finalText: string | null = null;
+  let nudged = false;
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const lastRound = round === MAX_TOOL_ROUNDS;
     const response = await anthropic.messages.create({
@@ -155,6 +158,13 @@ export async function answerAssist(
     }
 
     finalText = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? null;
+    // The model sometimes says a card is ready without having made one. Ask it once to make it or drop the claim.
+    if (canChangeSettings && !nudged && !lastRound && cards.length === 0 && finalText && CLAIMS_CARD.test(finalText)) {
+      nudged = true;
+      messages.push({ role: "assistant", content: response.content });
+      messages.push({ role: "user", content: "There is no card: you didn't call a tool. Call the tool now to make it, or answer again without mentioning a card or Apply." });
+      continue;
+    }
     break;
   }
 
