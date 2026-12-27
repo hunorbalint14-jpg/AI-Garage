@@ -256,7 +256,7 @@ export function BookingForm({
       </div>
 
       {forBuyer && inspectionPlace !== "garage" && (
-        <StaffVisitFields place={inspectionPlace} visit={visit} onVisitChange={setVisitChosen} disabled={pending} />
+        <StaffVisitFields locationId={activeLocationId} place={inspectionPlace} visit={visit} onVisitChange={setVisitChosen} disabled={pending} />
       )}
 
       <div className="flex flex-col gap-1.5">

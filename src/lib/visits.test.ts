@@ -36,6 +36,7 @@ describe("validateVisitSettings", () => {
     });
     // Only an option of the set fee.
     expect(validateVisitSettings(form({ ...goFurther, charge: "per_mile" }), true)).toMatchObject({ value: { further: false, minimumFee: 0 } });
+    expect(validateVisitSettings(form({ ...setFee, suggestAddresses: "on" }), true)).toMatchObject({ value: { suggestAddresses: true } });
     expect(validateVisitSettings(form({ ...perMile, place: "garage" }), true)).toEqual({ value: DEFAULT_VISITS });
   });
 

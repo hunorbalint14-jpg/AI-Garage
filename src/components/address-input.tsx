@@ -7,14 +7,14 @@ import type { AddressSuggestion, FoundAddress } from "@/lib/address-lookup";
 type Props = Omit<React.ComponentProps<"input">, "value" | "onChange"> & {
   value: string;
   onValueChange: (value: string) => void;
-  /** Searched in front of the value, when the house number has its own box. */
-  before?: string;
+  /** The branch being booked, which decides whether addresses are suggested. */
+  locationId: string;
   /** found is null if the full address couldn't be fetched, so only its text is known. */
   onPick: (found: FoundAddress | null, text: string) => void;
 };
 
 /** An address box that suggests UK addresses. It stays a plain text box if the lookup is off or finds nothing. */
-export function AddressInput({ value, onValueChange, before = "", onPick, ...input }: Props) {
+export function AddressInput({ value, onValueChange, locationId, onPick, ...input }: Props) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -36,7 +36,7 @@ export function AddressInput({ value, onValueChange, before = "", onPick, ...inp
     if (off.current || text.length < 4) return close();
     const turn = ++latest.current;
     timer.current = setTimeout(async () => {
-      const found = await searchAddresses(text, session.current).catch(() => null);
+      const found = await searchAddresses(locationId, text, session.current).catch(() => null);
       off.current = !found;
       session.current = found?.session ?? null;
       if (turn !== latest.current) return;
@@ -50,7 +50,7 @@ export function AddressInput({ value, onValueChange, before = "", onPick, ...inp
     close();
     session.current = null;
     const turn = latest.current;
-    const found = token ? await pickAddress(id, token).catch(() => null) : null;
+    const found = token ? await pickAddress(locationId, id, token).catch(() => null) : null;
     if (turn === latest.current) onPick(found, text);
   }
 
@@ -67,7 +67,7 @@ export function AddressInput({ value, onValueChange, before = "", onPick, ...inp
         value={value}
         onChange={(e) => {
           onValueChange(e.target.value);
-          search(`${before} ${e.target.value}`.trim());
+          search(e.target.value.trim());
         }}
         onBlur={close}
         onKeyDown={(e) => {

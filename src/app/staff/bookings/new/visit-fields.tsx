@@ -10,11 +10,13 @@ import { quoteVisitForStaff } from "../actions";
 
 /** Where a pre-purchase inspection happens. Staff can type any fee, or have it worked out. */
 export function StaffVisitFields({
+  locationId,
   place,
   visit,
   onVisitChange,
   disabled,
 }: {
+  locationId: string;
   place: VisitSettings["place"];
   visit: boolean;
   onVisitChange: (visit: boolean) => void;
@@ -63,6 +65,7 @@ export function StaffVisitFields({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="visitAddress">Address</Label>
               <AddressInput
+                locationId={locationId}
                 id="visitAddress"
                 name="visitAddress"
                 required

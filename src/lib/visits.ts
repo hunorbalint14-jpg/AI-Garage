@@ -27,6 +27,8 @@ export type VisitSettings = {
   travelMinutes: number;
   /** How many mechanics can be out on visits at the same time. */
   atOnce: number;
+  /** Suggest addresses as people type them. What they type goes to Google. */
+  suggestAddresses: boolean;
 };
 
 export const DEFAULT_VISITS: VisitSettings = {
@@ -40,6 +42,7 @@ export const DEFAULT_VISITS: VisitSettings = {
   maxMiles: 0,
   travelMinutes: 30,
   atOnce: 1,
+  suggestAddresses: false,
 };
 
 export function parseVisitSettings(raw: unknown): VisitSettings {
@@ -60,7 +63,7 @@ export function validateVisitSettings(form: FormData, hasAddress: boolean): { er
   }
   const atOnce = Number(text("atOnce"));
   if (!Number.isInteger(atOnce) || atOnce < 1 || atOnce > 20) return { error: "Visits at once must be between 1 and 20." };
-  const shared = { ...DEFAULT_VISITS, place, travelMinutes, atOnce };
+  const shared = { ...DEFAULT_VISITS, place, travelMinutes, atOnce, suggestAddresses: form.get("suggestAddresses") === "on" };
 
   const pounds = (name: string) => Math.round(Number(text(name) || NaN) * 100) / 100;
   const charge = text("charge") === "per_mile" ? "per_mile" : "set_fee";

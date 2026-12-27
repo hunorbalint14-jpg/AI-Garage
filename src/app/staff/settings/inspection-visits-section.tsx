@@ -143,6 +143,15 @@ export function InspectionVisitsSection({
                 Travel time is kept free before and after each visit. Visits don&apos;t use a bay. The number of visits at the
                 same time is how many mechanics you can have out at once.
               </p>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="suggestAddresses" defaultChecked={initial.suggestAddresses} aria-describedby="visits-suggest-note" />
+                Suggest addresses as people type them
+              </label>
+              <p id="visits-suggest-note" className="text-xs text-muted-foreground">
+                This sends what buyers and your staff type in the address box to Google Maps, which uses it under{" "}
+                <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google&apos;s privacy policy</a>.
+                If you publish your own privacy policy, mention it there.
+              </p>
               <p className="rounded-md border border-ws-amber-border p-3 text-xs">
                 Before you offer visits, check that your motor trade insurance covers pre-purchase inspections, road tests in
                 customers&apos; cars, and work away from the garage.

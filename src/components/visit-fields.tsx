@@ -37,6 +37,7 @@ export function useVisit(locationId: string, place: VisitPlace) {
   }
 
   return {
+    locationId,
     place,
     visit,
     setChosen,
@@ -100,6 +101,8 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
           <div className="flex flex-col gap-1">
             <label htmlFor="visit-address" className={classes.label}>Address *</label>
             <AddressInput
+              key={state.locationId}
+              locationId={state.locationId}
               id="visit-address"
               name="visitAddress"
               required

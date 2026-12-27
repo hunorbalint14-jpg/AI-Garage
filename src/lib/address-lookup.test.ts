@@ -45,13 +45,13 @@ describe("findAddress", () => {
   const rest = { route: "High Street", postal_town: "Sutton", postal_code: "SM1 4AB" };
 
   it.each([
-    ["a house number", { street_number: "12" }, "12 High Street, Sutton", "12"],
-    ["the same number twice", { premise: "12a", street_number: "12a" }, "12a High Street, Sutton", "12a"],
-    ["a flat", { subpremise: "Flat 2", street_number: "12" }, "Flat 2, 12 High Street, Sutton", "Flat 2, 12"],
-    ["a house name", { premise: "Rose Cottage" }, "Rose Cottage, High Street, Sutton", "Rose Cottage"],
-  ])("writes %s the way people do", async (_what, parts, line, building) => {
+    ["a house number", { street_number: "12" }, "12 High Street, Sutton"],
+    ["the same number twice", { premise: "12a", street_number: "12a" }, "12a High Street, Sutton"],
+    ["a flat", { subpremise: "Flat 2", street_number: "12" }, "Flat 2, 12 High Street, Sutton"],
+    ["a house name", { premise: "Rose Cottage" }, "Rose Cottage, High Street, Sutton"],
+  ])("writes %s the way people do", async (_what, parts, line) => {
     place({ ...parts, ...rest });
-    expect(await findAddress("ChIJ_place-id", SESSION)).toEqual({ line, building, street: "High Street", town: "Sutton", postcode: "SM1 4AB" });
+    expect(await findAddress("ChIJ_place-id", SESSION)).toEqual({ line, postcode: "SM1 4AB" });
   });
 
   it("only asks Google about a real place id and session", async () => {

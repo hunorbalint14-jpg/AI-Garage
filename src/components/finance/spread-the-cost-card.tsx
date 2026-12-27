@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AddressInput } from "@/components/address-input";
 import type { FinanceAddressInput, StartFinanceResult } from "@/lib/finance";
 
 // "Spread the cost" card — Bumper PayLater. Used on the token-gated quote page
@@ -43,7 +42,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
   }
 
   return (
-    <section className="rounded-lg border bg-white text-slate-900">
+    <section className="rounded-lg border bg-white text-slate-900 overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -63,7 +62,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
         <div className="border-t px-4 py-4 flex flex-col gap-3">
           <p className="text-xs text-slate-500">
             Bumper needs your address to run a soft eligibility check. We don&apos;t store it —
-            it goes straight to Bumper. Google Maps may suggest addresses as you type.
+            it goes straight to Bumper.
           </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-slate-600">
@@ -78,18 +77,10 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
             </label>
             <label className="text-xs text-slate-600">
               Street
-              <AddressInput
+              <input
                 className={`${INPUT_CLASS} mt-1`}
                 value={street}
-                onValueChange={setStreet}
-                before={buildingNumber}
-                onPick={(found) => {
-                  if (!found) return;
-                  setBuildingNumber(found.building || buildingNumber);
-                  setStreet(found.street);
-                  setTown(found.town);
-                  setPostcode(found.postcode || postcode);
-                }}
+                onChange={(e) => setStreet(e.target.value)}
                 autoComplete="address-line2"
                 disabled={pending}
               />

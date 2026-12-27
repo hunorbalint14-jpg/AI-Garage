@@ -7,8 +7,8 @@ import { normalizePostcode } from "@/lib/visits";
 // https://developers.google.com/maps/documentation/places/web-service/policies#autocomplete
 
 export type AddressSuggestion = { id: string; text: string };
-/** line: all but the postcode. building: the number, name or flat. Any part can be empty. */
-export type FoundAddress = { line: string; building: string; street: string; town: string; postcode: string };
+/** line: all but the postcode. Either can be empty. */
+export type FoundAddress = { line: string; postcode: string };
 
 const PLACES = "https://places.googleapis.com/v1";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,11 +75,5 @@ export async function findAddress(id: string, session: string): Promise<FoundAdd
   // "12 High Street", but "Rose Cottage, Mill Lane".
   const numbered = /^\d+[A-Za-z]?$/.test(buildings.at(-1) ?? "");
   const line = [...(numbered ? [`${building} ${street}`.trim()] : [building, street]), town].filter(Boolean).join(", ");
-  return {
-    line,
-    building,
-    street,
-    town,
-    postcode: normalizePostcode(part("postal_code")) ?? "",
-  };
+  return { line, postcode: normalizePostcode(part("postal_code")) ?? "" };
 }
