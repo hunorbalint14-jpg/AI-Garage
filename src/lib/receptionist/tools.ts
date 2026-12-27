@@ -15,6 +15,7 @@ import {
   APP_TZ,
   type WeeklyHours,
   type SpecialHours,
+  ukInstant,
 } from "@/lib/business-hours";
 
 // Tool surface for the receptionist agent. Every tool returns a plain string
@@ -159,7 +160,7 @@ async function checkAvailability(date: string, ctx: ToolContext): Promise<string
   if (candidates.length === 0) return `No bookable times left on ${date}.`;
 
   const admin = createAdminClient();
-  const dayStart = new Date(`${date}T00:00:00`);
+  const dayStart = ukInstant(`${date}T00:00`);
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const [{ count: bayCount }, { data: bookings }] = await Promise.all([
     admin.from("bays").select("id", { count: "exact", head: true }).eq("location_id", ctx.locationId),
@@ -184,12 +185,13 @@ async function createBooking(
   const fullName = String(input.full_name ?? "").trim();
   const serviceId = String(input.service_id ?? "").trim();
   const scheduledAt = String(input.scheduled_at ?? "").trim();
+  const at = ukInstant(scheduledAt);
   const registration = String(input.registration ?? "").trim().replace(/\s+/g, "").toUpperCase() || null;
-  if (!fullName || !serviceId || !scheduledAt || isNaN(new Date(scheduledAt).getTime())) {
+  if (!fullName || !serviceId || !scheduledAt || isNaN(at.getTime())) {
     return { result: "Missing or invalid booking details — confirm name, service, and slot first." };
   }
 
-  const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ }).format(new Date(scheduledAt));
+  const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ }).format(at);
   if (!resolveHoursForDate(ctx.weekly, ctx.specialHours, dateKey).open) {
     return { result: `We're closed then (our hours: ${formatWeeklySummary(ctx.weekly)}). Offer a day we're open.` };
   }
@@ -218,7 +220,7 @@ async function createBooking(
   const duration = (service as { duration_minutes: number | null }).duration_minutes ?? 60;
   const capacity = await bayCapacityAt({
     locationId: ctx.locationId,
-    scheduledAt: new Date(scheduledAt).toISOString(),
+    scheduledAt: at.toISOString(),
     durationMinutes: duration,
   });
   if (!capacity.available) {
@@ -268,7 +270,7 @@ async function createBooking(
       vehicle_id: vehicleId,
       service_id: serviceId,
       buyer_agreed_at: buyers ? new Date().toISOString() : null,
-      scheduled_at: new Date(scheduledAt).toISOString(),
+      scheduled_at: at.toISOString(),
       duration_minutes: duration,
       type: (service as { category: string }).category || "service",
       status: "scheduled",
@@ -300,7 +302,7 @@ async function createBooking(
     organizationId: ctx.organizationId,
     kind: "receptionist.booking",
     title: "AI receptionist booked an appointment",
-    body: `${fullName} · ${(service as { name: string }).name} · ${formatSlotLabel(new Date(scheduledAt))}`,
+    body: `${fullName} · ${(service as { name: string }).name} · ${formatSlotLabel(at)}`,
     href: `/staff/bookings/${bookingId}`,
     entityType: "booking",
     entityId: bookingId,
@@ -313,7 +315,7 @@ async function createBooking(
     : "";
   const motNote = buyers ? motWarning(buyers.mot_expiry, dateKey) : null;
   return {
-    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(new Date(scheduledAt))} for ${fullName}. Confirm this to the customer.${vehicleNote}${motNote ? ` Also tell them: ${motNote}` : ""}`,
+    result: `Booked: ${(service as { name: string }).name} on ${formatSlotLabel(at)} for ${fullName}. Confirm this to the customer.${vehicleNote}${motNote ? ` Also tell them: ${motNote}` : ""}`,
     bookingId,
   };
 }

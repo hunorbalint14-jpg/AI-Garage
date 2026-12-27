@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentTenant } from "@/lib/tenant-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { consolidatedInvoiceLines } from "@/lib/account";
@@ -42,15 +43,15 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });
 
-  const slug = request.headers.get("x-tenant-slug");
-  if (!slug) return new NextResponse("Not found", { status: 404 });
+  const tenant = await getCurrentTenant();
+  if (!tenant) return new NextResponse("Not found", { status: 404 });
 
   const admin = createAdminClient();
 
   const { data: location } = (await admin
     .from("locations")
     .select("id, organization:organizations!organization_id(id, name, phone, logo_url, primary_color, vat_registered, vat_number)")
-    .eq("slug", slug)
+    .eq("id", tenant.location.id)
     .maybeSingle()) as {
     data: {
       id: string;

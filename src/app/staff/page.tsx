@@ -30,6 +30,7 @@ import {
   type BookingSlot,
   type DashboardStatsV2,
 } from "@/lib/dashboard";
+import { ukInstant, ukDateTime } from "@/lib/business-hours";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ async function DashboardContent() {
   const now = new Date();
   const localDateStr = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const todayStr = localDateStr(now);
+  const todayStr = ukDateTime(now).slice(0, 10);
 
   const dayOfWeek = now.getDay();
   const monday = new Date(now);
@@ -88,8 +89,8 @@ async function DashboardContent() {
   const statsRes = await admin.rpc("dashboard_stats_v2", {
     p_location_id: ctx.location.id,
     p_now: now.toISOString(),
-    p_today_start: `${todayStr}T00:00:00`,
-    p_today_end: `${todayStr}T23:59:59`,
+    p_today_start: ukInstant(`${todayStr}T00:00`).toISOString(),
+    p_today_end: ukInstant(`${todayStr}T23:59:59`).toISOString(),
     p_week_start: monday.toISOString().split("T")[0],
     p_week_end: sunday.toISOString().split("T")[0],
     p_due_cutoff: in60.toISOString().split("T")[0],
@@ -228,7 +229,7 @@ async function DashboardContent() {
     },
   );
 
-  const h = now.getHours();
+  const h = Number(ukDateTime(now).slice(11, 13));
   const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const firstName = (ctx.user.fullName ?? "").split(" ")[0] || "there";
 

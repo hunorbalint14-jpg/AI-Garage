@@ -1,6 +1,7 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { sendEmail } from "@/lib/email";
 import { tenantPayUrl } from "@/lib/stripe";
 import { outstandingOf } from "@/lib/allocation";
@@ -103,23 +104,27 @@ export async function GET(request: NextRequest) {
         ? (task!.settings!.cadence_days as number[])
         : [...DEFAULT_DUNNING_CADENCE];
 
-    const { data: invoices } = (await admin
-      .from("invoices")
-      .select("id, invoice_number, total, amount_paid, due_at, dunning_count, last_dunned_at, customer_id, customer:customers(full_name, email, account_customer)")
-      .eq("location_id", location.id)
-      .eq("status", "sent")
-      // Sandbox invoices are never dunned (#506).
-      .eq("is_demo", false)
-      .is("paid_at", null)
-      .lt("due_at", nowIso)
-      .limit(200)) as unknown as { data: InvoiceRow[] | null };
+    const invoices = await allRows<InvoiceRow>((from, to) =>
+      admin
+        .from("invoices")
+        .select("id, invoice_number, total, amount_paid, due_at, dunning_count, last_dunned_at, customer_id, customer:customers(full_name, email, account_customer)")
+        .eq("location_id", location.id)
+        .eq("status", "sent")
+        // Sandbox invoices are never dunned (#506).
+        .eq("is_demo", false)
+        .is("paid_at", null)
+        .lt("due_at", nowIso)
+        .order("due_at")
+        .order("id")
+        .range(from, to),
+    );
 
     // Account customers (#504) get ONE reminder covering every overdue
     // invoice — a trade account with five open invoices is one conversation,
     // not five nags. Everyone else keeps the per-invoice flow.
     const perInvoice: InvoiceRow[] = [];
     const accountGroups = new Map<string, InvoiceRow[]>();
-    for (const inv of invoices ?? []) {
+    for (const inv of invoices) {
       if (inv.customer?.account_customer && inv.customer_id) {
         accountGroups.set(inv.customer_id, [...(accountGroups.get(inv.customer_id) ?? []), inv]);
       } else {

@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { getCurrentTenant } from "@/lib/tenant-data";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,20 +15,19 @@ import { httpUrlOrNull } from "@/lib/safe-url";
 export default async function BookingWidgetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ quote?: string; t?: string; dw?: string; tc?: string }>;
+  searchParams: Promise<{ quote?: string; t?: string; dw?: string; tc?: string; branch?: string }>;
 }) {
-  const headersList = await headers();
-  const slug = headersList.get("x-tenant-slug");
-  if (!slug) redirect("/");
+  const tenant = await getCurrentTenant();
+  if (!tenant) redirect("/");
 
-  const { quote: quoteSlug, t: quoteToken, dw: deferredToken, tc: tyreCareToken } = await searchParams;
+  const { quote: quoteSlug, t: quoteToken, dw: deferredToken, tc: tyreCareToken, branch: branchSlug } = await searchParams;
 
   const admin = createAdminClient();
 
   const { data: location } = await admin
     .from("locations")
     .select("id, name, organization:organizations!organization_id(id, name, primary_color, logo_url, privacy_policy_url, stripe_account_id, stripe_charges_enabled)")
-    .eq("slug", slug)
+    .eq("id", tenant.location.id)
     .maybeSingle() as {
     data: {
       id: string;
@@ -51,7 +50,7 @@ export default async function BookingWidgetPage({
 
   // Every branch in the org + each branch's active services, so the widget's
   // branch picker can re-filter the services list per branch. The subdomain
-  // resolves to the org; `location` (slug-matched) is the default landing branch.
+  // resolves to the org; `location` (the main branch) is the default landing branch.
   type Service = {
     id: string;
     name: string;
@@ -97,7 +96,8 @@ export default async function BookingWidgetPage({
     }));
     servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
   }
-  let defaultLocationId = location.id;
+  // ?branch= comes from the widget code a garage puts on that branch's website.
+  let defaultLocationId = tenant.locations.find((l) => l.slug === branchSlug)?.id ?? location.id;
 
   // If the visitor is already logged in as a customer, pre-fill the form
   // and skip the contact-details prompt.

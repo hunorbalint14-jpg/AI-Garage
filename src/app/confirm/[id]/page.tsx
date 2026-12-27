@@ -61,6 +61,7 @@ export default async function ConfirmBookingPage({
   const accent = org?.primary_color ?? "#22c55e";
 
   const when = new Date(booking.scheduled_at).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     weekday: "long",
     day: "numeric",
     month: "long",

@@ -69,14 +69,8 @@ export async function sendTenantSubscriptionReceipt(sub: Stripe.Subscription): P
     const admin = createAdminClient();
     let cta: { url: string; label: string } | undefined;
     if (orgId) {
-      const { data: loc } = await admin
-        .from("locations")
-        .select("slug")
-        .eq("organization_id", orgId)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      const slug = (loc as { slug: string } | null)?.slug;
+      const { data: org } = await admin.from("organizations").select("slug").eq("id", orgId).maybeSingle();
+      const slug = (org as { slug: string } | null)?.slug;
       if (slug) cta = { url: tenantBookingUrl(slug, "/staff/settings/billing"), label: "Manage billing" };
     }
 

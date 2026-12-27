@@ -86,7 +86,7 @@ export async function sendPlanInvite(
   });
   if (insErr) return { error: insErr.message };
 
-  const url = tenantPlanInviteUrl(ctx.location.slug, slug, token);
+  const url = tenantPlanInviteUrl(ctx.organization.slug, slug, token);
   const sent = { email: false, sms: false };
 
   if (wantEmail && cust.email) {

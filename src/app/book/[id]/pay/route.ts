@@ -99,6 +99,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       address: booking.location!.address,
     });
     const dateStr = new Date(booking.scheduled_at).toLocaleString("en-GB", {
+      timeZone: "Europe/London",
       weekday: "long",
       day: "numeric",
       month: "long",

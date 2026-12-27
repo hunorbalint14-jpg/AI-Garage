@@ -150,12 +150,12 @@ export function TaskCard({
             <span className="text-xs text-muted-foreground font-mono">{formatSchedule(task.frequency, task.hour, task.day_of_week)}</span>
             {task.next_run_at && (
               <span className="text-xs text-muted-foreground">
-                Next: {new Date(task.next_run_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                Next: {new Date(task.next_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
             {task.last_run_at && (
               <span className="text-xs text-muted-foreground">
-                Last run: {new Date(task.last_run_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                Last run: {new Date(task.last_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
           </div>

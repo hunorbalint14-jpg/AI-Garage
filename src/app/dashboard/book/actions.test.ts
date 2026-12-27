@@ -33,12 +33,12 @@ const { createAdminClient } = await import("@/lib/supabase/admin");
 const { requestBooking } = await import("./actions");
 
 function fixture() {
+  const main = { id: "l_1", name: "Main", slug: "smith-motors-main" };
   return createTableFake({
+    organizations: [{ id: "o_1", slug: "smith-motors", name: "Smith Motors", primary_location_id: "l_1", locations: [main] }],
     locations: [
       {
-        id: "l_1",
-        name: "Main",
-        slug: "smith-motors",
+        ...main,
         organization_id: "o_1",
         organization: { id: "o_1", name: "Smith Motors", phone: null, stripe_account_id: null, stripe_charges_enabled: false },
       },

@@ -48,9 +48,8 @@ beforeEach(() => {
     "nobody-1": { id: "nobody-1", email: "nobody@example.com" },
   };
   state.tables = {
-    org_users: [{ user_id: "owner-1", organization_id: "org-acme" }],
-    locations: [{ id: "loc-acme", organization_id: "org-acme", slug: "acme" }],
-    location_users: [{ user_id: "staff-1", location: { slug: "acme-north" } }],
+    org_users: [{ user_id: "owner-1", organization: { slug: "acme" } }],
+    location_users: [{ user_id: "staff-1", location: { slug: "acme-north", organization: { slug: "acme" } } }],
   };
 });
 
@@ -60,12 +59,12 @@ describe("createStaffTenantHandoff", () => {
     expect(generateLink).toHaveBeenCalledTimes(1);
     expect(generateLink).toHaveBeenCalledWith({ type: "magiclink", email: "mechanic@acme.test" });
     expect(result).toEqual({
-      url: handoffUrl("acme-north", "hash for mechanic@acme.test", "/staff/select-branch"),
+      url: handoffUrl("acme", "hash for mechanic@acme.test", "/staff/select-branch"),
       tokenHash: "hash for mechanic@acme.test",
     });
   });
 
-  it("routes org-level members to their org's first branch", async () => {
+  it("routes org-level members to their garage", async () => {
     const result = await createStaffTenantHandoff("owner-1");
     expect(result).toEqual({
       url: handoffUrl("acme", "hash for owner@acme.test", "/staff/select-branch"),

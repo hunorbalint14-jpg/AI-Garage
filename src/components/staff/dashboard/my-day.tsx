@@ -14,7 +14,7 @@ const BOOKING_ACCENT: Record<string, string> = {
 };
 
 function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 }
 
 // The signed-in user's own work for today: assigned bookings, open assigned

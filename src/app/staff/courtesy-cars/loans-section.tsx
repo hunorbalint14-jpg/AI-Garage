@@ -489,6 +489,7 @@ export function LoansSection({
                       />
                       <span className="w-[38px] flex-none pt-px font-mono text-[10px] text-ws-text-3">
                         {new Date(event.at).toLocaleTimeString("en-GB", {
+                          timeZone: "Europe/London",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}

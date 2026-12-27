@@ -224,7 +224,7 @@ export async function sendReminderDraft(
   const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
   const sentChannels: string[] = [];
 
-  const bookingUrl = tenantBookingUrl(ctx.location.slug);
+  const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Book your appointment" };
 
   if (sendChannels.email && emailText && customer.email) {

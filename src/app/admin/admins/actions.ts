@@ -49,12 +49,12 @@ export async function invitePlatformAdmin(formData: FormData): Promise<InviteRes
   // then held platform-admin access. Redeeming the emailed link confirms the
   // address, and replaces any password set before confirmation
   // (lib/unverified-password). Same rule as staff invites.
-  const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const existing = list?.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+  const { data: existingId, error: lookupError } = await admin.rpc("user_id_by_email", { p_email: email });
+  if (lookupError) return { error: lookupError.message };
 
   let userId: string;
-  if (existing) {
-    userId = existing.id;
+  if (existingId) {
+    userId = existingId as string;
   } else {
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
       email,

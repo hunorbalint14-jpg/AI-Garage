@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation";
 import { moveBooking } from "@/app/staff/bookings/actions";
 import type { BayRow, BookingSlot } from "@/lib/dashboard";
+import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
 
 // Shared bay timeline (UX review §1d): promoted from the dashboard's
 // TodaySchedule so the dashboard and the bookings Schedule render the SAME
@@ -41,12 +42,11 @@ type DragState = {
 };
 
 function fmtTime(d: Date): string {
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 }
 
-function naiveLocal(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
+// Hours since midnight on a UK clock.
+const ukHours = (d: Date) => instantMinuteOfDay(d.toISOString()) / 60;
 
 export function BayTimeline({
   bookings,
@@ -80,8 +80,8 @@ export function BayTimeline({
   const DAY_END = Math.min(23, workEnd + 1);
   const DAY_SPAN = DAY_END - DAY_START;
   const TIMELINE_W = DAY_SPAN * PX_PER_HOUR;
-  const sameDay = dateObj.toDateString() === nowObj.toDateString();
-  const nowH = nowObj.getHours() + nowObj.getMinutes() / 60;
+  const sameDay = ukDateTime(dateObj).slice(0, 10) === ukDateTime(nowObj).slice(0, 10);
+  const nowH = ukHours(nowObj);
   const nowPx = (nowH - DAY_START) * PX_PER_HOUR;
   const showNow = sameDay && nowH >= DAY_START && nowH <= DAY_START + DAY_SPAN;
   const hours = Array.from({ length: DAY_SPAN + 1 }, (_, i) => i + DAY_START);
@@ -182,7 +182,7 @@ export function BayTimeline({
       next = { scheduledAt: newStart.toISOString(), bayId: newBay, durationMinutes: b.durationMinutes };
       payload = {
         bookingId: b.id,
-        ...(timeChanged ? { scheduledAt: naiveLocal(newStart) } : {}),
+        ...(timeChanged ? { scheduledAt: ukDateTime(newStart) } : {}),
         ...(bayChanged ? { bayId: newBay } : {}),
       };
       label = `Moved to ${fmtTime(newStart)}${bayChanged && targetRowDef ? ` · ${targetRowDef.name}` : ""}`;
@@ -207,7 +207,7 @@ export function BayTimeline({
     startSaving(async () => {
       const result = await moveBooking({
         bookingId: prev.id,
-        scheduledAt: naiveLocal(new Date(prev.scheduledAt)),
+        scheduledAt: ukDateTime(new Date(prev.scheduledAt)),
         bayId: prev.bayId,
         durationMinutes: prev.durationMinutes,
       });
@@ -256,7 +256,7 @@ export function BayTimeline({
 
   function renderBlock(b: BookingSlot, rowIndex: number, unassignedLane: boolean) {
     const startDate = new Date(b.scheduledAt);
-    const startH = startDate.getHours() + startDate.getMinutes() / 60;
+    const startH = ukHours(startDate);
     const baseLeft = Math.max(0, (startH - DAY_START) * PX_PER_HOUR);
     const baseWidth = Math.max(4, (b.durationMinutes / 60) * PX_PER_HOUR);
     if (baseLeft >= TIMELINE_W) return null;
@@ -383,7 +383,7 @@ export function BayTimeline({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
           <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-            Day schedule · {dateObj.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {padStart}–{padEnd}
+            Day schedule · {dateObj.toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" })} · {padStart}–{padEnd}
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
             {effective.length === 0

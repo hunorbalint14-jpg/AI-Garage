@@ -1,35 +1,39 @@
 import { describe, it, expect } from "vitest";
+import { ukDateTime, ukInstant } from "@/lib/business-hours";
 import { candidateSlots, freeSlots, type SlotBooking } from "./slots";
+
+// What a UK clock shows. June, so not the same as the server's UTC.
+const time = (at: Date) => ukDateTime(at).slice(11);
 
 describe("candidateSlots", () => {
   // Hours are minutes from midnight: 480 = 08:00, 1080 = 18:00.
   it("generates hourly slots within business hours", () => {
-    const now = new Date("2026-06-15T06:00:00"); // before opening
+    const now = ukInstant("2026-06-15T06:00:00"); // before opening
     const slots = candidateSlots("2026-06-15", 480, 1080, now);
     expect(slots).toHaveLength(10); // 08..17
-    expect(slots[0].getHours()).toBe(8);
-    expect(slots[slots.length - 1].getHours()).toBe(17);
+    expect(time(slots[0])).toBe("08:00");
+    expect(time(slots[slots.length - 1])).toBe("17:00");
   });
 
   it("steps from a half-hour opening time", () => {
-    const now = new Date("2026-06-15T06:00:00");
+    const now = ukInstant("2026-06-15T06:00:00");
     const slots = candidateSlots("2026-06-15", 510, 750, now); // 08:30–12:30
-    expect(slots.map((s) => `${s.getHours()}:${String(s.getMinutes()).padStart(2, "0")}`)).toEqual([
-      "8:30",
-      "9:30",
+    expect(slots.map(time)).toEqual([
+      "08:30",
+      "09:30",
       "10:30",
       "11:30",
     ]);
   });
 
   it("skips past slots plus the lead time", () => {
-    const now = new Date("2026-06-15T10:30:00");
+    const now = ukInstant("2026-06-15T10:30:00");
     const slots = candidateSlots("2026-06-15", 480, 1080, now); // lead 60min → first 12:00
-    expect(slots[0].getHours()).toBe(12);
+    expect(time(slots[0])).toBe("12:00");
   });
 
   it("returns empty for a fully past day", () => {
-    const now = new Date("2026-06-16T09:00:00");
+    const now = ukInstant("2026-06-16T09:00:00");
     expect(candidateSlots("2026-06-15", 480, 1080, now)).toHaveLength(0);
   });
 

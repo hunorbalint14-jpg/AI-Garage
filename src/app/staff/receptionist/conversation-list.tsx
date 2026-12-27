@@ -34,6 +34,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 function fmtTime(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
     day: "numeric",
     month: "short",
     hour: "2-digit",

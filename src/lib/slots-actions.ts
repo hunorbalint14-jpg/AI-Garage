@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedBays, cachedLocationHours } from "@/lib/location-cache";
 import { fetchVisits, holdsBayFilter } from "@/lib/bay-availability";
 import { loadVisitBranch } from "@/lib/visit-fee";
-import { parseWeeklyHours, APP_TZ, type SpecialHours } from "@/lib/business-hours";
+import { parseWeeklyHours, APP_TZ, type SpecialHours, ukInstant } from "@/lib/business-hours";
 import { computeDaySlots, addDays, type SlotDay, type SlotBooking } from "@/lib/slots";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,8 +42,8 @@ async function fetchSlotContext(locationId: string, startDate: string, days: num
   // Any booking starting up to 8h before the window could still overlap into
   // it (same generous pre-window as bay-availability); precise per-slot
   // filtering happens in computeDaySlots.
-  const windowFrom = new Date(new Date(`${startDate}T00:00`).getTime() - 8 * 60 * 60_000);
-  const windowTo = new Date(`${addDays(startDate, days)}T00:00`);
+  const windowFrom = new Date(ukInstant(`${startDate}T00:00`).getTime() - 8 * 60 * 60_000);
+  const windowTo = ukInstant(`${addDays(startDate, days)}T00:00`);
   const capacity = async () => {
     if (visit) {
       const [{ settings }, bookings] = await Promise.all([

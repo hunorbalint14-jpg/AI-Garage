@@ -140,7 +140,7 @@ export async function sendBroadcast(
   const addrLine = addressOneLine((locRow as { address: string | null } | null)?.address ?? null);
   const signature = `${where}${addrLine ? `\n📍 ${addrLine}` : ""}`;
 
-  const bookingUrl = tenantBookingUrl(ctx.location.slug);
+  const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Visit our garage" };
   const smsWithLink = (body: string) => `${body}\n${signature}\n${bookingUrl}`;
   const emailWithSignature = (body: string) => `${body}\n\n${signature}`;
