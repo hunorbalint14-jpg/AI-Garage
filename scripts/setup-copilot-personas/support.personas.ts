@@ -38,6 +38,9 @@ const QUESTIONS: Question[] = [
   { ask: "I want to start taking card payments", card: { kind: "handoff", target: "stripe" } },
   { ask: "We use Xero, can you connect it?", card: { kind: "handoff", target: "accounting", provider: "xero" } },
   { ask: "The company lookup didn't work when I set up. Our company is Kwik Fit (GB)", card: null, says: /KWIK/i },
+  // Recent changes it should know from the knowledge base.
+  { ask: "Where do I set what we charge per hour for labour?", card: null, says: /Payments & Quotes/i },
+  { ask: "My password reset link says it's expired", card: null, says: /new/i },
 ];
 
 describe.skipIf(!run)("support assistant after setup", () => {
