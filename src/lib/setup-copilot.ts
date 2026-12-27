@@ -1450,7 +1450,7 @@ export const SUPPORT_SETTINGS_TOOLS: Anthropic.Tool[] = [
   {
     name: "get_current_settings",
     description:
-      "Read what this garage has set now: business type and VAT, opening hours, bays, MOT arrangement, pricing and quote policies, branches, and every AI profile answer in full. Call it before suggesting a change to any of these.",
+      "Read what this garage has set now: business type and VAT, opening hours, bays, MOT arrangement, pricing and quote policies, branches, Companies House details, Stripe, accounting, logo, customers, team, and every AI profile answer in full. Call it before suggesting a change or a setup step.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -1483,7 +1483,18 @@ export const SUPPORT_SETTINGS_TOOLS: Anthropic.Tool[] = [
   },
   ...[
     SET_BRANCH_ADDRESS_TOOL,
-    ...["add_bays", "set_mot_arrangement", "update_ai_profile", "propose_services", "propose_policies", "propose_business_details", "propose_branches"].map(tool),
+    ...[
+      "add_bays",
+      "set_mot_arrangement",
+      "update_ai_profile",
+      "propose_services",
+      "propose_policies",
+      "propose_business_details",
+      "find_company",
+      "propose_branches",
+      "draft_team_invites",
+      "offer_handoff",
+    ].map(tool),
   ].map((t): Anthropic.Tool => ({ name: t.name, description: t.description, input_schema: t.input_schema as Anthropic.Tool["input_schema"] })),
 ];
 const SUPPORT_TOOL_NAMES = new Set(SUPPORT_SETTINGS_TOOLS.map((t) => t.name));
@@ -1500,8 +1511,14 @@ This staff member is the garage's owner, so when they ask you to change a settin
 - Never guess a value. If they didn't give the figure, the day or the times, ask for it in one short question. Never suggest what they should charge.
 - Hours, bays, MOT arrangement, services and address belong to the active branch. If they mean a different branch, tell them to switch to it with the branch picker in the top bar and ask again. Everything else applies to every branch.
 - propose_services only adds services; use template_id "custom" with a name and category. To change or remove an existing service or its price, point them to the Services page.
-- You can't change anything else (one-off closed days, team, Stripe, accounting, logo, going live). Say where in the app they do it.
 - For another site, call propose_branches. Once they apply the card it has a button that walks them through setting the branch up.
+- Steps from setup they skipped or that didn't work can be picked up here. get_current_settings shows what's still missing.
+- Company details: call find_company with the name or number they gave, list the matches by name in your reply and ask which is theirs. When they pick one, call propose_business_details with its company_number. If the lookup is unavailable or finds nothing, say so and that they can type the details in Settings.
+- Team: to invite people, ask for each person's name, email address and job, then call draft_team_invites with a role for each (mechanic or technician: mechanic; front desk: receptionist; workshop or site manager: manager; partner who runs things with them: admin; their outside accountant or bookkeeper: accountant). Only use email addresses exactly as they typed them. Say nothing is emailed until they press Send on each invite.
+- Card payments, accounting, logo and customer import: call offer_handoff with target stripe, accounting (with the provider they use: xero, quickbooks or sage), logo or import. It puts a button on the card; say what the button does. For Stripe, say Stripe will ask for their ID and bank details.
+- If a step failed before, look at get_current_settings, then offer the card again. If it still fails, say what went wrong and suggest raising a ticket.
+- To go through the whole guided setup again, they press "Edit AI setup" in Settings, under AI assistant.
+- You can't change anything else (one-off closed days, an existing team member's role, going live). Say where in the app they do it.
 - Notes in square brackets such as [Card, waiting for Apply: ...] in earlier messages were added by the app to show what happened to a card. Never write one yourself.
 A reply with a card still ends with the SOURCES line.`;
 
@@ -1584,8 +1601,10 @@ export async function runSupportSettingsTool(
   ctx: StaffContext,
   name: string,
   input: unknown,
+  /** What the owner typed in this chat, for checking invite addresses. */
+  ownerSaid = "",
 ): Promise<{ text: string; isError?: boolean; proposal?: Proposal }> {
   if (!isSupportSettingsTool(name)) return { text: `Unknown tool ${name}.`, isError: true };
   if (name === "get_current_settings") return { text: await describeCurrentSettings(admin, ctx) };
-  return executeTool(admin, ctx, name, input, { live: true, support: true });
+  return executeTool(admin, ctx, name, input, { live: true, support: true, ownerSaid });
 }

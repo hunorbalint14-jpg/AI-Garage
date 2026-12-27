@@ -104,7 +104,8 @@ export async function answerAssist(
       return { type: "tool_result", tool_use_id: tu.id, content: await executeAssistTool(ctx, tu.name, tu.input) };
     }
     try {
-      const out = await runSupportSettingsTool(admin, ctx, tu.name, tu.input);
+      const ownerSaid = [...history.filter((m) => m.role === "user").map((m) => m.body), question].join("\n");
+      const out = await runSupportSettingsTool(admin, ctx, tu.name, tu.input, ownerSaid);
       if (out.proposal) {
         const fresh = out.proposal;
         // A corrected card replaces the one it corrects.

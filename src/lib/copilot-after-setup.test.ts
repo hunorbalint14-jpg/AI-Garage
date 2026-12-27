@@ -126,6 +126,15 @@ describe("support assistant changing settings", () => {
     expect(out.proposal).toBeUndefined();
   });
 
+  it("drafts team invites only for addresses the owner typed", async () => {
+    const invites = { invites: [{ name: "Jo", email: "jo@example.com", role: "mechanic" }] };
+    const guessed = await runSupportSettingsTool(db.admin as never, ctxAt(main), "draft_team_invites", invites, "add Jo as a mechanic");
+    expect(guessed).toMatchObject({ isError: true });
+    const typed = await runSupportSettingsTool(db.admin as never, ctxAt(main), "draft_team_invites", invites, "add Jo, jo@example.com, mechanic");
+    expect(typed.proposal).toMatchObject({ kind: "team_invites", status: "pending" });
+    expect(db.writes).toEqual([]);
+  });
+
   it("waits for Apply even when no branch is live yet", async () => {
     const leeds = { ...main, live_at: null };
     const out = await runSupportSettingsTool(db.admin as never, ctxAt(leeds as never, { accessibleLocations: [leeds] }), "add_bays", { count: 1 });

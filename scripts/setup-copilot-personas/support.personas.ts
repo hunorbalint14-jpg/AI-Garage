@@ -33,6 +33,11 @@ const QUESTIONS: Question[] = [
   { ask: "Make the full service £240", card: null, says: /service/i },
   { ask: "We're closed on 25 May, can you set that?", card: null, says: /setting/i },
   { ask: "Change Saturday hours to 9 to 1", as: "manager", card: null },
+  // Setup steps picked up later.
+  { ask: "Invite Jo Barnes, jo.barnes@example.com, she's on our front desk", card: { kind: "team_invites" } },
+  { ask: "I want to start taking card payments", card: { kind: "handoff", target: "stripe" } },
+  { ask: "We use Xero, can you connect it?", card: { kind: "handoff", target: "accounting", provider: "xero" } },
+  { ask: "The company lookup didn't work when I set up. Our company is Kwik Fit (GB)", card: null, says: /KWIK/i },
 ];
 
 describe.skipIf(!run)("support assistant after setup", () => {
