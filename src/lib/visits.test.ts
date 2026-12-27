@@ -108,7 +108,7 @@ describe("priceVisit", () => {
     expect(priceVisit(both, "SM1 4AB", null)).toEqual({ kind: "fee", pence: 3500 });
     const quote = priceVisit(both, "SM2 4AB", miles(12.34));
     expect(quote).toEqual({ kind: "fee", pence: 5845, miles: 24.6, minimumPence: 4000 });
-    expect(milesText(quote as never)).toBe(": £40.00, plus £18.45 for 24.6 miles there and back");
+    expect(milesText(quote as never)).toBe(", which is £40.00 plus £18.45 for 24.6 miles there and back");
     expect(priceVisit(both, "SM2 4AB", miles(25.1))).toEqual({ kind: "too_far" });
     expect(priceVisit(both, "SM2 4AB", null)).toEqual({ kind: "unknown" });
   });

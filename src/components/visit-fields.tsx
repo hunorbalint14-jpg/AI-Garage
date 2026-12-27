@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { getVisitFee } from "@/app/book/visit-actions";
+import { AddressInput } from "@/components/address-input";
 import { milesText, normalizePostcode, poundsText, type VisitQuote, type VisitSettings } from "@/lib/visits";
 
 export type VisitPlace = VisitSettings["place"];
@@ -60,6 +61,7 @@ type Classes = { input: string; label: string; text: string; panel: string };
 export function VisitFields({ state, classes, disabled }: { state: ReturnType<typeof useVisit>; classes: Classes; disabled: boolean }) {
   const { place, visit, quote, looking } = state;
   const [postcode, setPostcode] = useState("");
+  const [address, setAddress] = useState("");
   if (place === "garage") return null;
 
   return (
@@ -96,6 +98,26 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
       {visit && (
         <>
           <div className="flex flex-col gap-1">
+            <label htmlFor="visit-address" className={classes.label}>Address *</label>
+            <AddressInput
+              id="visit-address"
+              name="visitAddress"
+              required
+              maxLength={300}
+              autoComplete="off"
+              placeholder="House number, street and town"
+              className={classes.input}
+              value={address}
+              onValueChange={setAddress}
+              onPick={(found, text) => {
+                setAddress(found?.line || text);
+                if (!found?.postcode) return;
+                setPostcode(found.postcode);
+                state.lookUp(found.postcode);
+              }}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
             <label htmlFor="visit-postcode" className={classes.label}>Postcode of where the car is *</label>
             <input
               id="visit-postcode"
@@ -123,18 +145,6 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
           <div id="visit-fee" aria-live="polite">
             {looking && <p className={classes.text}>Working out the call-out fee…</p>}
             {!looking && quote && <VisitQuoteText quote={quote} both={place === "both"} classes={classes} />}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="visit-address" className={classes.label}>Address *</label>
-            <input
-              id="visit-address"
-              name="visitAddress"
-              required
-              maxLength={300}
-              autoComplete="off"
-              placeholder="House number, street and town"
-              className={classes.input}
-            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">

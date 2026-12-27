@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AddressInput } from "@/components/address-input";
 import { milesText, poundsText, type VisitSettings } from "@/lib/visits";
 import { quoteVisitForStaff } from "../actions";
 
@@ -20,6 +21,7 @@ export function StaffVisitFields({
   disabled: boolean;
 }) {
   const [postcode, setPostcode] = useState("");
+  const [address, setAddress] = useState("");
   const [fee, setFee] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [looking, startLookup] = useTransition();
@@ -59,12 +61,26 @@ export function StaffVisitFields({
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="visitPostcode">Postcode of where the car is</Label>
-              <Input id="visitPostcode" name="visitPostcode" required maxLength={10} autoComplete="off" className="uppercase" value={postcode} onChange={(e) => setPostcode(e.target.value)} />
+              <Label htmlFor="visitAddress">Address</Label>
+              <AddressInput
+                id="visitAddress"
+                name="visitAddress"
+                required
+                maxLength={300}
+                autoComplete="off"
+                placeholder="House number, street and town"
+                className="h-8 w-full min-w-0 rounded-lg border border-black/20 bg-transparent px-2.5 py-1 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:border-white/25 dark:bg-white/5"
+                value={address}
+                onValueChange={setAddress}
+                onPick={(found, text) => {
+                  setAddress(found?.line || text);
+                  if (found?.postcode) setPostcode(found.postcode);
+                }}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="visitAddress">Address</Label>
-              <Input id="visitAddress" name="visitAddress" required maxLength={300} autoComplete="off" placeholder="House number, street and town" />
+              <Label htmlFor="visitPostcode">Postcode of where the car is</Label>
+              <Input id="visitPostcode" name="visitPostcode" required maxLength={10} autoComplete="off" className="uppercase" value={postcode} onChange={(e) => setPostcode(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="sellerName">Seller&apos;s name</Label>

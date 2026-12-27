@@ -164,7 +164,7 @@ export function visitAddressLine(b: Visit): string | null {
 export function milesText(q: VisitQuote & { kind: "fee" }): string {
   if (q.miles === undefined) return "";
   const drive = `${q.miles} miles there and back`;
-  return q.minimumPence ? `: ${poundsText(q.minimumPence / 100)}, plus ${poundsText((q.pence - q.minimumPence) / 100)} for ${drive}` : ` for ${drive}`;
+  return q.minimumPence ? `, which is ${poundsText(q.minimumPence / 100)} plus ${poundsText((q.pence - q.minimumPence) / 100)} for ${drive}` : ` for ${drive}`;
 }
 
 export function directionsUrl(address: string): string {

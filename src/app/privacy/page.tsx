@@ -6,7 +6,7 @@ export const metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "May 2026";
+  const lastUpdated = "December 2026";
 
   return (
     <div className="min-h-screen bg-white text-gray-900">
@@ -67,6 +67,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Hosting:</strong> Vercel (vercel.com) — runs the platform</li>
               <li><strong>Database:</strong> Supabase (supabase.com) — stores your data</li>
               <li><strong>AI assistance:</strong> Anthropic Claude — drafts reminder text and, where your garage uses it, summarises documents your garage adds to your job, such as inspection reports and previous invoices. No data sold or used to train models.</li>
+              <li><strong>Address search and distances:</strong> Google Maps — suggests addresses as you type one, and measures the drive when a garage visits a car. Google gets only the address or postcode.</li>
               <li><strong>DVLA/DVSA:</strong> We query public vehicle records (MOT, road tax) using your registration plate</li>
             </ul>
             <p>We never sell your data. We never share for third-party advertising.</p>
