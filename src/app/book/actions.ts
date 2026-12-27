@@ -145,11 +145,12 @@ export async function submitWidgetBooking(
   // Look up the service for type label + price.
   const { data: service } = await admin
     .from("services")
-    .select("id, name, category, price")
+    .select("id, name, category, price, duration_minutes")
     .eq("id", serviceIdInput)
     .eq("location_id", location.id)
     .maybeSingle();
   if (!service) return { error: "Selected service is no longer available." };
+  const durationMinutes = service.duration_minutes || 60;
 
   // Capacity guard — refuse if all bays at this location are already
   // occupied for the requested window. Locations with zero bays defined
@@ -157,7 +158,7 @@ export async function submitWidgetBooking(
   const capacity = await bayCapacityAt({
     locationId: location.id,
     scheduledAt: new Date(scheduledAt).toISOString(),
-    durationMinutes: 60,
+    durationMinutes,
   });
   if (!capacity.available) {
     return {
@@ -295,7 +296,7 @@ export async function submitWidgetBooking(
     vehicle_id: vehicleId,
     service_id: service.id,
     scheduled_at: new Date(scheduledAt).toISOString(),
-    duration_minutes: 60,
+    duration_minutes: durationMinutes,
     type,
     notes,
     status: willPayNow ? "payment_pending" : "scheduled",

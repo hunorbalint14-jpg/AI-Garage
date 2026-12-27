@@ -201,7 +201,7 @@ export async function GET(request: NextRequest) {
     // Fetch due vehicles across all locations in this org
     const { data: vehicles } = (await admin
       .from("vehicles")
-      .select("id, registration, make, model, year, mot_expiry, service_due, customer:customers(full_name, email)")
+      .select("id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
       .in("location_id", locationIds)
       .or(`mot_expiry.lte.${windowEndStr},service_due.lte.${windowEndStr}`)
       .gt("mot_expiry", todayStr)

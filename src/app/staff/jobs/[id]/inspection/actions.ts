@@ -133,6 +133,14 @@ export async function startInspection(
     items: { id: string; section: string; label: string; sort_order: number }[];
   } | null;
 
+  const { data: prePurchaseLines, error: lineErr } = await admin
+    .from("job_items")
+    .select("id, service:services!inner(pre_purchase)")
+    .eq("job_id", jobId)
+    .eq("service.pre_purchase", true)
+    .limit(1);
+  if (lineErr) return { error: lineErr.message };
+
   const { data: inspection, error: insErr } = await admin
     .from("inspections")
     .insert({
@@ -140,6 +148,7 @@ export async function startInspection(
       job_id: jobId,
       vehicle_id: jobRow.vehicle_id,
       template_id: tpl?.id ?? null,
+      pre_purchase: (prePurchaseLines ?? []).length > 0,
       performed_by: ctx.user.id,
       status: "draft",
     })

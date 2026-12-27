@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { logAudit } from "@/lib/audit";
 import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
@@ -498,18 +499,24 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
       }
       if (!c.raw.registration) continue;
       const year = c.raw.year ? parseInt(c.raw.year, 10) : NaN;
-      const { error: vErr } = await admin.from("vehicles").insert({
-        location_id: ctx.location.id,
-        customer_id: customerId,
-        registration: normalizeRegistration(c.raw.registration),
+      const registration = normalizeRegistration(c.raw.registration);
+      const details = {
         make: c.raw.make || null,
         model: c.raw.model || null,
         year: !Number.isNaN(year) && year >= 1900 && year <= new Date().getFullYear() + 1 ? year : null,
         mot_expiry: parseDateFlexible(c.raw.mot_expiry),
         service_due: parseDateFlexible(c.raw.service_due),
-      });
-      // Duplicate reg = already imported; anything else is a real failure.
-      if (vErr && vErr.code !== "23505") return fail(vErr.message);
+      };
+      const { error: vErr } = await admin
+        .from("vehicles")
+        .insert({ location_id: ctx.location.id, customer_id: customerId, registration, ...details });
+      // Duplicate reg = already imported, or a car with no owner yet; anything
+      // else is a real failure.
+      if (vErr?.code === "23505") {
+        await claimOwnerlessVehicle(admin, { organizationId: ctx.organization.id, registration, customerId, details });
+      } else if (vErr) {
+        return fail(vErr.message);
+      }
     }
   }
 

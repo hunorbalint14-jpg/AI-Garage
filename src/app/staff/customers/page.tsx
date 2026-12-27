@@ -98,7 +98,8 @@ export default async function CustomersPage({
       admin
         .from("vehicles")
         .select("id, customer_id, registration, make, model, mot_expiry, service_due, tax_due_date")
-        .eq("organization_id", ctx.organization.id),
+        .eq("organization_id", ctx.organization.id)
+        .not("customer_id", "is", null),
       admin
         .from("invoices")
         .select("customer_id, total, amount_paid, status, paid_at")

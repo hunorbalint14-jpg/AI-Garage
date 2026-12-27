@@ -26,7 +26,7 @@ const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { sendEmail } = await import("@/lib/email");
 const { sendSms } = await import("@/lib/sms");
-const { sendReminder, draftMessagePreview, sendDraftedMessage } = await import("./actions");
+const { addVehicle, sendReminder, draftMessagePreview, sendDraftedMessage } = await import("./actions");
 
 const victim = { id: "c_theirs", organization_id: "o_other", full_name: "Victim Person", email: "victim@example.com", phone: "+447700900123" };
 
@@ -61,5 +61,24 @@ describe("customer messaging is scoped to the caller's org", () => {
     expect(res).toEqual({ error: "Vehicle not found." });
     expect(sendEmail).not.toHaveBeenCalled();
     expect(sendSms).not.toHaveBeenCalled();
+  });
+});
+
+describe("addVehicle", () => {
+  const form = () => {
+    const fd = new FormData();
+    fd.set("registration", "NEW123");
+    return fd;
+  };
+
+  it("adds the car with the service role, since API roles can only read vehicles", async () => {
+    const db = createTableFake({ customers: [{ id: "c_mine", organization_id: "o_test" }], vehicles: [] });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await addVehicle("c_mine", form())).toEqual({ vehicleId: expect.any(String), customerId: "c_mine" });
+    expect(db.tables.vehicles).toContainEqual(expect.objectContaining({ registration: "NEW123", customer_id: "c_mine" }));
+  });
+
+  it("won't add a car to another garage's customer", async () => {
+    expect(await addVehicle("c_theirs", form())).toEqual({ error: "Customer not found." });
   });
 });
