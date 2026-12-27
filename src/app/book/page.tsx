@@ -89,7 +89,8 @@ export default async function BookingWidgetPage({
       openMinute: s.open_minute,
       closeMinute: s.close_minute,
     }));
-    servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
+    // shortcut: buyers book by phone until online booking asks whose car it is.
+    servicesByLocation[b.id] = b.services.filter((s) => !s.pre_purchase).map((s) => ({ ...s, category: s.category ?? "" }));
   }
   let defaultLocationId = location.id;
 

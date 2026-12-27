@@ -832,6 +832,7 @@ export async function applyProposal(
           vatIncluded: it.vatIncluded ?? p.pricesIncludeVat !== false,
           vatTreatment: it.vatTreatment,
           description: it.description,
+          prePurchase: it.prePurchase,
         }));
       if (rows.length === 0) return { error: "Those services are already on your price list." };
       const inserted = await insertServices(admin, ctx.location.id, rows);

@@ -26,6 +26,7 @@ export function CustomerVehiclePicker({
   customerLabel = "Customer",
   vehicleLabel = "Vehicle",
   hideVehicleUntilCustomer = false,
+  hideVehicle = false,
   onCustomerChange,
   onVehicleChange,
 }: {
@@ -35,6 +36,7 @@ export function CustomerVehiclePicker({
   customerLabel?: string;
   vehicleLabel?: string;
   hideVehicleUntilCustomer?: boolean;
+  hideVehicle?: boolean;
   onCustomerChange?: (customer: PickerCustomer | null) => void;
   onVehicleChange?: (vehicleId: string) => void;
 }) {
@@ -106,7 +108,7 @@ export function CustomerVehiclePicker({
     onVehicleChange?.(id);
   }
 
-  const showVehicle = !hideVehicleUntilCustomer || !!selected;
+  const showVehicle = !hideVehicle && (!hideVehicleUntilCustomer || !!selected);
 
   return (
     <>

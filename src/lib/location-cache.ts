@@ -21,6 +21,8 @@ export type CachedService = {
   vat_included: boolean;
   /** UK VAT treatment — standard | zero | exempt | outside_scope. */
   vat_treatment: string | null;
+  /** For a car the customer is thinking of buying. Staff book these, not customers. */
+  pre_purchase: boolean;
 };
 
 export type CachedProduct = {
@@ -66,7 +68,7 @@ export async function cachedActiveServices(locationId: string): Promise<CachedSe
       const admin = createAdminClient();
       const { data } = await admin
         .from("services")
-        .select("id, name, category, duration_minutes, price, vat_included, vat_treatment")
+        .select("id, name, category, duration_minutes, price, vat_included, vat_treatment, pre_purchase")
         .eq("location_id", locationId)
         .eq("active", true)
         .order("category")

@@ -7,6 +7,9 @@ import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { logAudit } from "@/lib/audit";
+import { isHighVoltageFuel } from "@/lib/ev-readiness";
+import { VERDICTS, isVerdict, unfinishedReason, type Verdict } from "@/lib/pre-purchase";
+import { isPrePurchaseJob, loadVehicleFacts } from "@/lib/pre-purchase-server";
 import {
   inspectionPhotoPath,
   createInspectionUploadUrl,
@@ -55,10 +58,17 @@ async function guard(): Promise<
 async function ownInspection(admin: Admin, locationId: string, inspectionId: string) {
   const { data } = await admin
     .from("inspections")
-    .select("id, location_id, job_id, status")
+    .select("id, location_id, job_id, status, pre_purchase, verdict")
     .eq("id", inspectionId)
     .maybeSingle();
-  const row = data as { id: string; location_id: string; job_id: string; status: string } | null;
+  const row = data as {
+    id: string;
+    location_id: string;
+    job_id: string;
+    status: string;
+    pre_purchase: boolean;
+    verdict: Verdict | null;
+  } | null;
   return row && row.location_id === locationId ? row : null;
 }
 
@@ -97,7 +107,7 @@ function vehicleLine(v: VehicleRow | null): string {
 }
 
 // Create (or return) the job's inspection, snapshotting the org's first
-// active template into items. One inspection per job in the MVP.
+// active template of the right kind into items. One inspection per job in the MVP.
 export async function startInspection(
   jobId: string,
 ): Promise<{ error: string } | { success: true; inspectionId: string }> {
@@ -107,10 +117,16 @@ export async function startInspection(
 
   const { data: job } = await admin
     .from("jobs")
-    .select("id, location_id, vehicle_id, status")
+    .select("id, location_id, vehicle_id, status, vehicle:vehicles(registration, fuel_type)")
     .eq("id", jobId)
     .maybeSingle();
-  const jobRow = job as { id: string; location_id: string; vehicle_id: string | null; status: string } | null;
+  const jobRow = job as unknown as {
+    id: string;
+    location_id: string;
+    vehicle_id: string | null;
+    status: string;
+    vehicle: { registration: string; fuel_type: string | null } | null;
+  } | null;
   if (!jobRow || jobRow.location_id !== ctx.location.id) return { error: "Job not found." };
 
   const { data: existing } = await admin
@@ -120,11 +136,14 @@ export async function startInspection(
     .maybeSingle();
   if (existing) return { success: true, inspectionId: (existing as { id: string }).id };
 
+  const prePurchase = await isPrePurchaseJob(admin, jobId);
+
   const { data: template } = await admin
     .from("inspection_templates")
     .select("id, items:inspection_template_items(id, section, label, sort_order)")
     .eq("organization_id", ctx.organization.id)
     .eq("active", true)
+    .eq("pre_purchase", prePurchase)
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -133,13 +152,13 @@ export async function startInspection(
     items: { id: string; section: string; label: string; sort_order: number }[];
   } | null;
 
-  const { data: prePurchaseLines, error: lineErr } = await admin
-    .from("job_items")
-    .select("id, service:services!inner(pre_purchase)")
-    .eq("job_id", jobId)
-    .eq("service.pre_purchase", true)
-    .limit(1);
-  if (lineErr) return { error: lineErr.message };
+  // Sections the fuel type rules out would each need a "not checked" reason.
+  const fuel = jobRow.vehicle?.fuel_type;
+  const skipSection = !fuel ? null : !isHighVoltageFuel(fuel) ? "Electric & hybrid" : /^electric(ity)?$/i.test(fuel) ? "Engine" : null;
+  const tplItems = (tpl?.items ?? []).filter((it) => !prePurchase || it.section !== skipSection);
+
+  const vehicleFacts =
+    prePurchase && jobRow.vehicle?.registration ? await loadVehicleFacts(jobRow.vehicle.registration) : null;
 
   const { data: inspection, error: insErr } = await admin
     .from("inspections")
@@ -148,7 +167,8 @@ export async function startInspection(
       job_id: jobId,
       vehicle_id: jobRow.vehicle_id,
       template_id: tpl?.id ?? null,
-      pre_purchase: (prePurchaseLines ?? []).length > 0,
+      pre_purchase: prePurchase,
+      vehicle_facts: vehicleFacts,
       performed_by: ctx.user.id,
       status: "draft",
     })
@@ -156,10 +176,9 @@ export async function startInspection(
     .single();
   if (insErr || !inspection) return { error: insErr?.message ?? "Could not create the inspection." };
 
-  if (tpl && tpl.items.length > 0) {
+  if (tplItems.length > 0) {
     const { error: itemsErr } = await admin.from("inspection_items").insert(
-      tpl.items
-        .slice()
+      tplItems
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((it) => ({
           inspection_id: inspection.id,
@@ -182,7 +201,7 @@ export async function startInspection(
     action: "inspection.start",
     entityType: "inspection",
     entityId: inspection.id,
-    metadata: { job_id: jobId, template_id: tpl?.id ?? null, item_count: tpl?.items.length ?? 0 },
+    metadata: { job_id: jobId, template_id: tpl?.id ?? null, item_count: tplItems.length, pre_purchase: prePurchase },
   });
 
   revalidatePath(`/staff/jobs/${jobId}`);
@@ -193,7 +212,12 @@ export async function startInspection(
 // in_progress on the first touch.
 export async function updateInspectionItem(
   itemId: string,
-  patch: { rag?: "green" | "amber" | "red" | "not_checked"; note?: string },
+  patch: {
+    rag?: "green" | "amber" | "red" | "not_checked";
+    note?: string;
+    notCheckedReason?: string;
+    repairEstimate?: number | null;
+  },
 ): Promise<ActionResult> {
   const g = await guard();
   if ("error" in g) return g;
@@ -209,6 +233,12 @@ export async function updateInspectionItem(
     update.rag = patch.rag;
   }
   if (patch.note !== undefined) update.note = patch.note.trim().slice(0, 2000) || null;
+  if (patch.notCheckedReason !== undefined) update.not_checked_reason = patch.notCheckedReason.trim().slice(0, 300) || null;
+  if (patch.repairEstimate !== undefined) {
+    const cost = patch.repairEstimate;
+    if (cost !== null && !(cost >= 0 && cost < 100_000)) return { error: "Enter the repair cost in pounds." };
+    update.repair_estimate = cost;
+  }
   if (Object.keys(update).length === 0) return { success: true };
 
   const { error } = await admin.from("inspection_items").update(update).eq("id", itemId);
@@ -280,6 +310,7 @@ export async function sweepRemainingGreen(inspectionId: string): Promise<ActionR
   const inspection = await ownInspection(admin, ctx.location.id, inspectionId);
   if (!inspection) return { error: "Inspection not found." };
   if (inspection.status === "sent") return { error: "This report has been sent — it can no longer be edited." };
+  if (inspection.pre_purchase) return { error: "Mark each item yourself: the buyer relies on every one being checked." };
 
   const { error } = await admin
     .from("inspection_items")
@@ -302,18 +333,23 @@ export async function completeInspection(inspectionId: string): Promise<ActionRe
   if (!inspection) return { error: "Inspection not found." };
   if (inspection.status === "sent") return { error: "This report has already been sent." };
 
-  const { count } = await admin
+  const { data: unchecked, error: uncheckedErr } = await admin
     .from("inspection_items")
-    .select("id", { count: "exact", head: true })
+    .select("rag, not_checked_reason")
     .eq("inspection_id", inspectionId)
     .eq("rag", "not_checked");
-  if ((count ?? 0) > 0) {
+  if (uncheckedErr) return { error: uncheckedErr.message };
+  const count = unchecked.length;
+  if (inspection.pre_purchase) {
+    const unfinished = unfinishedReason(unchecked);
+    if (unfinished) return { error: unfinished };
+  } else if (count > 0) {
     return { error: `${count} item${count === 1 ? "" : "s"} unchecked — grade them or tap "Everything else OK" first.` };
   }
 
   const { error } = await admin
     .from("inspections")
-    .update({ status: "complete", updated_at: new Date().toISOString() })
+    .update({ status: "complete", completed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("id", inspectionId);
   if (error) return { error: error.message };
 
@@ -328,6 +364,34 @@ export async function completeInspection(inspectionId: string): Promise<ActionRe
   });
 
   revalidatePath(`/staff/jobs/${inspection.job_id}`);
+  return { success: true };
+}
+
+// The buyer's overall result. Always the mechanic's own choice.
+export async function setInspectionVerdict(inspectionId: string, verdict: Verdict): Promise<ActionResult> {
+  const g = await guard();
+  if ("error" in g) return g;
+  const { ctx, admin } = g;
+
+  if (!isVerdict(verdict)) return { error: "Choose an overall result." };
+  const inspection = await ownInspection(admin, ctx.location.id, inspectionId);
+  if (!inspection?.pre_purchase) return { error: "Inspection not found." };
+  if (inspection.status === "sent") return { error: "This report has been sent — it can no longer be edited." };
+
+  const { error } = await admin
+    .from("inspections")
+    .update({ verdict, updated_at: new Date().toISOString() })
+    .eq("id", inspectionId);
+  if (error) return { error: error.message };
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "inspection.verdict",
+    entityType: "inspection",
+    entityId: inspectionId,
+    metadata: { job_id: inspection.job_id, verdict },
+  });
   return { success: true };
 }
 
@@ -652,6 +716,7 @@ export async function generateInspectionQuote(
   if (inspection.status !== "complete") {
     return { error: "Complete the check before quoting the findings." };
   }
+  if (inspection.pre_purchase) return { error: "The customer doesn't own this car yet, so there's no work to quote for." };
   if (selections.length === 0) return { error: "Select at least one finding to quote." };
   for (const s of selections) {
     if (!Number.isFinite(s.price) || s.price < 0) return { error: "Every selected finding needs a price of £0 or more." };
@@ -787,9 +852,16 @@ export async function sendInspectionReport(
 
   const { data: countRows } = await admin
     .from("inspection_items")
-    .select("rag")
+    .select("rag, not_checked_reason")
     .eq("inspection_id", inspectionId);
-  const rags = ((countRows ?? []) as { rag: string }[]).map((r) => r.rag);
+  const itemRows = (countRows ?? []) as { rag: string; not_checked_reason: string | null }[];
+  // Marks stay editable until the report goes, so completing it isn't enough.
+  if (inspection.pre_purchase) {
+    const unfinished = unfinishedReason(itemRows);
+    if (unfinished) return { error: unfinished };
+    if (!inspection.verdict) return { error: "Choose an overall result before sending the report." };
+  }
+  const rags = itemRows.map((r) => r.rag);
   const red = rags.filter((r) => r === "red").length;
   const amber = rags.filter((r) => r === "amber").length;
   const green = rags.filter((r) => r === "green").length;
@@ -860,31 +932,38 @@ export async function sendInspectionReport(
     red + amber > 0
       ? `${red > 0 ? `${red} item${red === 1 ? "" : "s"} need${red === 1 ? "s" : ""} urgent attention` : ""}${red > 0 && amber > 0 ? " and " : ""}${amber > 0 ? `${amber} advisor${amber === 1 ? "y" : "ies"} to keep an eye on` : ""}.`
       : "Everything we checked is in good order.";
+  const result = inspection.pre_purchase && inspection.verdict ? VERDICTS[inspection.verdict].label : null;
 
   const channels: string[] = [];
 
   if (customer.email) {
-    const result = await sendEmail({
+    const sent = await sendEmail({
       to: customer.email,
-      subject: `Vehicle health check for ${reg} — ${label}`,
-      text: `Hi ${firstName},\n\nWe've completed a ${green + red + amber}-point vehicle health check on ${vehicleDesc}. ${findingsLine}\n\nOpen the report to see each item with photos${quoteId ? ", and approve or decline the recommended work item by item" : ""}.\n\n${garageLocationBlock(identity)}`,
-      cta: { url, label: "View health check report" },
+      subject: result ? `Pre-purchase inspection of ${reg} — ${label}` : `Vehicle health check for ${reg} — ${label}`,
+      text: result
+        ? `Hi ${firstName},\n\nWe've inspected ${vehicleDesc} for you. Our overall result: ${result}. ${findingsLine}\n\nOpen the report to see what we checked, what we couldn't check, and photos. You can print it or save it to show the seller.\n\n${garageLocationBlock(identity)}`
+        : `Hi ${firstName},\n\nWe've completed a ${green + red + amber}-point vehicle health check on ${vehicleDesc}. ${findingsLine}\n\nOpen the report to see each item with photos${quoteId ? ", and approve or decline the recommended work item by item" : ""}.\n\n${garageLocationBlock(identity)}`,
+      cta: { url, label: result ? "View inspection report" : "View health check report" },
     });
-    if (result.success) channels.push("email");
+    if (sent.success) channels.push("email");
   }
   if (customer.phone && opts?.sms !== false) {
-    const result = await sendSms({
+    const sent = await sendSms({
       to: customer.phone,
-      body: `Hi ${firstName}, ${label} completed a health check on ${reg}: ${red} urgent, ${amber} advisory. Report${quoteId ? " + approval" : ""}: ${url} — ${garageLocationInline(identity)}`,
+      body: result
+        ? `Hi ${firstName}, ${label} has inspected ${reg} for you. Result: ${result}. Report: ${url} — ${garageLocationInline(identity)}`
+        : `Hi ${firstName}, ${label} completed a health check on ${reg}: ${red} urgent, ${amber} advisory. Report${quoteId ? " + approval" : ""}: ${url} — ${garageLocationInline(identity)}`,
     });
-    if (result.success) channels.push("sms");
+    if (sent.success) channels.push("sms");
   }
   if (customer.phone && opts?.whatsapp) {
-    const result = await sendWhatsApp({
+    const sent = await sendWhatsApp({
       to: customer.phone,
-      body: `Hi ${firstName}, ${label} has completed a vehicle health check on ${reg} — ${red} urgent, ${amber} advisory, ${green} OK. Full report with photos${quoteId ? " and approval" : ""}: ${url}\n${garageLocationInline(identity)}`,
+      body: result
+        ? `Hi ${firstName}, ${label} has inspected ${reg} for you. Result: ${result}. Full report with photos: ${url}\n${garageLocationInline(identity)}`
+        : `Hi ${firstName}, ${label} has completed a vehicle health check on ${reg} — ${red} urgent, ${amber} advisory, ${green} OK. Full report with photos${quoteId ? " and approval" : ""}: ${url}\n${garageLocationInline(identity)}`,
     });
-    if (result.success) channels.push("whatsapp");
+    if (sent.success) channels.push("whatsapp");
   }
 
   if (channels.length === 0) {

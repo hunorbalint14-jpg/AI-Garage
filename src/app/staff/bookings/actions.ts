@@ -17,6 +17,8 @@ import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
 import { serviceNetUnitPrice, vatRateFor, isVatTreatment } from "@/lib/vat";
 import { logAudit } from "@/lib/audit";
+import { normalizeRegistration, validateRegistration } from "@/lib/registration";
+import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
 
 export type BookingType = "mot" | "service" | "repair" | "diagnostic" | "other";
 export type BookingStatus = "scheduled" | "in_progress" | "complete" | "cancelled" | "no_show";
@@ -132,7 +134,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   const admin = createAdminClient();
 
   const customerId = (formData.get("customerId") as string | null)?.trim();
-  const vehicleId = (formData.get("vehicleId") as string | null)?.trim() || null;
+  let vehicleId = (formData.get("vehicleId") as string | null)?.trim() || null;
   const bayId = (formData.get("bayId") as string | null)?.trim() || null;
   const scheduledAt = (formData.get("scheduledAt") as string | null)?.trim();
   const durationStr = (formData.get("durationMinutes") as string | null)?.trim();
@@ -213,7 +215,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       : Promise.resolve({ data: null }),
     admin.from("organizations").select("name, phone, logo_url").eq("id", ctx.organization.id).maybeSingle(),
     serviceId
-      ? admin.from("services").select("id, location_id").eq("id", serviceId).maybeSingle()
+      ? admin.from("services").select("id, location_id, pre_purchase").eq("id", serviceId).maybeSingle()
       : Promise.resolve({ data: null }),
     // The active branch's address — printed in the confirmation so the customer
     // knows which site to attend (ctx.location already carries name + id).
@@ -232,7 +234,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   // org-wide, so scope the check the same way: the vehicle must belong to the
   // selected customer (already org-verified above) and to this org — NOT to the
   // active branch, or booking a customer's vehicle from another branch 404s.
-  const vehicle = vehicleRes.data as { id: string; registration: string; customer_id: string; organization_id: string } | null;
+  let vehicle = vehicleRes.data as { id: string; registration: string; customer_id: string | null; organization_id: string } | null;
   if (vehicleId && (!vehicle || vehicle.customer_id !== customerId || vehicle.organization_id !== ctx.organization.id)) {
     return { error: "Vehicle not found for this customer." };
   }
@@ -256,8 +258,27 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
 
   // Only carry through a service that belongs to this location; the picker may
   // submit a fallback type (e.g. "mot") that maps to no service row.
-  const service = serviceRes.data as { id: string; location_id: string } | null;
+  const service = serviceRes.data as { id: string; location_id: string; pre_purchase: boolean } | null;
   const validServiceId = service && service.location_id === ctx.location.id ? service.id : null;
+
+  // A buyer's inspection is for a car that isn't theirs, so it is found by
+  // registration, not in their vehicles. Last step before the booking, so a
+  // refused or unconfirmed booking adds no car.
+  if (validServiceId && service?.pre_purchase) {
+    const reg = (formData.get("buyersCarRegistration") as string | null) ?? "";
+    const regError = validateRegistration(reg);
+    if (regError) return { error: regError };
+    vehicle = {
+      ...(await findOrAddBuyersCar(admin, {
+        organizationId: ctx.organization.id,
+        locationId: ctx.location.id,
+        registration: normalizeRegistration(reg),
+      })),
+      customer_id: null,
+      organization_id: ctx.organization.id,
+    };
+    vehicleId = vehicle.id;
+  }
 
   const { data: booking, error } = await admin
     .from("bookings")

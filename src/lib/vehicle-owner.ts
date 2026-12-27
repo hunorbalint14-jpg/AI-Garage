@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { lookupVehicle } from "@/lib/dvla";
 
 // Give a car that is on file without an owner (a pre-purchase inspection) to a
 // customer. Returns its id, or null if there is no such car or it already has
@@ -25,4 +26,35 @@ export async function claimOwnerlessVehicle(
     .maybeSingle();
   if (error) throw new Error(`vehicle claim failed: ${error.message}`);
   return (data as { id: string } | null)?.id ?? null;
+}
+
+// The car a buyer wants inspected: the one on file with that registration,
+// whoever owns it, or a new one nobody owns. For staff actions only.
+export async function findOrAddBuyersCar(
+  admin: ReturnType<typeof createAdminClient>,
+  args: { organizationId: string; locationId: string; registration: string },
+): Promise<{ id: string; registration: string }> {
+  const find = async () => {
+    const { data, error } = await admin
+      .from("vehicles")
+      .select("id, registration")
+      .eq("organization_id", args.organizationId)
+      .eq("registration", args.registration)
+      .maybeSingle();
+    if (error) throw new Error(`vehicle lookup failed: ${error.message}`);
+    return data as { id: string; registration: string } | null;
+  };
+  const onFile = await find();
+  if (onFile) return onFile;
+
+  const dvsa = await lookupVehicle(args.registration);
+  const { make = null, model = null, year = null, motExpiry = null } = dvsa.success ? dvsa.vehicle : {};
+  const { data, error } = await admin
+    .from("vehicles")
+    .insert({ location_id: args.locationId, registration: args.registration, make, model, year, mot_expiry: motExpiry })
+    .select("id, registration")
+    .single();
+  const added = error?.code === "23505" ? await find() : (data as { id: string; registration: string } | null);
+  if (!added) throw new Error(`vehicle insert failed: ${error?.message}`);
+  return added;
 }

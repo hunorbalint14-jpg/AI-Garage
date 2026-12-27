@@ -58,7 +58,7 @@ export const BETA_SURFACES: BetaSurface[] = [
     label: "eVHC — vehicle health checks",
     chip: { note: "feature-flag rollout (evhc); release note titled (beta)" },
     launchedOn: "2026-07-10",
-    auditActions: ["inspection.start", "inspection.complete", "inspection.send", "inspection.respond"],
+    auditActions: ["inspection.start", "inspection.complete", "inspection.verdict", "inspection.send", "inspection.respond"],
     aiFeatures: ["inspection_rewrite"],
   },
 ];

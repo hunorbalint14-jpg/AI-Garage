@@ -2,7 +2,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCheckAccess, type CheckVerifyReason } from "@/lib/inspection-links";
 import { createInspectionReadUrls } from "@/lib/inspection-media";
 import { logAudit } from "@/lib/audit";
+import { garageLabel } from "@/lib/garage-identity";
 import { CheckResponse, type PricedFinding } from "./check-response";
+import { PrePurchaseReport } from "./pre-purchase-report";
+import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 
 // eVHC customer report (#497 Phase 5). Token-gated, no login — the
 // /quote/[slug] recipe. Green items render read-only (the trust builder);
@@ -51,24 +54,32 @@ export default async function CheckPage({
   const { data } = await admin
     .from("inspections")
     .select(
-      "id, sent_at, job:jobs(customer:customers(full_name), vehicle:vehicles(registration, make, model, year)), location:locations(name, organization:organizations!organization_id(id, name, logo_url, primary_color, phone)), items:inspection_items(id, section, label, rag, note, customer_summary, sort_order, media:inspection_media(id, storage_path))",
+      "id, sent_at, completed_at, pre_purchase, verdict, vehicle_facts, performed_by, job:jobs(odometer_miles, customer:customers(full_name), vehicle:vehicles(registration, make, model, year)), location:locations(name, address, organization:organizations!organization_id(id, name, logo_url, primary_color, phone)), items:inspection_items(id, section, label, rag, note, not_checked_reason, repair_estimate, customer_summary, sort_order, media:inspection_media(id, storage_path))",
     )
     .eq("id", verify.inspection.id)
     .maybeSingle();
   type Row = {
     id: string;
     sent_at: string | null;
+    completed_at: string | null;
+    pre_purchase: boolean;
+    verdict: Verdict | null;
+    vehicle_facts: VehicleFacts | null;
+    performed_by: string | null;
     job: {
+      odometer_miles: number | null;
       customer: { full_name: string | null } | null;
       vehicle: { registration: string | null; make: string | null; model: string | null; year: number | null } | null;
     } | null;
-    location: { name: string; organization: Org | null } | null;
+    location: { name: string; address: string | null; organization: Org | null } | null;
     items: {
       id: string;
       section: string;
       label: string;
       rag: string;
       note: string | null;
+      not_checked_reason: string | null;
+      repair_estimate: number | null;
       customer_summary: string | null;
       sort_order: number;
       media: { id: string; storage_path: string }[];
@@ -162,6 +173,34 @@ export default async function CheckPage({
     rag === "red"
       ? { label: "Urgent", cls: "bg-red-100 text-red-700 border-red-200" }
       : { label: "Advisory", cls: "bg-amber-100 text-amber-700 border-amber-200" };
+
+  if (inspection.pre_purchase && inspection.verdict) {
+    const { data: performer } = inspection.performed_by
+      ? await admin.auth.admin.getUserById(inspection.performed_by)
+      : { data: null };
+    return (
+      <PrePurchaseReport
+        garage={{
+          name: garageLabel({ orgName: garageName, locationName: inspection.location?.name ?? null, address: null }),
+          address: inspection.location?.address ?? null,
+          phone: org?.phone ?? null,
+          logoUrl: org?.logo_url ?? null,
+        }}
+        customerName={inspection.job?.customer?.full_name ?? null}
+        vehicle={[vehicle?.year, vehicle?.make, vehicle?.model].filter(Boolean).join(" ")}
+        registration={vehicle?.registration ?? null}
+        inspectedOn={(inspection.completed_at ?? inspection.sent_at ?? "").slice(0, 10)}
+        inspector={(performer?.user?.user_metadata?.full_name as string | undefined)?.trim() || null}
+        miles={inspection.job?.odometer_miles ?? null}
+        verdict={inspection.verdict}
+        facts={inspection.vehicle_facts}
+        items={items.map(({ media, ...it }) => ({
+          ...it,
+          photos: media.map((m) => urlMap.get(m.storage_path)).filter((u): u is string => !!u),
+        }))}
+      />
+    );
+  }
 
   // Sections in first-appearance order, advisories first within the report.
   const sections = [...new Set(items.map((i) => i.section))];

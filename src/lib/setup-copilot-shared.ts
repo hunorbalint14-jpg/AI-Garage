@@ -203,6 +203,7 @@ export type ServiceDraft = {
   durationMinutes: number;
   vatTreatment: VatTreatment;
   hint?: string;
+  prePurchase?: boolean;
   /** Copied from another branch: that service's own setting, when it differs from the card's. */
   vatIncluded?: boolean;
   description?: string | null;
@@ -362,7 +363,7 @@ function parseServiceItem(raw: unknown, i: number): { error: string } | { item: 
     durationMinutes = d;
   }
   const vatTreatment: VatTreatment = template?.vatTreatment ?? (isVatTreatment(row.vat_treatment) ? row.vat_treatment : "standard");
-  return { item: { name, category, price: price.price, durationMinutes, vatTreatment, ...(template?.hint ? { hint: template.hint } : {}) } };
+  return { item: { name, category, price: price.price, durationMinutes, vatTreatment, ...(template?.hint ? { hint: template.hint } : {}), ...(template?.prePurchase ? { prePurchase: true } : {}) } };
 }
 
 /**

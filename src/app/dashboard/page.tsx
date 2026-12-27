@@ -182,7 +182,7 @@ export default async function CustomerDashboard() {
       const locId =
         ((custRowRes as { data: { preferred_location_id: string | null } | null }).data
           ?.preferred_location_id as string | null) ?? location.id;
-      const services = await cachedActiveServices(locId);
+      const services = (await cachedActiveServices(locId)).filter((s) => !s.pre_purchase);
       const rx = winner.kind === "mot" ? /mot/i : /service/i;
       const service =
         services.find((s) => rx.test(s.name) || rx.test(s.category ?? "")) ?? null;

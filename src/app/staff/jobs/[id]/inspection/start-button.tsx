@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { startInspection } from "./actions";
 
-export function StartInspectionButton({ jobId }: { jobId: string }) {
+export function StartInspectionButton({ jobId, label }: { jobId: string; label: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export function StartInspectionButton({ jobId }: { jobId: string }) {
         }}
         loading={pending}
       >
-        Start health check
+        {label}
       </Button>
       {error && <p className="text-sm text-ws-red">{error}</p>}
     </div>

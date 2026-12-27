@@ -116,6 +116,7 @@ async function listServices(ctx: ToolContext): Promise<string> {
     .select("id, name, category, price, duration_minutes")
     .eq("location_id", ctx.locationId)
     .eq("active", true)
+    .eq("pre_purchase", false)
     .order("name");
   type Row = { id: string; name: string; category: string; price: number | null; duration_minutes: number | null };
   const rows = (data ?? []) as Row[];
@@ -179,6 +180,7 @@ async function createBooking(
     .select("id, name, category, duration_minutes")
     .eq("id", serviceId)
     .eq("location_id", ctx.locationId)
+    .eq("pre_purchase", false)
     .maybeSingle();
   if (!service) return { result: "That service id doesn't exist — call list_services again." };
 

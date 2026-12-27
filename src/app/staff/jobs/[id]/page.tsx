@@ -62,6 +62,7 @@ async function existingAuthProp(
     : null;
 }
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { isPrePurchaseJob } from "@/lib/pre-purchase-server";
 import { JobTimeTracking, type TimeEntryView } from "./job-time-tracking";
 import { HighVoltageSection } from "./high-voltage-section";
 import { OdometerSection } from "./odometer-section";
@@ -357,7 +358,13 @@ export default async function JobDetailPage({
         />
       )}
 
-      {evhcEnabled && <InspectionCard jobId={job.id} summary={await inspectionSummary(admin, job.id)} />}
+      {evhcEnabled && (
+        <InspectionCard
+          jobId={job.id}
+          summary={await inspectionSummary(admin, job.id)}
+          prePurchase={await isPrePurchaseJob(admin, job.id)}
+        />
+      )}
 
       {/* Outstanding advisories from EARLIER checks on this vehicle (#497
           Phase 6) — this job's own check is excluded. */}
