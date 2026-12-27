@@ -62,7 +62,11 @@ for (const path of SECTIONS) {
 // here it lands back on /staff rather than on the sign-in page.)
 test("an open page reloads itself at the 12-hour limit", async ({ page }) => {
   await page.clock.install();
+  // The page-view beacon goes out once the page is interactive, which is also
+  // when the timer starts. "load" alone fires earlier.
+  const interactive = page.waitForRequest("**/api/collect");
   await page.goto("/staff");
+  await interactive;
   let loads = 0;
   page.on("load", () => loads++);
   await page.clock.fastForward("12:00:01");
