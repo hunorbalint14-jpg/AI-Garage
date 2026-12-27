@@ -20,7 +20,9 @@ fi
   zcat "$in/schema.sql.gz"
   # Load rows as they were: no triggers, no foreign-key order.
   echo "set session_replication_role = replica;"
-  zcat "$in/data.sql.gz"
+  # Skip Supabase's own tables that have no rows: this project may be on another
+  # version of them, with columns or whole tables missing.
+  zcat "$in/data.sql.gz" | sed -E '/^COPY "(auth|storage)"\..* FROM stdin;$/{N;/\n\\\.$/d}'
   zcat "$in/history-schema.sql.gz" "$in/history-data.sql.gz" "$in/triggers.sql.gz"
 } | sql --single-transaction -o /dev/null
 

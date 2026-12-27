@@ -10,9 +10,8 @@ mkdir -p "$out"
 dump() { npx --yes supabase@2.122.1 db dump --db-url "$SUPABASE_DB_URL" "$@"; }
 
 dump -f "$out/schema.sql"
-# latency_samples is page-timing telemetry, and most of the database's size. The
-# storage tables are empty and a restore isn't allowed to write to them.
-dump -f "$out/data.sql" --data-only --use-copy -x public.latency_samples,storage.buckets_vectors,storage.vector_indexes
+# latency_samples is page-timing telemetry, and most of the database's size.
+dump -f "$out/data.sql" --data-only --use-copy -x public.latency_samples
 # Migration history, so a restored project doesn't run every migration again.
 dump -f "$out/history-schema.sql" --schema supabase_migrations
 dump -f "$out/history-data.sql" --data-only --use-copy --schema supabase_migrations
