@@ -114,9 +114,9 @@ export function VisitFields({ state, classes, disabled }: { state: ReturnType<ty
               onValueChange={setAddress}
               onPick={(found, text) => {
                 setAddress(found?.line || text);
-                if (!found?.postcode) return;
-                setPostcode(found.postcode);
-                state.lookUp(found.postcode);
+                // Google sometimes has no postcode. Never keep the last address's postcode and fee.
+                setPostcode(found?.postcode ?? "");
+                state.lookUp(found?.postcode ?? "");
               }}
             />
           </div>

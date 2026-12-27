@@ -77,7 +77,10 @@ export function StaffVisitFields({
                 onValueChange={setAddress}
                 onPick={(found, text) => {
                   setAddress(found?.line || text);
-                  if (found?.postcode) setPostcode(found.postcode);
+                  // Google sometimes has no postcode. Never keep the last address's postcode and fee.
+                  setPostcode(found?.postcode ?? "");
+                  setFee("");
+                  setNote(null);
                 }}
               />
             </div>

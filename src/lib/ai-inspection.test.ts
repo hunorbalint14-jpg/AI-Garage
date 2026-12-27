@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { parseRewriteResponse } from "./ai-inspection";
+import { describe, expect, it, vi } from "vitest";
+
+const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock("@/lib/ai-allowance", () => ({ assertAiAllowance: vi.fn() }));
+vi.mock("@/lib/ai-usage", () => ({ recordAiUsage: vi.fn() }));
+vi.mock("@anthropic-ai/sdk", () => ({ default: class { messages = { create }; } }));
+
+const { parseRewriteResponse, rewriteInspectionFindings } = await import("./ai-inspection");
 
 const IDS = ["a", "b", "c"];
 
@@ -66,5 +72,18 @@ describe("parseRewriteResponse", () => {
     const out = parseRewriteResponse(raw, IDS, 0);
     expect(out[0].summary).toHaveLength(1000);
     expect(out[0].repair).toHaveLength(200);
+  });
+});
+
+describe("rewriteInspectionFindings", () => {
+  it("tells the model when the reader doesn't own the car", async () => {
+    create.mockResolvedValue({ content: [{ type: "text", text: '{"findings":[]}' }], usage: {} });
+    const findings = [{ id: "a", section: "Bodywork", label: "Dents", rag: "amber" as const, note: "small dent" }];
+    for (const prePurchase of [true, false]) {
+      await rewriteInspectionFindings({ vehicle: "Ford", findings, catalogue: [], prePurchase });
+    }
+    const [buyer, owner] = create.mock.calls.map(([request]) => request.messages[0].content);
+    expect(buyer).toContain("does not own it");
+    expect(owner).not.toContain("does not own it");
   });
 });

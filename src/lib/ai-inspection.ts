@@ -54,6 +54,9 @@ Respond with ONLY a JSON object, no markdown fences, in exactly this shape:
 {"findings":[{"id":"<finding id>","summary":"...","repair":"..." ,"catalogue":1}]}
 Use JSON null for repair/catalogue when not applicable. Include every finding id you were given exactly once.`;
 
+const PRE_PURCHASE =
+  '\n\nThis is a pre-purchase inspection. The reader is deciding whether to buy the car and does not own it. Write "the car", never "your car" or "your vehicle". Explain what each finding means for someone about to buy it.';
+
 const ResponseSchema = z.object({
   findings: z.array(
     z.object({
@@ -100,6 +103,8 @@ export async function rewriteInspectionFindings(
     findings: FindingInput[];
     catalogue: CatalogueLine[];
     aiBrief?: string | null;
+    /** The reader is thinking of buying the car, so it isn't theirs. */
+    prePurchase?: boolean;
   },
   ctx?: AiUsageContext,
 ): Promise<FindingRewrite[]> {
@@ -129,7 +134,7 @@ export async function rewriteInspectionFindings(
     system: [{ type: "text", text: SYSTEM + aiBriefSystemBlock(input.aiBrief), cache_control: { type: "ephemeral" } }],
     messages: [{
       role: "user",
-      content: `Vehicle: ${vehicle || "not specified"}\n\nFindings (JSON):\n${findingsJson}\n\nPrice list:\n${priceList}`,
+      content: `Vehicle: ${vehicle || "not specified"}${input.prePurchase ? PRE_PURCHASE : ""}\n\nFindings (JSON):\n${findingsJson}\n\nPrice list:\n${priceList}`,
     }],
   });
   if (ctx) await recordAiUsage({ ...ctx, model: MODEL, usage: response.usage });

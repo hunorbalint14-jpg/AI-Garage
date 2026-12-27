@@ -51,9 +51,9 @@ const visit = {
 };
 const paid = { paid_at: "2027-01-01T00:00:00Z", paid_amount_pence: 15600 };
 
-function setUp(booking: Partial<typeof visit> = {}, place = "both") {
+function setUp(booking: Partial<typeof visit> = {}, place = "both", vatRegistered = true) {
   const db = createTableFake({
-    organizations: [{ id: "o_test", name: "Test Garage", vat_registered: true }],
+    organizations: [{ id: "o_test", name: "Test Garage", vat_registered: vatRegistered }],
     locations: [{ id: "l_test", address: "1 Garage Lane", inspection_visits: { place, travelMinutes: 45, atOnce: 1 } }],
     customers: [{ id: "c_1", organization_id: "o_test", full_name: "Bea Buyer", email: "bea@example.test", phone: null }],
     services: [{ id: "s_1", location_id: "l_test", name: "Inspection", price: 120, vat_included: true, vat_treatment: "standard", pre_purchase: true }],
@@ -135,6 +135,12 @@ describe("a booked visit", () => {
     tables = setUp({ ...paid, paid_amount_pence: 3600, covered_by_plan: true });
     await startBooking("b_1");
     expect(tables.job_items).toMatchObject([{ description: "Inspection", unit_price: 100 }, { unit_price: 0 }]);
+  });
+
+  it("bills the full advertised prices when the garage isn't VAT registered", async () => {
+    const tables = setUp({}, "both", false);
+    await startBooking("b_1");
+    expect(tables.job_items).toMatchObject([{ unit_price: 120, vat_rate: 0 }, { unit_price: 36, vat_rate: 0 }]);
   });
 
   it("gets its fee from the garage once, when the distance wasn't known", async () => {
