@@ -191,16 +191,10 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
   // an unconfirmed one, confirms the email), so it goes ONLY to the invitee's
   // own inbox. There is no copy for the inviter.
 
-  // For location-scoped invites land them on that location. For org-scoped
-  // (admin) invites we land on the inviter's current location — the location
-  // switcher lets them hop to any other after sign-in.
-  const targetSlug = (scope === "location" && locationId
-    ? (await admin.from("locations").select("slug").eq("id", locationId).maybeSingle()).data?.slug
-    : null) ?? ctx.location.slug;
   const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email,
-    options: { redirectTo: tenantAuthCallbackUrl(targetSlug) },
+    options: { redirectTo: tenantAuthCallbackUrl(ctx.organization.slug) },
   });
   if (linkErr) return { error: linkErr.message };
   const inviteLink = linkData.properties.action_link;
@@ -449,7 +443,7 @@ export async function resetStaffPassword(email: string): Promise<LinkResult> {
   const { data, error } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email: targetUser.email,
-    options: { redirectTo: tenantAuthCallbackUrl(ctx.location.slug) },
+    options: { redirectTo: tenantAuthCallbackUrl(ctx.organization.slug) },
   });
   if (error) return { error: error.message };
 

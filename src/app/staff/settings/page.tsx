@@ -300,7 +300,7 @@ export default async function SettingsPage({
                   <p className="text-xs font-medium text-muted-foreground">{l.name}</p>
                   <pre className="rounded-md bg-muted px-3 py-2 text-xs font-mono whitespace-pre-wrap break-all select-all">
 {`<iframe
-  src="https://${l.slug}.${ROOT_HOST}/book"
+  src="https://${ctx.organization.slug}.${ROOT_HOST}/book?branch=${l.slug}"
   width="100%"
   height="680"
   style="border:none;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.08)"
@@ -485,7 +485,7 @@ export default async function SettingsPage({
               Locations
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Each location gets its own subdomain and customer list.
+              Your branches share one website address and customer list.
             </p>
           </div>
 
@@ -493,7 +493,6 @@ export default async function SettingsPage({
             locations={locations}
             primaryLocationId={ctx.organization.primary_location_id}
             canManage={isOwner}
-            rootHost={ROOT_HOST}
             guidedSetup={guidedSetup}
           />
 

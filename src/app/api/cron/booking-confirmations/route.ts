@@ -112,7 +112,8 @@ export async function GET(request: NextRequest) {
   const branch = { orgName: garageName, locationName: location.name, address: location.address };
   const where = garageLabel(branch);
   // Self-serve reschedule/cancel in the customer portal (org-slug subdomain).
-  const manageUrl = tenantPortalUrl(location.organization?.slug ?? location.slug);
+  const orgSlug = location.organization?.slug ?? location.slug;
+  const manageUrl = tenantPortalUrl(orgSlug);
 
   let sent = 0;
   let skippedNoContact = 0;
@@ -153,7 +154,7 @@ export async function GET(request: NextRequest) {
       .is("confirmation_sent_at", null);
     if (stampError) continue;
 
-    const confirmUrl = tenantBookingConfirmUrl(location.slug, booking.id, token);
+    const confirmUrl = tenantBookingConfirmUrl(orgSlug, booking.id, token);
     const firstName = customer.full_name?.split(" ")[0] ?? "there";
     const when = new Date(booking.scheduled_at).toLocaleString("en-GB", {
       weekday: "long",

@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentTenant } from "@/lib/tenant-data";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { releaseCoverage } from "@/lib/service-plans";
 import { sendEmail, tenantPortalUrl } from "@/lib/email";
@@ -20,30 +20,28 @@ async function getCustomerAndBooking(bookingId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated." as string, customer: null, booking: null, org: null, location: null };
 
-  const headersList = await headers();
-  const slug = headersList.get("x-tenant-slug");
-  if (!slug) return { error: "Garage not found.", customer: null, booking: null, org: null, location: null };
+  const tenant = await getCurrentTenant();
+  if (!tenant) return { error: "Garage not found.", customer: null, booking: null, org: null, location: null };
 
   const admin = createAdminClient();
 
-  const [locationRes, bookingRes] = await Promise.all([
-    admin
-      .from("locations")
-      .select("id, name, address, organization:organizations!organization_id(id, slug, name, phone)")
-      .eq("slug", slug)
-      .maybeSingle(),
-    admin
-      .from("bookings")
-      .select("id, customer_id, scheduled_at, type, status, location_id, duration_minutes, visit_postcode, visit_address, visit_travel_minutes")
-      .eq("id", bookingId)
-      .maybeSingle(),
-  ]);
+  const { data: bookingRow } = await admin
+    .from("bookings")
+    .select("id, customer_id, scheduled_at, type, status, location_id, duration_minutes, visit_postcode, visit_address, visit_travel_minutes")
+    .eq("id", bookingId)
+    .maybeSingle();
+  const booking = bookingRow as { id: string; customer_id: string | null; scheduled_at: string; type: string; status: string; location_id: string; duration_minutes: number | null; visit_postcode: string | null; visit_address: string | null; visit_travel_minutes: number | null } | null;
+  if (!booking) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
 
-  const location = locationRes.data as { id: string; name: string; address: string | null; organization: { id: string; slug: string; name: string; phone: string | null } | null } | null;
-  const booking = bookingRes.data as { id: string; customer_id: string | null; scheduled_at: string; type: string; status: string; location_id: string; duration_minutes: number | null; visit_postcode: string | null; visit_address: string | null; visit_travel_minutes: number | null } | null;
-
-  if (!location || !booking || !location.organization) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
-  if (booking.location_id !== location.id) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
+  // The booking's own branch, as long as it belongs to this garage.
+  const { data: locationRow } = await admin
+    .from("locations")
+    .select("id, name, address, organization:organizations!organization_id(id, slug, name, phone)")
+    .eq("id", booking.location_id)
+    .eq("organization_id", tenant.organization.id)
+    .maybeSingle();
+  const location = locationRow as { id: string; name: string; address: string | null; organization: { id: string; slug: string; name: string; phone: string | null } | null } | null;
+  if (!location?.organization) return { error: "Not found.", customer: null, booking: null, org: null, location: null };
 
   // Verify customer owns this booking (customers are org-scoped, not per-branch)
   const { data: customer } = await admin

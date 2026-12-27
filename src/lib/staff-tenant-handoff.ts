@@ -69,35 +69,26 @@ export function rootHandoffUrl(
 export async function findTenantSlugForUser(userId: string): Promise<string | null> {
   const admin = createAdminClient();
 
-  // Org-level membership (owners / admins) — find first location in their org
-  const { data: orgMembership } = await admin
+  // Org-level membership (owners / admins). limit(1): someone at several garages
+  // or branches still lands on one of them.
+  const { data: orgMembership } = (await admin
     .from("org_users")
-    .select("organization_id")
+    .select("organization:organizations(slug)")
     .eq("user_id", userId)
-    .maybeSingle();
+    .limit(1)
+    .maybeSingle()) as { data: { organization: { slug: string } | null } | null };
+  if (orgMembership?.organization) return orgMembership.organization.slug;
 
-  if (orgMembership) {
-    const { data: location } = await admin
-      .from("locations")
-      .select("slug")
-      .eq("organization_id", orgMembership.organization_id)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (location) return location.slug;
-  }
-
-  // Location-level staff membership
+  // Branch-level staff membership
   const { data: locMembership } = (await admin
     .from("location_users")
-    .select("location:locations(slug)")
+    .select("location:locations(organization:organizations!organization_id(slug))")
     .eq("user_id", userId)
+    .limit(1)
     .maybeSingle()) as {
-    data: { location: { slug: string } | null } | null;
+    data: { location: { organization: { slug: string } | null } | null } | null;
   };
-  if (locMembership?.location) return locMembership.location.slug;
-
-  return null;
+  return locMembership?.location?.organization?.slug ?? null;
 }
 
 // Mint the handoff for an ALREADY-AUTHENTICATED user. Takes only the user id:

@@ -79,6 +79,7 @@ type LocationRow = {
   chase_prelive_debt: boolean | null;
   organization: {
     id: string;
+    slug: string;
     name: string;
     phone: string | null;
     ai_brief: string | null;
@@ -163,7 +164,7 @@ export async function GET(request: NextRequest) {
 
   let locationsQuery = admin
     .from("locations")
-    .select("id, slug, name, address, live_at, first_run_cap, chase_prelive_debt, organization:organizations!organization_id(id, name, phone, ai_brief)");
+    .select("id, slug, name, address, live_at, first_run_cap, chase_prelive_debt, organization:organizations!organization_id(id, slug, name, phone, ai_brief)");
   if (filterLocationId) locationsQuery = locationsQuery.eq("id", filterLocationId);
 
   const { data: locations } = (await locationsQuery) as { data: LocationRow[] | null };
@@ -201,7 +202,7 @@ export async function GET(request: NextRequest) {
     const garageName = garageLabel({ orgName, locationName: location.name });
     const addrLine = addressOneLine(location.address);
     const locationFooter = addrLine ? `\n\n📍 ${addrLine}` : "";
-    const bookingUrl = tenantBookingUrl(location.slug);
+    const bookingUrl = tenantBookingUrl(org?.slug ?? location.slug);
     const bookingCta = { url: bookingUrl, label: "Book your appointment" };
     const smsWithLink = (body: string) => `${body}${addrLine ? `\n📍 ${addrLine}` : ""}\nBook: ${bookingUrl}`;
 
