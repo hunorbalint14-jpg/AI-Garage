@@ -4,7 +4,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReminderButton } from "./reminder-button";
-import { DeleteVehicleButton } from "./delete-buttons";
+import { VehicleMenu } from "./delete-buttons";
 import { DraftMessagePanel } from "./draft-message-panel";
 import { StaffDiagnostic } from "./staff-diagnostic";
 import { GdprPanel } from "./gdpr-panel";
@@ -512,7 +512,7 @@ export default async function CustomerDetailPage({
                           {[v.year, v.make, v.model].filter(Boolean).join(" ") || "—"}
                         </span>
                       </span>
-                      <span className="flex flex-wrap gap-2.5 text-xs">
+                      <span className="flex flex-wrap items-center gap-2.5 text-xs">
                         <Link
                           href={`/staff/bookings/new?customer=${customer.id}&vehicle=${v.id}`}
                           className="text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
@@ -531,7 +531,7 @@ export default async function CustomerDetailPage({
                         >
                           Edit
                         </Link>
-                        <DeleteVehicleButton vehicleId={v.id} customerId={customer.id} />
+                        <VehicleMenu vehicleId={v.id} customerId={customer.id} registration={v.registration} />
                       </span>
                     </div>
 

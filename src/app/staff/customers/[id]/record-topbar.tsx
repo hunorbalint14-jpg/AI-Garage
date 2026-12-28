@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
-import { DeleteCustomerButton } from "./delete-buttons";
+import { CustomerMenu } from "./delete-buttons";
 
-// Back / Edit / Delete rail above the record. `Esc` returns to the list — via
+// Back / Edit / More rail above the record. `Esc` returns to the list — via
 // router.back() when the record was opened from it, so the list comes back with
 // its search, segment and page intact rather than reset.
 export function RecordTopBar({ customerId, canDelete }: { customerId: string; canDelete: boolean }) {
@@ -50,7 +50,7 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
         >
           Edit
         </Link>
-        {canDelete && <DeleteCustomerButton customerId={customerId} />}
+        {canDelete && <CustomerMenu customerId={customerId} />}
       </div>
     </div>
   );

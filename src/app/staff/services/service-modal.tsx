@@ -1,9 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { MoreVertical } from "lucide-react";
 import { upsertService, toggleServiceActive, deleteService } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -172,12 +180,22 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
           <p className="text-xs text-muted-foreground">{service.duration_minutes} min{options.vatRegistered && ` · ${(service.vat_treatment ?? "standard") === "standard" ? `VAT ${service.vat_included ? "incl." : "excl."}` : "No VAT"}`}</p>
         </div>
       </div>
-      <div className="flex gap-2 pt-1 border-t">
-        <button type="button" onClick={() => setEditing(true)} disabled={pending} className="text-xs underline text-muted-foreground hover:text-foreground">Edit</button>
-        <button type="button" onClick={handleToggle} disabled={pending} className="text-xs underline text-muted-foreground hover:text-foreground">
-          {service.active ? "Deactivate" : "Activate"}
-        </button>
-        <button type="button" onClick={handleDelete} disabled={pending} className="text-xs underline text-red-500 hover:text-ws-red">Delete</button>
+      <div className="flex items-center justify-between gap-2 border-t pt-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)} disabled={pending}>Edit</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+            aria-label={`More actions for ${service.name}`}
+            disabled={pending}
+          >
+            <MoreVertical />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onClick={handleToggle}>{service.active ? "Deactivate" : "Activate"}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={handleDelete}>Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
