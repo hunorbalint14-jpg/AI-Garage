@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Zap } from "lucide-react";
+import { Phone, Zap } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addJobItem, removeJobItem, completeJob, reopenJob, deleteJob, updateJob, sendReviewRequest, suggestLabourTime } from "../actions";
+import { addJobItem, completeJob, reopenJob, deleteJob, updateJob, sendReviewRequest, suggestLabourTime } from "../actions";
 import { createInvoiceFromJob, sendInvoice } from "../../invoices/actions";
 import { VoiceNotes } from "./voice-notes";
 import { ItemRow } from "./item-row";
@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
-import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
+import { PhoneLink } from "@/components/phone-link";
+import { Plate, WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { serviceNetUnitPrice, vatRateFor, isVatTreatment } from "@/lib/vat";
 import { labourPrefillPrice } from "@/lib/labour-rate";
 import type { LabourSource } from "@/lib/labour-history";
@@ -80,6 +81,7 @@ export function JobDetail({
   canRequestReview,
   labourRate,
   vatRegistered,
+  children,
 }: {
   job: Job;
   items: JobItem[];
@@ -94,12 +96,16 @@ export function JobDetail({
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate: number | null;
   vatRegistered: boolean;
+  /** The cards between the description and the quotes. */
+  children: React.ReactNode;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [suggestPending, startSuggest] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [mainError, setMainError] = useState<string | null>(null);
+  const [itemError, setItemError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const detailsForm = useRef<HTMLFormElement>(null);
   const [detailsSaving, startDetailsSave] = useTransition();
@@ -152,6 +158,7 @@ export function JobDetail({
 
   const isOpen = job.status === "open";
   const isInvoiced = job.status === "invoiced";
+  const canEmailInvoice = !!job.customer?.email;
 
   const labourTotal = items.filter((i) => i.type === "labour").reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
   const partsTotal = items.filter((i) => i.type === "part").reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
@@ -160,13 +167,13 @@ export function JobDetail({
 
   function handleAddItem(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
+    setItemError(null);
     const form = e.currentTarget;
     const formData = new FormData(form);
     startTransition(async () => {
       const result = await addJobItem(job.id, formData);
       if ("error" in result) {
-        setError(result.error);
+        setItemError(result.error);
       } else {
         form.reset();
         setItemDesc("");
@@ -198,14 +205,6 @@ export function JobDetail({
     });
   }
 
-  function handleRemoveItem(itemId: string) {
-    setError(null);
-    startTransition(async () => {
-      const result = await removeJobItem(job.id, itemId);
-      if ("error" in result) setError(result.error);
-    });
-  }
-
   // Runs when the reader leaves a changed field, and from the button.
   function saveDetails() {
     if (!isOpen || !detailsForm.current) return;
@@ -223,11 +222,11 @@ export function JobDetail({
       confirmLabel: "Mark complete",
     });
     if (!ok) return;
-    setError(null);
+    setMainError(null);
     const details = detailsForm.current ? new FormData(detailsForm.current) : undefined;
     startTransition(async () => {
       const result = await completeJob(job.id, details);
-      if ("error" in result) setError(result.error);
+      if ("error" in result) setMainError(result.error);
     });
   }
 
@@ -258,10 +257,11 @@ export function JobDetail({
   }
 
   function handleCreateInvoice() {
-    setError(null);
+    const showError = canEmailInvoice ? setError : setMainError;
+    showError(null);
     startTransition(async () => {
       const result = await createInvoiceFromJob(job.id);
-      if ("error" in result) setError(result.error);
+      if ("error" in result) showError(result.error);
       else router.push(`/staff/invoices/${result.invoiceId}`);
     });
   }
@@ -273,16 +273,16 @@ export function JobDetail({
       confirmLabel: "Send invoice",
     });
     if (!ok) return;
-    setError(null);
+    setMainError(null);
     startTransition(async () => {
       const result = await createInvoiceFromJob(job.id);
       if ("error" in result) {
-        setError(result.error);
+        setMainError(result.error);
         return;
       }
       const sendResult = await sendInvoice(result.invoiceId);
       if ("error" in sendResult) {
-        setError(`Invoice created, but send failed: ${sendResult.error}`);
+        setMainError(`Invoice created, but send failed: ${sendResult.error}`);
         router.push(`/staff/invoices/${result.invoiceId}`);
         return;
       }
@@ -304,66 +304,72 @@ export function JobDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            Job card
-            {job.high_voltage && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-ws-amber-bg px-2 py-0.5 text-xs font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-300">
-                <Zap className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                High voltage
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Created {new Date(job.created_at).toLocaleDateString("en-GB")}
-            {job.completed_at && ` · Completed ${new Date(job.completed_at).toLocaleDateString("en-GB")}`}
-          </p>
+      {/* Stays in view, so nobody works on the wrong car. The negative top undoes
+          the page's own padding; the right padding clears the fixed help and
+          bell buttons. */}
+      <div className="sticky -top-6 z-[5] sm:-top-14 -mx-6 border-b border-ws-border bg-[#0e1014] px-6 py-3 sm:pr-32 lg:-mx-8 lg:pl-8">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="flex flex-col items-start gap-1 text-base font-semibold sm:flex-row sm:items-center sm:gap-2 sm:text-lg">
+              {job.vehicle ? <Plate reg={job.vehicle.registration} className="text-sm" /> : "Job card"}
+              <span className="max-w-full truncate empty:hidden">{[job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ")}</span>
+            </h1>
+            <div className="mt-1 flex min-w-0 items-center gap-2 text-sm">
+              <WorkshopBadge tone={STATUS_TONE[job.status] ?? "neutral"} className="shrink-0">
+                {job.status}
+              </WorkshopBadge>
+              {job.high_voltage && (
+                <span title="High voltage" className="shrink-0">
+                  <Zap aria-hidden className="h-4 w-4 fill-amber-400 text-amber-500" />
+                  <span className="sr-only">High voltage</span>
+                </span>
+              )}
+              {job.customer && (
+                <Link href={`/staff/customers/${job.customer.id}`} className="truncate underline">
+                  {job.customer.full_name ?? "Unknown"}
+                </Link>
+              )}
+            </div>
+          </div>
+          {job.customer?.phone && (
+            <PhoneLink
+              phone={job.customer.phone}
+              aria-label={`Call ${job.customer.full_name ?? "the customer"} on ${job.customer.phone}`}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm"
+            >
+              <Phone aria-hidden className="h-4 w-4" />
+              <span className="hidden sm:inline">{job.customer.phone}</span>
+            </PhoneLink>
+          )}
+          {isOpen ? (
+            <Button className="h-10" onClick={handleComplete} loading={pending}>
+              Mark complete
+            </Button>
+          ) : !isInvoiced && canInvoice ? (
+            <Button className="h-10" onClick={canEmailInvoice ? handleCreateAndSendInvoice : handleCreateInvoice} loading={pending}>
+              {canEmailInvoice ? "Send invoice" : "Create invoice"}
+            </Button>
+          ) : null}
         </div>
-        <WorkshopBadge tone={STATUS_TONE[job.status] ?? "neutral"} className="shrink-0 mt-1">
-          {job.status}
-        </WorkshopBadge>
+        {mainError && (
+          <p role="alert" className="mt-2 text-sm text-ws-red">
+            {mainError}
+          </p>
+        )}
       </div>
 
-      <section className="rounded-lg border p-4">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">Customer & Vehicle</h2>
-        <dl className="grid grid-cols-[140px_1fr] gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Customer</dt>
-          <dd>
-            {job.customer ? (
-              <Link href={`/staff/customers/${job.customer.id}`} className="underline">
-                {job.customer.full_name ?? "Unknown"}
-              </Link>
-            ) : "—"}
-          </dd>
-          <dt className="text-muted-foreground">Vehicle</dt>
-          <dd>
-            {job.vehicle ? (
-              <span>
-                <span className="font-mono">{job.vehicle.registration}</span>
-                {(job.vehicle.make || job.vehicle.model) && (
-                  <span className="text-muted-foreground"> — {[job.vehicle.year, job.vehicle.make, job.vehicle.model].filter(Boolean).join(" ")}</span>
-                )}
-              </span>
-            ) : "—"}
-          </dd>
-        </dl>
-      </section>
-
-      {isOpen && <VoiceNotes jobId={job.id} />}
-
-      {isOpen && (
-        <QuoteBuilder
-          jobId={job.id}
-          products={products}
-          canSend={canSendQuotes}
-          labourRate={labourRate}
-          vatRegistered={vatRegistered}
-          vehicle={job.vehicle}
-        />
-      )}
-
-      <QuoteList quotes={quotes} />
+      <p className="-mt-2 text-sm text-muted-foreground">
+        Created {new Date(job.created_at).toLocaleDateString("en-GB")}
+        {job.completed_at && ` · Completed ${new Date(job.completed_at).toLocaleDateString("en-GB")}`}
+        {job.booking_id && (
+          <>
+            {" · "}
+            <Link href={`/staff/bookings/${job.booking_id}`} className="underline">
+              View booking
+            </Link>
+          </>
+        )}
+      </p>
 
       <form
         ref={detailsForm}
@@ -412,6 +418,23 @@ export function JobDetail({
         )}
       </form>
 
+      {children}
+
+      {isOpen && <VoiceNotes jobId={job.id} />}
+
+      {isOpen && (
+        <QuoteBuilder
+          jobId={job.id}
+          products={products}
+          canSend={canSendQuotes}
+          labourRate={labourRate}
+          vatRegistered={vatRegistered}
+          vehicle={job.vehicle}
+        />
+      )}
+
+      <QuoteList quotes={quotes} />
+
       <section className="rounded-lg border">
         <div className="flex items-center justify-between gap-3 p-4 border-b">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Items</h2>
@@ -425,8 +448,8 @@ export function JobDetail({
         {items.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No items yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left">
+          <table className="block w-full text-sm sm:table">
+            <thead className="hidden bg-muted/50 text-left sm:table-header-group">
               <tr>
                 <th className="px-4 py-2 font-medium">Description</th>
                 <th className="px-4 py-2 font-medium">Type</th>
@@ -436,7 +459,7 @@ export function JobDetail({
                 {isOpen && <th className="px-4 py-2" />}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block sm:table-row-group">
               {items.map((it) => (
                 <ItemRow
                   key={it.id}
@@ -447,37 +470,35 @@ export function JobDetail({
                   initialQuantity={it.quantity}
                   initialUnitPrice={it.unit_price}
                   editable={isOpen}
-                  onRemove={() => handleRemoveItem(it.id)}
-                  removePending={pending}
                 />
               ))}
             </tbody>
-            <tfoot className="bg-muted/30 text-sm">
+            <tfoot className="block border-t bg-muted/30 py-2 text-sm sm:table-footer-group">
               {labourTotal > 0 && (
-                <tr className="border-t">
+                <tr className="flex justify-between sm:table-row sm:border-t">
                   <td colSpan={4} className="px-4 py-1.5 text-right text-muted-foreground">Labour</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">{formatGBP(labourTotal)}</td>
-                  {isOpen && <td />}
+                  {isOpen && <td className="hidden sm:table-cell" />}
                 </tr>
               )}
               {partsTotal > 0 && (
-                <tr>
+                <tr className="flex justify-between sm:table-row">
                   <td colSpan={4} className="px-4 py-1.5 text-right text-muted-foreground">Parts</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">{formatGBP(partsTotal)}</td>
-                  {isOpen && <td />}
+                  {isOpen && <td className="hidden sm:table-cell" />}
                 </tr>
               )}
               {otherTotal > 0 && (
-                <tr>
+                <tr className="flex justify-between sm:table-row">
                   <td colSpan={4} className="px-4 py-1.5 text-right text-muted-foreground">Other</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">{formatGBP(otherTotal)}</td>
-                  {isOpen && <td />}
+                  {isOpen && <td className="hidden sm:table-cell" />}
                 </tr>
               )}
-              <tr className="border-t-2">
+              <tr className="flex justify-between sm:table-row sm:border-t-2">
                 <td colSpan={4} className="px-4 py-2 text-right font-semibold">Subtotal (ex. VAT)</td>
                 <td className="px-4 py-2 text-right tabular-nums font-semibold">{formatGBP(subtotal)}</td>
-                {isOpen && <td />}
+                {isOpen && <td className="hidden sm:table-cell" />}
               </tr>
             </tfoot>
           </table>
@@ -626,6 +647,11 @@ export function JobDetail({
               </div>
               <Button type="submit" loading={pending}>Add</Button>
             </div>
+            {itemError && (
+              <p role="alert" className="text-sm text-ws-red">
+                {itemError}
+              </p>
+            )}
             <input type="hidden" name="labourSource" value={labourFrom ?? ""} />
             {labourError && <p className="text-xs text-ws-red">{labourError}</p>}
             {labourTimes && (
@@ -644,21 +670,11 @@ export function JobDetail({
       </section>
 
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Actions</h2>
+        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">More actions</h2>
         <div className="flex flex-wrap gap-2">
-          {isOpen && (
-            <Button onClick={handleComplete} disabled={pending}>
-              Mark complete
-            </Button>
-          )}
           {!isOpen && !isInvoiced && (
             <>
-              {canInvoice && job.customer?.email && (
-                <Button onClick={handleCreateAndSendInvoice} loading={pending}>
-                  Create & send invoice
-                </Button>
-              )}
-              {canInvoice && (
+              {canInvoice && canEmailInvoice && (
                 <Button variant="outline" onClick={handleCreateInvoice} disabled={pending}>
                   Create invoice (draft)
                 </Button>

@@ -4,8 +4,10 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
 import { listLocationStaff } from "@/lib/staff-directory";
-import { cachedBays } from "@/lib/location-cache";
+import { cachedActiveServices, cachedBays } from "@/lib/location-cache";
+import { whyServiceIsFixed } from "@/lib/booking-edit";
 import { TechnicianSelector } from "@/components/staff/technician-selector";
+import { PhoneLink } from "@/components/phone-link";
 import { assignBookingTechnician } from "../actions";
 import { BookingActions } from "./booking-actions";
 import { BaySelector } from "./bay-selector";
@@ -37,6 +39,8 @@ type Booking = VisitInfo & {
   location_id: string;
   card_on_file_at: string | null;
   covered_by_plan: boolean;
+  service_id: string | null;
+  from_quote_id: string | null;
   no_show_charged_at: string | null;
   no_show_charge_amount_pence: number | null;
   no_show_charge_error: string | null;
@@ -68,7 +72,7 @@ export default async function BookingDetailPage({
     admin
       .from("bookings")
       .select(
-        `id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, covered_by_plan, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at, paid_at, paid_amount_pence, ${VISIT_COLUMNS}`,
+        `id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, service_id, from_quote_id, card_on_file_at, covered_by_plan, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at, paid_at, paid_amount_pence, ${VISIT_COLUMNS}`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -94,6 +98,19 @@ export default async function BookingDetailPage({
   const job = jobRes.data as LinkedJob | null;
   const refund = booking.status === "cancelled" ? await onlinePaymentToRefund(admin, booking.id) : null;
   const toPay = booking.service?.pre_purchase ? await inspectionToPay(admin, booking.id) : null;
+
+  const editable = booking.status === "scheduled";
+  const [services, { data: cars }] = editable
+    ? await Promise.all([
+        cachedActiveServices(ctx.location.id),
+        admin
+          .from("vehicles")
+          .select("id, registration, make, model")
+          .eq("organization_id", ctx.organization.id)
+          .eq("customer_id", booking.customer?.id ?? "")
+          .order("created_at"),
+      ])
+    : [[], { data: null }];
 
   const hasContact = !!(booking.customer?.email || booking.customer?.phone);
 
@@ -162,7 +179,9 @@ export default async function BookingDetailPage({
           {booking.customer?.phone && (
             <>
               <dt className="text-muted-foreground">Phone</dt>
-              <dd>{booking.customer.phone}</dd>
+              <dd>
+                <PhoneLink phone={booking.customer.phone} />
+              </dd>
             </>
           )}
           <dt className="text-muted-foreground">Vehicle</dt>
@@ -286,6 +305,22 @@ export default async function BookingDetailPage({
         noShowChargedAt={booking.no_show_charged_at}
         noShowChargeAmountPence={booking.no_show_charge_amount_pence}
         noShowChargeError={booking.no_show_charge_error}
+        details={
+          editable
+            ? {
+                type: typeLabel(booking.type),
+                serviceId: booking.service_id,
+                durationMinutes: booking.duration_minutes,
+                vehicleId: booking.vehicle?.id ?? null,
+                notes: booking.notes,
+                services: services.filter((s) => !s.pre_purchase).map((s) => ({ id: s.id, name: s.name, minutes: s.duration_minutes })),
+                vehicles: booking.service?.pre_purchase
+                  ? null
+                  : (cars ?? []).map((v) => ({ id: v.id, label: [v.registration, v.make, v.model].filter(Boolean).join(" ") })),
+                serviceFixed: whyServiceIsFixed(booking),
+              }
+            : null
+        }
       />
     </div>
   );

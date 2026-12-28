@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { updateFleetCompany, deleteFleetCompany, assignCustomerToFleet } from "../actions";
 import { Button } from "@/components/ui/button";
+import { PhoneLink } from "@/components/phone-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
@@ -86,7 +87,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
         <div>
           <h1 className="text-2xl font-bold">{company.name}</h1>
           {company.contact_name && <p className="text-sm text-muted-foreground">{company.contact_name}</p>}
-          {company.contact_phone && <p className="text-sm text-muted-foreground">{company.contact_phone}</p>}
+          {company.contact_phone && <p className="text-sm text-muted-foreground"><PhoneLink phone={company.contact_phone} /></p>}
           {company.contact_email && <p className="text-sm text-muted-foreground">{company.contact_email}</p>}
         </div>
         <div className="flex gap-2 shrink-0">
@@ -217,7 +218,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
                       <Link href={`/staff/customers/${c.id}`} className="underline">{c.full_name ?? "—"}</Link>
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">{c.email ?? "—"}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{c.phone ?? "—"}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{c.phone ? <PhoneLink phone={c.phone} /> : "—"}</td>
                     <td className="px-4 py-2">{vehicles.filter((v) => v.customer_id === c.id).length}</td>
                     <td className="px-4 py-2 text-right">
                       <button type="button" onClick={() => handleRemoveCustomer(c.id)} disabled={pending}

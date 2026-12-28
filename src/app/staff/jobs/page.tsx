@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listLocationStaff } from "@/lib/staff-directory";
-import { MicroLabel, Plate, WorkshopBadge } from "@/components/staff/workshop";
+import { ChipButton, MicroLabel, Plate, WorkshopBadge } from "@/components/staff/workshop";
+import { hasPermission } from "@/lib/permissions";
 import { DemoChip } from "@/components/staff/demo-chip";
 import { JobFilters } from "./job-filters";
 import { InvoiceButton } from "./invoice-button";
@@ -194,7 +195,14 @@ export default async function JobsPage({
             Workshop floor
           </h1>
         </div>
-        <JobFilters initialQ={query} staff={staff} assignee={assignee} />
+        <div className="flex flex-wrap items-center gap-2">
+          <JobFilters initialQ={query} staff={staff} assignee={assignee} />
+          {hasPermission(ctx, "bookings") && (
+            <ChipButton variant="primary" href="/staff/jobs/new">
+              + New job
+            </ChipButton>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

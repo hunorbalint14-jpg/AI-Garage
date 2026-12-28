@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { EditDetails, type EditableDetails } from "./edit-details";
 
 type Props = {
   bookingId: string;
@@ -26,6 +27,8 @@ type Props = {
   noShowChargedAt?: string | null;
   noShowChargeAmountPence?: number | null;
   noShowChargeError?: string | null;
+  /** Set while the booking can still be corrected. */
+  details?: EditableDetails | null;
 };
 
 const fmtGBP = (pence: number) =>
@@ -45,12 +48,13 @@ export function BookingActions({
   noShowChargedAt = null,
   noShowChargeAmountPence = null,
   noShowChargeError = null,
+  details = null,
 }: Props) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [changingTime, setChangingTime] = useState(false);
+  const [changing, setChanging] = useState<"time" | "details" | null>(null);
   const [chargeInfo, setChargeInfo] = useState<string | null>(null);
 
   const isFinal = status === "complete" || status === "cancelled" || status === "no_show";
@@ -96,7 +100,7 @@ export function BookingActions({
         notifyCustomer: form.get("tell") === "on",
       });
       if ("error" in result) setError(result.error);
-      else setChangingTime(false);
+      else setChanging(null);
     });
   }
 
@@ -192,11 +196,21 @@ export function BookingActions({
         {status === "scheduled" && (
           <Button
             variant="outline"
-            onClick={() => setChangingTime((open) => !open)}
-            aria-expanded={changingTime}
+            onClick={() => setChanging((open) => (open === "time" ? null : "time"))}
+            aria-expanded={changing === "time"}
             disabled={pending}
           >
             Change time
+          </Button>
+        )}
+        {details && (
+          <Button
+            variant="outline"
+            onClick={() => setChanging((open) => (open === "details" ? null : "details"))}
+            aria-expanded={changing === "details"}
+            disabled={pending}
+          >
+            Edit service, car or notes
           </Button>
         )}
         {!isFinal && (
@@ -220,7 +234,10 @@ export function BookingActions({
           Delete
         </Button>
       </div>
-      {changingTime && status === "scheduled" && (
+      {details && changing === "details" && (
+        <EditDetails bookingId={bookingId} details={details} onDone={() => setChanging(null)} />
+      )}
+      {changing === "time" && status === "scheduled" && (
         <form onSubmit={handleChangeTime} className="flex flex-col items-start gap-3 rounded-md border p-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newTime">New date and time</Label>

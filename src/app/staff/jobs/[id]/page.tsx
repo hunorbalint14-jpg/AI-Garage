@@ -263,151 +263,10 @@ export default async function JobDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link
-          href={job.booking_id ? `/staff/bookings/${job.booking_id}` : "/staff/bookings"}
-          className="text-sm text-muted-foreground underline"
-        >
-          ← Back to {job.booking_id ? "booking" : "bookings"}
+        <Link href="/staff/jobs" className="text-sm text-muted-foreground underline">
+          ← Back to jobs
         </Link>
       </div>
-
-      <section className="rounded-lg border p-4">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">
-          Assigned technician
-        </h2>
-        <TechnicianSelector
-          entityId={job.id}
-          staff={staff}
-          currentUserId={job.assigned_to}
-          assignAction={assignJobTechnician}
-        />
-      </section>
-
-      <OdometerSection jobId={job.id} initialMiles={job.odometer_miles} />
-
-      {tyreCareEnabled &&
-        job.vehicle &&
-        (await (async () => {
-          const rec = await balancePromptFor(admin, job.vehicle!.id, ctx.organization.id);
-          return rec ? <BalancePrompt recommendation={rec} /> : null;
-        })())}
-
-      {visit && <VisitDetails visit={visit as unknown as VisitInfo} />}
-
-      <HighVoltageSection
-        jobId={job.id}
-        initialHighVoltage={job.high_voltage}
-        warning={hvWarningFor({
-          highVoltage: job.high_voltage,
-          assigneeName: job.assigned_to ? (staffNames.get(job.assigned_to) ?? "Assigned technician") : null,
-          assigneeLevel: assigneeQual?.ev_level ?? null,
-          assigneeExpiresAt: assigneeQual?.ev_expires_at ?? null,
-          locationHasQualified: qualRows.some((q) => isHvQualified(q.ev_level) && !qualExpired(q.ev_expires_at)),
-        })}
-      />
-
-      <JobTimeTracking
-        jobId={job.id}
-        entries={timeEntries}
-        estimateMinutes={estimateMinutes}
-        currentUserId={ctx.user.id}
-      />
-
-      {/* Per-job P&L (#502) — revenue-permission roles only. */}
-      {hasPermission(ctx, "revenue") &&
-        (await (async () => {
-          const { data: orgRow } = await admin
-            .from("organizations")
-            .select("labour_cost_rate")
-            .eq("id", ctx.organization.id)
-            .maybeSingle();
-          const rate = (orgRow as { labour_cost_rate: number | null } | null)?.labour_cost_rate ?? null;
-          const clocked = timeEntries.reduce((s, t) => s + (t.minutes ?? 0), 0);
-          const margin = computeJobMargin(
-            items.map((it) => ({
-              type: it.type,
-              quantity: it.quantity,
-              unit_price: it.unit_price,
-              unit_cost: it.unit_cost,
-            })),
-            clocked,
-            rate !== null ? Number(rate) : null,
-          );
-          return <MarginStrip margin={margin} rateConfigured={rate !== null} />;
-        })())}
-
-      {await (async () => {
-        const settings = await orgAuthorisationSettings(admin, ctx.organization.id);
-        return (
-          <AuthorisePanel
-            jobId={job.id}
-            items={items.map((it) => ({
-              description: it.description,
-              type: it.type,
-              quantity: it.quantity,
-              unit_price: it.unit_price,
-              vat_rate: it.vat_rate ?? 20,
-            }))}
-            terms={settings.terms}
-            thresholdPct={settings.thresholdPct}
-            customerName={job.customer?.full_name ?? null}
-            existing={await existingAuthProp(admin, job.id)}
-            pendingReauth={await pendingReauthProp(admin, job.id)}
-          />
-        );
-      })()}
-
-      {documentsEnabled && hasPermission(ctx, "bookings") && (
-        <DocumentsCard
-          jobId={job.id}
-          documents={await listJobDocuments(admin, job.id)}
-          summariesEnabled={summariesEnabled}
-          jobRegistration={job.vehicle?.registration ?? null}
-        />
-      )}
-
-      {evhcEnabled && (
-        <InspectionCard
-          jobId={job.id}
-          summary={await inspectionSummary(admin, job.id)}
-          prePurchase={await isPrePurchaseJob(admin, job.id)}
-        />
-      )}
-
-      {/* Outstanding advisories from EARLIER checks on this vehicle (#497
-          Phase 6) — this job's own check is excluded. */}
-      {evhcEnabled && job.vehicle && (
-        <DeferredWorkPanel
-          findings={(await deferredFindingsForVehicles(admin, [job.vehicle.id], { excludeJobId: job.id })).get(job.vehicle.id) ?? []}
-        />
-      )}
-
-      {/* MOT disbursement guardrail (VTAXPER48000, docs/mtd-readiness.md
-          WS6): a subcontracting branch may only pass on the EXACT amount
-          the test centre charged as outside-scope — markup must be a
-          separate standard-rated line, else VAT is due on the whole fee. */}
-      {await (async () => {
-        const hasOutsideScope = items.some(
-          (it) => it.vat_treatment === "outside_scope" || (!it.vat_treatment && Number(it.vat_rate) === 0),
-        );
-        if (!hasOutsideScope) return null;
-        const { data: loc } = await admin
-          .from("locations")
-          .select("mot_subcontracted")
-          .eq("id", ctx.location.id)
-          .maybeSingle();
-        if ((loc as { mot_subcontracted: boolean | null } | null)?.mot_subcontracted !== true) return null;
-        return (
-          <div className="rounded-md border border-ws-amber/40 bg-ws-amber-bg px-4 py-3">
-            <p className="text-sm font-medium text-ws-amber">Subcontracted MOT — check the VAT split</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              This branch subcontracts MOTs, so the VAT-free line must be exactly what the test
-              centre charged you — no more. Charging the customer extra? Add the markup as its own
-              standard-rated line, or HMRC treats the whole fee as VATable (VTAXPER48000).
-            </p>
-          </div>
-        );
-      })()}
 
       <JobDetail
         job={job}
@@ -421,7 +280,145 @@ export default async function JobDetailPage({
         canRequestReview={hasPermission(ctx, "reminders")}
         labourRate={labourRate}
         vatRegistered={orgRes.data?.vat_registered !== false}
-      />
+      >
+        <section className="rounded-lg border p-4">
+          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">
+            Assigned technician
+          </h2>
+          <TechnicianSelector
+            entityId={job.id}
+            staff={staff}
+            currentUserId={job.assigned_to}
+            assignAction={assignJobTechnician}
+          />
+        </section>
+
+        <OdometerSection jobId={job.id} initialMiles={job.odometer_miles} />
+
+        {tyreCareEnabled &&
+          job.vehicle &&
+          (await (async () => {
+            const rec = await balancePromptFor(admin, job.vehicle!.id, ctx.organization.id);
+            return rec ? <BalancePrompt recommendation={rec} /> : null;
+          })())}
+
+        {visit && <VisitDetails visit={visit as unknown as VisitInfo} />}
+
+        <HighVoltageSection
+          jobId={job.id}
+          initialHighVoltage={job.high_voltage}
+          warning={hvWarningFor({
+            highVoltage: job.high_voltage,
+            assigneeName: job.assigned_to ? (staffNames.get(job.assigned_to) ?? "Assigned technician") : null,
+            assigneeLevel: assigneeQual?.ev_level ?? null,
+            assigneeExpiresAt: assigneeQual?.ev_expires_at ?? null,
+            locationHasQualified: qualRows.some((q) => isHvQualified(q.ev_level) && !qualExpired(q.ev_expires_at)),
+          })}
+        />
+
+        <JobTimeTracking
+          jobId={job.id}
+          entries={timeEntries}
+          estimateMinutes={estimateMinutes}
+          currentUserId={ctx.user.id}
+        />
+
+        {/* Per-job P&L (#502) — revenue-permission roles only. */}
+        {hasPermission(ctx, "revenue") &&
+          (await (async () => {
+            const { data: orgRow } = await admin
+              .from("organizations")
+              .select("labour_cost_rate")
+              .eq("id", ctx.organization.id)
+              .maybeSingle();
+            const rate = (orgRow as { labour_cost_rate: number | null } | null)?.labour_cost_rate ?? null;
+            const clocked = timeEntries.reduce((s, t) => s + (t.minutes ?? 0), 0);
+            const margin = computeJobMargin(
+              items.map((it) => ({
+                type: it.type,
+                quantity: it.quantity,
+                unit_price: it.unit_price,
+                unit_cost: it.unit_cost,
+              })),
+              clocked,
+              rate !== null ? Number(rate) : null,
+            );
+            return <MarginStrip margin={margin} rateConfigured={rate !== null} />;
+          })())}
+
+        {await (async () => {
+          const settings = await orgAuthorisationSettings(admin, ctx.organization.id);
+          return (
+            <AuthorisePanel
+              jobId={job.id}
+              items={items.map((it) => ({
+                description: it.description,
+                type: it.type,
+                quantity: it.quantity,
+                unit_price: it.unit_price,
+                vat_rate: it.vat_rate ?? 20,
+              }))}
+              terms={settings.terms}
+              thresholdPct={settings.thresholdPct}
+              customerName={job.customer?.full_name ?? null}
+              existing={await existingAuthProp(admin, job.id)}
+              pendingReauth={await pendingReauthProp(admin, job.id)}
+            />
+          );
+        })()}
+
+        {documentsEnabled && hasPermission(ctx, "bookings") && (
+          <DocumentsCard
+            jobId={job.id}
+            documents={await listJobDocuments(admin, job.id)}
+            summariesEnabled={summariesEnabled}
+            jobRegistration={job.vehicle?.registration ?? null}
+          />
+        )}
+
+        {evhcEnabled && (
+          <InspectionCard
+            jobId={job.id}
+            summary={await inspectionSummary(admin, job.id)}
+            prePurchase={await isPrePurchaseJob(admin, job.id)}
+          />
+        )}
+
+        {/* Outstanding advisories from EARLIER checks on this vehicle (#497
+            Phase 6) — this job's own check is excluded. */}
+        {evhcEnabled && job.vehicle && (
+          <DeferredWorkPanel
+            findings={(await deferredFindingsForVehicles(admin, [job.vehicle.id], { excludeJobId: job.id })).get(job.vehicle.id) ?? []}
+          />
+        )}
+
+        {/* MOT disbursement guardrail (VTAXPER48000, docs/mtd-readiness.md
+            WS6): a subcontracting branch may only pass on the EXACT amount
+            the test centre charged as outside-scope — markup must be a
+            separate standard-rated line, else VAT is due on the whole fee. */}
+        {await (async () => {
+          const hasOutsideScope = items.some(
+            (it) => it.vat_treatment === "outside_scope" || (!it.vat_treatment && Number(it.vat_rate) === 0),
+          );
+          if (!hasOutsideScope) return null;
+          const { data: loc } = await admin
+            .from("locations")
+            .select("mot_subcontracted")
+            .eq("id", ctx.location.id)
+            .maybeSingle();
+          if ((loc as { mot_subcontracted: boolean | null } | null)?.mot_subcontracted !== true) return null;
+          return (
+            <div className="rounded-md border border-ws-amber/40 bg-ws-amber-bg px-4 py-3">
+              <p className="text-sm font-medium text-ws-amber">Subcontracted MOT — check the VAT split</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                This branch subcontracts MOTs, so the VAT-free line must be exactly what the test
+                centre charged you — no more. Charging the customer extra? Add the markup as its own
+                standard-rated line, or HMRC treats the whole fee as VATable (VTAXPER48000).
+              </p>
+            </div>
+          );
+        })()}
+      </JobDetail>
     </div>
   );
 }

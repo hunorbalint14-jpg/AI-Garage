@@ -26,6 +26,7 @@ type PaletteAction = { label: string; href: string; icon: LucideIcon; navKey: st
 
 const ACTIONS: PaletteAction[] = [
   { label: "New booking", href: "/staff/bookings/new", icon: CalendarPlus, navKey: "bookings" },
+  { label: "New job", href: "/staff/jobs/new", icon: Wrench, navKey: "jobs" },
   { label: "New quote", href: "/staff/quotes/new", icon: FileText, navKey: "quotes" },
   { label: "New customer", href: "/staff/customers/new", icon: UserPlus, navKey: "customers" },
   { label: "Go to settings", href: "/staff/settings", icon: Settings, navKey: "settings" },

@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import {
   searchCustomersForPicker,
   type PickerCustomer,
+  type PickerVehicle,
 } from "@/app/staff/customer-picker-actions";
-import { NewCustomerFields } from "@/components/staff/new-customer-fields";
+import { NewCustomerFields, NewVehicleField } from "@/components/staff/new-customer-fields";
 
 // Typeahead replacement for the old "ship every customer + vehicle to the
 // client and filter in a <select>" pattern. Searches server-side per debounced
@@ -50,6 +51,7 @@ export function CustomerVehiclePicker({
   const [results, setResults] = useState<PickerCustomer[]>([]);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [addingCar, setAddingCar] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,13 +96,17 @@ export function CustomerVehiclePicker({
   }
 
   function pickCustomer(customer: PickerCustomer) {
+    // The car they were found by, or the only one they have.
+    const typed = query.replace(/\s/g, "").toUpperCase();
+    const car =
+      customer.vehicles.find((v) => typed && v.registration.replace(/\s/g, "").toUpperCase().includes(typed)) ??
+      (customer.vehicles.length === 1 ? customer.vehicles[0] : null);
     setSelected(customer);
-    setVehicleId("");
     setNote(null);
     setQuery("");
     setOpen(false);
     onCustomerChange?.(customer);
-    onVehicleChange?.("");
+    pickVehicle(car?.id ?? "");
   }
 
   function pickAdded(customer: PickerCustomer, newVehicleId: string, problem: string | null) {
@@ -110,8 +116,15 @@ export function CustomerVehiclePicker({
     setAdding(false);
   }
 
+  function pickAddedCar(vehicle: PickerVehicle) {
+    setSelected((c) => c && { ...c, vehicles: [...c.vehicles, vehicle] });
+    pickVehicle(vehicle.id);
+    setAddingCar(false);
+  }
+
   function clearCustomer() {
     setSelected(null);
+    setAddingCar(false);
     setNote(null);
     setVehicleId("");
     onCustomerChange?.(null);
@@ -236,7 +249,9 @@ export function CustomerVehiclePicker({
         )}
       </div>
 
-      {showVehicle && (
+      {showVehicle && selected && addingCar ? (
+        <NewVehicleField customerId={selected.id} onAdded={pickAddedCar} onCancel={() => setAddingCar(false)} />
+      ) : showVehicle && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="vehicle-picker">{vehicleLabel}</Label>
           <select
@@ -257,6 +272,16 @@ export function CustomerVehiclePicker({
               </option>
             ))}
           </select>
+          {selected && (
+            <button
+              type="button"
+              onClick={() => setAddingCar(true)}
+              disabled={disabled}
+              className="self-start text-xs text-muted-foreground underline hover:text-foreground"
+            >
+              Add another car
+            </button>
+          )}
         </div>
       )}
     </>

@@ -15,11 +15,12 @@ import { bayCapacityAt, isBayFreeAt, visitSlotFree } from "@/lib/bay-availabilit
 import { loadVisitBranch, quoteVisit } from "@/lib/visit-fee";
 import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAddressLine, visitFeeNote, type VisitDetails, type VisitQuote } from "@/lib/visits";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
+import { whyServiceIsFixed, type ServiceLock } from "@/lib/booking-edit";
 import { tellCustomer } from "@/lib/booking-messages";
 import { inspectionToPay } from "@/lib/booking-pay";
 import { refundInvoice } from "@/app/staff/invoices/actions";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
-import { formatDayHours, formatWeeklySummary, ukInstant } from "@/lib/business-hours";
+import { formatDayHours, formatWeeklySummary, ukDateTime, ukInstant } from "@/lib/business-hours";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
 import { quoteLineVat, serviceNetUnitPrice, invoicedVatRate, isVatTreatment, type VatTreatment } from "@/lib/vat";
@@ -640,6 +641,109 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   revalidatePath(`/staff/bookings/${bookingId}`);
   revalidatePath("/staff");
   return { success: true, jobId: job.id };
+}
+
+/**
+ * A car that's here now: a booking for this minute, started straight away, so
+ * the diary and the job card both know about it.
+ */
+export async function startWalkIn(
+  formData: FormData,
+): Promise<{ error: string } | { creditWarning: string } | { success: true; bookingId: string; jobId?: string }> {
+  if (!formData.get("vehicleId")) return { error: "Choose the car, or add it." };
+  formData.set("scheduledAt", ukDateTime(new Date()));
+  formData.set("confirmTime", "1");
+  const booked = await createBooking(formData);
+  if ("error" in booked || "creditWarning" in booked) return booked;
+  if ("timeWarning" in booked) return { error: booked.timeWarning };
+  // If only the start fails, the booking is there to start from.
+  const started = await startBooking(booked.bookingId);
+  return { success: true, bookingId: booked.bookingId, jobId: "jobId" in started ? started.jobId : undefined };
+}
+
+/** Corrects what a booking is for. Its time, bay and technician have their own actions. */
+export async function updateBookingDetails(bookingId: string, formData: FormData): Promise<UpdateBookingStatusResult> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
+  const admin = createAdminClient();
+
+  const { data } = await admin
+    .from("bookings")
+    .select("status, customer_id, vehicle_id, service_id, type, notes, duration_minutes, paid_at, covered_by_plan, from_quote_id, service:services(pre_purchase)")
+    .eq("id", bookingId)
+    .eq("location_id", ctx.location.id)
+    .maybeSingle();
+  const booking = data as unknown as (ServiceLock & {
+    status: string;
+    customer_id: string;
+    vehicle_id: string | null;
+    service_id: string | null;
+    type: string;
+    notes: string | null;
+    duration_minutes: number;
+  }) | null;
+  if (!booking) return { error: "Booking not found." };
+  if (booking.status !== "scheduled") return { error: "Work on this booking has started, so change it on the job card." };
+
+  const change: Record<string, string | null> = {
+    notes: (formData.get("notes") as string | null)?.trim() || null,
+  };
+
+  const vehicleId = formData.get("vehicleId") as string | null;
+  if (vehicleId !== null && vehicleId !== (booking.vehicle_id ?? "")) {
+    if (booking.service?.pre_purchase) return { error: "Cancel this booking and make a new one to inspect a different car." };
+    if (vehicleId) {
+      const { data: vehicle } = await admin
+        .from("vehicles")
+        .select("id")
+        .eq("id", vehicleId)
+        .eq("customer_id", booking.customer_id)
+        .eq("organization_id", ctx.organization.id)
+        .maybeSingle();
+      if (!vehicle) return { error: "Vehicle not found for this customer." };
+    }
+    change.vehicle_id = vehicleId || null;
+  }
+
+  const serviceId = formData.get("serviceId") as string | null;
+  if (serviceId && serviceId !== booking.service_id) {
+    const locked = whyServiceIsFixed(booking);
+    if (locked) return { error: locked };
+    const { data: service } = await admin
+      .from("services")
+      .select("id, name, pre_purchase")
+      .eq("id", serviceId)
+      .eq("location_id", ctx.location.id)
+      .eq("active", true)
+      .maybeSingle();
+    if (!service || service.pre_purchase) return { error: "That service can't be booked here." };
+    change.service_id = service.id;
+    change.type = service.name;
+  }
+
+  // First, because it can refuse: the bay may be busy for the longer time.
+  const minutes = Number(formData.get("durationMinutes") || booking.duration_minutes);
+  if (minutes !== booking.duration_minutes) {
+    const resized = await moveBooking({ bookingId, durationMinutes: minutes });
+    if ("error" in resized) return resized;
+  }
+
+  const { error } = await admin.from("bookings").update(change).eq("id", bookingId).eq("location_id", ctx.location.id);
+  if (error) return { error: error.message };
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "booking.update",
+    entityType: "booking",
+    entityId: bookingId,
+    metadata: { from: { service: booking.type, vehicle_id: booking.vehicle_id }, to: change },
+  });
+  revalidatePath(`/staff/bookings/${bookingId}`);
+  revalidatePath("/staff/bookings");
+  revalidatePath("/staff");
+  return { success: true };
 }
 
 export async function cancelBooking(bookingId: string, notifyCustomer: boolean): Promise<UpdateBookingStatusResult> {
