@@ -61,7 +61,7 @@ export function QuoteDetailActions({
   const [scheduledAt, setScheduledAt] = useState("");
   const [duration, setDuration] = useState("60");
   const [sendConfirmation, setSendConfirmation] = useState(true);
-  const [outOfHours, setOutOfHours] = useState<string | null>(null);
+  const [timeWarning, setTimeWarning] = useState<string | null>(null);
   const [creditWarning, setCreditWarning] = useState<string | null>(null);
   const [reminderChannels, setReminderChannels] = useState<Record<QuoteNotifyChannel, boolean>>(() => ({
     email: !!reminder?.hasEmail && (reminder.sentChannels.length === 0 || reminder.sentChannels.includes("email")),
@@ -138,7 +138,7 @@ export function QuoteDetailActions({
     });
   }
 
-  function handleConvert(confirmOutOfHours: boolean) {
+  function handleConvert(confirmTime: boolean) {
     setError(null);
     setInfo(null);
     if (!scheduledAt) {
@@ -151,11 +151,11 @@ export function QuoteDetailActions({
         scheduledAt,
         durationMinutes: parseInt(duration, 10) || 60,
         sendConfirmation,
-        confirmOutOfHours,
+        confirmTime,
         confirmCredit: !!creditWarning,
       });
       if ("error" in result) {
-        setOutOfHours(null);
+        setTimeWarning(null);
         setCreditWarning(null);
         setError(result.error);
         return;
@@ -164,8 +164,8 @@ export function QuoteDetailActions({
         setCreditWarning(result.creditWarning);
         return;
       }
-      if ("outOfHours" in result) {
-        setOutOfHours(result.outOfHours);
+      if ("timeWarning" in result) {
+        setTimeWarning(result.timeWarning);
         return;
       }
       router.push(`/staff/bookings/${result.bookingId}`);
@@ -271,7 +271,7 @@ export function QuoteDetailActions({
                 value={scheduledAt}
                 onChange={(e) => {
                   setScheduledAt(e.target.value);
-                  setOutOfHours(null);
+                  setTimeWarning(null);
                 }}
                 disabled={pending}
                 className="rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm text-foreground"
@@ -316,14 +316,14 @@ export function QuoteDetailActions({
                 </Button>
               </div>
             </div>
-          ) : outOfHours ? (
+          ) : timeWarning ? (
             <div className="rounded-md border border-ws-amber-border bg-ws-amber-bg p-2 text-sm text-ws-amber flex flex-col gap-2">
-              <p>{outOfHours}</p>
+              <p>{timeWarning}</p>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => handleConvert(true)} loading={pending}>
                   Book anyway
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setOutOfHours(null)} disabled={pending}>
+                <Button size="sm" variant="outline" onClick={() => setTimeWarning(null)} disabled={pending}>
                   Change time
                 </Button>
               </div>

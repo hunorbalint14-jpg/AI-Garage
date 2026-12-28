@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/confirm-provider";
 import { moveBooking } from "@/app/staff/bookings/actions";
 import type { BayRow, BookingSlot } from "@/lib/dashboard";
+import { stackLanes } from "./stack-lanes";
 import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
 
 // Shared bay timeline (UX review §1d): promoted from the dashboard's
@@ -274,7 +275,7 @@ export function BayTimeline({
     else router.push(`/staff/bookings/${b.id}`);
   }
 
-  function renderBlock(b: BookingSlot, rowIndex: number, unassignedLane: boolean) {
+  function renderBlock(b: BookingSlot, rowIndex: number, unassignedLane: boolean, lane: number, laneCount: number) {
     const startDate = new Date(b.scheduledAt);
     const startH = ukHours(startDate);
     const baseLeft = Math.max(0, (startH - DAY_START) * PX_PER_HOUR);
@@ -313,12 +314,14 @@ export function BayTimeline({
         onKeyDown={(e) => {
           if (e.key === "Enter") router.push(`/staff/bookings/${b.id}`);
         }}
-        className={`booking-block absolute inset-y-1.5 overflow-visible rounded-[2px] ${isNarrow ? "p-0" : "px-1.5 py-1"} ${
+        className={`booking-block absolute overflow-visible rounded-[2px] ${isNarrow ? "p-0" : "px-1.5 py-1"} ${
           canDrag ? "cursor-grab touch-none" : "cursor-pointer"
         } ${isDragging ? "z-30 opacity-90 shadow-lg" : ""}`}
         style={{
           left: leftPx,
           width: widthPx,
+          top: `calc(6px + (100% - 12px) * ${lane / laneCount})`,
+          height: `calc((100% - 12px) / ${laneCount} - ${laneCount > 1 ? 3 : 0}px)`,
           transform: laneShift ? `translateY(${laneShift}px)` : undefined,
           background: s.bg,
           // Unassigned bookings read as "not yet placed" — dashed outline.
@@ -438,7 +441,9 @@ export function BayTimeline({
         </div>
 
         {/* Bay rows */}
-        {rows.map((row, ri) => (
+        {rows.map((row, ri) => {
+          const { lanes, count: laneCount } = stackLanes(row.items);
+          return (
           <div
             key={row.id ?? "unassigned"}
             ref={(el) => {
@@ -449,7 +454,7 @@ export function BayTimeline({
                 ? "bg-[#1c1810]"
                 : ""
             }`}
-            style={{ minWidth: LABEL_W + TIMELINE_W }}
+            style={{ minWidth: LABEL_W + TIMELINE_W, minHeight: laneCount > 1 ? 12 + laneCount * 42 : undefined }}
           >
             <div
               className="sticky left-0 z-[1] flex shrink-0 flex-col justify-center border-r border-border bg-card px-3 py-2"
@@ -476,10 +481,11 @@ export function BayTimeline({
                   style={{ left: nowPx }}
                 />
               )}
-              {row.items.map((b) => renderBlock(b, ri, row.id === null && bays.length > 0))}
+              {row.items.map((b) => renderBlock(b, ri, row.id === null && bays.length > 0, lanes.get(b.id) ?? 0, laneCount))}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {effective.length === 0 && (
           <div className="w-full px-[22px] py-8 text-center font-mono text-xs text-muted-foreground">

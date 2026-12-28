@@ -175,6 +175,13 @@ export function ukInstant(dateTime: string): Date {
   return instantMinuteOfDay(summer.toISOString()) === minuteOfLocalDateTime(dateTime) ? summer : winter;
 }
 
+/** Why a customer can't have this time, or null. Staff may enter past bookings. */
+export function bookingTimeError(dateTime: string): string | null {
+  const at = ukInstant(dateTime);
+  if (isNaN(at.getTime())) return "Invalid date.";
+  return at <= new Date() ? "That time has passed. Please pick another time." : null;
+}
+
 // The other way round: what a UK clock shows at this moment, "YYYY-MM-DDTHH:mm".
 export function ukDateTime(at: Date): string {
   const date = at.toLocaleDateString("en-CA", { timeZone: APP_TZ });

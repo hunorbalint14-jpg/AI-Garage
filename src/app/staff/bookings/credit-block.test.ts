@@ -10,9 +10,9 @@ vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), tenantBookingUrl: vi.fn(() => "https://book.test") }));
 vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({ isBayFreeAt: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true, totalBays: 3 }), isBayFreeAt: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/account", () => ({ checkCredit: vi.fn() }));
-// Stop right after the credit step: a closed day returns outOfHours, which
+// Stop right after the credit step: a closed day returns timeWarning, which
 // proves the credit check let the booking through.
 vi.mock("@/lib/location-hours-check", () => ({
   checkLocationHoursAt: vi.fn(async () => ({ status: "closed_day", weekly: {} })),
@@ -59,13 +59,13 @@ describe("createBooking credit control", () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext({ orgRole: "owner" }));
     vi.mocked(checkCredit).mockResolvedValue({ state: "block", balance: 900, limit: 500 } as never);
     expect(await createBooking(form(false))).toEqual({ creditWarning: expect.stringMatching(/Credit limit reached/) });
-    expect(await createBooking(form(true))).toHaveProperty("outOfHours");
+    expect(await createBooking(form(true))).toHaveProperty("timeWarning");
   });
 
   it("still lets staff confirm through a warn-only overage", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(asStaff());
     vi.mocked(checkCredit).mockResolvedValue({ state: "warn", balance: 600, limit: 500 } as never);
     expect(await createBooking(form(false))).toEqual({ creditWarning: expect.stringMatching(/Over credit limit/) });
-    expect(await createBooking(form(true))).toHaveProperty("outOfHours");
+    expect(await createBooking(form(true))).toHaveProperty("timeWarning");
   });
 });

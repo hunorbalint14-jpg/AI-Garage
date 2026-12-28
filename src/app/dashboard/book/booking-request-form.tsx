@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { lookupRegistration } from "@/app/book/lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
+import { SlotPicker } from "@/components/slot-picker";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import { requestBooking } from "./actions";
 
@@ -33,23 +34,17 @@ type Props = {
   locations: { id: string; name: string; inspectionPlace: VisitPlace }[];
   servicesByLocation: Record<string, Service[]>;
   defaultLocationId: string;
+  defaultVehicleId: string;
   orgColor: string;
   paymentsEnabled: boolean;
   coverageByServiceId: Record<string, ServiceCoverage>;
 };
 
-function defaultDateTime() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(9, 0, 0, 0);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
 function fmtGbp(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-export function BookingRequestForm({ vehicles, locations, servicesByLocation, defaultLocationId, orgColor, paymentsEnabled, coverageByServiceId }: Props) {
+export function BookingRequestForm({ vehicles, locations, servicesByLocation, defaultLocationId, defaultVehicleId, orgColor, paymentsEnabled, coverageByServiceId }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -65,6 +60,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     setLocationId(next);
     const list = servicesByLocation[next] ?? [];
     setServiceId(list[0]?.id ?? "");
+    setAppointment(null);
   }
 
   const selectedService = useMemo(
@@ -72,7 +68,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     [services, serviceId],
   );
   const forBuyer = selectedService?.pre_purchase ?? false;
-  const [appointment, setAppointment] = useState(defaultDateTime);
+  const [appointment, setAppointment] = useState<string | null>(null);
   const [buyersCarMot, setBuyersCarMot] = useState<string | null>(null);
 
   const [, startLookup] = useTransition();
@@ -138,8 +134,9 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {locations.length > 1 ? (
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Branch</label>
+          <label htmlFor="book-branch" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Branch</label>
           <select
+            id="book-branch"
             name="locationId"
             disabled={pending}
             value={locationId}
@@ -157,8 +154,8 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
 
       {!forBuyer && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vehicle</label>
-          <select name="vehicleId" disabled={pending} className={inputClass}>
+          <label htmlFor="book-vehicle" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vehicle</label>
+          <select id="book-vehicle" name="vehicleId" defaultValue={defaultVehicleId} disabled={pending} className={inputClass}>
             <option value="">— No specific vehicle —</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
@@ -171,13 +168,18 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Appointment type</label>
+        <label htmlFor="book-type" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Appointment type</label>
         <select
+          id="book-type"
           name="serviceId"
           required
           disabled={pending}
           value={serviceId}
-          onChange={(e) => setServiceId(e.target.value)}
+          onChange={(e) => {
+            setServiceId(e.target.value);
+            // A free hour may not fit a longer service.
+            setAppointment(null);
+          }}
           className={inputClass}
         >
           {services.length > 0 ? (
@@ -227,22 +229,25 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         }}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Preferred date & time</label>
-        <input
-          name="scheduledAt"
-          type="datetime-local"
-          required
+      <fieldset disabled={pending} className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Date &amp; time</legend>
+        <SlotPicker
+          key={`${locationId}-${serviceId}-${visit.visit}`}
+          visit={visit.visit}
+          locationId={locationId}
+          durationMinutes={selectedService?.duration_minutes || 60}
           value={appointment}
-          onChange={(e) => setAppointment(e.target.value)}
-          disabled={pending}
-          className={inputClass}
+          onChange={setAppointment}
+          theme="dark"
+          primaryColor={orgColor}
         />
-      </div>
+        <input type="hidden" name="scheduledAt" value={appointment ?? ""} />
+      </fieldset>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Notes (optional)</label>
+        <label htmlFor="book-notes" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Notes (optional)</label>
         <textarea
+          id="book-notes"
           name="notes"
           rows={3}
           placeholder="Describe what you need or any concerns..."
@@ -254,7 +259,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       {forBuyer && (
         <BuyerAgreement
           motExpiry={buyersCarMot}
-          appointment={appointment}
+          appointment={appointment ?? ""}
           visit={visit.visit}
           className="text-sm text-gray-300"
           warningClassName="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-amber-200"
@@ -300,7 +305,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
 
       <button
         type="submit"
-        disabled={pending || services.length === 0 || !visit.ready}
+        disabled={pending || services.length === 0 || !visit.ready || !appointment}
         className="mt-2 rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-50"
         style={{ backgroundColor: orgColor }}
       >
@@ -308,6 +313,8 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
           ? willPayNow
             ? "Redirecting to payment…"
             : "Submitting…"
+          : !appointment
+          ? "Pick a time"
           : willPayNow
           ? `Pay ${fmtGbp(totalPence / 100)} and book`
           : "Request appointment"}

@@ -21,7 +21,8 @@ function discountedPence(priceGbp: number, config: DiscountConfig): number {
   return Math.max(0, pricePence - Math.round(computeMemberDiscount(priceGbp, config) * 100));
 }
 
-export default async function BookPage() {
+export default async function BookPage({ searchParams }: { searchParams: Promise<{ vehicle?: string }> }) {
+  const { vehicle } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -169,6 +170,7 @@ export default async function BookPage() {
             locations={locations}
             servicesByLocation={servicesByLocation}
             defaultLocationId={defaultLocationId}
+            defaultVehicleId={vehicles.find((v) => v.id === vehicle)?.id ?? vehicles[0]?.id ?? ""}
             orgColor={orgColor}
             paymentsEnabled={paymentsEnabled}
             coverageByServiceId={coverageByServiceId}

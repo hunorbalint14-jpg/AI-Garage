@@ -7,12 +7,12 @@ import { WEEKDAY_FULL, WEEKDAY_SHORT, weekdayOfLocalDate, APP_TZ } from "@/lib/b
 
 // Customer-facing slot picker (UX review F13): 7-day strip + 30-min slot grid,
 // brand-coloured, themable for the light /book widget and the dark customer
-// portal. NOT workshop-styled — this renders in front of customers.
+// portal, plus the staff booking form.
 //
 // value/onChange speak the same naive "YYYY-MM-DDTHH:mm" wall-time strings the
 // existing booking flows submit as scheduledAt.
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "staff";
 
 const THEME = {
   light: {
@@ -32,6 +32,15 @@ const THEME = {
     slotTaken: "border-white/5 bg-transparent text-white/25 line-through",
     helper: "text-white/50",
     skeleton: "bg-white/5",
+  },
+  staff: {
+    dayIdle: "border-border bg-card text-foreground hover:border-muted-foreground",
+    dayClosed: "border-border bg-transparent text-muted-foreground opacity-50",
+    dayLabel: "text-muted-foreground",
+    slotIdle: "border-border bg-card text-foreground hover:border-muted-foreground",
+    slotTaken: "border-border bg-transparent text-muted-foreground line-through opacity-50",
+    helper: "text-muted-foreground",
+    skeleton: "bg-muted",
   },
 } satisfies Record<Theme, Record<string, string>>;
 
@@ -62,12 +71,24 @@ export function SlotPicker({
   visit?: boolean;
 }) {
   const t = THEME[theme];
-  const [weekStart, setWeekStart] = useState(() => initialWeek?.[0]?.date ?? todayKey());
+  const valueDate = value?.slice(0, 10) ?? "";
+  const [weekStart, setWeekStart] = useState(
+    () => initialWeek?.[0]?.date ?? (valueDate > todayKey() ? valueDate : todayKey()),
+  );
   const [week, setWeek] = useState<SlotDay[] | null>(initialWeek ?? null);
   const [selectedDate, setSelectedDate] = useState<string | null>(
     value ? value.slice(0, 10) : null,
   );
   const [loading, startLoading] = useTransition();
+  // Follow a time typed outside the picker (the staff form's date box).
+  const [prevDate, setPrevDate] = useState(valueDate);
+  if (valueDate !== prevDate) {
+    setPrevDate(valueDate);
+    setSelectedDate(valueDate);
+    if (valueDate && (valueDate < weekStart || valueDate > addDays(weekStart, 6))) {
+      setWeekStart(valueDate > todayKey() ? valueDate : todayKey());
+    }
+  }
 
   // Fetch whenever the visible week changes (skipped when initialWeek already
   // covers the current weekStart).
@@ -106,7 +127,10 @@ export function SlotPicker({
           type="button"
           aria-label="Earlier week"
           disabled={atToday || loading}
-          onClick={() => setWeekStart(addDays(weekStart, -7))}
+          onClick={() => {
+            const earlier = addDays(weekStart, -7);
+            setWeekStart(earlier > todayKey() ? earlier : todayKey());
+          }}
           className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg border text-sm ${t.slotIdle} disabled:cursor-not-allowed disabled:opacity-30`}
         >
           ‹
@@ -173,7 +197,7 @@ export function SlotPicker({
                   }`}
                   style={
                     selected
-                      ? { backgroundColor: primaryColor, borderColor: primaryColor, color: "#fff" }
+                      ? { backgroundColor: primaryColor, borderColor: primaryColor, color: theme === "staff" ? "#0e1014" : "#fff" }
                       : undefined
                   }
                 >

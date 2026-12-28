@@ -881,7 +881,7 @@ export async function sendManualReminder(args: {
 // ---------------------------------------------------------------------------
 export type ConvertQuoteResult =
   | { error: string }
-  | { outOfHours: string }
+  | { timeWarning: string }
   // Account credit control (#504) — surfaced like out-of-hours: the dialog
   // shows it and re-submits confirmed.
   | { creditWarning: string }
@@ -892,7 +892,7 @@ export async function convertQuoteToBooking(args: {
   scheduledAt: string;
   durationMinutes?: number;
   sendConfirmation?: boolean;
-  confirmOutOfHours?: boolean;
+  confirmTime?: boolean;
   confirmCredit?: boolean;
 }): Promise<ConvertQuoteResult> {
   const ctx = await requireStaffContext();
@@ -931,7 +931,7 @@ export async function convertQuoteToBooking(args: {
   fd.set("notes", `Converted from quote: ${q.title ?? q.id}`);
   fd.set("fromQuoteId", q.id);
   if (args.sendConfirmation) fd.set("sendConfirmation", "on");
-  if (args.confirmOutOfHours) fd.set("confirmOutOfHours", "1");
+  if (args.confirmTime) fd.set("confirmTime", "1");
   if (args.confirmCredit) fd.set("confirmCredit", "1");
 
   const result = await createBooking(fd);

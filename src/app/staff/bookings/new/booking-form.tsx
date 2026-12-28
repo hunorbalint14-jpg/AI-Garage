@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBooking } from "../actions";
@@ -12,6 +12,7 @@ import type { PickerCustomer } from "@/app/staff/customer-picker-actions";
 import { dvlaLookup } from "@/app/staff/customers/actions";
 import type { VisitSettings } from "@/lib/visits";
 import { StaffVisitFields } from "./visit-fields";
+import { SlotPicker } from "@/components/slot-picker";
 
 type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
 type Bay = { id: string; name: string; description: string | null };
@@ -69,14 +70,11 @@ export function BookingForm({
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  // Out-of-hours warning from the server; while set, submitting again confirms
-  // through. Cleared when the time changes so the server re-checks.
-  const [oohWarning, setOohWarning] = useState<string | null>(null);
+  // Closed or full then, says the server; while set, submitting again confirms
+  // through. Cleared when the time or length changes so the server re-checks.
+  const [timeWarning, setTimeWarning] = useState<string | null>(null);
   const [creditWarning, setCreditWarning] = useState<string | null>(null);
-  const initialDateTime = useMemo(
-    () => defaultDateTime(searchParams.get("date")),
-    [searchParams],
-  );
+  const [scheduledAt, setScheduledAt] = useState(() => defaultDateTime(searchParams.get("date")));
 
   const [customer, setCustomer] = useState<PickerCustomer | null>(initialCustomer);
   const customerId = customer?.id ?? "";
@@ -98,6 +96,7 @@ export function BookingForm({
   const forBuyer = selectedService?.pre_purchase ?? false;
   const [visitChosen, setVisitChosen] = useState(inspectionPlace === "seller");
   const visit = forBuyer && inspectionPlace !== "garage" && visitChosen;
+  const slotMinutes = Math.min(480, Math.max(15, duration));
   const [carFound, setCarFound] = useState<string | null>(null);
 
   // Shows which car the plate belongs to, so a typo is caught before the visit.
@@ -112,8 +111,14 @@ export function BookingForm({
     );
   }
 
+  function pickTime(at: string) {
+    setScheduledAt(at);
+    setTimeWarning(null);
+  }
+
   function handleTypeChange(t: string) {
     setType(t);
+    setTimeWarning(null);
     const svc = services.find((s) => s.name === t);
     if (svc) {
       setDuration(svc.duration_minutes);
@@ -127,7 +132,7 @@ export function BookingForm({
     e.preventDefault();
     setError(null);
     const formData = new FormData(e.currentTarget);
-    if (oohWarning) formData.set("confirmOutOfHours", "1");
+    if (timeWarning) formData.set("confirmTime", "1");
     if (creditWarning) formData.set("confirmCredit", "1");
     startTransition(async () => {
       const result = await createBooking(formData);
@@ -135,8 +140,8 @@ export function BookingForm({
         setError(result.error);
       } else if ("creditWarning" in result) {
         setCreditWarning(result.creditWarning);
-      } else if ("outOfHours" in result) {
-        setOohWarning(result.outOfHours);
+      } else if ("timeWarning" in result) {
+        setTimeWarning(result.timeWarning);
       } else {
         router.push(`/staff/bookings/${result.bookingId}`);
       }
@@ -195,10 +200,10 @@ export function BookingForm({
             id="scheduledAt"
             name="scheduledAt"
             type="datetime-local"
-            defaultValue={initialDateTime}
+            value={scheduledAt}
             required
             disabled={pending}
-            onChange={() => setOohWarning(null)}
+            onChange={(e) => pickTime(e.target.value)}
           />
         </div>
 
@@ -212,12 +217,32 @@ export function BookingForm({
             max={480}
             step={15}
             value={duration}
-            onChange={(e) => setDuration(parseInt(e.target.value, 10) || 60)}
+            onChange={(e) => {
+              setDuration(parseInt(e.target.value, 10) || 60);
+              setTimeWarning(null);
+            }}
             required
             disabled={pending}
           />
         </div>
       </div>
+
+      <fieldset disabled={pending} className="flex flex-col gap-2 rounded-md border p-3">
+        <legend className="px-1 text-sm font-medium">Free times</legend>
+        <SlotPicker
+          key={`${slotMinutes}-${visit}`}
+          visit={visit}
+          locationId={activeLocationId}
+          durationMinutes={slotMinutes}
+          value={scheduledAt}
+          onChange={pickTime}
+          theme="staff"
+          primaryColor="#ffb020"
+        />
+        <p className="text-xs text-muted-foreground">
+          To squeeze a car in at a busy time, type it in the box above.
+        </p>
+      </fieldset>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="type">Type</Label>
@@ -291,11 +316,11 @@ export function BookingForm({
         Send confirmation to customer (email + SMS)
       </label>
 
-      {oohWarning && (
+      {timeWarning && (
         <div className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
           <span aria-hidden className="mt-0.5">⚠️</span>
           <p>
-            {oohWarning} Submit again to create it anyway, or pick a different time.
+            {timeWarning} Submit again to create it anyway, or pick a different time.
           </p>
         </div>
       )}
@@ -311,7 +336,7 @@ export function BookingForm({
 
       <div className="flex gap-2 pt-2">
         <Button type="submit" disabled={!customerId} loading={pending}>
-          {oohWarning ? "Create anyway" : "Create booking"}
+          {timeWarning ? "Create anyway" : "Create booking"}
         </Button>
         <Button
           type="button"

@@ -12,6 +12,7 @@ import { StatusFilter } from "./status-filter";
 import { visitSlot, type BookingRow } from "./booking-display";
 import { BookingTable, type BookingListRow } from "./booking-table";
 import { WeekStrip, type WeekDay } from "./week-strip";
+import { WeekColumns } from "./week-columns";
 import {
   parseMonthParam,
   buildMonthGrid,
@@ -71,6 +72,11 @@ function addDays(dateStr: string, n: number): string {
   return localDateParam(new Date(y, m - 1, d + n));
 }
 
+// The Monday of the week this date is in.
+function mondayOf(date: string): string {
+  return addDays(date, -((weekdayOfLocalDate(date) + 6) % 7));
+}
+
 export default async function BookingsPage({
   searchParams,
 }: {
@@ -115,7 +121,12 @@ export default async function BookingsPage({
       ? new Date(year, monthIdx, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" })
       : view === "list"
         ? "All bookings"
-        : titleDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+        : view === "week"
+          ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).formatRange(
+              new Date(`${mondayOf(theDate)}T00:00:00`),
+              new Date(`${addDays(mondayOf(theDate), 6)}T00:00:00`),
+            )
+          : titleDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // Date nav steps by view: day ±1, week ±7, month ±1 month.
   const navStep = view === "week" ? 7 : 1;
@@ -175,7 +186,7 @@ export default async function BookingsPage({
   );
 }
 
-// ── Day / Week: week strip + shared bay timeline ─────────────────────────
+// ── Day: week strip + shared bay timeline. Week: a column per day ─────────────────────────
 async function renderDaySurface({
   params,
   theDate,
@@ -194,8 +205,7 @@ async function renderDaySurface({
   specialHours: SpecialHours[];
 }) {
   const { assignee, status } = params;
-  // Monday-start week containing the selected date.
-  const weekStart = addDays(theDate, -((weekdayOfLocalDate(theDate) + 6) % 7));
+  const weekStart = mondayOf(theDate);
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   const weekStartD = ukInstant(`${weekDates[0]}T00:00`);
@@ -235,9 +245,17 @@ async function renderDaySurface({
       open: resolved.open,
       isToday: date === todayStr,
       selected: date === theDate,
-      href: hrefWith(params, { date }),
+      href: hrefWith(params, { date, view: "day" }),
     };
   });
+
+  if (params.view === "week") {
+    return (
+      <WeekColumns
+        days={days.map((d) => ({ ...d, bookings: all.filter((b) => instantDayKey(b.scheduled_at) === d.date) }))}
+      />
+    );
+  }
 
   const dayRows: BookingSlot[] = all
     .filter((b) => instantDayKey(b.scheduled_at) === theDate)
