@@ -2,6 +2,7 @@
 
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerFilters, searchWords } from "@/lib/customer-search";
 
 export type SearchHit = {
   /** Route to navigate to on selection. */
@@ -57,20 +58,20 @@ function fmtWhen(iso: string): string {
 // them — plus direct field matches (job description, quote title/slug, booking
 // notes). DVI quotes are reachable through their parent job's hit.
 export async function globalSearch(rawQuery: string): Promise<SearchResults> {
-  const q = rawQuery.trim();
-  if (q.length < 2) return EMPTY;
+  const words = searchWords(rawQuery);
+  if (words.join("").length < 2) return EMPTY;
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
-  const like = `%${q}%`;
+  const like = `%${words.join("%")}%`;
+
+  let customerQuery = admin
+    .from("customers")
+    .select("id, full_name, phone, email")
+    .eq("organization_id", ctx.organization.id);
+  for (const filter of customerFilters(words)) customerQuery = customerQuery.or(filter);
 
   const [custRes, vehRes, invRes] = await Promise.all([
-    admin
-      .from("customers")
-      .select("id, full_name, phone, email")
-      .eq("organization_id", ctx.organization.id)
-      .or(`full_name.ilike.${like},phone.ilike.${like},email.ilike.${like}`)
-      .order("full_name", { ascending: true })
-      .limit(ID_LIMIT),
+    customerQuery.order("full_name", { ascending: true }).limit(ID_LIMIT),
     admin
       .from("vehicles")
       .select("id, registration, make, model, customer:customers(id, full_name)")

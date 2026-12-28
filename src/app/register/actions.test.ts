@@ -104,4 +104,29 @@ describe("registerCustomer", () => {
     expect(db.tables.customers).toEqual([]);
     expect(sendCustomerConfirmationEmail).not.toHaveBeenCalled();
   });
+
+  // Issue #793
+  describe("someone staff already added", () => {
+    const jane = { id: "c_1", organization_id: "o_smith", email: "jo@example.com", full_name: "Jo (Golf)", phone: "07700900123", user_id: null as string | null };
+
+    it("gets a login and the emailed link, and the garage's record isn't touched yet", async () => {
+      db.tables.customers = [{ ...jane }];
+      expect(await registerCustomer(form())).toMatchObject({ success: true });
+      expect(sendCustomerConfirmationEmail).toHaveBeenCalledTimes(1);
+      expect(db.tables.customers).toEqual([jane]);
+    });
+
+    it("keeps the garage's record when the link can't be minted", async () => {
+      db.tables.customers = [{ ...jane }];
+      db.admin.auth.admin.generateLink.mockResolvedValueOnce({ data: null, error: { message: "boom" } } as never);
+      expect(await registerCustomer(form())).toHaveProperty("error");
+      expect(db.tables.customers).toEqual([jane]);
+    });
+
+    it("is sent to sign in when they have a login", async () => {
+      db.tables.customers = [{ ...jane, user_id: "u_1" }];
+      expect(await registerCustomer(form())).toEqual({ error: expect.stringMatching(/sign in/) });
+      expect(db.admin.auth.admin.createUser).not.toHaveBeenCalled();
+    });
+  });
 });

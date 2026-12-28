@@ -277,6 +277,7 @@ export default async function StaffLayout({
         currentLocationId={ctx.activeLocation.id}
         role={role}
         hiddenNavKeys={hiddenNavKeys}
+        garageSince={ctx.organization.created_at}
       >
         {ctx.platformAccess && (
           <PlatformAccessBanner orgName={ctx.organization.name} adminUrl={platformAdminHomeUrl()} />

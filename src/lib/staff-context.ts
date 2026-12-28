@@ -93,7 +93,7 @@ export type StaffContext = {
   // The Supabase session (the access token's session_id claim). The MFA cookie
   // and the mfa_verified_sessions row are bound to it (AI Scan alert 71).
   sessionId: string | null;
-  organization: { id: string; slug: string; name: string; primary_location_id: string | null };
+  organization: { id: string; slug: string; name: string; primary_location_id: string | null; created_at?: string };
   // The active branch (operational scope). Defaults to the first accessible
   // location when no valid cookie is set. Kept non-null so the many
   // `ctx.location.id` operational call sites stay correct.
@@ -132,6 +132,7 @@ type OrgWithLocations = {
   tenant_current_period_end: string | null;
   tenant_trial_end: string | null;
   primary_location_id: string | null;
+  created_at?: string;
   locations: StaffLocation[];
 };
 
@@ -165,7 +166,7 @@ const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
     const { data } = (await admin
       .from("organizations")
       .select(
-        "id, slug, name, primary_color, logo_url, dpa_version, primary_location_id, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end, locations:locations!organization_id(id, slug, name, live_at)",
+        "id, slug, name, primary_color, logo_url, dpa_version, primary_location_id, created_at, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end, locations:locations!organization_id(id, slug, name, live_at)",
       )
       .eq("slug", slug)
       .maybeSingle()) as { data: OrgWithLocations | null };
@@ -261,7 +262,7 @@ const loadStaffContext = cache(async (): Promise<StaffContext | null> => {
       fullName: (user.user_metadata?.full_name as string | undefined) ?? null,
     },
     sessionId,
-    organization: { id: org.id, slug: org.slug, name: org.name, primary_location_id: org.primary_location_id },
+    organization: { id: org.id, slug: org.slug, name: org.name, primary_location_id: org.primary_location_id, created_at: org.created_at },
     location: activeLocation,
     activeLocation,
     accessibleLocations,

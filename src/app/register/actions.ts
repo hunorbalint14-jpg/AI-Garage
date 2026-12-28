@@ -62,14 +62,14 @@ export async function registerCustomer(
   const homeLocation =
     org.locations.find((l) => l.id === requestedLocationId) ?? org.locations[0];
 
-  // Reject if a customer record with that email already exists in this ORG.
+  // Staff may already have this person on the books, with no login yet.
   const { data: existingCustomer } = await admin
     .from("customers")
-    .select("id")
+    .select("id, user_id")
     .eq("email", email)
     .eq("organization_id", org.id)
     .maybeSingle();
-  if (existingCustomer) {
+  if (existingCustomer?.user_id) {
     return { error: "An account already exists for this email. Please sign in instead." };
   }
 
@@ -84,14 +84,22 @@ export async function registerCustomer(
     email_confirm: false,
     user_metadata: { full_name: fullName },
   });
+  // The same login works at every garage.
+  if (userErr?.code === "email_exists") {
+    return { error: "You already have a login for this email. Please sign in instead." };
+  }
   if (userErr || !userRes?.user) {
     return { error: userErr?.message ?? "Failed to create account." };
   }
   const userId = userRes.user.id;
 
   // Create the customer record linked to this org (one per org), with the
-  // chosen home branch as preferred_location_id.
-  const { error: customerErr } = await admin.from("customers").insert({
+  // chosen home branch as preferred_location_id. A record staff made is left
+  // as it is, unlinked: nobody has proved yet that the address is theirs. The
+  // portal links it by email at the first sign-in, which needs the emailed link.
+  const { error: customerErr } = existingCustomer
+    ? { error: null }
+    : await admin.from("customers").insert({
     organization_id: org.id,
     preferred_location_id: homeLocation.id,
     user_id: userId,

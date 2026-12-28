@@ -80,3 +80,29 @@ describe("receptionist booking an inspection for someone buying a car", () => {
     expect(refused.result).toContain("hand_off");
   });
 });
+
+// Issue #791. phone_e164 is a generated column, so the fake needs it spelled out.
+describe("whose number it is", () => {
+  const onFile = (id: string, full_name: string) => ({ id, organization_id: "o_1", full_name, phone: "07700 900000", phone_e164: "+447700900000" });
+  const bookAs = async (full_name: string) => {
+    await book({ registration: "AB19 CDE", buyer_agreed: true, full_name });
+    return db.tables.bookings[0] as { customer_id: string; notes: string };
+  };
+
+  it("recognises a customer whose number staff typed another way", async () => {
+    db.tables.customers = [onFile("c_bea", "Bea Buyer")];
+    expect((await bookAs("Bea")).customer_id).toBe("c_bea");
+    expect(db.tables.customers).toHaveLength(1);
+  });
+
+  it("goes by the name when two customers share a number", async () => {
+    db.tables.customers = [onFile("c_al", "Al Buyer"), onFile("c_bea", "Bea Buyer")];
+    expect(await bookAs("bea buyer")).toMatchObject({ customer_id: "c_bea", notes: "Booked by AI receptionist" });
+  });
+
+  it("asks the garage to check when the name matches neither, and adds no third", async () => {
+    db.tables.customers = [onFile("c_al", "Al Buyer"), onFile("c_bea", "Bea Buyer")];
+    expect((await bookAs("Cy")).notes).toContain("on file for Al Buyer and Bea Buyer");
+    expect(db.tables.customers).toHaveLength(2);
+  });
+});

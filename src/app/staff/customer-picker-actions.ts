@@ -2,6 +2,7 @@
 
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { customerFilters, searchWords } from "@/lib/customer-search";
 
 // Server-side search behind the customer/vehicle typeahead picker. The
 // new-booking and new-quote pages previously shipped every customer (up to
@@ -69,10 +70,9 @@ export async function getPickerCustomer(customerId: string): Promise<PickerCusto
 export async function searchCustomersForPicker(query: string): Promise<PickerCustomer[]> {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
-  // PostgREST .or() filter syntax breaks on commas/parens in the value.
-  const q = query.trim().slice(0, 80).replace(/[,()]/g, " ").trim();
+  const words = searchWords(query);
 
-  if (!q) {
+  if (words.length === 0) {
     // Empty query (input focused): first few customers by name, so small
     // garages see a list without typing.
     const { data } = await admin
@@ -84,20 +84,17 @@ export async function searchCustomersForPicker(query: string): Promise<PickerCus
     return toPickerCustomers(data);
   }
 
+  let customerQuery = admin.from("customers").select(PICKER_SELECT).eq("organization_id", ctx.organization.id);
+  for (const filter of customerFilters(words)) customerQuery = customerQuery.or(filter);
+
   const [custRes, vehRes] = await Promise.all([
-    admin
-      .from("customers")
-      .select(PICKER_SELECT)
-      .eq("organization_id", ctx.organization.id)
-      .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`)
-      .order("full_name", { ascending: true })
-      .limit(PICKER_LIMIT),
+    customerQuery.order("full_name", { ascending: true }).limit(PICKER_LIMIT),
     admin
       .from("vehicles")
       .select("customer_id")
       .eq("organization_id", ctx.organization.id)
       .not("customer_id", "is", null)
-      .ilike("registration", `%${q}%`)
+      .ilike("registration", `%${words.join("%")}%`)
       .limit(PICKER_LIMIT),
   ]);
 

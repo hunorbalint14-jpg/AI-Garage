@@ -16,6 +16,7 @@ import { VisitFeeForm } from "./visit-fee-form";
 import { CopyPayLink } from "./copy-pay-link";
 import { inspectionToPay } from "@/lib/booking-pay";
 import { poundsText } from "@/lib/visits";
+import { ukDateTime } from "@/lib/business-hours";
 
 type Booking = VisitInfo & {
   id: string;
@@ -35,6 +36,7 @@ type Booking = VisitInfo & {
   paid_amount_pence: number | null;
   location_id: string;
   card_on_file_at: string | null;
+  covered_by_plan: boolean;
   no_show_charged_at: string | null;
   no_show_charge_amount_pence: number | null;
   no_show_charge_error: string | null;
@@ -66,7 +68,7 @@ export default async function BookingDetailPage({
     admin
       .from("bookings")
       .select(
-        `id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at, paid_at, paid_amount_pence, ${VISIT_COLUMNS}`,
+        `id, scheduled_at, duration_minutes, type, status, notes, created_at, location_id, bay_id, assigned_to, card_on_file_at, covered_by_plan, no_show_charged_at, no_show_charge_amount_pence, no_show_charge_error, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id), service:services(pre_purchase), buyer_agreed_at, paid_at, paid_amount_pence, ${VISIT_COLUMNS}`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -92,6 +94,8 @@ export default async function BookingDetailPage({
   const job = jobRes.data as LinkedJob | null;
   const refund = booking.status === "cancelled" ? await onlinePaymentToRefund(admin, booking.id) : null;
   const toPay = booking.service?.pre_purchase ? await inspectionToPay(admin, booking.id) : null;
+
+  const hasContact = !!(booking.customer?.email || booking.customer?.phone);
 
   return (
     <div className="flex flex-col gap-6">
@@ -193,13 +197,17 @@ export default async function BookingDetailPage({
         {booking.visit_fee === null && booking.status === "scheduled" && <VisitFeeForm bookingId={booking.id} />}
       </VisitDetails>
 
-      {booking.service?.pre_purchase && (booking.paid_at || toPay) && (
+      {(booking.paid_at || booking.covered_by_plan || toPay) && (
         <section className="rounded-lg border p-4">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">Payment</h2>
           {booking.paid_at ? (
             <p className="text-sm">
               <strong>{poundsText((booking.paid_amount_pence ?? 0) / 100)} paid online</strong> on{" "}
               {new Date(booking.paid_at).toLocaleDateString("en-GB")}.
+            </p>
+          ) : booking.covered_by_plan ? (
+            <p className="text-sm">
+              <strong>Covered by their plan.</strong> There&apos;s nothing to charge for the service they booked.
             </p>
           ) : (
             toPay && (
@@ -261,9 +269,9 @@ export default async function BookingDetailPage({
         bookingId={booking.id}
         status={booking.status}
         hasJob={!!job}
-        canTellCustomer={
-          !!(booking.customer?.email || booking.customer?.phone) && new Date(booking.scheduled_at) > new Date()
-        }
+        scheduledAt={ukDateTime(new Date(booking.scheduled_at))}
+        hasContact={hasContact}
+        canTellCustomer={hasContact && new Date(booking.scheduled_at) > new Date()}
         visit={
           booking.visit_postcode
             ? {

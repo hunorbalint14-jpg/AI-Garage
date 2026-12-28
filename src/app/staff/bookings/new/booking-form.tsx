@@ -154,6 +154,7 @@ export function BookingForm({
           disabled={pending}
           onCustomerChange={(c) => setCustomer(c)}
           hideVehicle={forBuyer}
+          branchId={activeLocationId}
         />
         {forBuyer && (
           <div className="flex flex-col gap-1.5">
