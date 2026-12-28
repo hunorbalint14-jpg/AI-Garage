@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { TopupKind } from "@/lib/ai-topups";
 import { startTenantCheckout, startAiTopupCheckout, openBillingPortal } from "./actions";
 
-export function UpgradeButtons({ tier }: { tier: "pro" | "growth" }) {
+export function UpgradeButtons({ tier, main = false }: { tier: "pro" | "growth"; main?: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +21,7 @@ export function UpgradeButtons({ tier }: { tier: "pro" | "growth" }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => go("month")} loading={pending}>
+        <Button variant={main ? "default" : "outline"} onClick={() => go("month")} loading={pending}>
           Choose monthly
         </Button>
         <Button variant="outline" onClick={() => go("year")} loading={pending}>

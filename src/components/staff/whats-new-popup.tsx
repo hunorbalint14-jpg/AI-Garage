@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, Sparkles } from "lucide-react";
 import { TrackedLink as Link } from "@/components/nav-progress";
+import { Button } from "@/components/ui/button";
 import { latestRelease, type ReleaseEntryKind } from "@/lib/release-notes";
 
 // One-shot "What's new" popup: shows when the latest release version hasn't
@@ -107,12 +108,9 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           >
             See all updates
           </Link>
-          <button
-            onClick={dismiss}
-            className="rounded-lg bg-[#e6e8eb] px-4 py-2 text-sm font-semibold text-[#0e1014] hover:bg-ws-card"
-          >
+          <Button size="lg" onClick={dismiss}>
             Got it
-          </button>
+          </Button>
         </div>
       </div>
     </div>

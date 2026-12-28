@@ -159,7 +159,7 @@ export function BusinessHoursForm({
 
         {canEdit && (
           <div className="mt-2">
-            <Button type="submit" loading={pending}>
+            <Button type="submit" variant="outline" loading={pending}>
               Save
             </Button>
           </div>

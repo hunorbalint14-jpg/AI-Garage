@@ -349,7 +349,7 @@ export function TaskCard({
             <div className="flex gap-2 pt-1">
               <button
                 onClick={handleSaveSettings}
-                className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                className="rounded border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
               >
                 {saved ? "Saved" : "Save settings"}
               </button>

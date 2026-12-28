@@ -57,7 +57,6 @@ export function CustomersDeck({
   scanTruncated,
   branchLabel,
   brandColor,
-  onBrand,
   error,
 }: {
   rows: DeckRow[];
@@ -76,7 +75,6 @@ export function CustomersDeck({
   scanTruncated: boolean;
   branchLabel: string;
   brandColor: string;
-  onBrand: string;
   error: string | null;
 }) {
   const router = useRouter();
@@ -489,12 +487,7 @@ export function CustomersDeck({
               aria-hidden
             />
             <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto p-3 xl:static xl:z-auto xl:max-h-none xl:overflow-visible xl:p-0">
-              <PreviewPanel
-                row={selected}
-                brandColor={brandColor}
-                onBrand={onBrand}
-                onClose={() => setSelectedId(null)}
-              />
+              <PreviewPanel row={selected} onClose={() => setSelectedId(null)} />
             </div>
           </>
         )}

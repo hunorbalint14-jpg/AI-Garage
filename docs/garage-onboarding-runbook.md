@@ -90,7 +90,7 @@ Run one **real end-to-end booking** on the live tenant:
 3. Verify, in order: confirmation email arrives (names the **branch +
    address**) → booking on **Ops → Bookings** (Day view) → start the job →
    complete it → **Jobs** board shows it in *Done · unbilled* with the £ value
-   → click **INVOICE →** → send the invoice → open the pay link → pay →
+   → click **Invoice** → send the invoice → open the pay link → pay →
    status flips to paid.
 4. If the customer abandoned Stripe mid-payment: the booking shows **Unpaid**
    in the customer portal with a *Complete payment* link — that flow is the

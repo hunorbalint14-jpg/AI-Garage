@@ -113,7 +113,7 @@ export function EditDetails({
         </p>
       )}
       <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" loading={pending}>
+        <Button type="submit" variant="outline" size="sm" loading={pending}>
           Save details
         </Button>
         <p className="text-xs text-muted-foreground">The customer isn&apos;t told about these changes.</p>

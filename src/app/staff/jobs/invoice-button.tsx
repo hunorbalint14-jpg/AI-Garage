@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { createInvoiceFromJob } from "../invoices/actions";
 
-// One-click INVOICE → on unbilled job cards (UX review F8): runs the existing
+// One-click Invoice on unbilled job cards (UX review F8): runs the existing
 // create-invoice-from-job action and lands on the draft invoice.
 export function InvoiceButton({ jobId }: { jobId: string }) {
   const router = useRouter();
@@ -21,17 +22,15 @@ export function InvoiceButton({ jobId }: { jobId: string }) {
   }
 
   return (
-    <button
+    <Button
       type="button"
+      size="xs"
+      variant={error ? "destructive" : "outline"}
+      className="relative z-10"
       onClick={run}
       disabled={pending}
-      className={`relative z-10 rounded-[2px] border px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] transition-colors disabled:opacity-60 ${
-        error
-          ? "border-ws-red-border bg-ws-red-bg text-ws-red"
-          : "border-ws-green-border bg-ws-green-bg text-ws-green hover:bg-[#1a4029]"
-      }`}
     >
-      {pending ? "Creating…" : error ? "Failed — retry" : "Invoice →"}
-    </button>
+      {pending ? "Creating…" : error ? "Failed, try again" : "Invoice"}
+    </Button>
   );
 }

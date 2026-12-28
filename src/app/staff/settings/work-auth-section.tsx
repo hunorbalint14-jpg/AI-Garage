@@ -76,7 +76,7 @@ export function WorkAuthSection({
               className="w-32"
             />
           </div>
-          <Button type="submit" disabled={!canManage} loading={pending}>
+          <Button type="submit" variant="outline" disabled={!canManage} loading={pending}>
             Save
           </Button>
         </div>

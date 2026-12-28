@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 import { saveWheelProfile, addWheelServiceEvent, deleteWheelServiceEvent } from "./actions";
 
@@ -127,14 +127,9 @@ export function WheelCareSection({
               className={INPUT}
             />
           </div>
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {pending && <AigSpinner />}
+          <Button type="submit" variant="outline" size="sm" loading={pending}>
             Save profile
-          </button>
+          </Button>
         </div>
         {(profile?.tyre_config ?? "unknown") !== "standard" && (
           <p className="text-xs text-muted-foreground">
@@ -202,14 +197,9 @@ export function WheelCareSection({
                 className={`${INPUT} w-32`}
               />
             </div>
-            <button
-              type="submit"
-              disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-            >
-              {pending && <AigSpinner />}
+            <Button type="submit" variant="outline" size="sm" loading={pending}>
               Save
-            </button>
+            </Button>
           </form>
         )}
 

@@ -68,7 +68,7 @@ export function BoughtCar({
           Send me a quote for the repairs in this report
         </label>
       )}
-      <Button className="mt-3" onClick={handleBought} loading={pending}>
+      <Button className="mt-3 bg-primary text-primary-foreground hover:bg-primary/80" onClick={handleBought} loading={pending}>
         I bought this car
       </Button>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}

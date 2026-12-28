@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Button } from "@/components/ui/button";
 import { saveTyreCheck, deleteTyreCheck } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 
@@ -173,14 +173,9 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-transparent bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {pending && <AigSpinner />}
+          <Button type="submit" variant="outline" size="sm" className="self-start" loading={pending}>
             Save tyre check
-          </button>
+          </Button>
         </form>
       )}
 
