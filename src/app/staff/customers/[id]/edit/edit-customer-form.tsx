@@ -6,6 +6,8 @@ import { updateCustomer } from "../../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { CHANNELS, CHANNEL_LABEL } from "@/lib/preferred-channel";
 import {
   Card,
   CardContent,
@@ -18,6 +20,7 @@ type Customer = {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  preferred_channel: string | null;
 };
 
 export function EditCustomerForm({ customer }: { customer: Customer }) {
@@ -74,6 +77,25 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               defaultValue={customer.phone ?? ""}
               autoComplete="tel"
             />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="preferredChannel">Send reminders by</Label>
+            <NativeSelect
+              id="preferredChannel"
+              name="preferredChannel"
+              defaultValue={customer.preferred_channel ?? ""}
+              aria-describedby="preferredChannelHint"
+            >
+              <option value="">Every channel you use</option>
+              {CHANNELS.map((c) => (
+                <option key={c} value={c}>
+                  {CHANNEL_LABEL[c]} only
+                </option>
+              ))}
+            </NativeSelect>
+            <p id="preferredChannelHint" className="text-xs text-muted-foreground">
+              For MOT, service, road tax and booking reminders. If the one you pick can&apos;t be used, we try another.
+            </p>
           </div>
           {error && <p className="text-sm text-ws-red">{error}</p>}
           <Button type="submit" loading={pending} className="self-start">

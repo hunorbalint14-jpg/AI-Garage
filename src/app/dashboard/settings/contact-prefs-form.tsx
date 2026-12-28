@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { Check } from "lucide-react";
+import { CHANNELS, CHANNEL_LABEL } from "@/lib/preferred-channel";
 import { updateContactPreferences } from "./actions";
 
 function Toggle({
@@ -46,27 +47,30 @@ function Toggle({
 export function ContactPrefsForm({
   initialEmail,
   initialSms,
+  initialChannel,
   hasPhone,
   orgColor,
 }: {
   initialEmail: boolean;
   initialSms: boolean;
+  initialChannel: string;
   hasPhone: boolean;
   orgColor: string;
 }) {
   const [email, setEmail] = useState(initialEmail);
   const [sms, setSms] = useState(initialSms);
+  const [channel, setChannel] = useState(initialChannel);
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dirty = email !== initialEmail || sms !== initialSms;
+  const dirty = email !== initialEmail || sms !== initialSms || channel !== initialChannel;
 
   function save() {
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const res = await updateContactPreferences(email, sms);
+      const res = await updateContactPreferences(email, sms, channel);
       if ("error" in res) {
         setError(res.error);
         return;
@@ -96,6 +100,25 @@ export function ContactPrefsForm({
       <p className="text-xs text-gray-500">
         These control marketing only. You&apos;ll still receive essential service messages — MOT/service reminders, invoices and quote updates.
       </p>
+
+      <label className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <span>
+          <span className="block font-semibold">Send my reminders by</span>
+          <span className="mt-0.5 block text-xs text-gray-400">MOT, service, road tax and booking reminders.</span>
+        </span>
+        <select
+          value={channel}
+          onChange={(e) => { setChannel(e.target.value); setSaved(false); }}
+          className="rounded-lg border border-white/15 bg-gray-900 px-3 py-2 text-sm text-white"
+        >
+          <option value="">Any way the garage uses</option>
+          {CHANNELS.map((c) => (
+            <option key={c} value={c} disabled={c !== "email" && !hasPhone}>
+              {CHANNEL_LABEL[c]}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
 

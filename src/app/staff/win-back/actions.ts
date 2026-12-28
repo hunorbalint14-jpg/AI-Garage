@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, tenantBookingUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
+import { mintUnsubscribeLinks } from "@/lib/unsubscribe";
 import { logAudit } from "@/lib/audit";
 import Anthropic from "@anthropic-ai/sdk";
 import { assertAiAllowance } from "@/lib/ai-allowance";
@@ -193,7 +194,19 @@ export async function sendWinBack(
   const customer = vehicle.customer;
   const sentChannels: string[] = [];
   const bookingUrl = tenantBookingUrl(ctx.organization.slug);
-  const smsWithLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
+  let unsubscribe;
+  try {
+    const links = await mintUnsubscribeLinks(admin, {
+      customerIds: [customer.id],
+      organization: ctx.organization,
+      source: "win_back",
+    });
+    unsubscribe = links.get(customer.id)!;
+  } catch (err) {
+    console.error("[win-back]", err);
+    return { error: "Couldn't create the unsubscribe link, so nothing was sent. Please try again." };
+  }
+  const smsWithLink = (body: string) => `${body}\nBook: ${bookingUrl}\nOpt out: ${unsubscribe.pageUrl}`;
 
   // Win-back is marketing, not a service notice — marketing consent is
   // checked per channel, same as campaign broadcasts.
@@ -206,6 +219,7 @@ export async function sendWinBack(
         subject,
         text: emailText,
         cta: { url: bookingUrl, label: "Book your appointment" },
+        unsubscribe,
       });
       await admin.from("reminders").insert({
         location_id: ctx.location.id,

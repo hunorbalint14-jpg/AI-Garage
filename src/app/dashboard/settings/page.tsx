@@ -12,6 +12,7 @@ type PrefsRow = {
   email: string | null;
   phone: string | null;
   preferred_location_id: string | null;
+  preferred_channel: string | null;
 };
 
 export default async function PortalSettingsPage() {
@@ -35,7 +36,7 @@ export default async function PortalSettingsPage() {
   const [{ data }, { data: branchRows }] = await Promise.all([
     admin
       .from("customers")
-      .select("marketing_email_consent, marketing_sms_consent, email, phone, preferred_location_id")
+      .select("marketing_email_consent, marketing_sms_consent, email, phone, preferred_location_id, preferred_channel")
       .eq("id", customer.id)
       .maybeSingle(),
     admin
@@ -61,6 +62,7 @@ export default async function PortalSettingsPage() {
         <ContactPrefsForm
           initialEmail={!!prefs.marketing_email_consent}
           initialSms={!!prefs.marketing_sms_consent}
+          initialChannel={prefs.preferred_channel ?? ""}
           hasPhone={!!prefs.phone}
           orgColor={org.primary_color}
         />

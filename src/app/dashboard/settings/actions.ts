@@ -3,15 +3,20 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
 import { logAudit } from "@/lib/audit";
+import { parseChannel } from "@/lib/preferred-channel";
 
 export type PrefsResult = { error: string } | { success: true };
 
 // Customer-managed marketing contact preferences. Mirrors the staff-side
 // updateConsent() in customers/[id]/gdpr-actions.ts (same columns + audit
 // action), but authorised by the portal session instead of staff permissions.
-// Only marketing consent is controlled here — transactional messages
-// (MOT/service reminders, invoices, quote responses) are unaffected.
-export async function updateContactPreferences(emailConsent: boolean, smsConsent: boolean): Promise<PrefsResult> {
+// Marketing consent never affects transactional messages (MOT/service
+// reminders, invoices, quote responses); the channel says how reminders go.
+export async function updateContactPreferences(
+  emailConsent: boolean,
+  smsConsent: boolean,
+  reminderChannel: string,
+): Promise<PrefsResult> {
   const { user, location, customer } = await getPortalContext();
   if (!customer) return { error: "We couldn't find your account." };
 
@@ -21,6 +26,7 @@ export async function updateContactPreferences(emailConsent: boolean, smsConsent
     .update({
       marketing_email_consent: emailConsent,
       marketing_sms_consent: smsConsent,
+      preferred_channel: parseChannel(reminderChannel),
       consent_updated_at: new Date().toISOString(),
     })
     .eq("id", customer.id);
@@ -34,7 +40,7 @@ export async function updateContactPreferences(emailConsent: boolean, smsConsent
     action: "customer.consent_update",
     entityType: "customer",
     entityId: customer.id,
-    metadata: { email_consent: emailConsent, sms_consent: smsConsent, via: "portal" },
+    metadata: { email_consent: emailConsent, sms_consent: smsConsent, preferred_channel: parseChannel(reminderChannel), via: "portal" },
   });
 
   return { success: true };

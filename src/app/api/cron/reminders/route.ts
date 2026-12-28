@@ -17,6 +17,7 @@ import { garageLabel, addressOneLine } from "@/lib/garage-identity";
 import { isPrelive } from "@/lib/prelive";
 import { recordHeld, type HeldRow } from "@/lib/held-comms";
 import { firstRunCap } from "@/lib/first-run";
+import { reminderChannels, type Channel } from "@/lib/preferred-channel";
 
 // Runs daily at 09:00 UTC via Vercel Cron (configured in vercel.json).
 // Finds all vehicles with MOT or service due within REMIND_DAYS_BEFORE days,
@@ -67,6 +68,7 @@ type VehicleRow = {
     full_name: string | null;
     email: string | null;
     phone: string | null;
+    preferred_channel: string | null;
   } | null;
 };
 
@@ -112,6 +114,14 @@ async function fetchSentSet(
     for (const r of data ?? []) sent.add(`${r.vehicle_id}:${r.type}:${r.channel}`);
   }
   return sent;
+}
+
+// The channels still to use for one reminder. A customer with a preferred
+// channel needs nothing more once any of them has gone out.
+function channelsToSend(customer: NonNullable<VehicleRow["customer"]>, allowed: string[], alreadySent: (c: Channel) => boolean) {
+  const { channels, onlyOne } = reminderChannels(customer, allowed);
+  const done = channels.filter(alreadySent).length;
+  return { onlyOne, done, todo: onlyOne && done > 0 ? [] : channels.filter((c) => !alreadySent(c)) };
 }
 
 // Insert a reminders row and make a failure loud. A silently failed insert is
@@ -278,7 +288,7 @@ export async function GET(request: NextRequest) {
       const vehicleRows = await allRows<VehicleRow>((from, to) =>
         admin
           .from("vehicles")
-          .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
+          .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone, preferred_channel)")
           .eq("customer.preferred_location_id", location.id)
           // Sandbox rows never trigger comms (belt over the @demo.invalid braces).
           .eq("is_demo", false)
@@ -330,22 +340,14 @@ export async function GET(request: NextRequest) {
             dueDate: formattedDate,
           };
 
-          const alreadySent = (channel: string) => sentSet.has(`${vehicle.id}:${reminderType}:${channel}`);
-
-          const wantEmail = !!customer.email && allowedChannels.includes("email");
-          const wantWhatsApp = !!customer.phone && allowedChannels.includes("whatsapp");
-          const wantSms = !!customer.phone && allowedChannels.includes("sms");
-
-          const needEmail = wantEmail && !alreadySent("email");
-          const needWhatsApp = wantWhatsApp && !alreadySent("whatsapp");
-          const needSms = wantSms && !alreadySent("sms");
-          if (wantEmail && !needEmail) results.skipped++;
-          if (wantWhatsApp && !needWhatsApp) results.skipped++;
-          if (wantSms && !needSms) results.skipped++;
+          const { todo, done, onlyOne } = channelsToSend(customer, allowedChannels, (channel) =>
+            sentSet.has(`${vehicle.id}:${reminderType}:${channel}`),
+          );
+          results.skipped += done;
 
           // First-run cap reached: leave this one for the next run. Counted so
           // the run reports what it deferred rather than looking idle.
-          if (!prelive && (needEmail || needWhatsApp || needSms) && capReached()) {
+          if (!prelive && todo.length > 0 && capReached()) {
             results.deferred++;
             continue;
           }
@@ -353,7 +355,7 @@ export async function GET(request: NextRequest) {
           // Held: record what this vehicle WOULD get and move on — before any
           // template drafting, so a prelive branch costs no AI spend.
           if (prelive) {
-            if (needEmail || needWhatsApp || needSms) {
+            if (todo.length > 0) {
               held.push({
                 locationId: location.id,
                 kind: reminderType === "mot" ? "mot_reminder" : "service_reminder",
@@ -368,93 +370,37 @@ export async function GET(request: NextRequest) {
           }
 
           // Past the gates — this vehicle is getting a message this run.
-          if (needEmail || needWhatsApp || needSms) capUsed++;
+          if (todo.length > 0) capUsed++;
 
-          // One short text shared by WhatsApp AND SMS — both channels send the
-          // same message.
-          let shortText: string | null = null;
-          if (needWhatsApp || needSms) {
-            shortText = renderReminderTemplate(await getTemplate("short", reminderType), templateVars);
-          }
-
-          // Email channel
-          if (needEmail && customer.email) {
-            const messageText =
-              renderReminderTemplate(await getTemplate("email", reminderType), templateVars) + locationFooter;
-
-            const emailResult = await sendEmail({ to: customer.email, subject, text: messageText, cta: bookingCta });
+          for (const channel of todo) {
+            const isEmail = channel === "email";
+            const text = renderReminderTemplate(await getTemplate(isEmail ? "email" : "short", reminderType), templateVars);
+            const messageText = isEmail ? text + locationFooter : text;
+            const result = isEmail
+              ? await sendEmail({ to: customer.email!, subject, text: messageText, cta: bookingCta })
+              : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: smsWithLink(text) });
 
             await insertReminder(admin, {
               location_id: location.id,
               customer_id: customer.id,
               vehicle_id: vehicle.id,
               type: reminderType,
-              channel: "email",
-              recipient_email: customer.email,
-              recipient_phone: null,
+              channel,
+              recipient_email: isEmail ? customer.email : null,
+              recipient_phone: isEmail ? null : customer.phone,
               subject,
               message_text: messageText,
-              status: emailResult.success ? "sent" : "failed",
-              error_message: emailResult.success ? null : emailResult.error,
-              resend_email_id: emailResult.success ? emailResult.messageId : null,
+              status: result.success ? "sent" : "failed",
+              error_message: result.success ? null : result.error,
+              resend_email_id: "messageId" in result ? result.messageId : null,
             });
 
-            if (emailResult.success) {
+            if (result.success) {
               results.sent++;
+              if (onlyOne) break;
             } else {
               results.failed++;
-              results.errors.push(`${vehicle.registration} (${reminderType}/email): ${emailResult.error}`);
-            }
-          }
-
-          // WhatsApp channel
-          if (needWhatsApp && customer.phone && shortText !== null) {
-            const waResult = await sendWhatsApp({ to: customer.phone, body: smsWithLink(shortText) });
-
-            await insertReminder(admin, {
-              location_id: location.id,
-              customer_id: customer.id,
-              vehicle_id: vehicle.id,
-              type: reminderType,
-              channel: "whatsapp",
-              recipient_email: null,
-              recipient_phone: customer.phone,
-              subject,
-              message_text: shortText,
-              status: waResult.success ? "sent" : "failed",
-              error_message: waResult.success ? null : waResult.error,
-            });
-
-            if (waResult.success) results.sent++;
-            else {
-              results.failed++;
-              results.errors.push(`${vehicle.registration} (${reminderType}/whatsapp): ${waResult.error}`);
-            }
-          }
-
-          // SMS channel
-          if (needSms && customer.phone && shortText !== null) {
-            const smsResult = await sendSms({ to: customer.phone, body: smsWithLink(shortText) });
-
-            await insertReminder(admin, {
-              location_id: location.id,
-              customer_id: customer.id,
-              vehicle_id: vehicle.id,
-              type: reminderType,
-              channel: "sms",
-              recipient_email: null,
-              recipient_phone: customer.phone,
-              subject,
-              message_text: shortText,
-              status: smsResult.success ? "sent" : "failed",
-              error_message: smsResult.success ? null : smsResult.error,
-            });
-
-            if (smsResult.success) {
-              results.sent++;
-            } else {
-              results.failed++;
-              results.errors.push(`${vehicle.registration} (${reminderType}/sms): ${smsResult.error}`);
+              results.errors.push(`${vehicle.registration} (${reminderType}/${channel}): ${result.error}`);
             }
           }
         }
@@ -473,7 +419,7 @@ export async function GET(request: NextRequest) {
       const vedRows = await allRows<VehicleRow & { tax_due_date: string }>((from, to) =>
         admin
           .from("vehicles")
-          .select("id, registration, tax_due_date, customer:customers!inner(id, full_name, email, phone)")
+          .select("id, registration, tax_due_date, customer:customers!inner(id, full_name, email, phone, preferred_channel)")
           .eq("customer.preferred_location_id", location.id)
           .eq("is_demo", false)
           .lte("tax_due_date", taxWindowEndStr)
@@ -500,10 +446,13 @@ export async function GET(request: NextRequest) {
         const subject = `Road tax reminder — ${v.registration} due ${formattedDate}`;
         const body = `Hi ${firstName},\n\nThis is a friendly reminder that the road tax for your vehicle ${v.registration} is due on ${formattedDate}.\n\nYou can renew online at gov.uk/renew-vehicle-tax or at your local Post Office.\n\nThank you,\n${garageName}${locationFooter}`;
 
-        const wouldSend = !!(
-          (customer.email && taxChannels.includes("email") && !taxSentSet.has(`${v.id}:tax:email`)) ||
-          (customer.phone && taxChannels.includes("sms") && !taxSentSet.has(`${v.id}:tax:sms`))
+        // No road tax message is written for WhatsApp.
+        const { todo, onlyOne } = channelsToSend(
+          customer,
+          taxChannels.filter((c) => c !== "whatsapp"),
+          (channel) => taxSentSet.has(`${v.id}:tax:${channel}`),
         );
+        const wouldSend = todo.length > 0;
 
         // Same first-run cap as the MOT/service pass — the two share one
         // allowance, since to the customer they're the same day's post.
@@ -529,19 +478,30 @@ export async function GET(request: NextRequest) {
 
         if (wouldSend) capUsed++;
 
-        if (customer.email && taxChannels.includes("email")) {
-          if (!taxSentSet.has(`${v.id}:tax:email`)) {
-            const emailResult = await sendEmail({ to: customer.email, subject, text: body, cta: bookingCta });
-            await insertReminder(admin, { location_id: location.id, customer_id: customer.id, vehicle_id: v.id, type: "tax", channel: "email", recipient_email: customer.email, recipient_phone: null, subject, message_text: body, status: emailResult.success ? "sent" : "failed", error_message: emailResult.success ? null : emailResult.error });
-            emailResult.success ? results.sent++ : results.failed++;
-          }
-        }
-        if (customer.phone && taxChannels.includes("sms")) {
-          const smsBody = `Hi ${firstName}, your road tax for ${v.registration} is due ${formattedDate}. Renew at gov.uk/renew-vehicle-tax.${addrLine ? `\n${garageName}, ${addrLine}` : ""}\nGarage: ${bookingUrl}`;
-          if (!taxSentSet.has(`${v.id}:tax:sms`)) {
-            const smsResult = await sendSms({ to: customer.phone, body: smsBody });
-            await insertReminder(admin, { location_id: location.id, customer_id: customer.id, vehicle_id: v.id, type: "tax", channel: "sms", recipient_email: null, recipient_phone: customer.phone, subject, message_text: smsBody, status: smsResult.success ? "sent" : "failed", error_message: smsResult.success ? null : smsResult.error });
-            smsResult.success ? results.sent++ : results.failed++;
+        const smsBody = `Hi ${firstName}, your road tax for ${v.registration} is due ${formattedDate}. Renew at gov.uk/renew-vehicle-tax.${addrLine ? `\n${garageName}, ${addrLine}` : ""}\nGarage: ${bookingUrl}`;
+        for (const channel of todo) {
+          const isEmail = channel === "email";
+          const result = isEmail
+            ? await sendEmail({ to: customer.email!, subject, text: body, cta: bookingCta })
+            : await sendSms({ to: customer.phone!, body: smsBody });
+          await insertReminder(admin, {
+            location_id: location.id,
+            customer_id: customer.id,
+            vehicle_id: v.id,
+            type: "tax",
+            channel,
+            recipient_email: isEmail ? customer.email : null,
+            recipient_phone: isEmail ? null : customer.phone,
+            subject,
+            message_text: isEmail ? body : smsBody,
+            status: result.success ? "sent" : "failed",
+            error_message: result.success ? null : result.error,
+          });
+          if (result.success) {
+            results.sent++;
+            if (onlyOne) break;
+          } else {
+            results.failed++;
           }
         }
       });

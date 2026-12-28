@@ -93,6 +93,23 @@ function appendCtaToText(text: string, cta?: EmailCta): string {
   return `${text}\n\n${cta.label}: ${cta.url}`;
 }
 
+// What Resend needs for one email, sent alone or in a batch.
+function emailContent({ text, cta, unsubscribe }: Pick<BatchEmailItem, "text" | "cta" | "unsubscribe">, html?: string) {
+  const plain = appendCtaToText(text, cta);
+  return {
+    text: unsubscribe ? `${plain}\n\nUnsubscribe: ${unsubscribe.pageUrl}` : plain,
+    html: html ?? textToHtml(text, cta, unsubscribe?.pageUrl),
+    ...(unsubscribe
+      ? {
+          headers: {
+            "List-Unsubscribe": `<${unsubscribe.oneClickUrl}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          },
+        }
+      : {}),
+  };
+}
+
 export type SendEmailResult =
   | { success: true; messageId: string }
   | { success: false; error: string; suppressed?: boolean };
@@ -102,6 +119,7 @@ export type BatchEmailItem = {
   subject: string;
   text: string;
   cta?: EmailCta;
+  unsubscribe?: EmailUnsubscribe;
 };
 
 export type BatchEmailItemResult = {
@@ -150,8 +168,7 @@ export async function sendEmailBatch(items: BatchEmailItem[]): Promise<BatchEmai
           from: FROM,
           to: [i.to],
           subject: i.subject,
-          text: appendCtaToText(i.text, i.cta),
-          html: textToHtml(i.text, i.cta),
+          ...emailContent(i),
         })),
         { batchValidation: "permissive" },
       );
@@ -201,21 +218,11 @@ export async function sendEmail({
       return { success: false, suppressed: true, error: "Recipient suppressed (previous hard bounce or spam complaint)." };
     }
 
-    const plain = appendCtaToText(text, cta);
     const { data, error } = await resendClient().emails.send({
       from: FROM,
       to: [to],
       subject,
-      text: unsubscribe ? `${plain}\n\nUnsubscribe: ${unsubscribe.pageUrl}` : plain,
-      html: html ?? textToHtml(text, cta, unsubscribe?.pageUrl),
-      ...(unsubscribe
-        ? {
-            headers: {
-              "List-Unsubscribe": `<${unsubscribe.oneClickUrl}>`,
-              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
-          }
-        : {}),
+      ...emailContent({ text, cta, unsubscribe }, html),
     });
 
     if (error) return { success: false, error: error.message };

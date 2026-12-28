@@ -5,10 +5,10 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
-import { sendEmail, tenantBookingUrl } from "@/lib/email";
+import { sendEmail, tenantBookingUrl, type EmailUnsubscribe } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
-import { mintUnsubscribeToken } from "@/lib/unsubscribe";
+import { mintUnsubscribeLinks } from "@/lib/unsubscribe";
 import { generateTyreCareBookToken, hashTyreCareBookToken } from "@/lib/tyre-care-links";
 import { loadContactStates } from "@/lib/tyre-care-contact";
 import { SERVICE_LABEL } from "@/lib/tyre-care-messages";
@@ -248,21 +248,20 @@ export async function approveAndSendTyreRecommendation(
       .eq("id", rec.id)
       .eq("status", "approved_sent");
 
-  let unsubToken: string;
+  let unsubscribe: EmailUnsubscribe;
   try {
-    unsubToken = await mintUnsubscribeToken(admin, {
-      customerId: customer.id,
-      organizationId: ctx.organization.id,
+    const links = await mintUnsubscribeLinks(admin, {
+      customerIds: [customer.id],
+      organization: ctx.organization,
       source: "tyre_care",
     });
+    unsubscribe = links.get(customer.id)!;
   } catch (err) {
     await rollback();
     return { error: err instanceof Error ? err.message : "Couldn't create the unsubscribe link." };
   }
 
   const bookUrl = tenantBookingUrl(ctx.organization.slug, `/book?tc=${bookToken}`);
-  const unsubscribePage = tenantBookingUrl(ctx.organization.slug, `/unsubscribe?u=${unsubToken}`);
-  const unsubscribeOneClick = tenantBookingUrl(ctx.organization.slug, `/api/unsubscribe?u=${unsubToken}`);
   const registration = vehicle.registration ?? "your vehicle";
   const serviceTitle = SERVICE_LABEL[rec.service_type].replace(/^./, (c) => c.toUpperCase());
   const subject = message.subject.trim() || `${serviceTitle} recommended for ${registration} — ${garageLabel(identity)}`;
@@ -283,7 +282,7 @@ export async function approveAndSendTyreRecommendation(
       subject,
       text: `${emailText}\n\n${garageLocationBlock(identity)}`,
       cta: { url: bookUrl, label: "Book it in" },
-      unsubscribe: { pageUrl: unsubscribePage, oneClickUrl: unsubscribeOneClick },
+      unsubscribe,
     });
     await admin.from("reminders").insert({
       ...logRow,
@@ -300,7 +299,7 @@ export async function approveAndSendTyreRecommendation(
   }
 
   if (channels.sms) {
-    const body = `${smsText} ${bookUrl} — ${garageLocationInline(identity)}. Opt out: ${unsubscribePage}`;
+    const body = `${smsText} ${bookUrl} — ${garageLocationInline(identity)}. Opt out: ${unsubscribe.pageUrl}`;
     const result = await sendSms({ to: customer.phone!, body });
     await admin.from("reminders").insert({
       ...logRow,
