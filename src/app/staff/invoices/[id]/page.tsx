@@ -118,10 +118,16 @@ export default async function InvoiceDetailPage({
         </WorkshopBadge>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 text-sm">
-        <div>
+      <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+        <div className="col-span-2 sm:col-span-1">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">Bill to</p>
-          <p className="font-medium">{invoice.customer?.full_name ?? "—"}</p>
+          {invoice.customer ? (
+            <Link href={`/staff/customers/${invoice.customer.id}`} className="font-medium underline">
+              {invoice.customer.full_name ?? "Unknown"}
+            </Link>
+          ) : (
+            <p className="font-medium">—</p>
+          )}
           {invoice.customer?.email && <p className="text-muted-foreground">{invoice.customer.email}</p>}
         </div>
         <div>
@@ -137,8 +143,9 @@ export default async function InvoiceDetailPage({
       </div>
 
       <div className="rounded-lg border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left">
+        {/* Phone: each item stacks, so the amounts are always on screen */}
+        <table className="block w-full text-sm sm:table">
+          <thead className="hidden bg-muted/50 text-left sm:table-header-group">
             <tr>
               <th className="px-4 py-2 font-medium">Description</th>
               <th className="px-4 py-2 font-medium">Type</th>
@@ -147,55 +154,55 @@ export default async function InvoiceDetailPage({
               <th className="px-4 py-2 font-medium text-right">Total</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {items.map((it) => (
-              <tr key={it.id} className="border-t">
-                <td className="px-4 py-2">{it.description}</td>
-                <td className="px-4 py-2 capitalize text-muted-foreground">{it.type}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{fmt(it.unit_price)}</td>
-                <td className="px-4 py-2 text-right tabular-nums font-medium">{fmt(it.quantity * it.unit_price)}</td>
+              <tr key={it.id} className="flex flex-wrap gap-x-1.5 border-t px-4 py-2 first:border-t-0 sm:table-row sm:first:border-t">
+                <td className="basis-full sm:px-4 sm:py-2">{it.description}</td>
+                <td className="capitalize text-muted-foreground sm:px-4 sm:py-2">{it.type}</td>
+                <td className="text-right tabular-nums sm:px-4 sm:py-2">{it.quantity}<span className="sm:hidden"> ×</span></td>
+                <td className="text-right tabular-nums sm:px-4 sm:py-2">{fmt(it.unit_price)}</td>
+                <td className="ml-auto text-right tabular-nums font-medium sm:px-4 sm:py-2">{fmt(it.quantity * it.unit_price)}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t-2 bg-muted/20">
-            <tr>
-              <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">Subtotal</td>
-              <td className="px-4 py-2 text-right tabular-nums">{fmt(invoice.subtotal)}</td>
+          <tfoot className="block border-t-2 bg-muted/20 sm:table-footer-group">
+            <tr className="flex justify-between sm:table-row">
+              <td colSpan={4} className="px-4 py-2 sm:text-right text-muted-foreground">Subtotal</td>
+              <td className="shrink-0 px-4 py-2 text-right tabular-nums">{fmt(invoice.subtotal)}</td>
             </tr>
             {invoice.membership_credit_amount > 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">
+              <tr className="flex justify-between sm:table-row">
+                <td colSpan={4} className="px-4 py-2 sm:text-right text-muted-foreground">
                   {invoice.membership_credit_description ?? "Included in membership"}
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.membership_credit_amount)}</td>
+                <td className="shrink-0 px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.membership_credit_amount)}</td>
               </tr>
             )}
             {invoice.discount_amount > 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">
+              <tr className="flex justify-between sm:table-row">
+                <td colSpan={4} className="px-4 py-2 sm:text-right text-muted-foreground">
                   {invoice.discount_description ?? "Member discount"}
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.discount_amount)}</td>
+                <td className="shrink-0 px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.discount_amount)}</td>
               </tr>
             )}
-            <tr>
-              <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">VAT ({invoice.vat_rate}%)</td>
-              <td className="px-4 py-2 text-right tabular-nums">{fmt(invoice.vat_amount)}</td>
+            <tr className="flex justify-between sm:table-row">
+              <td colSpan={4} className="px-4 py-2 sm:text-right text-muted-foreground">VAT ({invoice.vat_rate}%)</td>
+              <td className="shrink-0 px-4 py-2 text-right tabular-nums">{fmt(invoice.vat_amount)}</td>
             </tr>
-            <tr>
-              <td colSpan={4} className="px-4 py-2 text-right font-bold text-base">Total</td>
-              <td className="px-4 py-2 text-right tabular-nums font-bold text-base">{fmt(invoice.total)}</td>
+            <tr className="flex justify-between sm:table-row">
+              <td colSpan={4} className="px-4 py-2 sm:text-right font-bold text-base">Total</td>
+              <td className="shrink-0 px-4 py-2 text-right tabular-nums font-bold text-base">{fmt(invoice.total)}</td>
             </tr>
             {Number(invoice.amount_paid) > 0 && ["draft", "sent"].includes(invoice.status) && (
               <>
-                <tr>
-                  <td colSpan={4} className="px-4 py-2 text-right text-muted-foreground">Already paid</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.amount_paid)}</td>
+                <tr className="flex justify-between sm:table-row">
+                  <td colSpan={4} className="px-4 py-2 sm:text-right text-muted-foreground">Already paid</td>
+                  <td className="shrink-0 px-4 py-2 text-right tabular-nums text-ws-green">− {fmt(invoice.amount_paid)}</td>
                 </tr>
-                <tr>
-                  <td colSpan={4} className="px-4 py-2 text-right font-semibold">Still to pay</td>
-                  <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmt(outstandingOf(invoice))}</td>
+                <tr className="flex justify-between sm:table-row">
+                  <td colSpan={4} className="px-4 py-2 sm:text-right font-semibold">Still to pay</td>
+                  <td className="shrink-0 px-4 py-2 text-right tabular-nums font-semibold">{fmt(outstandingOf(invoice))}</td>
                 </tr>
               </>
             )}
