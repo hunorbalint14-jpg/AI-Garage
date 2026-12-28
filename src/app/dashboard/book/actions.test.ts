@@ -60,7 +60,7 @@ function form(vehicleId: string) {
   const fd = new FormData();
   fd.set("vehicleId", vehicleId);
   fd.set("serviceId", "s_1");
-  fd.set("scheduledAt", "2026-06-01T10:00");
+  fd.set("scheduledAt", "2099-06-01T10:00");
   return fd;
 }
 
@@ -76,6 +76,15 @@ describe("requestBooking vehicle ownership", () => {
     vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
     expect(await requestBooking(form(vehicleId))).toEqual({ error: "Selected vehicle not found." });
     expect(db.writes.filter((w) => w.table === "bookings")).toEqual([]);
+  });
+
+  it.each(["2020-06-01T10:00", "not a date"])("refuses %s as a time", async (scheduledAt) => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    const fd = form("v_mine");
+    fd.set("scheduledAt", scheduledAt);
+    expect(await requestBooking(fd)).toHaveProperty("error");
+    expect(db.writes).toEqual([]);
   });
 
   it("books the customer's own vehicle for the service's full length", async () => {

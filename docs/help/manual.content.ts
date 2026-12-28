@@ -343,7 +343,7 @@ const customer: Section[] = [
     purpose: "Request a visit: choose branch, service, vehicle and a preferred time.",
     steps: [
       "Pick the branch (if the garage has more than one) and the service you need.",
-      "Choose the vehicle and a preferred date and time — only days the branch is open are offered.",
+      "Choose the vehicle and a time. Only times with room are offered; times that are taken are crossed out.",
       "If the service is covered by your plan you'll see a green 'Included in your plan' note and pay nothing; otherwise any deposit or fee is shown before you confirm.",
       "Submit the request — the garage confirms the slot and you get a notification.",
     ],
@@ -542,7 +542,7 @@ const staff: Section[] = [
     video: { caption: "Watch: creating a booking from scratch — customer, vehicle, service, bay and time — in under a minute." },
     purpose: "Manage appointments in calendar or list view.",
     steps: [
-      "Switch between month, day and list views; filter by status or assignee.",
+      "Switch between day, week, month and list views; filter by status or assignee. Week shows one column per day.",
       "Days the branch is closed are greyed; the 'Now' line tracks the current time on the day view.",
       "Open a booking to assign a staff member and bay, confirm with the customer, or reschedule.",
       "Create a new booking with 'New booking'. Turning a booking into a job moves it to the workshop board.",
@@ -575,7 +575,7 @@ const staff: Section[] = [
     steps: [
       "Search an existing customer or create one inline (name + contact is enough to start).",
       "Pick the vehicle (or add by registration — DVLA fills the details), the service and the bay.",
-      "Choose date and time; the form warns if you pick a time outside the branch's opening hours.",
+      "Choose a free time, or type any date and time. The form warns you if the branch is closed or every bay is busy then; press Create anyway to squeeze a car in.",
       "Save — the booking appears on the calendar and the customer gets a confirmation.",
     ],
     notes: ["Booking for a customer whose home branch is elsewhere? A note reminds you they normally visit another branch — carry on if that's intended."],

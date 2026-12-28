@@ -6,7 +6,7 @@ vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), tenantBookingUrl: vi.fn(() => "https://book.test") }));
 vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({ isBayFreeAt: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true, totalBays: 3 }), isBayFreeAt: vi.fn().mockResolvedValue(true) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");

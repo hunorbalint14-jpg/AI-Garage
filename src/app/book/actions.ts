@@ -20,6 +20,7 @@ import {
   formatWeeklySummary,
   formatDayHours,
   type SpecialHours,
+  bookingTimeError,
   ukInstant,
 } from "@/lib/business-hours";
 import { verifyQuoteAccess } from "@/lib/quote-links";
@@ -109,6 +110,8 @@ export async function submitWidgetBooking(
   if (!email || !EMAIL_RE.test(email)) return { error: "A valid email is required." };
   if (!scheduledAt) return { error: "Preferred date and time is required." };
   if (!serviceIdInput) return { error: "Please choose an appointment type." };
+  const timeError = bookingTimeError(scheduledAt);
+  if (timeError) return { error: timeError };
 
   // Anonymous endpoint: each submission sends an email and SMS and takes a
   // slot, so cap submissions per IP (AI Scan alert #37).

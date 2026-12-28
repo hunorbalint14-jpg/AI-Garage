@@ -11,7 +11,7 @@ import { checkCredit } from "@/lib/account";
 import { sendEmail, tenantPortalUrl, renderBrandedEmail, paragraphsToHtml, type EmailDetailRow } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
-import { isBayFreeAt, visitSlotFree } from "@/lib/bay-availability";
+import { bayCapacityAt, isBayFreeAt, visitSlotFree } from "@/lib/bay-availability";
 import { loadVisitBranch, quoteVisit } from "@/lib/visit-fee";
 import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAddressLine, visitFeeNote, type VisitDetails, type VisitQuote } from "@/lib/visits";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
@@ -35,9 +35,9 @@ export type CreateBookingResult =
   // Account credit control (#504): over-limit is a warning staff confirm
   // through (block mode requires owner/admin — the action refuses others).
   | { creditWarning: string }
-  // Out-of-hours is a warning, not a refusal: the form shows it and re-submits
-  // with confirmOutOfHours=1 when staff choose to create the booking anyway.
-  | { outOfHours: string }
+  // Closed or full then is a warning, not a refusal: the form shows it and
+  // re-submits with confirmTime=1 when staff choose to book anyway.
+  | { timeWarning: string }
   | { success: true; bookingId: string };
 
 
@@ -198,23 +198,6 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
 
   const isoScheduled = ukInstant(scheduledAt).toISOString();
 
-  // Warn (but let staff confirm through) when the time falls on a closed day or
-  // outside the branch's opening hours — staff may legitimately book early
-  // drop-offs, but it shouldn't happen silently.
-  if (formData.get("confirmOutOfHours") !== "1") {
-    const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, scheduledAt);
-    if (hoursCheck.status === "closed_day") {
-      return {
-        outOfHours: `${ctx.location.name} is closed that day (${formatWeeklySummary(hoursCheck.weekly)}).`,
-      };
-    }
-    if (hoursCheck.status === "outside_hours") {
-      return {
-        outOfHours: `That time is outside ${ctx.location.name}'s opening hours — open ${formatDayHours(hoursCheck.hours!)} that day.`,
-      };
-    }
-  }
-
   // Reject double-booking on the same bay.
   if (bayId) {
     const free = await isBayFreeAt({
@@ -226,6 +209,33 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
     if (!free) {
       return { error: "That bay is already booked for an overlapping time. Pick a different bay or time." };
     }
+  }
+
+  // Warn (but let staff confirm through) when the time is outside opening hours
+  // or every bay is busy: staff may squeeze a car in, but not without knowing.
+  if (formData.get("confirmTime") !== "1") {
+    const warnings: string[] = [];
+    const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, scheduledAt);
+    if (hoursCheck.status === "closed_day") {
+      warnings.push(`${ctx.location.name} is closed that day (${formatWeeklySummary(hoursCheck.weekly)}).`);
+    } else if (hoursCheck.status === "outside_hours") {
+      warnings.push(
+        `That time is outside ${ctx.location.name}'s opening hours — open ${formatDayHours(hoursCheck.hours!)} that day.`,
+      );
+    }
+    if (!isVisit) {
+      const capacity = await bayCapacityAt({
+        locationId: ctx.location.id,
+        scheduledAt: isoScheduled,
+        durationMinutes: duration,
+      });
+      if (!capacity.available) {
+        warnings.push(
+          capacity.totalBays === 1 ? "Your only bay is already busy then." : `All ${capacity.totalBays} bays are already busy then.`,
+        );
+      }
+    }
+    if (warnings.length > 0) return { timeWarning: warnings.join(" ") };
   }
 
   const [customerRes, vehicleRes, orgRes, serviceRes, locRes] = await Promise.all([

@@ -12,7 +12,7 @@ import { tellCustomer, tellGarage } from "@/lib/booking-messages";
 import { SLOT_TAKEN } from "@/lib/bay-availability";
 import { loadVisitBranch } from "@/lib/visit-fee";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
-import { ukInstant } from "@/lib/business-hours";
+import { bookingTimeError, ukInstant } from "@/lib/business-hours";
 
 async function getCustomerAndBooking(bookingId: string) {
   const supabase = await createClient();
@@ -112,8 +112,8 @@ export async function rescheduleCustomerBooking(
   }
 
   const newDate = ukInstant(newDateTime);
-  if (isNaN(newDate.getTime())) return { error: "Invalid date." };
-  if (newDate <= new Date()) return { error: "That time has passed. Please pick another time." };
+  const timeError = bookingTimeError(newDateTime);
+  if (timeError) return { error: timeError };
 
   const admin = createAdminClient();
 

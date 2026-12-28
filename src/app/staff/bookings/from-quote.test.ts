@@ -17,13 +17,14 @@ vi.mock("@/lib/email", () => ({
 vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
 vi.mock("@/lib/account", () => ({ checkCredit: vi.fn().mockResolvedValue({ state: "ok" }) }));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn().mockResolvedValue({ status: "ok" }) }));
-vi.mock("@/lib/bay-availability", () => ({ isBayFreeAt: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true, totalBays: 3 }), isBayFreeAt: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/vehicle-fuel", () => ({ resolveVehicleHighVoltage: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
+const { bayCapacityAt } = await import("@/lib/bay-availability");
 const { createBooking, startBooking } = await import("./actions");
 
 function fixture() {
@@ -71,6 +72,7 @@ function bookingForm(fromQuoteId: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(bayCapacityAt).mockResolvedValue({ available: true, totalBays: 3, occupiedBays: 0, freeBays: 3 });
   vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext({ orgRole: "owner" }));
 });
 
@@ -86,6 +88,17 @@ describe("createBooking fromQuoteId", () => {
     const res = await createBooking(bookingForm(quoteId));
     expect(res).toEqual({ error: "Quote not found for this customer." });
     expect(db.writes.filter((w) => w.table === "bookings")).toEqual([]);
+  });
+
+  it("warns when every bay is busy, then books when staff confirm", async () => {
+    const db = fixture();
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    vi.mocked(bayCapacityAt).mockResolvedValue({ available: false, totalBays: 3, occupiedBays: 3, freeBays: 0 });
+    const fd = bookingForm("q_ours");
+    expect(await createBooking(fd)).toEqual({ timeWarning: "All 3 bays are already busy then." });
+    expect(db.writes.filter((w) => w.table === "bookings")).toEqual([]);
+    fd.set("confirmTime", "1");
+    expect(await createBooking(fd)).toHaveProperty("success");
   });
 
   it("links this branch's quote for the same customer", async () => {

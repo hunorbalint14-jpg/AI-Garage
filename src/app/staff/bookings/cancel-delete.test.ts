@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/service-plans", () => ({ releaseCoverage: vi.fn() }));
 vi.mock("@/lib/booking-messages", () => ({ tellCustomer: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({ isBayFreeAt: vi.fn(async () => true), visitSlotFree: vi.fn(async () => true) }));
+vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true, totalBays: 3 }), isBayFreeAt: vi.fn(async () => true), visitSlotFree: vi.fn(async () => true) }));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn(async () => ({ message: null })) }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");

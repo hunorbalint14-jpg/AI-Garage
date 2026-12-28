@@ -23,7 +23,7 @@ import {
   reserveCoverage,
   computeMemberDiscount,
 } from "@/lib/service-plans";
-import { ukInstant } from "@/lib/business-hours";
+import { bookingTimeError, ukInstant } from "@/lib/business-hours";
 
 export type BookingRequestResult =
   | { error: string }
@@ -105,6 +105,8 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
 
   if (!scheduledAt) return { error: "Preferred date and time is required." };
   if (!serviceIdInput) return { error: "Please choose an appointment type." };
+  const timeError = bookingTimeError(scheduledAt);
+  if (timeError) return { error: timeError };
 
   // The vehicle must be one of this customer's own: the picker only lists
   // those, but a server action accepts any id. Without this check a customer
