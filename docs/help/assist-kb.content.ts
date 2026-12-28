@@ -36,7 +36,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Opening hours are set per day of the week in Settings → Business (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
       "One-off exceptions (bank holidays, staff days out) are dated overrides: add a special day with custom hours or closed. Overrides beat the weekly pattern for that date.",
-      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Dragging a booking on the day schedule to a time outside the hours is refused, with no way to confirm it. Changing hours does not move existing bookings.",
+      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', is refused: cancel it and create a new one instead. Changing hours does not move existing bookings.",
     ].join("\n"),
   },
   {
@@ -167,7 +167,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "How bays show on the booking calendar",
     keywords: ["bay", "bays", "ramp", "calendar", "day schedule", "unassigned", "double booking"],
     body: [
-      "Each bay set up on the Bays page (owners/admins) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month view shows bookings by date, not by bay.",
+      "Each bay set up under Shop → Bays in the menu (needs the Bays permission) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
       "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay.",
       "A bay takes one booking at a time: an overlapping booking on the same bay is refused. Inspections at the seller's address don't use a bay.",
     ].join("\n"),
@@ -177,8 +177,8 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Quotes: sending, reminders and expiry",
     keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote"],
     body: [
-      "Quotes are sent to the customer by email with a secure link — no login needed. The customer approves or declines from that page; approval can take a deposit if configured.",
-      "Pending quotes get automatic reminders on the channels the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
+      "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page; approval can take a deposit if configured.",
+      "Pending quotes get automatic reminders by email, SMS or WhatsApp, whichever the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes, and apply to every branch. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
       "To book in an approved quote, open it and press 'Convert to booking', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
     ].join("\n"),
   },

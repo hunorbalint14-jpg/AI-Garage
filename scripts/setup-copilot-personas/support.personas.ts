@@ -47,7 +47,7 @@ const QUESTIONS: Question[] = [
   { ask: "Change Saturday opening hours", card: null, says: /\?/ },
   { ask: "Why can't I book outside business hours?", card: null, path: "/staff/bookings", says: /anyway|warn/i },
   { ask: "How do bays map to the calendar?", card: null, path: "/staff/bookings", says: /row/i },
-  { ask: "How do quote reminders send?", card: null, path: "/staff/quotes", says: /7 days/i },
+  { ask: "How do quote reminders send?", card: null, path: "/staff/quotes", says: /7 days[^]*SMS|SMS[^]*7 days/i },
   { ask: "Convert an approved quote to a booking", card: null, path: "/staff/quotes", says: /Convert to booking/i },
 ];
 
