@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
+import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 import { dueLabel } from "@/lib/dashboard";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { draftReminderPreview, sendReminderDraft } from "./actions";
@@ -87,13 +88,6 @@ function reminderSubject(v: QueueVehicle): string {
     ? new Date(dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
     : "soon";
   return `${label} reminder — ${v.registration} due ${formattedDate}`;
-}
-
-function dueDaysColor(days: number | null): string {
-  if (days === null) return "var(--muted-foreground)";
-  if (days < 0) return "#ff5b5b";
-  if (days <= 14) return "var(--color-ws-amber)";
-  return "var(--muted-foreground)";
 }
 
 function ChannelDot({ status }: { status: "sent" | "failed" | null }) {
@@ -343,7 +337,6 @@ export function ReminderComposer({
                   v.primaryReminderType === "mot" ? v.motDays : v.svcDays;
                 const label = v.primaryReminderType === "mot" ? "MOT" : "Service";
                 const dayLabel = dueLabel(primaryDays);
-                const dayColor = dueDaysColor(primaryDays);
                 const lastSentDays = v.lastReminderAt
                   ? Math.floor(
                       // eslint-disable-next-line react-hooks/purity -- relative "days ago" label; render-fresh time not needed
@@ -393,7 +386,7 @@ export function ReminderComposer({
                         }}
                       >
                         <Plate reg={v.registration} />
-                        <span style={{ fontFamily: mono, fontSize: 12, color: dayColor }}>
+                        <span className={DUE_TEXT_CLASS[dueUrgency(primaryDays)]} style={{ fontFamily: mono, fontSize: 12 }}>
                           {label} due {dayLabel}
                         </span>
                       </div>
@@ -1194,12 +1187,8 @@ export function ReminderComposer({
                         </span>
                         <div>
                           <span
-                            style={{
-                              fontFamily: mono,
-                              fontSize: 12,
-                              color: dueDaysColor(r.days),
-                              fontWeight: 600,
-                            }}
+                            className={DUE_TEXT_CLASS[dueUrgency(r.days)]}
+                            style={{ fontFamily: mono, fontSize: 12 }}
                           >
                             {dueLabel(r.days)}
                           </span>

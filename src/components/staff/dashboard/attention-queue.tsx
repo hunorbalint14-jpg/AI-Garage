@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 import { daysToArrange, dueLabel, type AttentionVehicle } from "@/lib/dashboard";
 import { APP_TZ } from "@/lib/business-hours";
 import { Plate } from "@/components/staff/workshop";
@@ -75,12 +76,6 @@ export function AttentionQueue({
               booked ? bookedLabel(booked) : dueLabel(days);
             const motLabel = label(motDays, v.booked?.mot);
             const svcLabel = label(svcDays, v.booked?.service);
-            const dueClass = (days: number | null) =>
-              days !== null && days < 0
-                ? "text-[#ff5b5b]"
-                : days !== null && days <= 14
-                ? "text-[#ffb020]"
-                : "text-muted-foreground";
             return (
               <div
                 key={v.id}
@@ -106,8 +101,8 @@ export function AttentionQueue({
                 <div className="text-muted-foreground">
                   {[v.make, v.model].filter(Boolean).join(" ") || "—"}
                 </div>
-                <div className={`font-mono text-xs ${dueClass(motDays)}`}>{motLabel}</div>
-                <div className={`font-mono text-xs ${dueClass(svcDays)}`}>{svcLabel}</div>
+                <div className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(motDays)]}`}>{motLabel}</div>
+                <div className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(svcDays)]}`}>{svcLabel}</div>
                 <div>
                   <StatusBadge status={status} />
                 </div>

@@ -11,11 +11,10 @@ import {
   HealthRing,
   MONO_LABEL_CLASS,
   PlateChip,
-  URGENCY_TEXT_CLASS,
   fmtGBP,
   fmtGBP0,
 } from "./customers-ui";
-import type { InsightAction } from "@/lib/customer-insights";
+import { DUE_TEXT_CLASS, type InsightAction } from "@/lib/customer-insights";
 
 // The right-hand preview: everything needed to act on a customer without
 // leaving the list. Read-only apart from the action rail, which runs the same
@@ -87,7 +86,7 @@ export function PreviewPanel({
                   <PlateChip reg={v.registration} />
                   <span className="truncate text-xs text-ws-text-2">{v.model}</span>
                 </span>
-                <span className={`whitespace-nowrap font-mono text-xs font-semibold ${URGENCY_TEXT_CLASS[v.urgency]}`}>
+                <span className={`whitespace-nowrap font-mono text-xs ${DUE_TEXT_CLASS[v.urgency]}`}>
                   {v.due}
                 </span>
               </div>

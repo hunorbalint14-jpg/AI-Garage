@@ -107,15 +107,20 @@ export function healthColor(health: number): string {
   return "var(--color-ws-red)";
 }
 
-export type Urgency = "red" | "amber" | "green" | "none";
+export type Urgency = "red" | "amber" | "none";
 
-/** ≤30 days or overdue = red, ≤60 = amber, beyond = green, unknown = none. */
+/** The colour of every MOT, service and road tax date: red = overdue, amber = due within 30 days, none (grey) = later or no date. */
 export function dueUrgency(days: number | null): Urgency {
-  if (days === null) return "none";
-  if (days <= 30) return "red";
-  if (days <= 60) return "amber";
-  return "green";
+  if (days === null || days > 30) return "none";
+  return days < 0 ? "red" : "amber";
 }
+
+/** The same rule as text on the staff pages, in weight as well as colour. */
+export const DUE_TEXT_CLASS: Record<Urgency, string> = {
+  red: "text-ws-red font-semibold",
+  amber: "text-ws-amber font-medium",
+  none: "text-ws-text-2",
+};
 
 const DUE_LABEL: Record<DueKind, string> = { mot: "MOT", service: "Service", tax: "Road tax" };
 
