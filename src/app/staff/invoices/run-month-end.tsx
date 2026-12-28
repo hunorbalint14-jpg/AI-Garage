@@ -50,6 +50,7 @@ export function RunMonthEnd() {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
       <input
+        aria-label="Month"
         type="month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}

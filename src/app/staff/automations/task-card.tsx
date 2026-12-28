@@ -135,16 +135,16 @@ export function TaskCard({
     : "bg-ws-purple-bg text-ws-purple dark:bg-purple-900/30 dark:text-purple-300";
 
   return (
-    <div className={`rounded-lg border transition-opacity ${enabled ? "" : "opacity-60"}`}>
+    <div className={`rounded-lg border transition-opacity ${enabled ? "" : "opacity-80"}`}>
       <div className="flex items-start justify-between gap-4 p-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-medium text-sm">{meta.label}</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase tracking-wide ${audienceBadge}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded font-medium uppercase tracking-wide ${audienceBadge}`}>
               {meta.audience}
             </span>
             {!enabled && (
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 px-1.5 py-0.5 rounded bg-muted">
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-1.5 py-0.5 rounded bg-muted">
                 Paused
               </span>
             )}
@@ -193,6 +193,7 @@ export function TaskCard({
           <div className="flex items-center gap-3 flex-wrap">
             <label className="text-xs text-muted-foreground w-36">Schedule</label>
             <select
+              aria-label="How often"
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as Frequency)}
               disabled={!canEdit}
@@ -203,6 +204,7 @@ export function TaskCard({
             </select>
             {frequency === "weekly" && (
               <select
+                aria-label="Day of the week"
                 value={dayOfWeek}
                 onChange={(e) => setDayOfWeek(Number(e.target.value))}
                 disabled={!canEdit}
@@ -215,6 +217,7 @@ export function TaskCard({
             )}
             <span className="text-xs text-muted-foreground">at</span>
             <select
+              aria-label="Time"
               value={hour}
               onChange={(e) => setHour(Number(e.target.value))}
               disabled={!canEdit}
@@ -229,6 +232,7 @@ export function TaskCard({
             <div className="flex items-center gap-3">
               <label className="text-xs text-muted-foreground w-36">Remind days before</label>
               <input
+                aria-label="Remind days before"
                 type="number"
                 min={1}
                 max={90}
@@ -244,6 +248,7 @@ export function TaskCard({
             <div className="flex items-center gap-3">
               <label className="text-xs text-muted-foreground w-36">Send hours before</label>
               <input
+                aria-label="Send hours before"
                 type="number"
                 min={2}
                 max={72}
@@ -259,6 +264,7 @@ export function TaskCard({
             <div className="flex items-center gap-3">
               <label className="text-xs text-muted-foreground w-36">Report window</label>
               <input
+                aria-label="Report window"
                 type="number"
                 min={7}
                 max={90}
@@ -274,6 +280,7 @@ export function TaskCard({
             <div className="flex items-center gap-3">
               <label className="text-xs text-muted-foreground w-36">Follow up after</label>
               <input
+                aria-label="Follow up after (days)"
                 value={offsetsText}
                 onChange={(e) => setOffsetsText(e.target.value)}
                 disabled={!canEdit}
@@ -288,6 +295,7 @@ export function TaskCard({
               <div className="flex items-center gap-3">
                 <label className="text-xs text-muted-foreground w-36">Rotate every</label>
                 <input
+                  aria-label="Rotate every (miles)"
                   type="number"
                   min={1000}
                   max={30000}
@@ -302,6 +310,7 @@ export function TaskCard({
               <div className="flex items-center gap-3">
                 <label className="text-xs text-muted-foreground w-36">Balance check every</label>
                 <input
+                  aria-label="Balance check every (miles)"
                   type="number"
                   min={1000}
                   max={50000}

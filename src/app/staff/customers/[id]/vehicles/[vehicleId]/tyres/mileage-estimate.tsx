@@ -22,7 +22,7 @@ export function MileageEstimatePanel({ estimate }: { estimate: MileageEstimate |
   if (!estimate) {
     return (
       <div className="flex flex-col gap-1.5">
-        <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Estimated mileage
         </h3>
         <p className="text-xs text-muted-foreground">
@@ -38,7 +38,7 @@ export function MileageEstimatePanel({ estimate }: { estimate: MileageEstimate |
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Estimated mileage
         </h3>
         <span

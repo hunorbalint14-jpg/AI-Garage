@@ -214,10 +214,10 @@ export default async function JobsPage({
             className={`rounded-[6px] border border-l-[3px] ${col.accent} ${col.surface}`}
           >
             <header className="flex items-baseline justify-between gap-2 border-b border-ws-border px-4 py-3">
-              <h2 className={`font-mono text-[10px] font-semibold uppercase tracking-[0.12em] ${col.labelClass}`}>
+              <h2 className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${col.labelClass}`}>
                 {col.label} · {col.jobs.length}
               </h2>
-              <span className={`font-mono text-[11px] font-semibold ${col.totalClass}`}>
+              <span className={`font-mono text-xs font-semibold ${col.totalClass}`}>
                 {col.total}
               </span>
             </header>
@@ -240,7 +240,7 @@ export default async function JobsPage({
                   ))}
                 </ul>
                 {col.jobs.length === COLUMN_LIMITS[col.key] && (
-                  <p className="border-t border-ws-border px-4 py-2 text-center font-mono text-[10px] text-ws-text-3">
+                  <p className="border-t border-ws-border px-4 py-2 text-center font-mono text-xs text-ws-text-3">
                     Showing the latest {COLUMN_LIMITS[col.key]} — use search to find older jobs.
                   </p>
                 )}
@@ -317,27 +317,27 @@ function JobCard({
         </span>
       </div>
 
-      <div className="mt-2 text-[13px] font-semibold leading-snug text-ws-text">
+      <div className="mt-2 text-sm font-semibold leading-snug text-ws-text">
         {job.description || "Untitled job"}
       </div>
-      <div className="mt-0.5 text-[11px] text-ws-text-2">
+      <div className="mt-0.5 text-xs text-ws-text-2">
         {job.customer?.full_name ?? "—"}
         {vehicleDesc ? ` · ${vehicleDesc}` : ""}
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className={`font-mono text-[10px] ${footerClass}`}>{footer}</span>
+        <span className={`font-mono text-xs ${footerClass}`}>{footer}</span>
         {column === "complete" ? (
           <InvoiceButton jobId={job.id} />
         ) : column === "invoiced" ? (
           <Link
             href={invoice ? `/staff/invoices/${invoice.id}` : `/staff/jobs/${job.id}`}
-            className="relative z-10 border-b border-[#3a4049] font-mono text-[10px] font-medium text-ws-text-2 transition-colors hover:text-ws-text"
+            className="relative z-10 border-b border-[#3a4049] font-mono text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
           >
             view →
           </Link>
         ) : technician ? (
-          <span className="rounded-[2px] border border-ws-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ws-text-2">
+          <span className="rounded-[2px] border border-ws-border px-1.5 py-0.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-2">
             {technician.split(/\s+/)[0]}
           </span>
         ) : null}

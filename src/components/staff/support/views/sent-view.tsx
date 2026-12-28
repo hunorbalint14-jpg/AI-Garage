@@ -24,24 +24,24 @@ export function SentView({
       </span>
       <div className="text-[15px] font-semibold text-[#e6e8eb]">Ticket sent</div>
       {sentRef && (
-        <span className="rounded-[5px] border border-[#2a2f37] bg-[#0e1116] px-[9px] py-1 font-mono text-[11px] tracking-[.08em] text-[#9aa1ad]">
+        <span className="rounded-[5px] border border-[#2a2f37] bg-[#0e1116] px-[9px] py-1 font-mono text-xs tracking-[0.04em] text-[#9aa1ad]">
           {sentRef}
         </span>
       )}
-      <p className="m-0 text-[12px] leading-[1.55] text-[#9aa1ad]">
+      <p className="m-0 text-xs leading-[1.55] text-[#9aa1ad]">
         The AI Garage team replies here{userEmail ? ` and at ${userEmail}` : ""} — within two
         working days.
       </p>
       <div className="mt-1 flex gap-2">
         <button
           onClick={onViewTickets}
-          className="rounded-lg border border-[#2a2f37] px-3.5 py-2 text-[12.5px] text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+          className="rounded-lg border border-[#2a2f37] px-3.5 py-2 text-sm text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
         >
           View my tickets
         </button>
         <button
           onClick={onDone}
-          className="rounded-lg px-4 py-2 text-[12.5px] font-semibold"
+          className="rounded-lg px-4 py-2 text-sm font-semibold"
           style={{ background: brandColor, color: onBrand }}
         >
           Done

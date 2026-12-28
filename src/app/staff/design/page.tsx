@@ -84,7 +84,7 @@ export default function WorkshopKitPage() {
           ).map(([name, cls]) => (
             <div key={name} className="text-center">
               <div className={`h-14 w-24 rounded-[3px] border border-ws-border ${cls}`} />
-              <div className="mt-1 font-mono text-[10px] text-ws-text-3">{name}</div>
+              <div className="mt-1 font-mono text-xs text-ws-text-3">{name}</div>
             </div>
           ))}
         </div>

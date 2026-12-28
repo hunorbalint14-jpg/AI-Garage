@@ -198,7 +198,7 @@ export function LoansSection({
       <section className="flex min-w-0 flex-col gap-2.5">
         <h2 className={SECTION_LABEL_CLASS}>Out now — {open.length}</h2>
         {open.length === 0 ? (
-          <div className="rounded-[10px] border border-dashed border-ws-border bg-ws-card p-6 text-center text-[13px] text-ws-text-2">
+          <div className="rounded-[10px] border border-dashed border-ws-border bg-ws-card p-6 text-center text-sm text-ws-text-2">
             No cars out on loan — every key is on the board.
           </div>
         ) : (
@@ -236,14 +236,14 @@ export function LoansSection({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <PlateChip reg={loan.carReg} size="md" />
-                        <span className="text-[13.5px] font-semibold text-ws-text">
+                        <span className="text-sm font-semibold text-ws-text">
                           {loan.customerName}
                         </span>
                         {loan.customerPhone && (
-                          <span className="text-[12px] text-ws-text-2">{loan.customerPhone}</span>
+                          <span className="text-xs text-ws-text-2">{loan.customerPhone}</span>
                         )}
                       </div>
-                      <p className="mt-1.5 text-[11.5px] text-ws-text-2">
+                      <p className="mt-1.5 text-xs text-ws-text-2">
                         {meta}
                         {loan.jobId && (
                           <>
@@ -260,12 +260,12 @@ export function LoansSection({
                       {loan.conditionOut && (
                         // The damage recorded on the way out is the only thing
                         // the return check has to compare against.
-                        <p className="mt-1 text-[11.5px] text-ws-text-2">
+                        <p className="mt-1 text-xs text-ws-text-2">
                           <span className="text-ws-text-3">Out:</span> {loan.conditionOut}
                         </p>
                       )}
                       {loan.damageOut.length > 0 && (
-                        <p className="mt-1 text-[11.5px] text-ws-text-2">
+                        <p className="mt-1 text-xs text-ws-text-2">
                           <span className="text-ws-text-3">Marked at check-out:</span>{" "}
                           {summariseDamage(loan.damageOut)}
                         </p>
@@ -287,7 +287,7 @@ export function LoansSection({
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <div className="mt-[5px] flex justify-between font-mono text-[9px] tracking-[0.06em] text-ws-text-3">
+                  <div className="mt-[5px] flex justify-between font-mono text-xs tracking-[0.04em] text-ws-text-3">
                     <span>OUT {now == null ? "" : fmtDateTime(loan.loanedAt).toUpperCase()}</span>
                     <span>DUE {now == null ? "" : fmtDateTime(loan.dueBackAt).toUpperCase()}</span>
                   </div>
@@ -347,7 +347,7 @@ export function LoansSection({
                       <input type="hidden" name="loanId" value={loan.id} />
                       <input type="hidden" name="fuelIn" value={fuelIn} />
                       {loan.conditionOut && (
-                        <p className="text-[11px] text-ws-text-2">
+                        <p className="text-xs text-ws-text-2">
                           <span className="font-mono uppercase tracking-[0.12em] text-ws-text-3">
                             At check-out
                           </span>{" "}
@@ -355,7 +355,7 @@ export function LoansSection({
                         </p>
                       )}
                       <div>
-                        <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+                        <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                           Fuel in · {fuelLabel(fuelIn)}
                         </div>
                         <div className="mt-[5px]">
@@ -371,7 +371,7 @@ export function LoansSection({
                       </div>
 
                       <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
-                        <label className="block text-[11px] text-ws-text-2">
+                        <label className="block text-xs text-ws-text-2">
                           Odometer in
                           <input
                             type="number"
@@ -381,7 +381,7 @@ export function LoansSection({
                             disabled={pending}
                           />
                         </label>
-                        <label className="block text-[11px] text-ws-text-2">
+                        <label className="block text-xs text-ws-text-2">
                           Condition / new damage
                           <input
                             name="conditionIn"
@@ -393,10 +393,10 @@ export function LoansSection({
                       </div>
 
                       <div>
-                        <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+                        <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                           Damage at return
                         </div>
-                        <p className="mt-[3px] text-[11px] text-ws-text-2">
+                        <p className="mt-[3px] text-xs text-ws-text-2">
                           Check-out markers are carried over and dimmed — add anything new.
                         </p>
                         <div className="mt-1.5">
@@ -411,26 +411,26 @@ export function LoansSection({
                         </div>
                       </div>
 
-                      <label className="block text-[11px] text-ws-text-2">
+                      <label className="block text-xs text-ws-text-2">
                         Return photos (up to 6)
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           multiple
-                          className="mt-1 block w-full text-[12px] text-ws-text-2 file:mr-3 file:rounded-lg file:border-0 file:bg-ws-hover file:px-3 file:py-1.5 file:text-[12px] file:text-ws-text"
+                          className="mt-1 block w-full text-xs text-ws-text-2 file:mr-3 file:rounded-lg file:border-0 file:bg-ws-hover file:px-3 file:py-1.5 file:text-xs file:text-ws-text"
                           onChange={(e) =>
                             setReturnPhotos(Array.from(e.target.files ?? []).slice(0, 6))
                           }
                           disabled={pending}
                         />
                         {returnPhotos.length > 0 && (
-                          <span className="mt-1 block text-[11px] text-ws-green">
+                          <span className="mt-1 block text-xs text-ws-green">
                             {returnPhotos.length} photo{returnPhotos.length === 1 ? "" : "s"} attached
                           </span>
                         )}
                       </label>
 
-                      {error && <p className="text-[12px] text-ws-red">{error}</p>}
+                      {error && <p className="text-xs text-ws-red">{error}</p>}
 
                       <div className="flex items-center gap-2">
                         <button
@@ -464,15 +464,14 @@ export function LoansSection({
         <div className="rounded-[10px] border border-ws-border bg-ws-card px-4 py-[14px]">
           {/* Nothing until `now` lands: the day buckets are relative to it. */}
           {now == null ? null : diary.length === 0 ? (
-            <p className="text-[13px] text-ws-text-2">Nothing in the diary yet.</p>
+            <p className="text-sm text-ws-text-2">Nothing in the diary yet.</p>
           ) : (
             diary.map((day) => (
               <div key={day.key} className="pb-0.5 pt-1.5">
                 <div
-                  className={`font-mono text-[9.5px] font-bold tracking-[0.14em] ${
-                    day.today ? "" : "text-ws-text-3"
+                  className={`font-mono text-xs font-bold tracking-[0.04em] ${
+                    day.today ? "text-ws-text" : "text-ws-text-3"
                   }`}
-                  style={day.today ? { color: brandColor } : undefined}
                 >
                   {day.label}
                 </div>
@@ -487,14 +486,14 @@ export function LoansSection({
                           event.tone === "amber" ? "bg-ws-amber" : "bg-ws-green"
                         }`}
                       />
-                      <span className="w-[38px] flex-none pt-px font-mono text-[10px] text-ws-text-3">
+                      <span className="w-[38px] flex-none pt-px font-mono text-xs text-ws-text-3">
                         {new Date(event.at).toLocaleTimeString("en-GB", {
                           timeZone: "Europe/London",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
                       </span>
-                      <span className="min-w-0 text-[12.5px] leading-[1.45] text-[#c6cad1]">
+                      <span className="min-w-0 text-sm leading-[1.45] text-[#c6cad1]">
                         {event.text}
                         {event.photos.map((url, n) => (
                           <span key={url}>

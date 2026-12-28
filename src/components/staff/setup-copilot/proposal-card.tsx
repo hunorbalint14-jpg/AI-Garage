@@ -101,11 +101,11 @@ export function ProposalCardView({
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{p.card.title}</span>
-        <span className="flex-none whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">
+        <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
           {p.status === "applied" ? "Saved" : p.status === "undone" ? "Undone" : p.status === "dismissed" ? "Dismissed" : "Check and apply"}
         </span>
       </div>
-      <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-[13px]">
+      <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-sm">
         {p.card.lines.map((l) => (
           <div key={l.label} className="contents">
             <dt className="text-[#9aa1ad]">{l.label}</dt>
@@ -193,7 +193,7 @@ function PriceListCard({
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="flex-none whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">Add prices and apply</span>
+        <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">Add prices and apply</span>
       </div>
       <p className="mb-3 text-xs text-[#9aa1ad]">
         Type what you charge{pricesIncludeVat === null ? "" : pricesIncludeVat ? ", including VAT" : ", before VAT"}. Leave a
@@ -202,7 +202,7 @@ function PriceListCard({
       <ul className="flex flex-col gap-2">
         {items.map((it, i) => (
           <li key={it.name} className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${rows[i].include ? "" : "opacity-45"}`}>
-            <label className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={rows[i].include}
@@ -211,7 +211,7 @@ function PriceListCard({
                 className="h-3.5 w-3.5 accent-white"
               />
               <span className="truncate text-[#e6e8eb]">{it.name}</span>
-              <span className="shrink-0 text-xs text-[#5a6170]">{formatDuration(it.durationMinutes)}</span>
+              <span className="shrink-0 text-xs text-ws-text-3">{formatDuration(it.durationMinutes)}</span>
             </label>
             <div className="flex items-center gap-1">
               <span className="text-sm text-[#9aa1ad]">£</span>
@@ -223,10 +223,10 @@ function PriceListCard({
                 placeholder="Quote"
                 aria-label={`Price for ${it.name}`}
                 aria-invalid={bad[i] || undefined}
-                className={`w-24 rounded-md border bg-white/[0.04] px-2 py-1 text-right text-sm placeholder:text-[#5a6170] focus:outline-none ${bad[i] ? "border-red-400" : "border-white/12 focus:border-white/30"}`}
+                className={`w-24 rounded-md border bg-white/[0.04] px-2 py-1 text-right text-sm placeholder:text-ws-text-3 focus:outline-none ${bad[i] ? "border-red-400" : "border-white/12 focus:border-white/30"}`}
               />
             </div>
-            {it.hint && <p className="w-full pl-5 text-[11px] text-[#5a6170]">{it.hint}</p>}
+            {it.hint && <p className="w-full pl-5 text-xs text-ws-text-3">{it.hint}</p>}
           </li>
         ))}
       </ul>
@@ -256,7 +256,7 @@ function CardHeader({ title, tag }: { title: string; tag: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <span className="text-sm font-semibold">{title}</span>
-      <span className="flex-none whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">{tag}</span>
+      <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">{tag}</span>
     </div>
   );
 }
@@ -295,7 +295,7 @@ function HandoffCard({
     <div className={cardBox}>
       <CardHeader title={p.card.title} tag={tag} />
       {p.card.lines.map((l) => (
-        <p key={l.label} className="text-[13px] text-[#c2c7cf]">
+        <p key={l.label} className="text-sm text-[#c2c7cf]">
           {l.value}
         </p>
       ))}
@@ -359,7 +359,7 @@ function InvitesCard({
   const [rows, setRows] = useState(() => invites.map((d) => ({ name: d.name ?? "", email: d.email, role: d.role })));
   const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
   const open = status === "pending";
-  const input = "rounded-md border border-white/12 bg-white/[0.04] px-2 py-1 text-[13px] placeholder:text-[#5a6170] focus:border-white/30 focus:outline-none";
+  const input = "rounded-md border border-white/12 bg-white/[0.04] px-2 py-1 text-sm placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none";
   return (
     <div className={cardBox}>
       <CardHeader title={title} tag={status === "applied" ? "Done" : status === "dismissed" ? "Dismissed" : "Send each one"} />

@@ -345,11 +345,11 @@ export function BayTimeline({
         {!isNarrow && (
           <>
             {b.registration && (
-              <div className="truncate font-mono text-[10px] font-bold leading-[1.2] tracking-[0.04em]" style={{ color: s.accent }}>
+              <div className="truncate font-mono text-xs font-bold leading-[1.2] tracking-[0.04em]" style={{ color: s.accent }}>
                 {b.registration}
               </div>
             )}
-            <div className="mt-px truncate text-[10px] leading-[1.2] text-muted-foreground">
+            <div className="mt-px truncate text-xs leading-[1.2] text-muted-foreground">
               {b.visit?.address ?? b.customerName ?? b.type}
             </div>
           </>
@@ -371,29 +371,29 @@ export function BayTimeline({
           <div className="booking-tooltip" style={tooltipSide}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {b.registration && (
-                <span className="rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-[10px] font-bold tracking-[0.06em] text-background">
+                <span className="rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">
                   {b.registration}
                 </span>
               )}
               <span
-                className="ml-auto rounded-[2px] px-[5px] py-0.5 font-mono text-[9px] capitalize tracking-[0.06em]"
+                className="ml-auto rounded-[2px] px-[5px] py-0.5 font-mono text-xs capitalize tracking-[0.04em]"
                 style={{ background: s.bg, color: s.accent, border: `1px solid ${s.border}` }}
               >
                 {b.status.replace(/_/g, " ")}
               </span>
             </div>
             {b.customerName && (
-              <div className="mb-0.5 text-[13px] font-semibold text-foreground">{b.customerName}</div>
+              <div className="mb-0.5 text-sm font-semibold text-foreground">{b.customerName}</div>
             )}
-            <div className="mb-2 text-[11px] capitalize text-muted-foreground">{b.type.replace(/_/g, " ")}</div>
+            <div className="mb-2 text-xs capitalize text-muted-foreground">{b.type.replace(/_/g, " ")}</div>
             {b.visit && (
-              <div className="mb-2 text-[11px] text-muted-foreground">
+              <div className="mb-2 text-xs text-muted-foreground">
                 Visit to {b.visit.address}. {b.visit.travelMinutes} min drive each way.
               </div>
             )}
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-foreground">{timeRange}</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{durStr}</span>
+              <span className="font-mono text-xs text-foreground">{timeRange}</span>
+              <span className="font-mono text-xs text-muted-foreground">{durStr}</span>
             </div>
           </div>
         )}
@@ -405,7 +405,7 @@ export function BayTimeline({
     <div className="relative rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Day schedule · {dateObj.toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" })} · {padStart}–{padEnd}
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -422,7 +422,7 @@ export function BayTimeline({
         {/* Ruler */}
         <div className="flex border-b border-border" style={{ minWidth: LABEL_W + TIMELINE_W }}>
           <div
-            className="sticky left-0 z-[2] shrink-0 border-r border-border bg-card px-3 py-2 font-mono text-[9px] tracking-[0.12em] text-muted-foreground"
+            className="sticky left-0 z-[2] shrink-0 border-r border-border bg-card px-3 py-2 font-mono text-xs tracking-[0.04em] text-muted-foreground"
             style={{ width: LABEL_W }}
           >
             BAY
@@ -431,7 +431,7 @@ export function BayTimeline({
             {hours.map((h) => (
               <div
                 key={h}
-                className="absolute top-2 -translate-x-1/2 font-mono text-[9px] text-muted-foreground"
+                className="absolute top-2 -translate-x-1/2 font-mono text-xs text-muted-foreground"
                 style={{ left: (h - DAY_START) * PX_PER_HOUR }}
               >
                 {String(h).padStart(2, "0")}
@@ -460,11 +460,11 @@ export function BayTimeline({
               className="sticky left-0 z-[1] flex shrink-0 flex-col justify-center border-r border-border bg-card px-3 py-2"
               style={{ width: LABEL_W }}
             >
-              <div className="truncate font-mono text-[11px] font-semibold tracking-[0.04em] text-[#ffb020]">
+              <div className="truncate font-mono text-xs font-semibold tracking-[0.04em] text-[#ffb020]">
                 {row.name}
               </div>
               {row.sub && (
-                <div className="mt-0.5 text-[10px] text-muted-foreground">{row.sub}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">{row.sub}</div>
               )}
             </div>
             <div className="relative shrink-0 py-1.5" style={{ width: TIMELINE_W }}>
@@ -504,17 +504,17 @@ export function BayTimeline({
         ].map((l) => (
           <div key={l.label} className="flex items-center gap-[5px]">
             <div className="h-2.5 w-2.5 rounded-[1px]" style={{ background: l.color }} />
-            <span className="font-mono text-[9px] text-muted-foreground">{l.label}</span>
+            <span className="font-mono text-xs text-muted-foreground">{l.label}</span>
           </div>
         ))}
         {showNow && (
           <div className="flex items-center gap-[5px]">
             <div className="w-3.5 border-t border-dashed border-[#ffb020]" />
-            <span className="font-mono text-[9px] text-muted-foreground">Now</span>
+            <span className="font-mono text-xs text-muted-foreground">Now</span>
           </div>
         )}
         {interactive && (
-          <span className="ml-auto font-mono text-[9px] text-muted-foreground">
+          <span className="ml-auto font-mono text-xs text-muted-foreground">
             Drag a booking to move it. Drag its edge to change the length.
           </span>
         )}
@@ -523,12 +523,12 @@ export function BayTimeline({
       {/* Undo snackbar */}
       {snack && (
         <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-[#3a4049] bg-[#1c2026] px-3.5 py-2 shadow-xl">
-          <span className="whitespace-nowrap font-mono text-[11px] text-[#e6e8eb]">{snack.text}</span>
+          <span className="whitespace-nowrap font-mono text-xs text-[#e6e8eb]">{snack.text}</span>
           {snack.undo && (
             <button
               type="button"
               onClick={() => undoMove(snack.undo!)}
-              className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#ffb020] hover:underline"
+              className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-[#ffb020] hover:underline"
             >
               Undo
             </button>

@@ -185,7 +185,7 @@ export function QuoteDetailActions({
 
   return (
     <section className="rounded-lg border p-4 flex flex-col gap-3">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Actions</h2>
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
       <div className="flex flex-wrap gap-2">
         {canSend && (
           <Button onClick={handleSend} disabled={pending}>
@@ -353,7 +353,7 @@ export function QuoteDetailActions({
       {customerUrl && (
         <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
           <span className="text-xs text-muted-foreground shrink-0">Customer link (save it — mint-once):</span>
-          <input readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
+          <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
           <Button size="sm" variant="outline" onClick={copyLink}>
             <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
           </Button>

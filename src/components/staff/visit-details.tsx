@@ -18,7 +18,7 @@ export function VisitDetails({ visit, children }: { visit: VisitInfo; children?:
   if (!address) return null;
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3">Visit to the seller</h2>
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">Visit to the seller</h2>
       <dl className="grid grid-cols-[110px_1fr] gap-y-1 text-sm sm:grid-cols-[140px_1fr]">
         <dt className="text-muted-foreground">Address</dt>
         <dd>

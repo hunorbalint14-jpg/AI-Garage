@@ -276,7 +276,7 @@ export function QuoteBuilder({
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3 flex items-center gap-2">
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
         <Video className="h-4 w-4" /> Mid-job upsell
         <span className="ml-auto text-xs text-muted-foreground normal-case tracking-normal">
           Add a video + line items, save a draft or send for remote approval
@@ -333,11 +333,11 @@ export function QuoteBuilder({
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Items</div>
+            <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Items</div>
             {items.map((it, idx) => (
               <div key={idx} className="rounded-md border p-3 flex flex-col gap-2 bg-muted/10">
                 {products.length > 0 && (
-                  <select value={it.product_id} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
+                  <select aria-label="Product" value={it.product_id} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
                     <option value="">— Custom item / no product —</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name} · {formatGBP(p.unit_price)}</option>
@@ -346,7 +346,7 @@ export function QuoteBuilder({
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_90px_110px_auto] gap-2 items-end">
                   <Input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })} required disabled={pending} />
-                  <select value={it.type} onChange={(e) => {
+                  <select aria-label="Item type" value={it.type} onChange={(e) => {
                     const type = e.target.value as "part" | "labour" | "other";
                     const price = labourPrefillPrice(type, it.unit_price, labourRate);
                     updateItem(idx, price === null ? { type } : { type, unit_price: price });
@@ -355,8 +355,9 @@ export function QuoteBuilder({
                     <option value="labour">Labour</option>
                     <option value="other">Other</option>
                   </select>
-                  <Input type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })} disabled={pending} placeholder="Qty" />
+                  <Input aria-label="Quantity" type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })} disabled={pending} placeholder="Qty" />
                   <Input
+                    aria-label="Unit price (£)"
                     type="number" step="0.01" min="0" value={it.unit_price}
                     onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
                     onFocus={(e) => { if (it.unit_price === "0" || it.unit_price === "0.00") { updateItem(idx, { unit_price: "" }); e.currentTarget.select(); } }}
@@ -445,7 +446,7 @@ export function QuoteBuilder({
           {customerUrl && (
             <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
               <span className="text-xs text-muted-foreground shrink-0">Customer link:</span>
-              <input readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
+              <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
               <Button size="sm" variant="outline" onClick={copyLink}><Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}</Button>
             </div>
           )}

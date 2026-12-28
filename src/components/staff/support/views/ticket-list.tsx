@@ -38,16 +38,16 @@ export function TicketList({
     <div className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start font-mono text-[10px] tracking-[.08em] text-[#5a6170] hover:text-[#e6e8eb]"
+        className="self-start font-mono text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
       >
         ← BACK TO ASSIST
       </button>
       <div className="text-[14px] font-semibold text-[#e6e8eb]">Your tickets</div>
 
       {rows === null ? (
-        <div className="py-6 text-center font-mono text-[10px] text-[#5a6170]">LOADING…</div>
+        <div className="py-6 text-center font-mono text-xs text-ws-text-3">LOADING…</div>
       ) : rows.length === 0 ? (
-        <div className="py-6 text-center text-[12px] text-[#9aa1ad]">
+        <div className="py-6 text-center text-xs text-[#9aa1ad]">
           No tickets yet — raise one from the chat when you&apos;re stuck.
         </div>
       ) : (
@@ -59,19 +59,19 @@ export function TicketList({
               className="block w-full border-t border-[#1c2026] px-1 py-2.5 text-left first:border-t-0 hover:bg-[#171b21]"
             >
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] text-[#5a6170]">{shortTicketRef(t.id)}</span>
+                <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(t.id)}</span>
                 <StatusPill status={t.status} />
                 {unreadIds.has(t.id) && (
-                  <span className="rounded-full border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px font-mono text-[9px] text-[#ffb020]">
+                  <span className="rounded-full border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px font-mono text-xs text-[#ffb020]">
                     1 NEW
                   </span>
                 )}
-                <span className="ml-auto flex-none text-[10.5px] text-[#5a6170]">
+                <span className="ml-auto flex-none text-xs text-ws-text-3">
                   {relativeTime(t.last_activity_at)}
                 </span>
               </div>
-              <div className="mt-1 truncate text-[13px] font-medium text-[#e6e8eb]">{t.subject}</div>
-              <div className="mt-0.5 font-mono text-[9px] uppercase tracking-[.08em] text-[#5a6170]">
+              <div className="mt-1 truncate text-sm font-medium text-[#e6e8eb]">{t.subject}</div>
+              <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                 {TYPE_LABELS[t.type]}
               </div>
             </button>

@@ -51,6 +51,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
       {dismissing ? (
         <div className="flex items-center gap-1.5">
           <select
+            aria-label="Reason"
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}

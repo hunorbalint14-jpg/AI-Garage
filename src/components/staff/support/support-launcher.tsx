@@ -133,7 +133,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
       >
         <LifeBuoy className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#0e1014] bg-[#ef4444] px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#0e1014] bg-[#ef4444] px-1 text-xs font-bold text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -148,8 +148,8 @@ export function SupportLauncher(props: SupportLauncherProps) {
               <img src="/brand/mark/aigarage-mark-on-dark.svg" alt="" className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-semibold text-[#e6e8eb]">AI Garage Support replied</div>
-              <div className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-[#9aa1ad]">
+              <div className="text-sm font-semibold text-[#e6e8eb]">AI Garage Support replied</div>
+              <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#9aa1ad]">
                 {props.latestUnread.snippet}
               </div>
               <div className="mt-1.5 flex gap-3">
@@ -159,11 +159,11 @@ export function SupportLauncher(props: SupportLauncherProps) {
                     void openThread(props.latestUnread!.ticketId);
                   }}
                   style={{ color: props.brandColor }}
-                  className="text-[11.5px] font-semibold"
+                  className="text-xs font-semibold"
                 >
                   View reply →
                 </button>
-                <button onClick={() => setPeek(false)} className="text-[11.5px] text-[#5a6170]">
+                <button onClick={() => setPeek(false)} className="text-xs text-ws-text-3">
                   Dismiss
                 </button>
               </div>

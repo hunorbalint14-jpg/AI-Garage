@@ -63,7 +63,7 @@ export function JobTimeTracking({
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-3 flex items-center gap-2">
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
         <Clock className="h-4 w-4" /> Time tracking
       </h2>
 
@@ -166,7 +166,7 @@ function EntryRow({
     <li className="flex items-center justify-between gap-3 py-1">
       <span className="flex items-center gap-2">
         {entry.userName}
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.className}`}>{badge.label}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>
       </span>
 
       {editing ? (

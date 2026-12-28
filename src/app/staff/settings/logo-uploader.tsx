@@ -90,6 +90,7 @@ export function LogoUploader({
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
             <input
+              aria-label="Logo file"
               ref={inputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"

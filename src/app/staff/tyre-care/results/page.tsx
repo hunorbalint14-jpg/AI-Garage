@@ -44,7 +44,7 @@ function Tile({
 }) {
   return (
     <div className="rounded-lg border px-4 py-3">
-      <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
+      <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
       <div
         className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
           tone === "good" ? "text-ws-green" : tone === "warn" ? "text-ws-amber" : ""
@@ -131,7 +131,7 @@ export default async function TyreCareResultsPage() {
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Conversion by recommendation
         </h2>
         {m.segments.length === 0 ? (
@@ -171,7 +171,7 @@ export default async function TyreCareResultsPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Why staff dismissed recommendations
         </h2>
         {m.dismissalReasons.length === 0 ? (
@@ -189,7 +189,7 @@ export default async function TyreCareResultsPage() {
       </section>
 
       <section className="flex flex-col gap-2 max-w-2xl">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Coverage</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Coverage</h2>
         {m.coverage ? (
           <p className="text-sm">
             Of <strong>{m.coverage.vehicles}</strong> vehicles whose owners use this branch,{" "}

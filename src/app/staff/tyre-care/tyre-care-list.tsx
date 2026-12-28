@@ -226,6 +226,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                               />
                             </div>
                             <textarea
+                              aria-label="Email message"
                               className={`${TEXTAREA_CLASS} mt-1`}
                               rows={7}
                               value={composer.emailText}
@@ -248,6 +249,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                               />
                             </div>
                             <textarea
+                              aria-label="Text message"
                               className={`${TEXTAREA_CLASS} mt-1`}
                               rows={3}
                               value={composer.smsText}

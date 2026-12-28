@@ -185,13 +185,13 @@ export function DamageMap({
               key={v}
               type="button"
               onClick={() => setView(v)}
-              className={`rounded-[6px] border px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`rounded-[6px] border px-2 py-1 text-xs font-medium transition-colors ${
                 active ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:text-ws-text"
               }`}
               style={active ? { background: brandColor, borderColor: brandColor, color: onBrand } : undefined}
             >
               {DAMAGE_VIEW_LABELS[v]}
-              {count > 0 && <span className="ml-1 font-mono text-[10px]">({count})</span>}
+              {count > 0 && <span className="ml-1 font-mono text-xs">({count})</span>}
             </button>
           );
         })}
@@ -261,7 +261,7 @@ export function DamageMap({
                     type="button"
                     onClick={() => setCode(c)}
                     title={DAMAGE_CODE_LABELS[c]}
-                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-[10.5px] font-semibold transition-colors ${
+                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-xs font-semibold transition-colors ${
                       active ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:text-ws-text"
                     }`}
                     style={
@@ -284,7 +284,7 @@ export function DamageMap({
                     type="button"
                     onClick={() => setSize(s)}
                     title={DAMAGE_SIZE_LABELS[s]}
-                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-[10.5px] font-semibold transition-colors ${
+                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-xs font-semibold transition-colors ${
                       active ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:text-ws-text"
                     }`}
                     style={active ? { background: brandColor, borderColor: brandColor, color: onBrand } : undefined}
@@ -294,17 +294,17 @@ export function DamageMap({
                 );
               })}
             </div>
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ws-text-3">
+            <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
               {DAMAGE_CODE_LABELS[code]} · {DAMAGE_SIZE_LABELS[size]}
             </span>
           </div>
 
-          <p className="text-[11px] text-ws-text-3">
+          <p className="text-xs text-ws-text-3">
             {full
               ? `Marker limit reached (${DAMAGE_MAX_MARKERS}). Remove one to add another.`
               : "Tap the diagram where the damage is. Tap a marker to add a note or remove it."}
           </p>
-          <p className="text-[11px] text-ws-text-3">{FAIR_WEAR_HINT}</p>
+          <p className="text-xs text-ws-text-3">{FAIR_WEAR_HINT}</p>
         </>
       )}
 
@@ -312,16 +312,16 @@ export function DamageMap({
       {selectedMarker && (
         <div className="flex items-center gap-2 rounded-[8px] border border-ws-border bg-ws-page px-2.5 py-2">
           <span
-            className="font-mono text-[10.5px] font-bold"
+            className="font-mono text-xs font-bold"
             style={{ color: CODE_TONE[selectedMarker.code] }}
           >
             {selectedMarker.code}
           </span>
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ws-text-3">
+          <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {DAMAGE_VIEW_LABELS[selectedMarker.view]}
           </span>
           {readOnly || baselineIds.has(selectedMarker.id) ? (
-            <span className="flex-1 truncate text-[12px] text-ws-text-2">
+            <span className="flex-1 truncate text-xs text-ws-text-2">
               {selectedMarker.note ?? DAMAGE_SIZE_LABELS[selectedMarker.size]}
             </span>
           ) : (
@@ -331,7 +331,7 @@ export function DamageMap({
                 onChange={(e) => setNote(selectedMarker.id, e.target.value)}
                 placeholder="Note (optional) — e.g. kerbed alloy"
                 maxLength={120}
-                className="min-w-0 flex-1 rounded-[6px] border border-ws-border bg-ws-card px-2 py-1 text-[12px] text-ws-text outline-none focus:border-[var(--brand)]"
+                className="min-w-0 flex-1 rounded-[6px] border border-ws-border bg-ws-card px-2 py-1 text-xs text-ws-text outline-none focus:border-[var(--brand)]"
               />
               <button
                 type="button"

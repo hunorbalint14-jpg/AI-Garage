@@ -8,7 +8,7 @@ import type { TyreRecommendation } from "@/lib/tyre-care";
 export function BalancePrompt({ recommendation }: { recommendation: TyreRecommendation }) {
   return (
     <section className="rounded-lg border border-ws-blue-border bg-ws-blue-bg px-4 py-3 flex flex-col gap-1">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-blue">
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-blue">
         Worth checking while it&apos;s in · wheel balance
       </h2>
       <p className="text-sm text-ws-text-2">{recommendation.evidence.reason}</p>

@@ -53,7 +53,7 @@ export function UserMenu({
               {name}
             </p>
             {email && (
-              <p className="truncate font-mono text-[10px] text-[#5a6170]" title={email}>
+              <p className="truncate font-mono text-xs text-ws-text-3" title={email}>
                 {email}
               </p>
             )}
@@ -83,8 +83,8 @@ export function UserMenu({
         aria-label="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
-        style={{ background: `${brandColor}22`, color: brandColor }}
-        className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold font-mono transition-shadow hover:ring-2 hover:ring-white/10"
+        style={{ background: `${brandColor}22`, color: "#e6e8eb" }}
+        className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold font-mono transition-shadow hover:ring-2 hover:ring-white/10"
       >
         {initials}
       </button>

@@ -35,18 +35,18 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
       <button
         type="button"
         onClick={back}
-        className="inline-flex items-center gap-1.5 text-[13px] text-ws-text-2 transition-colors hover:text-ws-text"
+        className="inline-flex items-center gap-1.5 text-sm text-ws-text-2 transition-colors hover:text-ws-text"
       >
         <ChevronLeft className="h-[15px] w-[15px]" />
         Customers
-        <span className="ml-1 rounded-[4px] border border-ws-border px-1.5 py-px font-mono text-[10px] text-ws-text-3">
+        <span className="ml-1 rounded-[4px] border border-ws-border px-1.5 py-px font-mono text-xs text-ws-text-3">
           ESC
         </span>
       </button>
       <div className="flex items-center gap-2">
         <Link
           href={`/staff/customers/${customerId}/edit`}
-          className="inline-flex h-[30px] items-center rounded-[8px] border border-ws-border bg-ws-card px-3 text-[13px] font-medium text-ws-text transition-colors hover:bg-ws-hover"
+          className="inline-flex h-[30px] items-center rounded-[8px] border border-ws-border bg-ws-card px-3 text-sm font-medium text-ws-text transition-colors hover:bg-ws-hover"
         >
           Edit
         </Link>

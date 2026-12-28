@@ -51,7 +51,7 @@ export function SettingsForm({
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-4">
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-4">
         Branding &amp; contact
       </h2>
       <form action={handleSubmit} className="flex flex-col gap-4">

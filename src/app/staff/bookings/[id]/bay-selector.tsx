@@ -45,6 +45,7 @@ export function BaySelector({
   return (
     <div className="flex items-center gap-3">
       <select
+        aria-label="Bay"
         value={selected}
         onChange={(e) => handleChange(e.target.value)}
         disabled={pending}

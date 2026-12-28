@@ -47,7 +47,7 @@ export function MyDay({
     <div className="mb-5 rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             My day
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -60,7 +60,7 @@ export function MyDay({
             <span
               className={`h-2 w-2 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
             />
-            <Link href={`/staff/jobs/${entry.job_id}`} className="font-mono text-[11px] text-[#ffb020] no-underline">
+            <Link href={`/staff/jobs/${entry.job_id}`} className="font-mono text-xs text-[#ffb020] no-underline">
               {entry.status === "running" ? "Clocked on" : "Paused"} · {formatMinutes(entryMinutes)}
               {entry.registration ? ` · ${entry.registration}` : ""} →
             </Link>
@@ -74,7 +74,7 @@ export function MyDay({
             <Link
               key={b.id}
               href={`/staff/bookings/${b.id}`}
-              className={`grid grid-cols-[auto_auto_1fr_auto] items-center gap-3 px-[22px] py-[11px] text-[13px] no-underline ${
+              className={`grid grid-cols-[auto_auto_1fr_auto] items-center gap-3 px-[22px] py-[11px] text-sm no-underline ${
                 i > 0 ? "border-t border-border" : ""
               }`}
             >
@@ -88,7 +88,7 @@ export function MyDay({
                 <span className="text-foreground">{b.customer_name ?? b.type.replace(/_/g, " ")}</span>
                 {visits[b.id] && <span className="block text-xs text-muted-foreground">Visit to {visits[b.id]!.address}</span>}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+              <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 {b.status.replace(/_/g, " ")}
               </span>
             </Link>
@@ -98,18 +98,18 @@ export function MyDay({
 
       {data.jobs.length > 0 && (
         <div className="border-t border-border">
-          <div className="px-[22px] pt-3 pb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Open jobs assigned to me
           </div>
           {data.jobs.map((j) => (
             <Link
               key={j.id}
               href={`/staff/jobs/${j.id}`}
-              className="grid grid-cols-[1fr_auto] items-center gap-3 px-[22px] py-[9px] text-[13px] no-underline"
+              className="grid grid-cols-[1fr_auto] items-center gap-3 px-[22px] py-[9px] text-sm no-underline"
             >
               <span className="min-w-0 truncate">
                 {j.registration && (
-                  <span className="mr-2 font-mono text-[11px] font-bold tracking-[0.04em] text-[#f4d35e]">
+                  <span className="mr-2 font-mono text-xs font-bold tracking-[0.04em] text-[#f4d35e]">
                     {j.registration}
                   </span>
                 )}
@@ -118,7 +118,7 @@ export function MyDay({
                   <span className="ml-2 text-xs text-muted-foreground">{j.customer_name}</span>
                 )}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+              <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 {j.status}
               </span>
             </Link>

@@ -434,7 +434,7 @@ export default async function CustomerDetailPage({
           <h1 className="text-[22px] font-bold tracking-[-0.4px] text-[#fafafa]">
             {customer.full_name ?? "Unnamed customer"}{" "}
             {customer.is_demo && (
-              <span className="inline-flex rounded-[4px] border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle font-mono text-[9px] uppercase tracking-[0.1em] text-amber-400">
+              <span className="inline-flex rounded-[4px] border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle font-mono text-xs uppercase tracking-[0.04em] text-amber-400">
                 demo
               </span>
             )}
@@ -447,7 +447,7 @@ export default async function CustomerDetailPage({
               {customer.phone ? <PhoneLink phone={customer.phone} className="hover:underline" /> : "no phone on file"}
             </ContactChip>
             {multiBranch ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-[12px] text-ws-text-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-xs text-ws-text-2">
                 <MapPin className="h-3 w-3 flex-none" />
                 <HomeGarageSelect
                   branches={ctx.accessibleLocations.map((l) => ({ id: l.id, name: l.name }))}
@@ -470,7 +470,7 @@ export default async function CustomerDetailPage({
               <span className="block font-mono text-[15px] font-bold leading-none text-ws-text">
                 {insight.health}
               </span>
-              <span className="block font-mono text-[7px] tracking-[0.1em] text-ws-text-3">HEALTH</span>
+              <span className="block font-mono text-xs tracking-[0.04em] text-ws-text-3">HEALTH</span>
             </span>
           </HealthRing>
           <Kpi label="LIFETIME VALUE" value={fmtGBP0(lifetimeValue)} />
@@ -489,7 +489,7 @@ export default async function CustomerDetailPage({
               <SectionLabel>Vehicles</SectionLabel>
               <Link
                 href={`/staff/customers/${customer.id}/vehicles/new`}
-                className="text-[12px] text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+                className="text-xs text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
               >
                 + Add vehicle
               </Link>
@@ -510,7 +510,7 @@ export default async function CustomerDetailPage({
                           {[v.year, v.make, v.model].filter(Boolean).join(" ") || "—"}
                         </span>
                       </span>
-                      <span className="flex flex-wrap gap-2.5 text-[12px]">
+                      <span className="flex flex-wrap gap-2.5 text-xs">
                         <Link
                           href={`/staff/bookings/new?customer=${customer.id}&vehicle=${v.id}`}
                           className="text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
@@ -556,7 +556,7 @@ export default async function CustomerDetailPage({
               </div>
             )}
 
-            <p className="mt-2.5 text-[11.5px] text-ws-text-3">
+            <p className="mt-2.5 text-xs text-ws-text-3">
               Due pills: <span className="font-semibold text-ws-red">red</span> = 30 days or overdue,{" "}
               <span className="font-medium text-ws-amber">amber</span> = within 60 days. Reminders send to every
               channel on file (email + SMS + WhatsApp) and need a date plus contact details.
@@ -576,8 +576,8 @@ export default async function CustomerDetailPage({
                     style={{ gridTemplateColumns: "14px 1fr auto" }}
                   >
                     <span className={`h-2 w-2 translate-y-px rounded-full ${DOT_CLASS[item.tone]}`} />
-                    <span className="text-[13.5px] text-[#c8ccd2]">{item.text}</span>
-                    <span className="whitespace-nowrap font-mono text-[10.5px] text-ws-text-3">
+                    <span className="text-sm text-[#c8ccd2]">{item.text}</span>
+                    <span className="whitespace-nowrap font-mono text-xs text-ws-text-3">
                       {fmtDay(item.at)}
                     </span>
                   </div>
@@ -599,7 +599,7 @@ export default async function CustomerDetailPage({
           {reminderItems.length > 0 && (
             <section className={`${SECTION_CLASS} px-5 py-4`}>
               <SectionLabel className="mb-2">Reminder history</SectionLabel>
-              <p className="mb-3 text-[11.5px] text-ws-text-3">
+              <p className="mb-3 text-xs text-ws-text-3">
                 One row per send. Expand to read the message per channel — the channel icon is green when it
                 went out, red when it failed.
               </p>
@@ -673,7 +673,7 @@ export default async function CustomerDetailPage({
             <div className="mb-3 flex items-center justify-between gap-2">
               <SectionLabel>Membership</SectionLabel>
               {liveMembership && (
-                <span className="flex-none rounded-full border border-ws-green-border bg-ws-green-bg px-2.5 py-0.5 text-[11px] font-semibold text-ws-green">
+                <span className="flex-none rounded-full border border-ws-green-border bg-ws-green-bg px-2.5 py-0.5 text-xs font-semibold text-ws-green">
                   ACTIVE
                 </span>
               )}
@@ -712,7 +712,7 @@ export default async function CustomerDetailPage({
 
 function ContactChip({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-[12px] text-ws-text-2">
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-xs text-ws-text-2">
       {icon}
       <span className="truncate">{children}</span>
     </span>
@@ -722,7 +722,7 @@ function ContactChip({ icon, children }: { icon?: React.ReactNode; children: Rea
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ws-text-3">{label}</p>
+      <p className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
       <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#fafafa]">{value}</p>
     </div>
   );

@@ -34,7 +34,7 @@ function fmtGBP(n: number): string {
 }
 
 const FIELD_CLASS =
-  "rounded-[8px] border border-ws-border bg-ws-page px-2 py-1.5 text-[13px] text-ws-text outline-none transition-colors placeholder:text-ws-text-3 focus:border-ws-text-3 disabled:opacity-50";
+  "rounded-[8px] border border-ws-border bg-ws-page px-2 py-1.5 text-sm text-ws-text outline-none transition-colors placeholder:text-ws-text-3 focus:border-ws-text-3 disabled:opacity-50";
 
 export function AccountSection({
   customerId,
@@ -160,7 +160,7 @@ export function AccountSection({
       </div>
 
       {!on && (
-        <p className="text-[13px] text-ws-text-2">
+        <p className="text-sm text-ws-text-2">
           Not a trade account. Enable to set payment terms, a credit limit and consolidated billing.
         </p>
       )}
@@ -169,7 +169,7 @@ export function AccountSection({
         <div>
           <p className="text-[18px] font-bold tabular-nums text-ws-text">
             {fmtGBP(balance.total)}{" "}
-            <span className="text-[12px] font-normal text-ws-text-2">
+            <span className="text-xs font-normal text-ws-text-2">
               {initial.creditLimit !== null ? `of ${fmtGBP(initial.creditLimit)} limit` : "on account · no limit set"}
             </span>
           </p>
@@ -181,17 +181,17 @@ export function AccountSection({
               />
             </div>
           )}
-          <p className="mt-1.5 text-[12px] text-ws-text-2">
+          <p className="mt-1.5 text-xs text-ws-text-2">
             {initial.paymentTermsDays}-day terms
             {initial.consolidatedBilling ? " · consolidated monthly invoice" : " · invoiced per job"}
           </p>
-          <p className="mt-1 text-[12px] text-ws-text-3">
+          <p className="mt-1 text-xs text-ws-text-3">
             {fmtGBP(balance.openInvoiced)} invoiced
             {balance.unbilledJobCount > 0 &&
               ` + ${fmtGBP(balance.unbilledJobs)} across ${balance.unbilledJobCount} unbilled job${balance.unbilledJobCount === 1 ? "" : "s"}`}
           </p>
           {overLimit && initial.creditLimit !== null && (
-            <p className="mt-1 text-[12px] font-semibold text-ws-amber">
+            <p className="mt-1 text-xs font-semibold text-ws-amber">
               Over the {fmtGBP(initial.creditLimit)} limit.
             </p>
           )}
@@ -205,7 +205,7 @@ export function AccountSection({
           </Button>
           <Link
             href={`/staff/customers/${customerId}/statement`}
-            className="text-[12.5px] text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+            className="text-sm text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
           >
             Statement →
           </Link>
@@ -217,7 +217,7 @@ export function AccountSection({
 
       {on && canManage && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+          <label className="flex flex-col gap-1 text-xs text-ws-text-3">
             Payment (£)
             <input
               type="number"
@@ -230,7 +230,7 @@ export function AccountSection({
               className={`${FIELD_CLASS} w-24`}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+          <label className="flex flex-col gap-1 text-xs text-ws-text-3">
             Method
             <select
               value={payMethod}
@@ -245,7 +245,7 @@ export function AccountSection({
               <option value="other">Other</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+          <label className="flex flex-col gap-1 text-xs text-ws-text-3">
             Reference
             <input
               value={payRef}
@@ -260,12 +260,12 @@ export function AccountSection({
 
       {canManage && (
         <details className="rounded-[8px] border border-ws-border bg-ws-page px-3 py-2">
-          <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.12em] text-ws-text-3">
+          <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
             Account settings
           </summary>
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+              <label className="flex flex-col gap-1 text-xs text-ws-text-3">
                 Payment terms (days)
                 <input
                   type="number"
@@ -277,7 +277,7 @@ export function AccountSection({
                   className={`${FIELD_CLASS} w-24`}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+              <label className="flex flex-col gap-1 text-xs text-ws-text-3">
                 Credit limit (£, empty = none)
                 <input
                   type="number"
@@ -290,7 +290,7 @@ export function AccountSection({
                   className={`${FIELD_CLASS} w-32`}
                 />
               </label>
-              <label className="mb-1.5 flex items-center gap-2 text-[13px] text-ws-text-2">
+              <label className="mb-1.5 flex items-center gap-2 text-sm text-ws-text-2">
                 <input
                   type="checkbox"
                   checked={consolidated}
@@ -304,7 +304,7 @@ export function AccountSection({
 
             {initial.consolidatedBilling && (
               <div className="flex flex-wrap items-end gap-3 border-t border-ws-border pt-3">
-                <label className="flex flex-col gap-1 text-[11px] text-ws-text-3">
+                <label className="flex flex-col gap-1 text-xs text-ws-text-3">
                   Billing month
                   <input
                     type="month"
@@ -318,7 +318,7 @@ export function AccountSection({
                   Raise consolidated invoice
                 </Button>
                 {raised && (
-                  <p className="mb-1.5 text-[13px] text-ws-green">
+                  <p className="mb-1.5 text-sm text-ws-green">
                     {raised.invoiceNumber} · {raised.jobCount} job{raised.jobCount === 1 ? "" : "s"} ·{" "}
                     {fmtGBP(raised.total)} —{" "}
                     <Link href={`/staff/invoices/${raised.invoiceId}`} className="underline underline-offset-2">
@@ -336,10 +336,10 @@ export function AccountSection({
         </details>
       )}
 
-      {info && <p className="animate-cd-fade-up text-[12px] text-ws-green">✓ {info}</p>}
-      {error && <p className="text-[12px] text-ws-red">{error}</p>}
+      {info && <p className="animate-cd-fade-up text-xs text-ws-green">✓ {info}</p>}
+      {error && <p className="text-xs text-ws-red">{error}</p>}
       {!canManage && (
-        <p className="text-[11.5px] text-ws-text-3">Only staff with invoice access can change account settings.</p>
+        <p className="text-xs text-ws-text-3">Only staff with invoice access can change account settings.</p>
       )}
     </div>
   );

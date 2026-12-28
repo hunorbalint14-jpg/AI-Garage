@@ -90,7 +90,7 @@ export default async function DeferredWorkPage({
         <div>
           <h1 className="text-2xl font-bold">
             Deferred work
-            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle font-mono text-[8px] tracking-[.1em] text-[#ffb020]">
+            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle font-mono text-xs tracking-[0.04em] text-[#ffb020]">
               BETA
             </span>
           </h1>
@@ -103,11 +103,11 @@ export default async function DeferredWorkPage({
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <div className="rounded-lg border px-4 py-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Open pipeline</div>
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">Open pipeline</div>
           <div className="mt-1 font-mono text-xl font-semibold tabular-nums">{fmtGBP(openTotal)}</div>
         </div>
         <div className="rounded-lg border px-4 py-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Recovered · this month</div>
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">Recovered · this month</div>
           <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-ws-green">{fmtGBP(recoveredTotal)}</div>
         </div>
       </div>

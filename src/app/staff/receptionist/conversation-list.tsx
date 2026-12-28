@@ -109,7 +109,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{m.content}</p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {m.role === "user" ? "Customer" : "Receptionist"} · {fmtTime(m.at)}
                     </p>
                   </div>

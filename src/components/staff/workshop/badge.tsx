@@ -24,7 +24,7 @@ export function WorkshopBadge({
 }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-[2px] border px-2 py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.1em] ${TONES[tone]}${className ? ` ${className}` : ""}`}
+      className={`inline-block whitespace-nowrap rounded-[2px] border px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] ${TONES[tone]}${className ? ` ${className}` : ""}`}
     >
       {children}
     </span>

@@ -14,7 +14,7 @@ const VARIANTS: Record<ChipVariant, string> = {
   secondary:
     "rounded-[3px] border border-ws-border bg-ws-hover px-3.5 py-[7px] font-sans text-xs font-medium text-ws-text transition-colors hover:bg-[#232830]",
   quiet:
-    "border-b border-[#3a4049] pb-px font-mono text-[11px] font-medium text-ws-text-2 transition-colors hover:text-ws-text",
+    "border-b border-[#3a4049] pb-px font-mono text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text",
 };
 
 type CommonProps = {

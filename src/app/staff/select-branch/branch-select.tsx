@@ -55,7 +55,7 @@ export function BranchSelect({
               {orgName.charAt(0)}
             </div>
           )}
-          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#5a6170]">
+          <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {orgName}
           </span>
         </div>
@@ -79,11 +79,11 @@ export function BranchSelect({
                 className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.07] disabled:opacity-60"
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#5a6170]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-ws-text-3" />
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-semibold">{b.name}</span>
                     {isCurrent && (
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">
+                      <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                         Default
                       </span>
                     )}

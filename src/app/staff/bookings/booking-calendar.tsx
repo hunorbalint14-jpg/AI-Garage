@@ -160,7 +160,7 @@ export function BookingCalendar({
                   {date.getDate()}
                 </span>
                 {isClosed && dayBookings.length === 0 && (
-                  <span className="text-[10px] leading-none text-muted-foreground">Closed</span>
+                  <span className="text-xs leading-none text-muted-foreground">Closed</span>
                 )}
                 {dayBookings.length > 0 && (
                   <span className="flex flex-wrap items-center gap-1">
@@ -174,7 +174,7 @@ export function BookingCalendar({
                       />
                     ))}
                     {dayBookings.length > 3 && (
-                      <span className="text-[10px] leading-none text-muted-foreground">
+                      <span className="text-xs leading-none text-muted-foreground">
                         +{dayBookings.length - 3}
                       </span>
                     )}

@@ -21,7 +21,7 @@ import type { InsightAction } from "@/lib/customer-insights";
 // leaving the list. Read-only apart from the action rail, which runs the same
 // server actions the record page uses — no parallel code path.
 
-const STAT_LABEL_CLASS = "font-mono text-[9px] uppercase tracking-[0.12em] text-ws-text-3";
+const STAT_LABEL_CLASS = "font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3";
 
 export function PreviewPanel({
   row,
@@ -43,7 +43,7 @@ export function PreviewPanel({
         <HealthAvatar name={row.name} health={row.health} size={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold text-[#fafafa]">{row.name ?? "Unnamed customer"}</p>
-          <p className="truncate font-mono text-[11.5px] text-ws-text-3">{row.contact}</p>
+          <p className="truncate font-mono text-xs text-ws-text-3">{row.contact}</p>
         </div>
         <button
           type="button"
@@ -69,7 +69,7 @@ export function PreviewPanel({
 
       <div className="m-4 rounded-[10px] border border-ws-purple-border bg-ws-purple-bg p-3">
         <p className={`${MONO_LABEL_CLASS} mb-1.5 text-ws-purple`}>AI summary</p>
-        <p className="text-[13px] leading-[1.55] text-ws-text">{row.brief}</p>
+        <p className="text-sm leading-[1.55] text-ws-text">{row.brief}</p>
       </div>
 
       <ActionRail customerId={row.id} actions={row.actions} />
@@ -85,9 +85,9 @@ export function PreviewPanel({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <PlateChip reg={v.registration} />
-                  <span className="truncate text-[12px] text-ws-text-2">{v.model}</span>
+                  <span className="truncate text-xs text-ws-text-2">{v.model}</span>
                 </span>
-                <span className={`whitespace-nowrap font-mono text-[11px] font-semibold ${URGENCY_TEXT_CLASS[v.urgency]}`}>
+                <span className={`whitespace-nowrap font-mono text-xs font-semibold ${URGENCY_TEXT_CLASS[v.urgency]}`}>
                   {v.due}
                 </span>
               </div>
@@ -166,14 +166,14 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
           type="button"
           disabled={pending}
           onClick={() => run(a)}
-          className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-ws-border bg-ws-hover px-3 py-2 text-left text-[13px] font-medium text-ws-text transition-colors hover:border-ws-text-3 disabled:opacity-50"
+          className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-ws-border bg-ws-hover px-3 py-2 text-left text-sm font-medium text-ws-text transition-colors hover:border-ws-text-3 disabled:opacity-50"
         >
           <span>{a.label}</span>
           <span className="flex-none text-ws-text-3">{running === a.key ? "…" : "→"}</span>
         </button>
       ))}
-      {done && <p className="animate-cd-fade-up text-[12px] text-ws-green">✓ {done}</p>}
-      {error && <p className="text-[12px] text-ws-red">{error}</p>}
+      {done && <p className="animate-cd-fade-up text-xs text-ws-green">✓ {done}</p>}
+      {error && <p className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

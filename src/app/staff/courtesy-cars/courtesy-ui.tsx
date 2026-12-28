@@ -77,17 +77,17 @@ export function agoLabel(ms: number): string {
 }
 
 export const INPUT_CLASS =
-  "w-full rounded-lg border border-ws-border bg-ws-page px-2.5 py-[7px] text-[13px] text-ws-text outline-none transition-colors placeholder:text-ws-text-3 focus:border-[var(--brand)] disabled:opacity-50";
+  "w-full rounded-lg border border-ws-border bg-ws-page px-2.5 py-[7px] text-sm text-ws-text outline-none transition-colors placeholder:text-ws-text-3 focus:border-[var(--brand)] disabled:opacity-50";
 
 export const SECTION_LABEL_CLASS =
-  "font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3";
+  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
 /** UK number plate. `sm` is the board size, `md` the card/wizard size. */
 export function PlateChip({ reg, size = "md" }: { reg: string; size?: "sm" | "md" }) {
   return (
     <span
       className={`inline-flex flex-none items-center whitespace-nowrap rounded border border-ws-plate-border bg-ws-plate px-[7px] py-px font-mono font-bold tracking-[0.04em] text-[#111827] ${
-        size === "sm" ? "text-[11px]" : "text-[11.5px]"
+        size === "sm" ? "text-xs" : "text-xs"
       }`}
     >
       {reg}
@@ -116,7 +116,7 @@ export function StatusChip({
 }) {
   return (
     <span
-      className={`inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-md border px-2 py-[3px] font-mono text-[10px] font-bold uppercase tracking-[0.08em] ${CHIP_TONES[tone]} ${className}`}
+      className={`inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-md border px-2 py-[3px] font-mono text-xs font-bold uppercase tracking-[0.04em] ${CHIP_TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -137,7 +137,7 @@ export function EvidenceChip({
   pressed?: boolean;
   children: React.ReactNode;
 }) {
-  const className = `inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-md border px-[7px] py-[2px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.08em] ${CHIP_TONES[tone]}`;
+  const className = `inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-md border px-[7px] py-[2px] font-mono text-xs font-semibold uppercase tracking-[0.04em] ${CHIP_TONES[tone]}`;
   if (onClick) {
     return (
       <button type="button" onClick={onClick} aria-pressed={pressed} className={`${className} hover:brightness-125`}>
@@ -187,7 +187,7 @@ export function FuelChipPicker({
             aria-label={FUEL_LABELS[i]}
             onClick={() => onChange(i)}
             className={`rounded border font-mono font-semibold disabled:opacity-50 ${
-              size === "sm" ? "px-[7px] py-[3px] text-[10.5px]" : "px-[11px] py-[5px] text-[11.5px]"
+              size === "sm" ? "px-[7px] py-[3px] text-xs" : "px-[11px] py-[5px] text-xs"
             } ${selected ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:border-ws-text-3"}`}
             style={
               selected

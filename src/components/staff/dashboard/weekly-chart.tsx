@@ -24,7 +24,7 @@ export function WeeklyChart({
                 x={x + barW / 2}
                 y={y - 4}
                 textAnchor="middle"
-                className="fill-muted-foreground font-mono text-[8px]"
+                className="fill-muted-foreground font-mono text-xs"
               >
                 {fmtGBP(day.revenue)}
               </text>
@@ -34,7 +34,7 @@ export function WeeklyChart({
               x={x + barW / 2}
               y={chartH + 16}
               textAnchor="middle"
-              className={`font-mono text-[10px] ${day.isToday ? "fill-foreground font-semibold" : "fill-muted-foreground"}`}
+              className={`font-mono text-xs ${day.isToday ? "fill-foreground font-semibold" : "fill-muted-foreground"}`}
             >
               {day.label}
             </text>

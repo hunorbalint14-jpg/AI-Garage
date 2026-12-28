@@ -24,25 +24,30 @@ export function WeekStrip({ days }: { days: WeekDay[] }) {
           key={d.date}
           href={d.href}
           aria-current={d.selected ? "date" : undefined}
-          className={`flex flex-col gap-1 rounded-[4px] border px-2.5 py-2 no-underline transition-colors ${
+          className={`flex flex-col gap-1 rounded-[4px] border px-1.5 py-2 sm:px-2.5 no-underline transition-colors ${
             d.selected
               ? "border-ws-amber bg-[#1c1810]"
               : d.isToday
                 ? "border-ws-amber-border bg-[#1c1810] hover:border-ws-amber"
                 : d.open
                   ? "border-ws-border bg-ws-card hover:border-[#3a4049]"
-                  : "border-ws-border bg-ws-page opacity-50"
+                  : "border-dashed border-ws-border bg-ws-page"
           }`}
         >
           <span
-            className={`font-mono text-[9px] uppercase tracking-[0.08em] ${
+            className={`font-mono text-xs uppercase tracking-[0.04em] ${
               d.isToday || d.selected ? "text-ws-amber" : "text-ws-text-3"
             }`}
           >
             {d.weekdayShort} {d.dayNum}
           </span>
           <span className="font-mono text-[15px] font-semibold leading-none text-ws-text">
-            {d.open ? d.count : <span className="text-[10px] font-normal text-ws-text-3">closed</span>}
+            {d.open ? d.count : (
+              <span className="text-xs font-normal text-ws-text-3">
+                <span className="sm:hidden" aria-hidden>–</span>
+                <span className="sr-only sm:not-sr-only">closed</span>
+              </span>
+            )}
           </span>
           <span className="h-[3px] w-full overflow-hidden rounded-full bg-ws-hover" aria-hidden>
             {d.open && (

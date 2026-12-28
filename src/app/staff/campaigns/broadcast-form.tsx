@@ -9,7 +9,7 @@ const TEXTAREA_CLASS =
   "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm resize-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
 
 const LABEL_CLASS =
-  "font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3";
+  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
 type Channel = "email" | "sms" | "whatsapp";
 

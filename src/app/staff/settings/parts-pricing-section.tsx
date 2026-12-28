@@ -72,6 +72,7 @@ export function PartsPricingSection({
           <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Cost up to £</span>
             <input
+              aria-label={`Band ${i + 1}: cost up to (£)`}
               type="number"
               min={0}
               step="1"
@@ -82,6 +83,7 @@ export function PartsPricingSection({
             />
             <span className="text-muted-foreground">→ ×</span>
             <input
+              aria-label={`Band ${i + 1}: multiply cost by`}
               type="number"
               min={1}
               step="0.05"
@@ -106,6 +108,7 @@ export function PartsPricingSection({
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Everything above → ×</span>
           <input
+            aria-label="Everything above: multiply cost by"
             type="number"
             min={1}
             step="0.05"

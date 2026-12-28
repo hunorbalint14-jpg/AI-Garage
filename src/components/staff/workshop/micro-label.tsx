@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export function MicroLabel({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
-      className={`font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3${className ? ` ${className}` : ""}`}
+      className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3${className ? ` ${className}` : ""}`}
     >
       {children}
     </div>

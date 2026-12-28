@@ -29,7 +29,7 @@ import { PreviewPanel } from "./preview-panel";
 // row density are client state.
 
 const GRID_TEMPLATE =
-  "minmax(180px,1.7fr) minmax(120px,1.2fr) 80px minmax(105px,1fr) 84px 80px minmax(110px,1.1fr)";
+  "minmax(180px,1.7fr) minmax(120px,1.2fr) 80px minmax(105px,1.45fr) 92px 96px minmax(110px,1.1fr)";
 
 const DENSITY_KEY = "staff:customers:density";
 type Density = "comfortable" | "compact";
@@ -231,7 +231,7 @@ export function CustomersDeck({
       <div className={`${CARD_CLASS} px-4 py-3`}>
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
           <span className={`${MONO_LABEL_CLASS} text-ws-purple`}>AI groups</span>
-          <span className="font-mono text-[10px] text-ws-text-3">
+          <span className="font-mono text-xs text-ws-text-3">
             {scanTruncated
               ? `From the ${scanned} newest of ${recordCount} customers`
               : "From due dates, unpaid invoices and past visits"}
@@ -246,7 +246,7 @@ export function CustomersDeck({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setParam("segment", s.key, "all")}
-                className={`inline-flex items-center gap-[7px] rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${
+                className={`inline-flex items-center gap-[7px] rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   active
                     ? "font-semibold text-[#fafafa]"
                     : "border-ws-border bg-ws-page font-medium text-ws-text-2 hover:border-ws-text-3"
@@ -259,7 +259,7 @@ export function CustomersDeck({
               >
                 <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: s.dot }} />
                 {s.label}
-                <span className="ml-1.5 font-mono text-[11px] opacity-75">{segmentCounts[s.key]}</span>
+                <span className="ml-1.5 font-mono text-xs opacity-75">{segmentCounts[s.key]}</span>
               </button>
             );
           })}
@@ -279,7 +279,7 @@ export function CustomersDeck({
             aria-label="Search customers"
             className={`${CONTROL_CLASS} w-full pl-9 pr-16 text-sm text-[#fafafa] placeholder:text-ws-text-3`}
           />
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] border border-ws-border bg-ws-card px-1.5 py-0.5 font-mono text-[10px] text-ws-text-3">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] border border-ws-border bg-ws-card px-1.5 py-0.5 font-mono text-xs text-ws-text-3">
             /
           </span>
         </div>
@@ -336,9 +336,9 @@ export function CustomersDeck({
         <div className="min-w-0">
           {/* Desktop / tablet: the scored grid */}
           <div className={`${CARD_CLASS} hidden overflow-x-auto sm:block`}>
-            <div className="min-w-[762px]">
+            <div className="min-w-[786px]">
               <div
-                className="grid bg-ws-rail px-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ws-text-3"
+                className="grid bg-ws-rail px-1 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3"
                 style={{ gridTemplateColumns: GRID_TEMPLATE }}
               >
                 <div className="px-3 py-2.5">Customer</div>
@@ -378,10 +378,10 @@ export function CustomersDeck({
                       <div className="flex min-w-0 items-center gap-2.5">
                         <HealthAvatar name={row.name} health={row.health} />
                         <span className="min-w-0">
-                          <span className="block truncate text-[13.5px] font-semibold text-ws-text">
+                          <span className="block truncate text-sm font-semibold text-ws-text">
                             {row.name ?? "Unnamed customer"} {row.isDemo && <DemoChip />}
                           </span>
-                          <span className="block truncate text-[11.5px] text-ws-text-3">{row.contact}</span>
+                          <span className="block truncate text-xs text-ws-text-3">{row.contact}</span>
                         </span>
                       </div>
                     </div>
@@ -391,20 +391,20 @@ export function CustomersDeck({
                     <div className="min-w-0" style={{ padding: cellPadding }}>
                       <span className="inline-flex items-center gap-[7px]">
                         <HealthRing health={row.health} size={24} r={10} stroke={3.5} />
-                        <span className="font-mono text-[12px] text-ws-text-2">{row.health}</span>
+                        <span className="font-mono text-xs text-ws-text-2">{row.health}</span>
                       </span>
                     </div>
                     <div className="min-w-0" style={{ padding: cellPadding }}>
-                      <span className={`whitespace-nowrap text-[12.5px] ${DUE_TEXT_CLASS[row.nextDueUrgency]}`}>
+                      <span className={`text-sm ${DUE_TEXT_CLASS[row.nextDueUrgency]}`}>
                         {row.nextDue}
                       </span>
                     </div>
                     <div className="min-w-0" style={{ padding: cellPadding }}>
-                      <span className="whitespace-nowrap text-[12.5px] text-ws-text-2">{row.lastIn}</span>
+                      <span className="whitespace-nowrap text-sm text-ws-text-2">{row.lastIn}</span>
                     </div>
                     <div className="min-w-0 text-right" style={{ padding: cellPadding }}>
                       <span
-                        className={`text-[12.5px] tabular-nums ${row.balance > 0 ? "font-semibold text-ws-amber" : "text-ws-text-3"}`}
+                        className={`text-sm tabular-nums ${row.balance > 0 ? "font-semibold text-ws-amber" : "text-ws-text-3"}`}
                       >
                         {row.balance > 0 ? fmtGBP(row.balance) : "—"}
                       </span>
@@ -440,19 +440,19 @@ export function CustomersDeck({
                       <span className="block truncate text-sm font-semibold text-ws-text">
                         {row.name ?? "Unnamed customer"} {row.isDemo && <DemoChip />}
                       </span>
-                      <span className="block truncate text-[11.5px] text-ws-text-3">{row.contact}</span>
+                      <span className="block truncate text-xs text-ws-text-3">{row.contact}</span>
                     </span>
                     <SignalChip signal={row.signal} />
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <PlateCell plates={row.plates} />
-                    <span className={`text-[12.5px] ${DUE_TEXT_CLASS[row.nextDueUrgency]}`}>{row.nextDue}</span>
+                    <span className={`text-sm ${DUE_TEXT_CLASS[row.nextDueUrgency]}`}>{row.nextDue}</span>
                     {row.balance > 0 && (
-                      <span className="text-[12.5px] font-semibold tabular-nums text-ws-amber">
+                      <span className="text-sm font-semibold tabular-nums text-ws-amber">
                         {fmtGBP(row.balance)}
                       </span>
                     )}
-                    <span className="text-[12.5px] text-ws-text-3">{row.lastIn}</span>
+                    <span className="text-sm text-ws-text-3">{row.lastIn}</span>
                   </div>
                 </button>
               </li>
@@ -464,7 +464,7 @@ export function CustomersDeck({
             )}
           </ul>
 
-          <p className="mt-2.5 hidden font-mono text-[10px] tracking-[0.1em] text-ws-text-3 sm:block">
+          <p className="mt-2.5 hidden font-mono text-xs tracking-[0.04em] text-ws-text-3 sm:block">
             ↑↓ SELECT · ENTER OPEN RECORD · / SEARCH
           </p>
 
@@ -505,14 +505,14 @@ export function CustomersDeck({
 }
 
 function PlateCell({ plates }: { plates: string[] }) {
-  if (plates.length === 0) return <span className="text-[11px] text-ws-text-3">—</span>;
+  if (plates.length === 0) return <span className="text-xs text-ws-text-3">—</span>;
   const extra = plates.length - 2;
   return (
     <span className="flex flex-wrap items-center gap-1">
       {plates.slice(0, 2).map((p) => (
         <PlateChip key={p} reg={p} />
       ))}
-      {extra > 0 && <span className="text-[11px] text-ws-text-3">+{extra}</span>}
+      {extra > 0 && <span className="text-xs text-ws-text-3">+{extra}</span>}
     </span>
   );
 }

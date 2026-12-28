@@ -134,6 +134,7 @@ export function ImportWizard() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <input
+            aria-label="CSV file"
             ref={fileRef}
             type="file"
             accept=".csv"
@@ -179,7 +180,7 @@ export function ImportWizard() {
                   {f.required && <span className="text-ws-red"> *</span>}
                   {suggestions?.[f.key] && (
                     <span
-                      className={`rounded-full border px-1.5 py-px font-mono text-[9px] uppercase tracking-wide ${
+                      className={`rounded-full border px-1.5 py-px font-mono text-xs uppercase tracking-wide ${
                         suggestions[f.key].confidence === "high"
                           ? "border-ws-green/40 bg-ws-green/10"
                           : suggestions[f.key].confidence === "medium"

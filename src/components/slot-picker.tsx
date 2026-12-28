@@ -157,7 +157,7 @@ export function SlotPicker({
                     }`}
                     style={selected ? { borderColor: primaryColor, borderWidth: 2 } : undefined}
                   >
-                    <span className={`font-mono text-[9px] uppercase tracking-wide ${closed ? "" : t.dayLabel}`}>
+                    <span className={`font-mono text-xs uppercase tracking-wide ${closed ? "" : t.dayLabel}`}>
                       {WEEKDAY_SHORT[wd]}
                     </span>
                     <span className="text-sm font-semibold">

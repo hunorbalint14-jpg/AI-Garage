@@ -219,7 +219,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
             <tbody>
               {po.items.map((it) => (
                 <tr key={it.id} className="border-b last:border-0">
-                  <td className="py-1.5">{it.description}{!it.product_id && <span className="ml-1 text-[10px] text-muted-foreground">(no stock link)</span>}{it.jobId && <Link href={`/staff/jobs/${it.jobId}`} className="ml-2 text-xs text-ws-blue underline">View job</Link>}</td>
+                  <td className="py-1.5">{it.description}{!it.product_id && <span className="ml-1 text-xs text-muted-foreground">(no stock link)</span>}{it.jobId && <Link href={`/staff/jobs/${it.jobId}`} className="ml-2 text-xs text-ws-blue underline">View job</Link>}</td>
                   <td className="py-1.5 text-right tabular-nums text-muted-foreground">×{it.quantity}</td>
                   <td className="py-1.5 text-right tabular-nums">{fmt(it.quantity * it.unit_cost)}</td>
                 </tr>
@@ -394,15 +394,15 @@ function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; sup
         <Label className="text-xs">Line items</Label>
         {lines.map((l, idx) => (
           <div key={idx} className="grid grid-cols-[1fr_1fr_70px_90px_auto] items-center gap-2">
-            <select value={l.productId} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
+            <select aria-label="Product" value={l.productId} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
               <option value="">Custom / no product</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
-            <input value={l.description} onChange={(e) => setLine(idx, { description: e.target.value, productId: l.productId ? "" : l.productId })} placeholder="Description" disabled={pending} className={inputClass} />
-            <input type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} placeholder="Qty" disabled={pending} className={`${inputClass} text-right`} />
-            <input type="number" min="0" step="0.01" value={l.unitCost} onChange={(e) => setLine(idx, { unitCost: e.target.value })} placeholder="Unit £" disabled={pending} className={`${inputClass} text-right`} />
+            <input aria-label="Description" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value, productId: l.productId ? "" : l.productId })} placeholder="Description" disabled={pending} className={inputClass} />
+            <input aria-label="Quantity" type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} placeholder="Qty" disabled={pending} className={`${inputClass} text-right`} />
+            <input aria-label="Unit price (£)" type="number" min="0" step="0.01" value={l.unitCost} onChange={(e) => setLine(idx, { unitCost: e.target.value })} placeholder="Unit £" disabled={pending} className={`${inputClass} text-right`} />
             <button type="button" onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, i) => i !== idx) : ls))} disabled={pending} className="text-muted-foreground hover:text-ws-red" aria-label="Remove line">
               <Trash2 className="h-4 w-4" />
             </button>

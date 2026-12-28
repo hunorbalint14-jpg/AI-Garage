@@ -86,7 +86,7 @@ export function SpecialHoursSection({
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div>
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Special &amp; holiday hours
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -134,6 +134,7 @@ export function SpecialHoursSection({
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-muted-foreground">Date</label>
               <input
+                aria-label="Date"
                 type="date"
                 value={date}
                 min={todayKey}
@@ -152,9 +153,9 @@ export function SpecialHoursSection({
             </label>
             {!closed && (
               <div className="flex items-center gap-2 text-sm">
-                <TimeSelect value={openMin} onChange={setOpenMin} />
+                <TimeSelect label="Opens" value={openMin} onChange={setOpenMin} />
                 <span className="text-muted-foreground">to</span>
-                <TimeSelect value={closeMin} onChange={setCloseMin} />
+                <TimeSelect label="Closes" value={closeMin} onChange={setCloseMin} />
               </div>
             )}
           </div>
@@ -179,9 +180,10 @@ export function SpecialHoursSection({
   );
 }
 
-function TimeSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function TimeSelect({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
       className="rounded-md border bg-background px-2 py-1.5 text-sm"

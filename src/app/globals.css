@@ -59,7 +59,7 @@
   --color-ws-border: #2a2f37; /* all borders */
   --color-ws-text: #e6e8eb; /* primary text */
   --color-ws-text-2: #9aa1ad; /* secondary text */
-  --color-ws-text-3: #5a6170; /* faint / mono labels */
+  --color-ws-text-3: #8a92a0; /* faint labels; 4.8:1 on the lightest card */
   --color-ws-amber: #ffb020;
   --color-ws-amber-bg: #3a2c14;
   --color-ws-amber-border: #5a4218;
