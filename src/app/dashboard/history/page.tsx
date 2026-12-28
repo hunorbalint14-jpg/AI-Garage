@@ -86,7 +86,7 @@ export default async function ServiceHistoryPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${org.primary_color}25` }}>
-                        <Wrench className="h-5 w-5" style={{ color: org.primary_color }} />
+                        <Wrench className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="font-semibold">{job.description || "Service"}</p>

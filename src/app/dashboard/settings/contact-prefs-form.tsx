@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { Check } from "lucide-react";
 import { CHANNELS, CHANNEL_LABEL } from "@/lib/preferred-channel";
 import { updateContactPreferences } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 function Toggle({
   checked,
@@ -38,7 +39,10 @@ function Toggle({
         className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
         style={{ backgroundColor: checked ? orgColor : "rgba(255,255,255,0.15)" }}
       >
-        <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`} />
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`}
+          style={checked ? { backgroundColor: onBrandColor(orgColor) } : undefined}
+        />
       </span>
     </button>
   );
@@ -127,8 +131,8 @@ export function ContactPrefsForm({
           type="button"
           onClick={save}
           disabled={pending || !dirty}
-          className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-50"
-          style={{ backgroundColor: orgColor }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-50"
+          style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
           {pending && <AigSpinner />}
           Save preferences

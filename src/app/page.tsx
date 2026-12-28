@@ -11,6 +11,7 @@ import { cachedActiveServices } from "@/lib/location-cache";
 import { formatWeeklySummary, hasSavedHours, parseWeeklyHours } from "@/lib/business-hours";
 import { PhoneLink } from "@/components/phone-link";
 import type { Metadata } from "next";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Tenant metadata (#507 PR 3): published orgs get real local-business
 // metadata + canonical; unpublished tenant splashes are noindexed; the apex
@@ -60,8 +61,8 @@ function TenantPage({
   logoUrl: string | null;
 } & Awaited<ReturnType<typeof loadVisitorInfo>>) {
   const main = {
-    className: "rounded-xl px-8 py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 shadow-lg",
-    style: { backgroundColor: primaryColor, boxShadow: `0 12px 24px -8px ${primaryColor}60` },
+    className: "rounded-xl px-8 py-3.5 text-base font-semibold transition-opacity hover:opacity-90 shadow-lg",
+    style: { backgroundColor: primaryColor, color: onBrandColor(primaryColor), boxShadow: `0 12px 24px -8px ${primaryColor}60` },
   };
   const other = {
     className: "rounded-xl border border-white/10 bg-white/5 px-8 py-3.5 text-base font-semibold hover:bg-white/10 transition-colors backdrop-blur-sm",
@@ -77,8 +78,8 @@ function TenantPage({
             <img src={logoUrl} alt={orgName} className="h-8 w-auto object-contain" />
           ) : (
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white"
-              style={{ backgroundColor: primaryColor }}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold"
+              style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor) }}
             >
               {orgName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
             </div>
@@ -113,8 +114,7 @@ function TenantPage({
           className="animate-fade-in-up max-w-3xl text-5xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl"
           style={{ animationDelay: "0.1s", animationFillMode: "both" }}
         >
-          Welcome to{" "}
-          <span style={{ color: primaryColor }}>{orgName}</span>
+          Welcome to {orgName}
         </h1>
 
         <p
@@ -171,7 +171,7 @@ function TenantPage({
               key={label}
               className="rounded-xl border border-white/5 bg-white/[0.03] p-4 text-center backdrop-blur-sm"
             >
-              <Icon className="mx-auto mb-2 h-5 w-5" style={{ color: primaryColor }} />
+              <Icon className="mx-auto mb-2 h-5 w-5" />
               <p className="text-xs text-gray-400">{label}</p>
             </div>
           ))}

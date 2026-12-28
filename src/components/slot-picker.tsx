@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { getAvailableSlotsWeek } from "@/lib/slots-actions";
 import { addDays, type SlotDay } from "@/lib/slots";
 import { WEEKDAY_FULL, WEEKDAY_SHORT, weekdayOfLocalDate, APP_TZ } from "@/lib/business-hours";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Customer-facing slot picker (UX review F13): 7-day strip + 30-min slot grid,
 // brand-coloured, themable for the light /book widget and the dark customer
@@ -155,7 +156,7 @@ export function SlotPicker({
                     className={`flex h-14 min-w-0 flex-col items-center justify-center rounded-lg border transition-colors ${
                       closed ? `${t.dayClosed} cursor-not-allowed` : t.dayIdle
                     }`}
-                    style={selected ? { borderColor: primaryColor, borderWidth: 2 } : undefined}
+                    style={selected ? { borderColor: "currentColor", borderWidth: 2 } : undefined}
                   >
                     <span className={`font-mono text-xs uppercase tracking-wide ${closed ? "" : t.dayLabel}`}>
                       {WEEKDAY_SHORT[wd]}
@@ -197,7 +198,7 @@ export function SlotPicker({
                   }`}
                   style={
                     selected
-                      ? { backgroundColor: primaryColor, borderColor: primaryColor, color: theme === "staff" ? "#0e1014" : "#fff" }
+                      ? { backgroundColor: primaryColor, borderColor: primaryColor, color: onBrandColor(primaryColor) }
                       : undefined
                   }
                 >

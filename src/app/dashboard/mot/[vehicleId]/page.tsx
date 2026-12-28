@@ -180,12 +180,12 @@ export default async function MotHistoryPage({
             style={{ borderColor: `${orgColor}40`, backgroundColor: `${orgColor}10` }}
           >
             <p className="flex items-center gap-2 font-semibold">
-              <AlertTriangle className="h-4 w-4" style={{ color: orgColor }} />
+              <AlertTriangle className="h-4 w-4" />
               Advisories worth sorting before the next test?
             </p>
             <p className="mt-1 text-gray-300">
               Advisories often become failures by the following year.{" "}
-              <Link href="/dashboard/book" className="font-semibold underline" style={{ color: orgColor }}>
+              <Link href="/dashboard/book" className="font-semibold text-white underline">
                 Book an appointment
               </Link>{" "}
               and we&apos;ll take a look.

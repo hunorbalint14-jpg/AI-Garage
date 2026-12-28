@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import Link from "next/link";
 import { runCustomerDiagnostic } from "./diagnostic-actions";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
 
@@ -94,8 +95,8 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
           type="button"
           onClick={handleDiagnose}
           disabled={pending || !symptom.trim()}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-          style={{ backgroundColor: orgColor }}
+          className="inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
+          style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
           {pending && <AigSpinner />}
           Get AI diagnosis
@@ -141,8 +142,8 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
             {/* Book CTA */}
             <Link
               href={bookingUrl}
-              className="flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: orgColor }}
+              className="flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+              style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
             >
               Book an appointment →
             </Link>

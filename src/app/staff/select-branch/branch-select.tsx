@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { MapPin, Check } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { setActiveLocation } from "@/app/staff/active-location-actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Branch = { id: string; slug: string; name: string };
 
@@ -50,7 +51,7 @@ export function BranchSelect({
           ) : (
             <div
               className="grid h-9 w-9 place-items-center rounded text-sm font-bold"
-              style={{ background: brandColor, color: "#fff" }}
+              style={{ background: brandColor, color: onBrandColor(brandColor) }}
             >
               {orgName.charAt(0)}
             </div>

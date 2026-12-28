@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { requestBooking } from "./book/actions";
 import type { SlotDay } from "@/lib/slots";
+import { onBrandColor } from "@/lib/brand-color";
 
 // "Next up" hero (UX review §1g): the single most urgent item across all
 // vehicles ∪ pending quotes leads the page, with real bookable slots inline.
@@ -89,8 +90,8 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
             href={`/dashboard/quotes/${action.quoteId}`}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: orgColor }}
+            className="rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Review &amp; approve →
           </Link>
@@ -168,7 +169,7 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
                 className="rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
                 style={
                   isSel
-                    ? { backgroundColor: orgColor, borderColor: orgColor, color: "#fff" }
+                    ? { backgroundColor: orgColor, borderColor: orgColor, color: onBrandColor(orgColor) }
                     : { borderColor: "rgba(255,255,255,0.15)", color: "#fff" }
                 }
               >
@@ -191,8 +192,8 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
             type="button"
             onClick={book}
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            style={{ backgroundColor: orgColor }}
+            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
             Book {kindLabel} — {slotLong(chosen.date, chosen.time)}
@@ -200,8 +201,8 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
         ) : (
           <Link
             href="/dashboard/book"
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: orgColor }}
+            className="rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Book {kindLabel} →
           </Link>

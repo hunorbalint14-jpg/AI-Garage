@@ -1,7 +1,7 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { allRows } from "@/lib/all-rows";
-import { onBrandColor } from "@/components/staff/staff-modules";
+import { onBrandColor } from "@/lib/brand-color";
 import {
   computeInsight,
   daysUntil,

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { agreementText } from "@/lib/courtesy-agreement";
 import { createPhotoReadUrls } from "@/lib/courtesy-photos";
 import { parseDamageMarkers } from "@/lib/courtesy-damage";
-import { onBrandColor } from "@/components/staff/staff-modules";
+import { onBrandColor } from "@/lib/brand-color";
 import { DEFAULT_BRAND } from "./courtesy-ui";
 import { FleetSection, type CourtesyCarView, type OpenJobView } from "./fleet-section";
 import { LoansSection, type LoanView } from "./loans-section";

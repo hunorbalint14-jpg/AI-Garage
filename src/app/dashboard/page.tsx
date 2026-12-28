@@ -14,6 +14,7 @@ import { AnimatedBackground } from "@/components/animated-background";
 import { NavProgressProvider, NavProgressOverlay } from "@/components/nav-progress";
 import { CustomerSignOutButton } from "./sign-out-button";
 import { PortalNav } from "./portal-nav";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Overview" };
 
@@ -234,8 +235,8 @@ export default async function CustomerDashboard() {
               <img src={logoUrl} alt={orgName} className="h-8 w-auto object-contain" />
             ) : (
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
-                style={{ backgroundColor: orgColor }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold"
+                style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
               >
                 {orgName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
               </div>

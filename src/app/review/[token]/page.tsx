@@ -1,6 +1,7 @@
 import { verifyReviewAccess } from "@/lib/review-links";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReviewForm } from "./review-form";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Leave a review" };
 
@@ -58,8 +59,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
           <img src={org.logo_url} alt={garageName} className="h-8 w-auto object-contain" />
         ) : (
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
-            style={{ backgroundColor: accent }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold"
+            style={{ backgroundColor: accent, color: onBrandColor(accent) }}
           >
             {garageName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
           </div>

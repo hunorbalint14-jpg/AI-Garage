@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { confirmBooking, requestReschedule } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Props = {
   bookingId: string;
@@ -79,8 +80,8 @@ export function ConfirmButtons({
       <button
         onClick={handleConfirm}
         disabled={pending}
-        className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-        style={{ backgroundColor: accent }}
+        className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+        style={{ backgroundColor: accent, color: onBrandColor(accent) }}
       >
         {pending ? "One moment…" : "Confirm booking"}
       </button>

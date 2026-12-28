@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { subscribeToPlan, cancelSubscriptionWithRefund } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import type { PlanInterval } from "@/lib/service-plans";
+import { onBrandColor } from "@/lib/brand-color";
 
 export function SubscribeButtons({
   planId,
@@ -36,8 +37,8 @@ export function SubscribeButtons({
           <button
             onClick={() => go("month")}
             disabled={pending}
-            className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            style={{ backgroundColor: orgColor }}
+            className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
             {`Subscribe ${monthly}/mo`}

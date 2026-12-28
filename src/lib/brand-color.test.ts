@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { DEFAULT_BRAND_COLOR, safeBrandColor } from "./brand-color";
+import { brandTextOnWhite, DEFAULT_BRAND_COLOR, onBrandColor, safeBrandColor } from "./brand-color";
 import { buildInvoicePrintHtml } from "./invoice-print-html";
 import { buildQuotePrintHtml } from "./quote-print-html";
 
@@ -56,5 +57,40 @@ describe("print templates never emit a non-hex brand colour", () => {
     expect(html).not.toContain("alert(document.domain)");
     expect(html).not.toMatch(/<script/i);
     expect(html).toContain(DEFAULT_BRAND_COLOR);
+  });
+});
+
+describe("a garage's colour stays readable", () => {
+  const NAVY = "#1e3a8a";
+  const YELLOW = "#facc15";
+
+  it("puts white on dark colours and near-black on pale ones", () => {
+    expect(onBrandColor("#dc2626")).toBe("#ffffff");
+    expect(onBrandColor(NAVY)).toBe("#ffffff");
+    expect(onBrandColor(YELLOW)).toBe("#0e1014");
+    expect(onBrandColor("#ffffff")).toBe("#0e1014");
+  });
+
+  it("uses the colour as text on white only when it is dark enough", () => {
+    expect(brandTextOnWhite(NAVY)).toBe(NAVY);
+    expect(brandTextOnWhite(YELLOW)).toBe("#0e1014");
+  });
+
+  // The red demo garage hides both mistakes: white looks fine on it, and so does red text.
+  it("is never used raw as text, or under fixed white text", () => {
+    const brand = String.raw`(?:org\??\.primary_color|(?:org|primary|brand|btn)Color|primary|accent)\b`;
+    const rawText = new RegExp(String.raw`[{ ]color(?:: ${brand}| \})`);
+    const whiteOnBrand = new RegExp(
+      String.raw`\btext-white\b(?!/)[^<]{0,250}?\bbackground(?:Color)?: ${brand}|background(?:Color)?: ${brand}[^}]*color: "#fff`,
+    );
+    const customerPages = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .map((f) => f.replaceAll("\\", "/"))
+      .filter((f) => /^(app|components)\/.*\.tsx$/.test(f) && !/^app\/(staff\/(?!login)|admin)|^components\/staff/.test(f));
+    const bad = customerPages.filter((f) => {
+      const src = readFileSync(`src/${f}`, "utf8");
+      return rawText.test(src) || whiteOnBrand.test(src);
+    });
+    expect(customerPages.length).toBeGreaterThan(50);
+    expect(bad, "Use onBrandColor or brandTextOnWhite from src/lib/brand-color.ts").toEqual([]);
   });
 });

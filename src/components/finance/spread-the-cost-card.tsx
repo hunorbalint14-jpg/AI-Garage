@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { FinanceAddressInput, StartFinanceResult } from "@/lib/finance";
+import { onBrandColor } from "@/lib/brand-color";
 
 // "Spread the cost" card — Bumper PayLater. Used on the token-gated quote page
 // and the auth-gated portal invoice page; the only difference is which server
@@ -113,8 +114,8 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
             type="button"
             onClick={handleStart}
             disabled={pending}
-            className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            style={{ backgroundColor: primaryColor }}
+            className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+            style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor) }}
           >
             {pending ? "Starting…" : "Check eligibility with Bumper"}
           </button>

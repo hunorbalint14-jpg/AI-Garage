@@ -22,7 +22,7 @@ export default async function StaffLoginPage({ searchParams }: Props) {
       <nav className="relative z-10 flex items-center justify-between px-6 py-5 max-w-6xl mx-auto">
         <Link href="/" className="text-base font-bold tracking-tight">
           {tenant ? (
-            <span style={{ color: primaryColor ?? "#fff" }}>{tenant.organization.name}</span>
+            tenant.organization.name
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-8 w-auto" />

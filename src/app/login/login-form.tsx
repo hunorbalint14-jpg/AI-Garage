@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { signInCustomer, sendCustomerMagicLink } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Mode = "magic-link" | "password";
 
@@ -54,7 +55,7 @@ export function CustomerLoginForm({
             className="flex-1 rounded-md py-1.5 text-center transition-all"
             style={
               mode === m
-                ? { backgroundColor: primaryColor, color: "#fff" }
+                ? { backgroundColor: primaryColor, color: onBrandColor(primaryColor) }
                 : { color: "#9ca3af" }
             }
           >
@@ -109,8 +110,8 @@ export function CustomerLoginForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
-          style={{ backgroundColor: primaryColor, boxShadow: `0 8px 16px -8px ${primaryColor}60` }}
+          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
+          style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor), boxShadow: `0 8px 16px -8px ${primaryColor}60` }}
         >
           {pending && <AigSpinner />}
           {mode === "magic-link" ? "Email me a link" : "Sign in"}
@@ -118,7 +119,7 @@ export function CustomerLoginForm({
 
         <p className="text-center text-xs text-gray-400">
           New customer?{" "}
-          <a href="/register" className="underline hover:text-white" style={{ color: primaryColor }}>
+          <a href="/register" className="text-white underline">
             Create an account
           </a>
         </p>

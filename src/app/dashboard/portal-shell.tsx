@@ -5,6 +5,7 @@ import { NavProgressProvider, NavProgressOverlay } from "@/components/nav-progre
 import type { PortalOrganization } from "@/lib/portal-auth";
 import { CustomerSignOutButton } from "./sign-out-button";
 import { PortalNav } from "./portal-nav";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Branded chrome shared by the portal's top-level pages (header + animated
 // background + tab nav + centred main column). Matches the look of the existing
@@ -24,8 +25,8 @@ export function PortalShell({ org, children }: { org: PortalOrganization; childr
               <img src={org.logo_url} alt={org.name} className="h-8 w-auto object-contain" />
             ) : (
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
-                style={{ backgroundColor: org.primary_color }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold"
+                style={{ backgroundColor: org.primary_color, color: onBrandColor(org.primary_color) }}
               >
                 {org.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
               </div>

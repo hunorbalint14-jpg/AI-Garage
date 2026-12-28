@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { respondToReauth } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Customer-facing approve/decline for a re-authorisation request (#503 PR 4).
 
@@ -91,8 +92,8 @@ export function ReauthResponse({
             type="button"
             onClick={() => submit(true)}
             disabled={busy || !signedName.trim() || !ticked}
-            className="w-full rounded-lg px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
-            style={{ background: primaryColor }}
+            className="w-full rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50"
+            style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
           >
             {busy ? "Sending…" : `Approve updated total — ${formatGBP(total)}`}
           </button>

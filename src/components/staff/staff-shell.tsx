@@ -15,13 +15,13 @@ import { CommandPalette, openCommandPalette } from "@/components/staff/command-p
 import {
   filterModulesForRole,
   findActive,
-  onBrandColor,
   type NavModule,
   type NavItem,
 } from "@/components/staff/staff-modules";
 import { hasFreshRelease } from "@/lib/release-notes";
 import { WhatsNewPopup } from "@/components/staff/whats-new-popup";
 import type { Permissions } from "@/app/staff/staff-members/constants";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Chips rendered after a nav label: BETA for early-access surfaces, NEW on
 // "What's new" while the latest release note is under two weeks old.

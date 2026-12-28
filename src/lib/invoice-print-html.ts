@@ -4,7 +4,7 @@
 // professional document for Save-as-PDF. Distinct from invoice-html.ts, which
 // is the branded *email* invoice (card layout + pay button). Pure: no auth,
 // no DB — callers prepare the data and pass it in.
-import { safeBrandColor } from "@/lib/brand-color";
+import { brandTextOnWhite, safeBrandColor } from "@/lib/brand-color";
 import { outstandingOf } from "@/lib/allocation";
 
 export type InvoicePrintData = {
@@ -89,7 +89,7 @@ export function buildInvoicePrintHtml(args: {
 
   const logoHtml = org.logo_url
     ? `<img src="${esc(org.logo_url)}" alt="${esc(garageName)}" style="max-height:60px;max-width:180px;object-fit:contain">`
-    : `<span style="font-size:22px;font-weight:700;color:${brandColor}">${esc(garageName)}</span>`;
+    : `<span style="font-size:22px;font-weight:700;color:${brandTextOnWhite(brandColor)}">${esc(garageName)}</span>`;
 
   const overdue = invoice.status !== "paid" && new Date(invoice.due_at) < new Date();
   const partPaid = ["draft", "sent"].includes(invoice.status) && Number(invoice.amount_paid ?? 0) > 0;
@@ -109,7 +109,7 @@ export function buildInvoicePrintHtml(args: {
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; color: #111827; background: #fff; padding: 40px 48px; max-width: 800px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
   .header-right { text-align: right; }
-  .invoice-label { font-size: 28px; font-weight: 800; color: ${brandColor}; letter-spacing: -0.5px; }
+  .invoice-label { font-size: 28px; font-weight: 800; color: ${brandTextOnWhite(brandColor)}; letter-spacing: -0.5px; }
   .invoice-number { font-size: 13px; color: #6b7280; margin-top: 4px; }
   .contact { font-size: 12px; color: #6b7280; margin-top: 6px; }
   .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px; border-top: 2px solid ${brandColor}; border-bottom: 1px solid #e5e7eb; padding: 16px 0; }

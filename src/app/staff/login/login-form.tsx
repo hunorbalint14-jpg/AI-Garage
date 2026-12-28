@@ -4,6 +4,7 @@ import { useState } from "react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { signInStaff } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 export function StaffLoginForm({
   initialEmail = "",
@@ -123,8 +124,8 @@ export function StaffLoginForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
-          style={{ backgroundColor: btnColor, boxShadow: `0 8px 16px -8px ${btnColor}60` }}
+          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
+          style={{ backgroundColor: btnColor, color: onBrandColor(btnColor), boxShadow: `0 8px 16px -8px ${btnColor}60` }}
         >
           {pendingAction === "password" && <AigSpinner />}
           Sign in

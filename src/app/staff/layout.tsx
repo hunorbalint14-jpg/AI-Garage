@@ -17,7 +17,7 @@ import {
   TICKET_NOTIFICATION_KINDS,
 } from "@/lib/staff-notifications";
 import { countLiveOrgTickets } from "@/lib/support-tickets";
-import { onBrandColor } from "@/components/staff/staff-modules";
+import { onBrandColor } from "@/lib/brand-color";
 import { SupportLauncher } from "@/components/staff/support/support-launcher";
 import { SupportLauncherSlot } from "@/components/staff/support/support-launcher-slot";
 import { headers as nextHeaders } from "next/headers";

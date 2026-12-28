@@ -6,6 +6,7 @@ import { BuyerAgreement } from "@/components/buyer-agreement";
 import { SlotPicker } from "@/components/slot-picker";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import { requestBooking } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
 
@@ -282,7 +283,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
           className="rounded-xl border px-3 py-2.5 text-sm"
           style={{ borderColor: `${orgColor}55`, backgroundColor: `${orgColor}18` }}
         >
-          <p className="font-semibold" style={{ color: orgColor }}>
+          <p className="font-semibold">
             Pay {fmtGbp(totalPence / 100)} now to confirm
           </p>
           {visit.feePence > 0 && (
@@ -306,8 +307,8 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       <button
         type="submit"
         disabled={pending || services.length === 0 || !visit.ready || !appointment}
-        className="mt-2 rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-50"
-        style={{ backgroundColor: orgColor }}
+        className="mt-2 rounded-xl py-3 text-sm font-semibold transition-all disabled:opacity-50"
+        style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
       >
         {pending
           ? willPayNow

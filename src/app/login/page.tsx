@@ -3,6 +3,7 @@ import { CustomerLoginForm } from "./login-form";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { loginLinkError } from "@/lib/login-link-error";
 import { AnimatedBackground } from "@/components/animated-background";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Sign in" };
 
@@ -32,8 +33,8 @@ export default async function CustomerLoginPage({ searchParams }: Props) {
           ) : tenant ? (
             <>
               <div
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white"
-                style={{ backgroundColor: primaryColor }}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold"
+                style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor) }}
               >
                 {orgName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
               </div>

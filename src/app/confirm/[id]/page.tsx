@@ -2,6 +2,7 @@ import { verifyBookingConfirmAccess } from "@/lib/booking-confirm";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { visitAddressLine } from "@/lib/visits";
 import { ConfirmButtons } from "./confirm-buttons";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Confirm your booking" };
 
@@ -80,8 +81,8 @@ export default async function ConfirmBookingPage({
           <img src={org.logo_url} alt={garageName} className="h-8 w-auto object-contain" />
         ) : (
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
-            style={{ backgroundColor: accent }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold"
+            style={{ backgroundColor: accent, color: onBrandColor(accent) }}
           >
             {garageName.charAt(0)}
           </div>

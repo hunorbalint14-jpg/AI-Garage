@@ -3,7 +3,7 @@
 // (src/app/quote/[slug]/print/route.ts) so both render an identical,
 // professional document for Save-as-PDF — same mechanism as
 // invoice-print-html.ts. Pure: no auth, no DB — callers prepare the data.
-import { safeBrandColor } from "@/lib/brand-color";
+import { brandTextOnWhite, safeBrandColor } from "@/lib/brand-color";
 import { noVatLabel } from "@/lib/quote-service-shared";
 
 export type QuotePrintData = {
@@ -89,7 +89,7 @@ export function buildQuotePrintHtml(args: {
 
   const logoHtml = org.logo_url
     ? `<img src="${esc(org.logo_url)}" alt="${esc(garageName)}" style="max-height:60px;max-width:180px;object-fit:contain">`
-    : `<span style="font-size:22px;font-weight:700;color:${brandColor}">${esc(garageName)}</span>`;
+    : `<span style="font-size:22px;font-weight:700;color:${brandTextOnWhite(brandColor)}">${esc(garageName)}</span>`;
 
   const contactLine = args.contactLine ? esc(args.contactLine) : "";
   const issued = quote.sent_at ?? quote.created_at;
@@ -129,7 +129,7 @@ export function buildQuotePrintHtml(args: {
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; color: #111827; background: #fff; padding: 40px 48px; max-width: 800px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
   .header-right { text-align: right; }
-  .quote-label { font-size: 28px; font-weight: 800; color: ${brandColor}; letter-spacing: -0.5px; }
+  .quote-label { font-size: 28px; font-weight: 800; color: ${brandTextOnWhite(brandColor)}; letter-spacing: -0.5px; }
   .quote-number { font-size: 13px; color: #6b7280; margin-top: 4px; }
   .contact { font-size: 12px; color: #6b7280; margin-top: 6px; }
   .quote-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }

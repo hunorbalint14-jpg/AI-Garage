@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReauthAccess, latestAuthorisation, type ReauthVerifyReason } from "@/lib/work-auth";
 import { ReauthResponse } from "./reauth-response";
+import { brandTextOnWhite } from "@/lib/brand-color";
 
 export const metadata = { title: "Approve extra work" };
 
@@ -115,7 +116,7 @@ export default async function ReauthPage({
                   Previously authorised <span className="tabular-nums line-through">{formatGBP(prevTotal)}</span>
                 </p>
               )}
-              <p className="text-2xl font-bold tabular-nums" style={{ color: primary }}>
+              <p className="text-2xl font-bold tabular-nums" style={{ color: brandTextOnWhite(primary) }}>
                 {formatGBP(auth.authorised_total)}
               </p>
             </div>

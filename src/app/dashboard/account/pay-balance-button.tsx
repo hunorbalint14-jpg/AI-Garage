@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { payBalanceCheckout } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 // "Pay balance" → Stripe checkout (#504 follow-up). The action redirects to
 // Stripe on success; errors surface inline.
@@ -24,8 +25,8 @@ export function PayBalanceButton({ amountLabel, accent }: { amountLabel: string;
         type="button"
         onClick={go}
         disabled={pending}
-        className="rounded-lg px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-        style={{ backgroundColor: accent }}
+        className="rounded-lg px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+        style={{ backgroundColor: accent, color: onBrandColor(accent) }}
       >
         {pending ? "Opening secure payment…" : `Pay ${amountLabel} by card`}
       </button>

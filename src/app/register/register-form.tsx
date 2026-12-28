@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { registerCustomer } from "./actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
+import { onBrandColor } from "@/lib/brand-color";
 
 export function RegisterForm({
   garageName,
@@ -51,8 +52,7 @@ export function RegisterForm({
         </p>
         <Link
           href="/login"
-          className="mt-6 inline-block text-sm font-medium underline underline-offset-4"
-          style={{ color: primaryColor }}
+          className="mt-6 inline-block text-sm font-medium text-white underline underline-offset-4"
         >
           Go to sign in
         </Link>
@@ -119,8 +119,8 @@ export function RegisterForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
-          style={{ backgroundColor: primaryColor, boxShadow: `0 8px 16px -8px ${primaryColor}60` }}
+          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
+          style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor), boxShadow: `0 8px 16px -8px ${primaryColor}60` }}
         >
           {pending && <AigSpinner />}
           {pending ? "Creating account…" : "Create account"}
@@ -128,7 +128,7 @@ export function RegisterForm({
 
         <p className="text-center text-xs text-gray-400">
           Already have an account?{" "}
-          <Link href="/login" className="underline hover:text-white" style={{ color: primaryColor }}>
+          <Link href="/login" className="text-white underline">
             Sign in
           </Link>
         </p>

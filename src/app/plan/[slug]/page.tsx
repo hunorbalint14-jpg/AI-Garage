@@ -17,7 +17,7 @@ function Shell({ color, children }: { color?: string; children: React.ReactNode 
             className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl"
             style={{ backgroundColor: `${color ?? "#6366f1"}25` }}
           >
-            <Repeat className="h-5 w-5" style={{ color: color ?? "#6366f1" }} />
+            <Repeat className="h-5 w-5" />
           </div>
           {children}
         </div>
@@ -113,7 +113,7 @@ export default async function PlanInvitePage({
       <p className="text-xs uppercase tracking-wider text-gray-500">{org.name}</p>
       <h1 className="mt-1 text-2xl font-bold">{plan.name}</h1>
       {plan.description && <p className="mt-2 text-sm text-gray-400">{plan.description}</p>}
-      {perk && <p className="mt-2 text-sm font-medium" style={{ color }}>{perk}</p>}
+      {perk && <p className="mt-2 text-sm font-medium">{perk}</p>}
       {included.length > 0 && (
         <p className="mt-2 text-sm text-gray-400">Includes {included.join(", ")} per period</p>
       )}
