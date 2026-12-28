@@ -69,7 +69,7 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-semibold text-[#e6e8eb]">What&apos;s new in AI Garage</div>
-            <div className="font-mono text-[10px] tracking-[.08em] text-[#5a6170]">
+            <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
               {release.version.toUpperCase()} ·{" "}
               {new Date(release.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toUpperCase()}
             </div>
@@ -77,23 +77,23 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           <button
             onClick={dismiss}
             aria-label="Close"
-            className="grid h-7 w-7 place-items-center rounded-md text-[#5a6170] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+            className="grid h-7 w-7 place-items-center rounded-md text-ws-text-3 hover:bg-[#1c2026] hover:text-[#e6e8eb]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="max-h-[55vh] overflow-y-auto overscroll-contain px-5 py-4">
-          {release.summary && <p className="mb-3 text-[13px] leading-relaxed text-[#9aa1ad]">{release.summary}</p>}
+          {release.summary && <p className="mb-3 text-sm leading-relaxed text-[#9aa1ad]">{release.summary}</p>}
           <ul className="flex flex-col gap-2.5">
             {release.entries.map((entry, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <span
-                  className={`mt-0.5 w-[66px] flex-none rounded-full border px-1.5 py-px text-center font-mono text-[8.5px] uppercase tracking-[.08em] ${KIND_STYLE[entry.kind]}`}
+                  className={`mt-0.5 w-[66px] flex-none rounded-full border px-1.5 py-px text-center font-mono text-xs uppercase tracking-[0.04em] ${KIND_STYLE[entry.kind]}`}
                 >
                   {entry.kind}
                 </span>
-                <span className="text-[13px] leading-snug text-[#d6dae0]">{entry.title}</span>
+                <span className="text-sm leading-snug text-[#d6dae0]">{entry.title}</span>
               </li>
             ))}
           </ul>
@@ -103,13 +103,13 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           <Link
             href="/staff/whats-new"
             onClick={dismiss}
-            className="text-[12.5px] text-[#9aa1ad] underline-offset-2 hover:text-[#e6e8eb] hover:underline"
+            className="text-sm text-[#9aa1ad] underline-offset-2 hover:text-[#e6e8eb] hover:underline"
           >
             See all updates
           </Link>
           <button
             onClick={dismiss}
-            className="rounded-lg bg-[#e6e8eb] px-4 py-2 text-[12.5px] font-semibold text-[#0e1014] hover:bg-ws-card"
+            className="rounded-lg bg-[#e6e8eb] px-4 py-2 text-sm font-semibold text-[#0e1014] hover:bg-ws-card"
           >
             Got it
           </button>

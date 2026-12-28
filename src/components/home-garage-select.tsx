@@ -53,6 +53,7 @@ export function HomeGarageSelect({
   return (
     <span className="inline-flex items-center gap-2">
       <select
+        aria-label="Home garage"
         value={value}
         disabled={pending}
         onChange={(e) => onChange(e.target.value)}

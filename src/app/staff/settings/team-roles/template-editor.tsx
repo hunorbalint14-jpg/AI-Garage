@@ -140,7 +140,7 @@ export function TemplateEditor({
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Custom templates</h2>
+          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Custom templates</h2>
           {!creating && !editingId && (
             <Button size="sm" onClick={startCreate}>+ New template</Button>
           )}
@@ -195,7 +195,7 @@ export function TemplateEditor({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">System templates</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">System templates</h2>
         <p className="text-xs text-muted-foreground">
           Read-only baselines from UK garage research. Clone to make your own.
         </p>
@@ -235,7 +235,7 @@ function RowSummary({ template, children }: { template: RoleTemplateView; childr
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-sm font-medium">{template.label}</h3>
-          <code className="text-[10px] text-muted-foreground font-mono">{template.key}</code>
+          <code className="text-xs text-muted-foreground font-mono">{template.key}</code>
           <span className="text-xs text-muted-foreground">{enabledCount} / {total} permissions</span>
         </div>
         {template.description && (
@@ -286,7 +286,7 @@ function DraftFields({
       <div className="flex flex-col gap-3">
         {PERMISSION_GROUPS.map((g) => (
           <div key={g.label} className="rounded-md border p-3">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">{g.label}</p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">{g.label}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               {g.keys.map((k) => {
                 const meta = PERMISSION_LABELS[k];
@@ -307,9 +307,9 @@ function DraftFields({
                     <div className="min-w-0">
                       <p className="text-xs font-medium leading-tight">
                         {meta.label}
-                        {locked && <span className="ml-1 text-[10px] text-muted-foreground">(owner only)</span>}
+                        {locked && <span className="ml-1 text-xs text-muted-foreground">(owner only)</span>}
                       </p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{meta.desc}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{meta.desc}</p>
                     </div>
                   </label>
                 );

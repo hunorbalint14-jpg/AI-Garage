@@ -170,7 +170,7 @@ function SignaturePad({
         type="button"
         onClick={clear}
         disabled={disabled}
-        className="mt-1 text-[11px] text-ws-text-2 underline transition-colors hover:text-ws-text disabled:opacity-50"
+        className="mt-1 text-xs text-ws-text-2 underline transition-colors hover:text-ws-text disabled:opacity-50"
       >
         Clear signature
       </button>
@@ -199,7 +199,7 @@ const BRAND_BUTTON_CLASS =
 const GHOST_BUTTON_CLASS =
   "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text disabled:opacity-50";
 const MICRO_LABEL_CLASS =
-  "font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ws-text-3";
+  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
 type BarTone = "amber" | "red" | "green";
 
@@ -598,7 +598,7 @@ export function FleetSection({
             <button
               type="button"
               onClick={() => setManageOpen((v) => !v)}
-              className="inline-flex items-center gap-1 self-center rounded-md border border-ws-border px-2 py-[3px] text-[11px] font-medium text-ws-text-2 transition-colors hover:border-ws-text-3 hover:text-ws-text"
+              className="inline-flex items-center gap-1 self-center rounded-md border border-ws-border px-2 py-[3px] text-xs font-medium text-ws-text-2 transition-colors hover:border-ws-text-3 hover:text-ws-text"
             >
               {manageOpen ? (
                 "Hide fleet"
@@ -610,7 +610,7 @@ export function FleetSection({
               )}
             </button>
           </div>
-          <div className="flex gap-3 font-mono text-[9px] tracking-[0.08em] text-ws-text-3">
+          <div className="flex gap-3 font-mono text-xs tracking-[0.04em] text-ws-text-3">
             <span className="inline-flex items-center gap-[5px]">
               <span className="h-2 w-2 rounded-[2px] border border-ws-amber-border bg-ws-amber-bg" />
               ON LOAN
@@ -626,12 +626,12 @@ export function FleetSection({
           </div>
         </div>
 
-        {error && <p className="mt-3 text-[12px] text-ws-red">{error}</p>}
+        {error && <p className="mt-3 text-xs text-ws-red">{error}</p>}
 
         {manageOpen && (
           <div className="mt-3 flex flex-col gap-3 rounded-[10px] border border-ws-border bg-ws-page p-3">
             <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-4">
-              <label className="text-[11px] text-ws-text-2 sm:col-span-2">
+              <label className="text-xs text-ws-text-2 sm:col-span-2">
                 Registration *
                 <div className="mt-1 flex gap-2">
                   <input
@@ -659,10 +659,10 @@ export function FleetSection({
                     Look up
                   </Button>
                 </div>
-                {lookupHint && <span className="mt-1 block text-[11px] text-ws-green">{lookupHint}</span>}
-                {lookupError && <span className="mt-1 block text-[11px] text-ws-red">{lookupError}</span>}
+                {lookupHint && <span className="mt-1 block text-xs text-ws-green">{lookupHint}</span>}
+                {lookupError && <span className="mt-1 block text-xs text-ws-red">{lookupError}</span>}
               </label>
-              <label className="text-[11px] text-ws-text-2">
+              <label className="text-xs text-ws-text-2">
                 Make
                 <input
                   name="make"
@@ -672,7 +672,7 @@ export function FleetSection({
                   onChange={(e) => setAddMake(e.target.value)}
                 />
               </label>
-              <label className="text-[11px] text-ws-text-2">
+              <label className="text-xs text-ws-text-2">
                 Model
                 <input
                   name="model"
@@ -682,7 +682,7 @@ export function FleetSection({
                   onChange={(e) => setAddModel(e.target.value)}
                 />
               </label>
-              <label className="text-[11px] text-ws-text-2 sm:col-span-4">
+              <label className="text-xs text-ws-text-2 sm:col-span-4">
                 Notes
                 <input name="notes" className={`${INPUT_CLASS} mt-1`} disabled={pending} />
               </label>
@@ -690,7 +690,7 @@ export function FleetSection({
                 <button
                   type="submit"
                   disabled={pending}
-                  className={`${BRAND_BUTTON_CLASS} h-7 px-3 text-[12px] font-semibold`}
+                  className={`${BRAND_BUTTON_CLASS} h-7 px-3 text-xs font-semibold`}
                   style={{ background: "var(--brand)", color: onBrand }}
                 >
                   {pending ? "Saving…" : "Add courtesy car"}
@@ -703,20 +703,20 @@ export function FleetSection({
                 {cars.map((car) => (
                   <div key={car.id} className="flex items-center gap-2 py-[3px]">
                     <PlateChip reg={car.registration} size="sm" />
-                    <span className="min-w-0 flex-1 truncate text-[11px] text-ws-text-3">
+                    <span className="min-w-0 flex-1 truncate text-xs text-ws-text-3">
                       {[car.make, car.model].filter(Boolean).join(" ") || "—"}
                       {/* The board lane has no room for notes, so this is the
                           only place the field staff type is read back. */}
                       {car.notes && <span className="text-ws-text-2"> · {car.notes}</span>}
                     </span>
                     {onLoan.has(car.id) && (
-                      <span className="font-mono text-[8.5px] tracking-[0.08em] text-ws-amber">ON LOAN</span>
+                      <span className="font-mono text-xs tracking-[0.04em] text-ws-amber">ON LOAN</span>
                     )}
                     <button
                       type="button"
                       onClick={() => handleToggleActive(car.id, !car.active)}
                       disabled={pending || onLoan.has(car.id)}
-                      className={`${GHOST_BUTTON_CLASS} h-6 px-2 text-[11px] font-medium`}
+                      className={`${GHOST_BUTTON_CLASS} h-6 px-2 text-xs font-medium`}
                     >
                       {car.active ? "Deactivate" : "Reactivate"}
                     </button>
@@ -729,7 +729,7 @@ export function FleetSection({
 
         {cars.length === 0 ? (
           <div className="my-2 rounded-[10px] border border-dashed border-ws-border p-5 text-center">
-            <p className="text-[13px] text-ws-text-2">
+            <p className="text-sm text-ws-text-2">
               No courtesy cars yet — add your first one to start the loan diary.
             </p>
             {!manageOpen && (
@@ -747,10 +747,9 @@ export function FleetSection({
                 {dayCells.map((d, i) => (
                   <div
                     key={i}
-                    className={`flex-1 pb-1.5 font-mono text-[9.5px] tracking-[0.08em] ${
-                      d.today ? "font-bold" : "font-medium text-ws-text-3"
+                    className={`flex-1 pb-1.5 font-mono text-xs tracking-[0.04em] ${
+                      d.today ? "font-bold text-ws-text" : "font-medium text-ws-text-3"
                     }`}
-                    style={d.today ? { color: "var(--brand)" } : undefined}
                   >
                     {/* Labels arrive only after the client clock is read; the
                         NBSP keeps the header row's height stable until then. */}
@@ -778,7 +777,7 @@ export function FleetSection({
                     >
                       <PlateChip reg={car.registration} size="sm" />
                     </button>
-                    <span className="min-w-0 truncate text-[10.5px] text-ws-text-3">
+                    <span className="min-w-0 truncate text-xs text-ws-text-3">
                       {[car.make, car.model].filter(Boolean).join(" ") || "—"}
                     </span>
                     {car.active && !onLoan.has(car.id) && (
@@ -792,7 +791,7 @@ export function FleetSection({
                       </button>
                     )}
                     {!car.active && (
-                      <span className="flex-none rounded border border-ws-border px-[5px] py-px font-mono text-[8.5px] tracking-[0.08em] text-ws-text-3">
+                      <span className="flex-none rounded border border-ws-border px-[5px] py-px font-mono text-xs tracking-[0.04em] text-ws-text-3">
                         OFF FLEET
                       </span>
                     )}
@@ -816,7 +815,7 @@ export function FleetSection({
                       <div
                         key={bar.key}
                         title={bar.title}
-                        className={`absolute bottom-[5px] top-[5px] flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-[6px] font-mono text-[9px] font-semibold tracking-[0.05em] ${BAR_TONES[bar.tone]}`}
+                        className={`absolute bottom-[5px] top-[5px] flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-[6px] font-mono text-xs font-semibold tracking-[0.04em] ${BAR_TONES[bar.tone]}`}
                         style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
                       >
                         {bar.label}
@@ -854,7 +853,7 @@ export function FleetSection({
             >
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
-                  <div className="font-mono text-[10px] tracking-[0.2em] text-ws-text-3">New loan</div>
+                  <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">New loan</div>
                   <div className="mt-[3px] text-[16px] font-bold">
                     {wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
                   </div>
@@ -877,10 +876,9 @@ export function FleetSection({
                   return (
                     <div key={n} className="flex-1">
                       <div
-                        className={`font-mono text-[9.5px] font-bold tracking-[0.12em] ${
-                          active ? "" : done ? "text-ws-green" : "text-ws-text-3"
+                        className={`font-mono text-xs font-bold tracking-[0.04em] ${
+                          active ? "text-ws-text" : done ? "text-ws-green" : "text-ws-text-3"
                         }`}
-                        style={active ? { color: "var(--brand)" } : undefined}
                       >
                         0{n} {label}
                       </div>
@@ -899,7 +897,7 @@ export function FleetSection({
                 {wizStep === 1 && (
                   <>
                     <div>
-                      <div className="mb-1.5 text-[12px] text-ws-text-2">Which car is going out?</div>
+                      <div className="mb-1.5 text-xs text-ws-text-2">Which car is going out?</div>
                       <div className="flex flex-wrap gap-2">
                         {wizCars.map((car) => {
                           const selected = wizCarId === car.id;
@@ -921,14 +919,14 @@ export function FleetSection({
                               }
                             >
                               <PlateChip reg={car.registration} />
-                              <span className="text-[11px] text-ws-text-2">
+                              <span className="text-xs text-ws-text-2">
                                 {[car.make, car.model].filter(Boolean).join(" ") || "—"}
                               </span>
                             </button>
                           );
                         })}
                         {wizCars.length === 0 && (
-                          <p className="text-[12px] text-ws-text-2">
+                          <p className="text-xs text-ws-text-2">
                             Every active car is already out on loan.
                           </p>
                         )}
@@ -936,7 +934,7 @@ export function FleetSection({
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[12px] text-ws-text-2">Who is taking it?</span>
+                      <span className="text-xs text-ws-text-2">Who is taking it?</span>
                       <CustomerVehiclePicker
                         key={wizNonce}
                         hideVehicleUntilCustomer
@@ -952,7 +950,7 @@ export function FleetSection({
                     </div>
 
                     {customerJobs.length > 0 && (
-                      <label className="block text-[11px] text-ws-text-2">
+                      <label className="block text-xs text-ws-text-2">
                         Linked job (optional)
                         <select
                           className={`${INPUT_CLASS} mt-1`}
@@ -971,7 +969,7 @@ export function FleetSection({
                     )}
 
                     <div className="grid grid-cols-2 gap-2.5">
-                      <label className="block text-[11px] text-ws-text-2">
+                      <label className="block text-xs text-ws-text-2">
                         Due back
                         <input
                           type="datetime-local"
@@ -981,7 +979,7 @@ export function FleetSection({
                           disabled={pending}
                         />
                       </label>
-                      <label className="block text-[11px] text-ws-text-2">
+                      <label className="block text-xs text-ws-text-2">
                         DVLA licence share code
                         <input
                           className={`${INPUT_CLASS} mt-1 font-mono uppercase`}
@@ -998,7 +996,7 @@ export function FleetSection({
                 {wizStep === 2 && (
                   <>
                     <div>
-                      <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+                      <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                         Fuel out · {fuelLabel(fuelOut)}
                       </div>
                       <div className="mt-1.5">
@@ -1012,7 +1010,7 @@ export function FleetSection({
                         />
                       </div>
                     </div>
-                    <label className="block text-[11px] text-ws-text-2">
+                    <label className="block text-xs text-ws-text-2">
                       Odometer out
                       <input
                         type="number"
@@ -1023,7 +1021,7 @@ export function FleetSection({
                         disabled={pending}
                       />
                     </label>
-                    <label className="block text-[11px] text-ws-text-2">
+                    <label className="block text-xs text-ws-text-2">
                       Condition / existing damage
                       <textarea
                         rows={3}
@@ -1036,7 +1034,7 @@ export function FleetSection({
                     </label>
                     <div>
                       <div className={MICRO_LABEL_CLASS}>Existing damage</div>
-                      <p className="mt-[3px] text-[11px] text-ws-text-2">
+                      <p className="mt-[3px] text-xs text-ws-text-2">
                         Mark anything already on the car — this is what the return check compares
                         against.
                       </p>
@@ -1050,18 +1048,18 @@ export function FleetSection({
                         />
                       </div>
                     </div>
-                    <label className="block text-[11px] text-ws-text-2">
+                    <label className="block text-xs text-ws-text-2">
                       Condition photos (up to 6)
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         multiple
-                        className="mt-1 block w-full text-[13px] text-ws-text file:mr-3 file:rounded-md file:border-0 file:bg-ws-hover file:px-3 file:py-1.5 file:text-[11px] file:text-ws-text-2"
+                        className="mt-1 block w-full text-sm text-ws-text file:mr-3 file:rounded-md file:border-0 file:bg-ws-hover file:px-3 file:py-1.5 file:text-xs file:text-ws-text-2"
                         onChange={(e) => setPhotos(Array.from(e.target.files ?? []).slice(0, 6))}
                         disabled={pending}
                       />
                       {photos.length > 0 && (
-                        <span className="mt-1 block text-[11px] text-ws-green">
+                        <span className="mt-1 block text-xs text-ws-green">
                           {photos.length} photo{photos.length === 1 ? "" : "s"} ready to attach
                         </span>
                       )}
@@ -1072,9 +1070,9 @@ export function FleetSection({
                 {wizStep === 3 && (
                   <>
                     <div className="rounded-[8px] border border-ws-border bg-ws-page p-3">
-                      <p className="text-[11.5px] leading-[1.55] text-ws-text-2">{agreement}</p>
+                      <p className="text-xs leading-[1.55] text-ws-text-2">{agreement}</p>
                     </div>
-                    <label className="block text-[11px] text-ws-text-2">
+                    <label className="block text-xs text-ws-text-2">
                       Customer signs by typing their full name *
                       <input
                         className={`${INPUT_CLASS} mt-1`}
@@ -1083,7 +1081,7 @@ export function FleetSection({
                         disabled={pending}
                       />
                     </label>
-                    <div className="text-[11px] text-ws-text-2">
+                    <div className="text-xs text-ws-text-2">
                       Signature (sign with finger or stylus)
                       <SignaturePad canvasRef={sigCanvasRef} onInkChange={setSigInk} disabled={pending} />
                     </div>
@@ -1092,9 +1090,9 @@ export function FleetSection({
               </div>
 
               <div className="flex flex-col gap-2 border-t border-ws-border px-5 py-3.5">
-                {wizError && <p className="text-[12px] text-ws-red">{wizError}</p>}
+                {wizError && <p className="text-xs text-ws-red">{wizError}</p>}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-mono text-[10.5px] text-ws-text-3">
+                  <span className="min-w-0 truncate font-mono text-xs text-ws-text-3">
                     {(wizCar?.registration ?? "PICK A CAR") +
                       " → " +
                       (picked ? picked.name.toUpperCase() : "PICK A CUSTOMER")}
@@ -1108,7 +1106,7 @@ export function FleetSection({
                           setWizError(null);
                         }}
                         disabled={pending}
-                        className={`${GHOST_BUTTON_CLASS} h-8 px-3 text-[13px] font-medium`}
+                        className={`${GHOST_BUTTON_CLASS} h-8 px-3 text-sm font-medium`}
                       >
                         Back
                       </button>
@@ -1117,7 +1115,7 @@ export function FleetSection({
                       type="button"
                       onClick={handleNext}
                       disabled={pending}
-                      className={`${BRAND_BUTTON_CLASS} h-8 px-[14px] text-[13px] font-semibold`}
+                      className={`${BRAND_BUTTON_CLASS} h-8 px-[14px] text-sm font-semibold`}
                       style={{ background: "var(--brand)", color: onBrand }}
                     >
                       {pending ? "Saving…" : wizStep === 3 ? "Complete check-out" : "Next"}
@@ -1147,7 +1145,7 @@ export function FleetSection({
             >
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
-                  <div className="font-mono text-[10px] tracking-[0.2em] text-ws-text-3">
+                  <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
                     Photo history
                   </div>
                   <div className="mt-[3px] text-[16px] font-bold">
@@ -1166,7 +1164,7 @@ export function FleetSection({
 
               <div className="flex flex-1 flex-col overflow-y-auto px-5 py-[18px]">
                 {galleryLoans.length === 0 ? (
-                  <p className="text-center text-[13px] text-ws-text-2">
+                  <p className="text-center text-sm text-ws-text-2">
                     No photos recorded for this car yet.
                   </p>
                 ) : (
@@ -1176,10 +1174,10 @@ export function FleetSection({
                       className="mt-4 border-t border-ws-border pt-4 first:mt-0 first:border-t-0 first:pt-0"
                     >
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-[13px] font-semibold text-ws-text">
+                        <span className="text-sm font-semibold text-ws-text">
                           {loan.customerName}
                         </span>
-                        <span className="font-mono text-[10.5px] text-ws-text-3">
+                        <span className="font-mono text-xs text-ws-text-3">
                           {fmtDateTime(loan.loanedAt)}
                           {loan.returnedAt && ` · returned ${fmtDateTime(loan.returnedAt)}`}
                         </span>

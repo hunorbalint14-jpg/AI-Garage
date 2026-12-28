@@ -108,7 +108,7 @@ export default async function AuthorisationRecordPage({ params }: { params: Prom
       </dl>
 
       <section className="rounded-lg border overflow-hidden print:border-black/30">
-        <h2 className="border-b px-4 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="border-b px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Authorised items (as shown at signing)
         </h2>
         <table className="w-full text-sm">
@@ -135,7 +135,7 @@ export default async function AuthorisationRecordPage({ params }: { params: Prom
 
       {auth.terms_snapshot && (
         <section className="rounded-lg border p-4 print:border-black/30">
-          <h2 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+          <h2 className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Terms (as shown at signing)
           </h2>
           <p className="whitespace-pre-wrap text-xs text-muted-foreground">{auth.terms_snapshot}</p>
@@ -144,7 +144,7 @@ export default async function AuthorisationRecordPage({ params }: { params: Prom
 
       {signatureUrl && (
         <section className="rounded-lg border p-4 print:border-black/30">
-          <h2 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+          <h2 className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Signature
           </h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}

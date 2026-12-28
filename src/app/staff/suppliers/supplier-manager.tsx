@@ -125,22 +125,22 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
     <tr className="border-t align-top">
       <td className="px-3 py-2">
         {canEdit ? (
-          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== supplier.name && save({ name: name.trim() })} className={cell} />
+          <input aria-label={`Name of ${supplier.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== supplier.name && save({ name: name.trim() })} className={cell} />
         ) : supplier.name}
       </td>
       <td className="px-3 py-2">
         {canEdit ? (
-          <input value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email !== (supplier.contact_email ?? "") && save({ contact_email: email || null })} placeholder="—" className={cell} />
+          <input aria-label={`Email for ${supplier.name}`} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email !== (supplier.contact_email ?? "") && save({ contact_email: email || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_email ?? "—")}
       </td>
       <td className="px-3 py-2">
         {canEdit ? (
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone !== (supplier.contact_phone ?? "") && save({ contact_phone: phone || null })} placeholder="—" className={cell} />
+          <input aria-label={`Phone for ${supplier.name}`} value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone !== (supplier.contact_phone ?? "") && save({ contact_phone: phone || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_phone ?? "—")}
       </td>
       <td className="px-3 py-2">
         {canEdit ? (
-          <input value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (supplier.notes ?? "") && save({ notes: notes || null })} placeholder="—" className={cell} />
+          <input aria-label={`Notes for ${supplier.name}`} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (supplier.notes ?? "") && save({ notes: notes || null })} placeholder="—" className={cell} />
         ) : (supplier.notes ?? "—")}
       </td>
       <td className="px-3 py-2">
@@ -256,7 +256,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
             placeholder={supplier.contact_email ?? "parts@factor.example"}
             onChange={(e) => setOrderEmail(e.target.value)}
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {supplier.contact_email && !orderEmail
               ? `Blank uses the supplier's contact email (${supplier.contact_email}).`
               : "Where the parts desk receives the order."}
@@ -271,7 +271,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
             placeholder="https://factor.example/search?vrm={reg}&q={query}"
             onChange={(e) => setPunchout(e.target.value)}
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Optional. <code>{"{reg}"}</code> and <code>{"{query}"}</code>{" "}
             are filled in with the vehicle and the part you&apos;re looking for.
           </p>
@@ -309,7 +309,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
               placeholder={o?.hasCredentials ? "•••••••• (stored)" : ""}
               onChange={(e) => setCredentials((c) => ({ ...c, [f.name]: e.target.value }))}
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Stored encrypted and never shown again. Leave blank to keep the current value.
             </p>
           </div>

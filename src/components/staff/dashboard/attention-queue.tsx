@@ -13,7 +13,7 @@ const STATUS_BADGE = {
 function StatusBadge({ status }: { status: keyof typeof STATUS_BADGE }) {
   const s = STATUS_BADGE[status];
   return (
-    <span className={`rounded-[2px] border px-1.5 py-[3px] font-mono text-[10px] tracking-[0.12em] ${s.className}`}>
+    <span className={`rounded-[2px] border px-1.5 py-[3px] font-mono text-xs tracking-[0.04em] ${s.className}`}>
       {s.label}
     </span>
   );
@@ -35,7 +35,7 @@ export function AttentionQueue({
     <div className="rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Attention queue
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -45,7 +45,7 @@ export function AttentionQueue({
         </div>
         <Link
           href="/staff/reminders"
-          className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-[11px] text-[#ffb020] no-underline"
+          className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline"
         >
           Send reminders →
         </Link>
@@ -57,7 +57,7 @@ export function AttentionQueue({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <div className="grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] border-b border-border px-[22px] py-2.5 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
+          <div className="grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] border-b border-border px-[22px] py-2.5 font-mono text-xs tracking-[0.04em] text-muted-foreground">
             {["REG", "CUSTOMER", "VEHICLE", "MOT", "SERVICE", "STATUS"].map((col) => (
               <span key={col}>{col}</span>
             ))}
@@ -84,7 +84,7 @@ export function AttentionQueue({
             return (
               <div
                 key={v.id}
-                className={`grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] items-center px-[22px] py-[11px] text-[13px] ${
+                className={`grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] items-center px-[22px] py-[11px] text-sm ${
                   i < vehicles.length - 1 ? "border-b border-border" : ""
                 }`}
               >

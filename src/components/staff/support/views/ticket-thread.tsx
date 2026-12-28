@@ -36,7 +36,7 @@ export function TicketThread({
 
   if (!thread) {
     return (
-      <div className="p-6 text-center font-mono text-[10px] text-[#5a6170]">LOADING…</div>
+      <div className="p-6 text-center font-mono text-xs text-ws-text-3">LOADING…</div>
     );
   }
 
@@ -64,16 +64,16 @@ export function TicketThread({
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <button
           onClick={onBack}
-          className="self-start font-mono text-[10px] tracking-[.08em] text-[#5a6170] hover:text-[#e6e8eb]"
+          className="self-start font-mono text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
         >
           ← ALL TICKETS
         </button>
         <div>
-          <div className="text-[13.5px] font-semibold text-[#e6e8eb]">{ticket.subject}</div>
+          <div className="text-sm font-semibold text-[#e6e8eb]">{ticket.subject}</div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] text-[#5a6170]">{shortTicketRef(ticket.id)}</span>
+            <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(ticket.id)}</span>
             <StatusPill status={ticket.status} />
-            <span className="font-mono text-[9px] uppercase tracking-[.08em] text-[#5a6170]">
+            <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
               {TYPE_LABELS[ticket.type]} · {fmtWhen(ticket.created_at)}
             </span>
           </div>
@@ -96,14 +96,14 @@ export function TicketThread({
             >
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span
-                  className="text-[11.5px] font-semibold"
+                  className="text-xs font-semibold"
                   style={{ color: fromPlatform ? "#e6e8eb" : "#9aa1ad" }}
                 >
                   {fromPlatform ? "AI Garage Support" : m.author_name ?? "Team member"}
                 </span>
-                <span className="text-[10px] text-[#5a6170]">{fmtWhen(m.created_at)}</span>
+                <span className="text-xs text-ws-text-3">{fmtWhen(m.created_at)}</span>
               </div>
-              <p className="m-0 whitespace-pre-wrap text-[12.5px] leading-[1.55] text-[#d6dae0]">
+              <p className="m-0 whitespace-pre-wrap text-sm leading-[1.55] text-[#d6dae0]">
                 {m.body}
               </p>
             </div>
@@ -111,14 +111,14 @@ export function TicketThread({
         })}
 
         {ticket.status === "resolved" && (
-          <div className="text-center font-mono text-[9px] tracking-[.1em] text-[#5a6170]">
+          <div className="text-center font-mono text-xs tracking-[0.04em] text-ws-text-3">
             RESOLVED — REPLYING REOPENS THE TICKET
           </div>
         )}
       </div>
 
       {terminal ? (
-        <div className="border-t border-[#22262e] px-3.5 py-3 text-center text-[11.5px] text-[#5a6170]">
+        <div className="border-t border-[#22262e] px-3.5 py-3 text-center text-xs text-ws-text-3">
           This ticket is closed — raise a new one if you need more help.
         </div>
       ) : (
@@ -129,7 +129,7 @@ export function TicketThread({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendReply()}
               placeholder="Reply to the team…"
-              className="flex-1 rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-[#e6e8eb] outline-none placeholder:text-[#5a6170] sm:text-[13px]"
+              className="flex-1 rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-[#e6e8eb] outline-none placeholder:text-ws-text-3 sm:text-sm"
             />
             <button
               onClick={sendReply}
@@ -141,7 +141,7 @@ export function TicketThread({
               <Send className="h-[15px] w-[15px]" />
             </button>
           </div>
-          {error && <p className="mb-0 mt-1.5 text-[11.5px] text-[#ff7b7b]">{error}</p>}
+          {error && <p className="mb-0 mt-1.5 text-xs text-[#ff7b7b]">{error}</p>}
         </div>
       )}
     </>

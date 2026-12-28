@@ -29,12 +29,12 @@ function NavChips({ item }: { item: NavItem }) {
   return (
     <>
       {item.beta && (
-        <span className="ml-auto rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px font-mono text-[8px] tracking-[.1em] text-[#ffb020]">
+        <span className="ml-auto rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px font-mono text-xs tracking-[0.04em] text-[#ffb020]">
           BETA
         </span>
       )}
       {item.key === "whats-new" && hasFreshRelease() && (
-        <span className="ml-auto rounded border border-[#2d5a3f] bg-[#13301f] px-1 py-px font-mono text-[8px] tracking-[.1em] text-[#5fdd9d]">
+        <span className="ml-auto rounded border border-[#2d5a3f] bg-[#13301f] px-1 py-px font-mono text-xs tracking-[0.04em] text-[#5fdd9d]">
           NEW
         </span>
       )}
@@ -129,7 +129,7 @@ export function StaffShell({
         >
           <Search className="h-[19px] w-[19px]" />
           <span className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 hidden group-hover:lg:block whitespace-nowrap rounded border border-[#2a2f37] bg-[#0a0c0f] px-2.5 py-1 text-xs text-[#e6e8eb] shadow-lg z-50">
-            Search <kbd className="ml-1 font-mono text-[10px] text-[#5a6170]">Ctrl K</kbd>
+            Search <kbd className="ml-1 font-mono text-xs text-ws-text-3">Ctrl K</kbd>
           </span>
         </button>
 
@@ -209,13 +209,13 @@ export function StaffShell({
             className="flex flex-1 min-w-0 items-center gap-1.5 text-left"
           >
             <div className="min-w-0">
-              <div className="flex items-center gap-1 truncate font-mono text-[9px] uppercase tracking-[0.18em] text-[#5a6170]">
+              <div className="flex items-center gap-1 truncate font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                 <span className="truncate">{orgName}</span>
                 {multiBranch && currentBranchName && (
                   <>
                     <span aria-hidden>·</span>
                     <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: brandColor }} />
-                    <span className="truncate font-semibold" style={{ color: brandColor }}>
+                    <span className="truncate font-semibold text-[#e6e8eb]">
                       {currentBranchName}
                     </span>
                   </>
@@ -223,9 +223,9 @@ export function StaffShell({
               </div>
               <div className="flex items-center gap-1 truncate text-[15px] font-bold leading-tight">
                 <span>{activeModule.label}</span>
-                <span className="text-[#5a6170]">·</span>
+                <span className="text-ws-text-3">·</span>
                 <span className="font-medium text-[#9aa1ad]">{activeItem.label}</span>
-                <ChevronDown className="h-3 w-3 text-[#5a6170]" />
+                <ChevronDown className="h-3 w-3 text-ws-text-3" />
               </div>
             </div>
           </button>
@@ -277,10 +277,10 @@ export function StaffShell({
                 key={m.key}
                 href={m.items[0].href}
                 className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1"
-                style={{ color: isActive ? brandColor : "#9aa1ad" }}
+                style={{ color: isActive ? "#ffffff" : "#9aa1ad" }}
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px]" style={{ fontWeight: isActive ? 700 : 500 }}>
+                <span className="text-xs" style={{ fontWeight: isActive ? 700 : 500 }}>
                   {m.label}
                 </span>
                 {isActive && (
@@ -378,13 +378,13 @@ function ContextPane({
       <div className="flex items-center justify-between border-b border-[#2a2f37] px-4 pb-3 pt-4">
         <div className="min-w-0">
           <div className="text-[15px] font-bold text-[#e6e8eb]">{module.label}</div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170] mt-1 truncate">
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3 mt-1 truncate">
             {orgName} · {role.toUpperCase()}
           </div>
         </div>
         <button
           onClick={onCloseDrawer}
-          className="lg:hidden grid h-7 w-7 place-items-center rounded text-[#5a6170] hover:bg-[#1c2026]"
+          className="lg:hidden grid h-7 w-7 place-items-center rounded text-ws-text-3 hover:bg-[#1c2026]"
           aria-label="Close menu"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -408,7 +408,7 @@ function ContextPane({
               key={s.key}
               href={s.href}
               className={
-                "flex items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors " +
+                "flex items-center gap-2.5 rounded px-2.5 py-2 text-sm transition-colors " +
                 (isActive
                   ? "bg-[#1c2026] text-[#e6e8eb] font-semibold"
                   : "text-[#9aa1ad] hover:bg-white/[0.04] hover:text-[#e6e8eb] font-medium")
@@ -428,11 +428,11 @@ function ContextPane({
 
       <div className="border-t border-[#2a2f37] px-3 py-3">
         <div className="mb-2.5 min-w-0">
-          <p className="truncate text-[13px] font-semibold text-[#e6e8eb]" title={userName}>
+          <p className="truncate text-sm font-semibold text-[#e6e8eb]" title={userName}>
             {userName}
           </p>
           <p
-            className="truncate font-mono text-[10px] text-[#5a6170]"
+            className="truncate font-mono text-xs text-ws-text-3"
             title={userEmail ?? ""}
           >
             {userEmail}
@@ -482,7 +482,7 @@ function OrgChip({
         clipPath: "polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%)",
         fontFamily: "var(--font-geist-mono, ui-monospace, monospace)",
       }}
-      className="grid shrink-0 place-items-center text-[13px] font-extrabold"
+      className="grid shrink-0 place-items-center text-sm font-extrabold"
     >
       {initials}
     </div>
@@ -528,7 +528,7 @@ function ModuleSheet({
         <div className="mx-auto my-1.5 h-1 w-9 rounded bg-[#3a4049]" />
         <div className="mb-2 mt-2 flex items-baseline justify-between">
           <div className="text-[16px] font-bold text-[#e6e8eb]">Jump to…</div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+          <div className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {orgName} · {role.toUpperCase()}
           </div>
         </div>
@@ -537,7 +537,7 @@ function ModuleSheet({
             here so it stays reachable on small screens. */}
         {locations.length > 1 && (
           <div className="mb-1 mt-1">
-            <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+            <div className="mb-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
               Branch
             </div>
             <LocationSwitcher locations={locations} currentId={currentLocationId} dark={true} />
@@ -552,7 +552,7 @@ function ModuleSheet({
                   className="h-[14px] w-[14px]"
                   style={{ color: m.key === activeModuleKey ? brandColor : "#9aa1ad" }}
                 />
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+                <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                   {m.label}
                 </span>
               </div>
@@ -565,7 +565,7 @@ function ModuleSheet({
                       key={s.key}
                       href={s.href}
                       onClick={onClose}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13px]"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm"
                       style={
                         isActive
                           ? { background: brandColor, color: onBrand, fontWeight: 700 }
@@ -585,9 +585,9 @@ function ModuleSheet({
 
         <div className="mt-5 border-t border-[#2a2f37] pt-4">
           <div className="mb-3">
-            <p className="truncate text-[13px] font-semibold text-[#e6e8eb]">{userName}</p>
+            <p className="truncate text-sm font-semibold text-[#e6e8eb]">{userName}</p>
             {userEmail && (
-              <p className="truncate font-mono text-[10px] text-[#5a6170]">{userEmail}</p>
+              <p className="truncate font-mono text-xs text-ws-text-3">{userEmail}</p>
             )}
           </div>
           <SignOutButton dark={true} />

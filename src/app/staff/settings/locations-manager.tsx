@@ -90,6 +90,7 @@ export function LocationsManager({
               <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2">
                 {editing ? (
                   <Input
+                    aria-label="Location name"
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     disabled={pending}
@@ -100,7 +101,7 @@ export function LocationsManager({
                   <span className="truncate font-medium">{l.name}</span>
                 )}
                 {isPrimary && (
-                  <span className="shrink-0 rounded bg-ws-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-300">
+                  <span className="shrink-0 rounded bg-ws-amber-bg px-1.5 py-0.5 text-xs font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-300">
                     Primary
                   </span>
                 )}

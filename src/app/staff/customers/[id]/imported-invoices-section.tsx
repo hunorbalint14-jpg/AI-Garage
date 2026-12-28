@@ -22,16 +22,16 @@ export function ImportedInvoicesSection({ invoices }: { invoices: ImportedInvoic
     <section className="rounded-[12px] border border-ws-border bg-ws-card px-5 py-4">
       <div className="mb-3 flex items-center gap-2">
         <FileClock className="h-3.5 w-3.5 text-ws-text-3" />
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Past invoices
         </h2>
-        <span className="rounded border border-ws-border px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-ws-text-3">
+        <span className="rounded border border-ws-border px-1.5 py-px font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
           imported
         </span>
       </div>
       <div className="overflow-x-auto rounded-[10px] border border-ws-border">
-        <table className="w-full min-w-[520px] text-[13px]">
-          <thead className="bg-ws-rail text-left font-mono text-[10px] uppercase tracking-[0.12em] text-ws-text-3">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead className="bg-ws-rail text-left font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
             <tr>
               <th className="px-3 py-2 font-semibold">Number</th>
               <th className="px-3 py-2 font-semibold">Date</th>
@@ -53,7 +53,7 @@ export function ImportedInvoicesSection({ invoices }: { invoices: ImportedInvoic
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11.5px] text-ws-text-3">
+      <p className="mt-2 text-xs text-ws-text-3">
         From your previous system — for the record only. Not part of revenue, VAT or reminders here.
       </p>
     </section>

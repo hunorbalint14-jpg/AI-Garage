@@ -116,7 +116,7 @@ export function InspectionQuotePanel({
 
   return (
     <section className="rounded-lg border">
-      <h2 className="border-b px-4 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+      <h2 className="border-b px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
         Quote the findings
       </h2>
       <ul>

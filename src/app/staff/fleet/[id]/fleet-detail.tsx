@@ -99,13 +99,13 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
       {/* Edit form */}
       {editing && (
         <form onSubmit={handleUpdate} className="rounded-lg border p-4 flex flex-col gap-3 max-w-md">
-          <div className="flex flex-col gap-1.5"><Label>Company name *</Label><Input name="name" defaultValue={company.name} required disabled={pending} /></div>
+          <div className="flex flex-col gap-1.5"><Label>Company name *</Label><Input aria-label="Company name" name="name" defaultValue={company.name} required disabled={pending} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5"><Label>Contact name</Label><Input name="contactName" defaultValue={company.contact_name ?? ""} disabled={pending} /></div>
-            <div className="flex flex-col gap-1.5"><Label>Phone</Label><Input name="contactPhone" defaultValue={company.contact_phone ?? ""} disabled={pending} /></div>
+            <div className="flex flex-col gap-1.5"><Label>Contact name</Label><Input aria-label="Contact name" name="contactName" defaultValue={company.contact_name ?? ""} disabled={pending} /></div>
+            <div className="flex flex-col gap-1.5"><Label>Phone</Label><Input aria-label="Phone" name="contactPhone" defaultValue={company.contact_phone ?? ""} disabled={pending} /></div>
           </div>
-          <div className="flex flex-col gap-1.5"><Label>Email</Label><Input name="contactEmail" type="email" defaultValue={company.contact_email ?? ""} disabled={pending} /></div>
-          <div className="flex flex-col gap-1.5"><Label>Notes</Label><Input name="notes" defaultValue={company.notes ?? ""} disabled={pending} /></div>
+          <div className="flex flex-col gap-1.5"><Label>Email</Label><Input aria-label="Email" name="contactEmail" type="email" defaultValue={company.contact_email ?? ""} disabled={pending} /></div>
+          <div className="flex flex-col gap-1.5"><Label>Notes</Label><Input aria-label="Notes" name="notes" defaultValue={company.notes ?? ""} disabled={pending} /></div>
           {error && <p className="text-sm text-ws-red">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" size="sm" loading={pending}>Save</Button>
@@ -117,11 +117,11 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-xl border p-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Drivers</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Drivers</p>
           <p className="text-3xl font-bold mt-1">{customers.length}</p>
         </div>
         <div className="rounded-xl border p-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Vehicles</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Vehicles</p>
           <p className="text-3xl font-bold mt-1">{vehicles.length}</p>
         </div>
       </div>
@@ -180,6 +180,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
         {addingCustomer && (
           <div className="flex gap-2 mb-3">
             <select
+              aria-label="Customer"
               value={selectedCustomerId}
               onChange={(e) => setSelectedCustomerId(e.target.value)}
               className="flex-1 rounded-md border border-black/20 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"

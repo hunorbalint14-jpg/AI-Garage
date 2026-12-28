@@ -87,7 +87,7 @@ export function BusinessHoursForm({
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-1">
+      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">
         Opening hours
       </h2>
       <p className="mb-4 text-xs text-muted-foreground">
@@ -114,12 +114,14 @@ export function BusinessHoursForm({
               {d.open ? (
                 <div className="flex items-center gap-2 text-sm">
                   <TimeSelect
+                    label={`${WEEKDAY_FULL[wd]} opens`}
                     value={d.openMin}
                     disabled={!canEdit}
                     onChange={(v) => patch(wd, { openMin: v })}
                   />
                   <span className="text-muted-foreground">to</span>
                   <TimeSelect
+                    label={`${WEEKDAY_FULL[wd]} closes`}
                     value={d.closeMin}
                     disabled={!canEdit}
                     onChange={(v) => patch(wd, { closeMin: v })}
@@ -149,7 +151,7 @@ export function BusinessHoursForm({
             >
               All days
             </button>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               (Mon {minLabel(monday.openMin)}–{minLabel(monday.closeMin)})
             </span>
           </div>
@@ -170,16 +172,19 @@ export function BusinessHoursForm({
 }
 
 function TimeSelect({
+  label,
   value,
   disabled,
   onChange,
 }: {
+  label: string;
   value: number;
   disabled: boolean;
   onChange: (v: number) => void;
 }) {
   return (
     <select
+      aria-label={label}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}

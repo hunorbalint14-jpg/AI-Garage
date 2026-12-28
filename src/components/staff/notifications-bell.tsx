@@ -66,7 +66,7 @@ export function NotificationsBell({
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 px-1 place-items-center rounded-full bg-red-500 text-white text-[10px] font-bold">
+          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 px-1 place-items-center rounded-full bg-red-600 text-white text-xs font-bold">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -100,13 +100,13 @@ export function NotificationsBell({
                     <button
                       type="button"
                       onClick={() => handleClick(n)}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-[#1c2026] flex gap-2 ${n.read_at ? "opacity-60" : ""}`}
+                      className={`w-full text-left px-3 py-2.5 hover:bg-[#1c2026] flex gap-2 ${n.read_at ? "opacity-80" : ""}`}
                     >
                       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${KIND_DOT[n.kind] ?? "bg-slate-400"}`} />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium truncate">{n.title}</div>
                         {n.body && <div className="text-xs text-[#9aa1ad] mt-0.5 line-clamp-2">{n.body}</div>}
-                        <div className="text-[10px] text-[#9aa1ad] mt-1">{formatRelative(n.created_at)}</div>
+                        <div className="text-xs text-[#9aa1ad] mt-1">{formatRelative(n.created_at)}</div>
                       </div>
                       {!n.read_at && <Check className="h-3.5 w-3.5 mt-1 text-[#9aa1ad]" />}
                     </button>

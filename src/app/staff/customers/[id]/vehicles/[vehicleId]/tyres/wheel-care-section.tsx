@@ -95,13 +95,14 @@ export function WheelCareSection({
     <div className="flex flex-col gap-5">
       {/* Profile */}
       <form onSubmit={handleProfileSubmit} className="flex flex-col gap-3">
-        <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Wheel &amp; tyre profile
         </h3>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-muted-foreground">Tyre configuration</label>
             <select
+              aria-label="Tyre configuration"
               name="tyre_config"
               defaultValue={profile?.tyre_config ?? "unknown"}
               disabled={pending}
@@ -117,6 +118,7 @@ export function WheelCareSection({
           <div className="flex flex-col gap-1.5 grow">
             <label className="text-xs font-medium text-muted-foreground">Notes</label>
             <input
+              aria-label="Notes"
               name="notes"
               type="text"
               defaultValue={profile?.notes ?? ""}
@@ -149,7 +151,7 @@ export function WheelCareSection({
       {/* Service events */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+          <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Wheel services
           </h3>
           <button
@@ -168,7 +170,7 @@ export function WheelCareSection({
           >
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">Service</label>
-              <select name="service_type" disabled={pending} className={`${INPUT} w-40`}>
+              <select aria-label="Service" name="service_type" disabled={pending} className={`${INPUT} w-40`}>
                 <option value="rotation">Rotation</option>
                 <option value="alignment">Alignment</option>
                 <option value="balance">Balancing</option>
@@ -177,6 +179,7 @@ export function WheelCareSection({
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">Date</label>
               <input
+                aria-label="Date"
                 name="performed_at"
                 type="date"
                 defaultValue={new Date().toISOString().split("T")[0]}
@@ -187,6 +190,7 @@ export function WheelCareSection({
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">Mileage</label>
               <input
+                aria-label="Mileage"
                 name="odometer_miles"
                 type="number"
                 inputMode="numeric"

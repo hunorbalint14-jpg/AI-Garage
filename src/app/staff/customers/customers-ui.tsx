@@ -40,16 +40,16 @@ export type DeckRow = {
 };
 
 export const MONO_LABEL_CLASS =
-  "font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ws-text-3";
+  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
-export const MONO_CAPTION_CLASS = "font-mono text-[10px] tracking-[0.12em] text-ws-text-3";
+export const MONO_CAPTION_CLASS = "font-mono text-xs tracking-[0.04em] text-ws-text-3";
 
 /** Card shell: the deck's 10px surfaces (list) — sections use 12px. */
 export const CARD_CLASS = "rounded-[10px] border border-ws-border bg-ws-card";
 export const SECTION_CLASS = "rounded-[12px] border border-ws-border bg-ws-card";
 
 export const CONTROL_CLASS =
-  "h-[38px] rounded-[10px] border border-ws-border bg-ws-rail text-[13px] text-ws-text outline-none transition-colors focus:border-ws-text-3";
+  "h-[38px] rounded-[10px] border border-ws-border bg-ws-rail text-sm text-ws-text outline-none transition-colors focus:border-ws-text-3";
 
 export function initialsOf(name: string | null): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -79,7 +79,7 @@ export function HealthAvatar({
   size?: 30 | 36 | 56;
 }) {
   const border = size === 56 ? 2.5 : 2;
-  const fontSize = size === 56 ? 17 : size === 36 ? 12 : 10;
+  const fontSize = size === 56 ? 17 : 12;
   return (
     <span
       aria-hidden
@@ -143,7 +143,7 @@ export function PlateChip({ reg, size = "sm" }: { reg: string; size?: "sm" | "md
   return (
     <span
       className={`inline-flex flex-none items-center whitespace-nowrap border border-ws-plate-border bg-ws-plate font-mono font-bold text-ws-rail ${
-        size === "md" ? "rounded-[4px] px-2 py-[2px] text-[13px]" : "rounded-[3px] px-[6px] py-px text-[11px]"
+        size === "md" ? "rounded-[4px] px-2 py-[2px] text-sm" : "rounded-[3px] px-[6px] py-px text-xs"
       }`}
     >
       {reg}
@@ -168,10 +168,10 @@ const URGENCY_TONE: Record<Urgency, "green" | "red" | "amber" | "none"> = {
 
 /** The AI SIGNAL cell — a chip, or a plain em dash when there's nothing to say. */
 export function SignalChip({ signal }: { signal: AiSignal }) {
-  if (!signal) return <span className="text-[11px] text-ws-text-3">—</span>;
+  if (!signal) return <span className="text-xs text-ws-text-3">—</span>;
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2 py-[2px] text-[11px] font-semibold ${TONE_CLASS[SIGNAL_TONE[signal]]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2 py-[2px] text-xs font-semibold ${TONE_CLASS[SIGNAL_TONE[signal]]}`}
     >
       {SIGNAL_LABEL[signal]}
     </span>
@@ -185,7 +185,7 @@ export function DuePill({ label, days }: { label: string; days: number | null })
     days === null ? "—" : days < 0 ? `OVERDUE ${-days}D` : `${days}D`;
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-[10.5px] font-semibold tracking-[0.04em] ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[tone]}`}
     >
       {label} · {text}
     </span>

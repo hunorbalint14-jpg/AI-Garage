@@ -89,7 +89,7 @@ export function GdprPanel({
 
   if (anonymizedAt) {
     return (
-      <p className="flex items-center gap-2 text-[13px] text-ws-amber">
+      <p className="flex items-center gap-2 text-sm text-ws-amber">
         <AlertTriangle className="h-4 w-4 flex-none" />
         Customer data anonymized on {new Date(anonymizedAt).toLocaleDateString("en-GB")}. PII removed; financial
         records retained.
@@ -99,7 +99,7 @@ export function GdprPanel({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="flex items-center gap-2 text-[13px] text-ws-text-2">
+      <label className="flex items-center gap-2 text-sm text-ws-text-2">
         <input
           type="checkbox"
           checked={email}
@@ -108,7 +108,7 @@ export function GdprPanel({
         />
         Email marketing consent
       </label>
-      <label className="mb-1 flex items-center gap-2 text-[13px] text-ws-text-2">
+      <label className="mb-1 flex items-center gap-2 text-sm text-ws-text-2">
         <input
           type="checkbox"
           checked={sms}
@@ -118,12 +118,12 @@ export function GdprPanel({
         SMS marketing consent
       </label>
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ws-text-3">
+      <p className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
         {consentUpdatedAt
           ? `Consent updated ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
           : "Consent never recorded"}
       </p>
-      <p className="text-[11.5px] text-ws-text-3">
+      <p className="text-xs text-ws-text-3">
         Marketing only. Transactional messages (booking confirmations, MOT reminders) always send under
         legitimate interest.
       </p>
@@ -132,7 +132,7 @@ export function GdprPanel({
         {saved ? "Saved" : "Save consent"}
       </Button>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-ws-border pt-3 text-[12.5px]">
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-ws-border pt-3 text-sm">
         <button
           type="button"
           onClick={handleExport}
@@ -166,7 +166,7 @@ export function GdprPanel({
         )}
       </div>
 
-      {error && <p className="mt-2 text-[12px] text-ws-red">{error}</p>}
+      {error && <p className="mt-2 text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

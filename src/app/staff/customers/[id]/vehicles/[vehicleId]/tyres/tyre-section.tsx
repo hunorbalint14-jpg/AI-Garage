@@ -79,7 +79,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Tyre checks</h3>
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Tyre checks</h3>
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -96,6 +96,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">Date</label>
               <input
+                aria-label="Date"
                 name="checkedAt"
                 type="date"
                 defaultValue={new Date().toISOString().split("T")[0]}
@@ -106,6 +107,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">Mileage</label>
               <input
+                aria-label="Mileage"
                 name="odometer_miles"
                 type="number"
                 inputMode="numeric"
@@ -139,6 +141,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
                     <td className="py-2 pr-4 text-sm">{pos.label}</td>
                     <td className="py-2 pr-3 text-center">
                       <input
+                        aria-label={`${pos.label} tread depth (mm)`}
                         name={`${pos.name}_depth`}
                         type="number"
                         step="0.1"
@@ -150,7 +153,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
                       />
                     </td>
                     <td className="py-2 text-center">
-                      <input type="checkbox" name={`${pos.name}_replaced`} disabled={pending} />
+                      <input aria-label={`${pos.label} replaced`} type="checkbox" name={`${pos.name}_replaced`} disabled={pending} />
                     </td>
                   </tr>
                 ))}
@@ -161,6 +164,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-muted-foreground">Notes</label>
             <input
+              aria-label="Notes"
               name="notes"
               type="text"
               placeholder="e.g. advised 2 new fronts within 1 month"

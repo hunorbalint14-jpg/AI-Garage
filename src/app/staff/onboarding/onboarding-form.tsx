@@ -15,7 +15,7 @@ import {
 } from "@/lib/ai-profile-shared";
 
 const inputCls =
-  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-[#5a6170] focus:border-white/30 focus:outline-none disabled:opacity-50";
+  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
 
 export function OnboardingForm({
   orgName,
@@ -55,7 +55,7 @@ export function OnboardingForm({
   return (
     <div className="min-h-screen bg-[#0e1014] text-[#e6e8eb] dark">
       <div className="mx-auto max-w-2xl px-5 py-10">
-        <div className="mb-1 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#5a6170]">
+        <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
           <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
           {orgName}
         </div>
@@ -69,12 +69,12 @@ export function OnboardingForm({
 
         {brief && brief.trim() && (
           <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+            <div className="mb-2 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
               <Sparkles className="h-3 w-3" style={{ color: brandColor }} />
               Current AI brief
             </div>
-            <p className="whitespace-pre-line text-[13px] leading-relaxed text-[#c2c7cf]">{brief.trim()}</p>
-            <p className="mt-3 text-[11px] text-[#5a6170]">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#c2c7cf]">{brief.trim()}</p>
+            <p className="mt-3 text-xs text-ws-text-3">
               Auto-generated from your answers below and used by every AI feature. Save to regenerate it.
             </p>
           </div>
@@ -227,7 +227,7 @@ function CheckGroup({
   };
 
   const chipCls = (on: boolean) =>
-    "rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-50 " +
+    "rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 " +
     (on
       ? "border-white/20 bg-white/[0.12] text-white font-medium"
       : "border-white/10 bg-white/[0.03] text-[#9aa1ad] hover:bg-white/[0.07]");

@@ -24,7 +24,7 @@ export function Segmented({
     >
       {items.map((item) => {
         const active = item.value === value;
-        const cls = `px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] no-underline transition-colors ${
+        const cls = `px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
           active ? "bg-ws-amber-bg text-ws-amber" : "text-ws-text-2 hover:text-ws-text"
         }`;
         return item.href !== undefined ? (

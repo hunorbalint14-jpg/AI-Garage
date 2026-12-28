@@ -54,12 +54,12 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
     <section className="rounded-[12px] border border-ws-purple-border bg-[linear-gradient(180deg,#2a1a2a_0%,#20151f_100%)] px-5 py-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className={`${MONO_LABEL_CLASS} text-ws-purple`}>AI suggestions: what to do next</h2>
-        <span className="font-mono text-[10px] tracking-[0.1em] text-ws-text-3">
+        <span className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
           BASED ON DUE DATES, OPENS &amp; VISIT PATTERN
         </span>
       </div>
 
-      <p className="mb-3 max-w-[760px] text-[13.5px] leading-[1.55] text-ws-text">{brief}</p>
+      <p className="mb-3 max-w-[760px] text-sm leading-[1.55] text-ws-text">{brief}</p>
 
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -69,7 +69,7 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
               type="button"
               disabled={pending}
               onClick={() => run(a)}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-ws-purple-border bg-[rgba(201,143,201,0.1)] px-3 py-[7px] text-[13px] font-medium text-[#e6d5e6] transition-colors hover:border-ws-purple hover:bg-[rgba(201,143,201,0.2)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-ws-purple-border bg-[rgba(201,143,201,0.1)] px-3 py-[7px] text-sm font-medium text-[#e6d5e6] transition-colors hover:border-ws-purple hover:bg-[rgba(201,143,201,0.2)] disabled:opacity-50"
             >
               {a.label}
               {running === a.key && <span className="text-ws-text-3">…</span>}
@@ -78,8 +78,8 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
         </div>
       )}
 
-      {done && <p className="animate-cd-fade-up mt-2.5 text-[12.5px] text-ws-green">✓ {done}</p>}
-      {error && <p className="mt-2.5 text-[12.5px] text-ws-red">{error}</p>}
+      {done && <p className="animate-cd-fade-up mt-2.5 text-sm text-ws-green">✓ {done}</p>}
+      {error && <p className="mt-2.5 text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

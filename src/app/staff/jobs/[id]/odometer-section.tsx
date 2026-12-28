@@ -43,7 +43,7 @@ export function OdometerSection({
     <section className="rounded-lg border p-4 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Odometer this visit
           </h2>
           {saved !== null && !editing ? (
@@ -57,6 +57,7 @@ export function OdometerSection({
         {editing ? (
           <div className="flex items-center gap-2">
             <input
+              aria-label="Mileage"
               type="number"
               inputMode="numeric"
               min="0"

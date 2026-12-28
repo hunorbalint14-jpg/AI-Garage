@@ -57,21 +57,21 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5 col-span-2">
           <Label>Service name *</Label>
-          <Input name="name" required defaultValue={service?.name ?? ""} placeholder="e.g. Full Service, MOT Test" disabled={pending} />
+          <Input aria-label="Service name" name="name" required defaultValue={service?.name ?? ""} placeholder="e.g. Full Service, MOT Test" disabled={pending} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Category</Label>
-          <NativeSelect name="category" defaultValue={service?.category ?? "general"} onChange={(e) => setTreatment(treatmentForCategory(e.target.value, treatment))} disabled={pending}>
+          <NativeSelect aria-label="Category" name="category" defaultValue={service?.category ?? "general"} onChange={(e) => setTreatment(treatmentForCategory(e.target.value, treatment))} disabled={pending}>
             {CATEGORIES.map((c) => <option key={c} value={c.toLowerCase()}>{c}</option>)}
           </NativeSelect>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Duration (min)</Label>
-          <Input name="durationMinutes" type="number" min="5" step="5" defaultValue={service?.duration_minutes ?? 60} disabled={pending} />
+          <Input aria-label="Duration (min)" name="durationMinutes" type="number" min="5" step="5" defaultValue={service?.duration_minutes ?? 60} disabled={pending} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Price (£)</Label>
-          <Input name="price" type="number" min="0" step="0.01" placeholder="0.00" defaultValue={service?.price ?? ""} disabled={pending} />
+          <Input aria-label="Price (£)" name="price" type="number" min="0" step="0.01" placeholder="0.00" defaultValue={service?.price ?? ""} disabled={pending} />
         </div>
         {/* Kept when hidden, so the prices are right if the garage registers later. */}
         <input type="hidden" name="vatIncluded" value={String(vatIncluded)} />
@@ -100,7 +100,7 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
         )}
         <div className="flex flex-col gap-1.5 col-span-2">
           <Label>Description</Label>
-          <Input name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
+          <Input aria-label="Description" name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
         </div>
         {offerPrePurchase ? (
           <label className="col-span-2 flex items-start gap-2 text-sm">
@@ -156,7 +156,7 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
   }
 
   return (
-    <div className={`rounded-xl border p-4 flex flex-col gap-2 ${!service.active ? "opacity-50" : ""}`}>
+    <div className={`rounded-xl border p-4 flex flex-col gap-2 ${!service.active ? "opacity-80" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">

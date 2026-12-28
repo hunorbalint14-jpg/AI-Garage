@@ -129,7 +129,7 @@ export default async function CourtesyCarsPage() {
   return (
     // Desktop-first: the diary board needs ~1140px before the lanes stop being
     // readable, so the page scrolls horizontally rather than crushing them.
-    <div className="flex min-w-[1140px] max-w-[1240px] flex-col gap-5">
+    <div className="flex min-w-[1080px] max-w-[1240px] flex-col gap-5">
       {/* FleetSection owns the page header: the "New loan" action opens the
           check-out wizard, which is its client state. */}
       <FleetSection

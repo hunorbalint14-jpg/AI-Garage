@@ -58,7 +58,7 @@ export function FinanceSection({
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div>
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Customer finance — Bumper
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -128,7 +128,7 @@ export function FinanceSection({
           />
         </label>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Paste the secret exactly as issued — including any leading/trailing characters. It&apos;s
         encrypted before storage and can&apos;t be viewed again, only replaced.
       </p>

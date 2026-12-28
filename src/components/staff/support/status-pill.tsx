@@ -17,7 +17,7 @@ export function StatusPill({ status }: { status: TicketStatus }) {
   const s = STATUS_PILL[status];
   return (
     <span
-      className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+      className="rounded-full px-2 py-0.5 text-xs font-semibold"
       style={{ background: s.bg, color: s.cl }}
     >
       {STATUS_LABELS[status]}

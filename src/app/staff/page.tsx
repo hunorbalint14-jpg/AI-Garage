@@ -545,11 +545,11 @@ async function DashboardContent() {
           headerActions={
             <>
               {locationBays.length === 0 && (
-                <Link href="/staff/bays" className="rounded-[2px] border border-border px-3 py-1.5 font-mono text-[11px] text-muted-foreground no-underline">
+                <Link href="/staff/bays" className="rounded-[2px] border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground no-underline">
                   Set up bays →
                 </Link>
               )}
-              <Link href="/staff/bookings/new" className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-[11px] text-[#ffb020] no-underline">
+              <Link href="/staff/bookings/new" className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline">
                 + New booking →
               </Link>
             </>
@@ -562,12 +562,12 @@ async function DashboardContent() {
         <div className={`grid grid-cols-1 gap-4 ${widgets.bookingsOps ? "my-5" : "mb-5"} ${widgets.revenue ? "md:grid-cols-[1.5fr_1fr]" : ""}`}>
           {widgets.revenue && (
             <div className="rounded-md border border-border bg-card p-[22px]">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 Revenue · this week
               </div>
               <div className="mt-1 mb-5 text-lg font-semibold text-foreground">
                 {fmtGBP(weekRevenue)}
-                <span className="ml-2 text-[13px] font-normal text-muted-foreground">
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
                   paid Mon–Sun
                 </span>
               </div>

@@ -336,7 +336,7 @@ export function QuoteBuilder({
         </p>
         <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
           <span className="text-xs text-muted-foreground shrink-0">Customer link:</span>
-          <input readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
+          <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
           <Button size="sm" variant="outline" onClick={copyLink}>
             <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
           </Button>
@@ -356,7 +356,7 @@ export function QuoteBuilder({
     <section className="flex flex-col gap-5">
       {/* Customer + vehicle */}
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Customer & vehicle</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Customer & vehicle</h2>
         <CustomerVehiclePicker
           disabled={pending}
           vehicleLabel="Vehicle (optional)"
@@ -368,7 +368,7 @@ export function QuoteBuilder({
 
       {/* AI assist — seed the quote from a described symptom */}
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 flex items-center gap-2">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 flex items-center gap-2">
           <Sparkles className="h-4 w-4" /> AI assist
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -377,6 +377,7 @@ export function QuoteBuilder({
         </p>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input
+            aria-label="Symptom"
             placeholder="e.g. Grinding noise from front when braking"
             value={symptom}
             onChange={(e) => setSymptom(e.target.value)}
@@ -395,7 +396,7 @@ export function QuoteBuilder({
         </div>
         {diagnosis && (
           <div className="rounded-md border bg-muted/20 p-3 text-sm flex flex-col gap-1.5">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
               Likely causes ({diagnosis.urgency === "urgent" ? "urgent" : diagnosis.urgency === "soon" ? "see within 2 weeks" : "monitor"})
             </p>
             <ul className="list-disc pl-5">
@@ -415,7 +416,7 @@ export function QuoteBuilder({
 
       {/* Title + message */}
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Quote details</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Quote details</h2>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="title" className="text-xs">Title (shown to customer)</Label>
           <Input
@@ -463,7 +464,7 @@ export function QuoteBuilder({
 
       {/* Optional video */}
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 flex items-center gap-2">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 flex items-center gap-2">
           <Video className="h-4 w-4" /> Optional video
         </h2>
         {phase === "uploading" ? (
@@ -502,11 +503,12 @@ export function QuoteBuilder({
 
       {/* Items */}
       <div className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Items</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Items</h2>
         {items.map((it, idx) => (
           <div key={idx} className="rounded-md border p-3 flex flex-col gap-2 bg-muted/10">
             {products.length > 0 && (
               <select
+                aria-label="Product"
                 value={it.product_id}
                 onChange={(e) => pickProduct(idx, e.target.value)}
                 disabled={pending}
@@ -529,6 +531,7 @@ export function QuoteBuilder({
                 disabled={pending}
               />
               <select
+                aria-label="Item type"
                 value={it.type}
                 onChange={(e) => {
                   const type = e.target.value as "part" | "labour" | "other";
@@ -543,6 +546,7 @@ export function QuoteBuilder({
                 <option value="other">Other</option>
               </select>
               <Input
+                aria-label="Quantity"
                 type="number"
                 step="any"
                 min="0.01"
@@ -552,6 +556,7 @@ export function QuoteBuilder({
                 placeholder="Qty"
               />
               <Input
+                aria-label="Unit price (£)"
                 type="number"
                 step="0.01"
                 min="0"

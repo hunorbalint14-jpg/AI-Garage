@@ -155,9 +155,9 @@ export default async function BookingsPage({
         <div className="flex flex-wrap items-center gap-2">
           {view !== "list" && (
             <span className="inline-flex overflow-hidden rounded-[4px] border border-ws-border divide-x divide-ws-border">
-              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 font-mono text-[11px] text-ws-text-2 no-underline transition-colors hover:text-ws-text">‹</Link>
-              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
-              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 font-mono text-[11px] text-ws-text-2 no-underline transition-colors hover:text-ws-text">›</Link>
+              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 font-mono text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">‹</Link>
+              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
+              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 font-mono text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">›</Link>
             </span>
           )}
           <Segmented
@@ -409,7 +409,7 @@ async function renderListView({
           <Link
             key={f.key}
             href={hrefWith(params, { filter: f.key })}
-            className={`rounded-[3px] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] no-underline transition-colors ${
+            className={`rounded-[3px] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
               filter === f.key ? "bg-ws-amber-bg text-ws-amber" : "text-ws-text-2 hover:text-ws-text"
             }`}
           >

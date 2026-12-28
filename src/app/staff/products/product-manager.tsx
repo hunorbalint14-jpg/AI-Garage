@@ -70,6 +70,7 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
           />
         </div>
         <select
+          aria-label="Filter by category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           className="rounded-md border bg-background px-3 py-2 text-sm"
@@ -130,7 +131,7 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
 function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <div className="rounded-lg border p-3">
-      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">{label}</div>
+      <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{label}</div>
       <div className={`mt-1 text-xl font-bold ${accent ?? ""}`}>{value}</div>
     </div>
   );
@@ -224,6 +225,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
       <td className="px-3 py-2">
         {canEdit ? (
           <input
+            aria-label={`SKU for ${product.name}`}
             type="text"
             value={sku}
             onChange={(e) => setSku(e.target.value)}
@@ -238,6 +240,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
       <td className="px-3 py-2 text-right">
         {canEdit ? (
           <input
+            aria-label={`Cost price of ${product.name}`}
             type="number"
             step="0.01"
             min="0"
@@ -253,6 +256,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
       <td className="px-3 py-2 text-right">
         {canEdit ? (
           <input
+            aria-label={`Sale price of ${product.name}`}
             type="number"
             step="0.01"
             min="0"
@@ -289,12 +293,13 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
       <td className="px-3 py-2 text-right">
         <div className="inline-flex items-center gap-1.5">
           {low && (
-            <span className="rounded-full bg-ws-amber-bg px-1.5 py-0.5 text-[10px] font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-400">
+            <span className="rounded-full bg-ws-amber-bg px-1.5 py-0.5 text-xs font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-400">
               Low
             </span>
           )}
           {canEdit ? (
             <input
+              aria-label={`Low stock level for ${product.name}`}
               type="number"
               min="0"
               value={reorder}

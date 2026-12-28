@@ -110,12 +110,12 @@ function MemberAvatar({ role, name, email }: { role: string; name: string | null
 
 function MfaBadge({ on }: { on: boolean }) {
   return on ? (
-    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-green-300 bg-green-500/[0.12]">
+    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-green-300 bg-green-500/[0.12]">
       <span className="h-[5px] w-[5px] rounded-full bg-green-400" />
       Two-step sign-in on
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground bg-white/5">
+    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground bg-white/5">
       <span className="h-[5px] w-[5px] rounded-full bg-muted-foreground/70" />
       Password only
     </span>
@@ -129,7 +129,7 @@ function SkillChip({ label, tone }: { label: string; tone: "blue" | "green" | "a
     amber: "text-amber-300 bg-amber-500/[0.12]",
   };
   return (
-    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10.5px] font-medium ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${tones[tone]}`}>
       {label}
     </span>
   );
@@ -153,7 +153,7 @@ function PermissionsGrid({
     <div className="flex flex-col gap-3">
       {PERMISSION_GROUPS.map((g) => (
         <div key={g.label} className="rounded-md border p-3">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">{g.label}</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">{g.label}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
             {g.keys.map((k) => {
               const meta = PERMISSION_LABELS[k];
@@ -174,9 +174,9 @@ function PermissionsGrid({
                   <div className="min-w-0">
                     <p className="text-xs font-medium leading-tight">
                       {meta.label}
-                      {locked && <span className="ml-1 text-[10px] text-muted-foreground">(owner only)</span>}
+                      {locked && <span className="ml-1 text-xs text-muted-foreground">(owner only)</span>}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{meta.desc}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{meta.desc}</p>
                   </div>
                 </label>
               );
@@ -572,6 +572,7 @@ export function StaffManager({
           />
         </div>
         <NativeSelect
+          aria-label="Filter by role"
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
           className="h-[34px] w-auto max-w-[170px] bg-white/[0.03]"
@@ -616,7 +617,7 @@ export function StaffManager({
                     {entry.isCurrentUser && <span className="text-xs text-muted-foreground">(you)</span>}
                     <RoleBadge role={entry.orgRole!} />
                   </div>
-                  <p className="mt-[3px] text-[12.5px] text-muted-foreground">{entry.email} · All locations</p>
+                  <p className="mt-[3px] text-sm text-muted-foreground">{entry.email} · All locations</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <span className="text-xs text-[oklch(0.82_0_0)]">Full access</span>
                     <MfaBadge on={entry.hasMfa} />
@@ -670,7 +671,7 @@ export function StaffManager({
                     <span className="text-[15.5px] font-semibold text-foreground">{displayName}</span>
                     {entry.isCurrentUser && <span className="text-xs text-muted-foreground">(you)</span>}
                   </div>
-                  <p className="mt-[3px] text-[12.5px] text-muted-foreground">
+                  <p className="mt-[3px] text-sm text-muted-foreground">
                     {entry.email} &nbsp;·&nbsp; {entry.locationEntries.length} branch{entry.locationEntries.length === 1 ? "" : "es"}
                   </p>
                   <div className="mt-2.5"><MfaBadge on={entry.hasMfa} /></div>
@@ -723,7 +724,7 @@ export function StaffManager({
                             <span className="text-sm font-medium text-foreground">{loc.locationName}</span>
                             <RoleBadge role={loc.role} />
                             {tpl && !tpl.isSystem && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground" title="Custom template">
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" title="Custom template">
                                 {tpl.label}
                               </span>
                             )}
@@ -790,6 +791,7 @@ export function StaffManager({
                         <Label className="text-sm">Apply template</Label>
                         <div className="flex flex-wrap gap-2 items-center">
                           <select
+                            aria-label="Apply template"
                             disabled={pending}
                             defaultValue=""
                             onChange={(e) => {
@@ -825,7 +827,7 @@ export function StaffManager({
                       </div>
 
                       <div className="rounded-md border p-3">
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">MOT (DVSA)</p>
+                        <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">MOT (DVSA)</p>
                         <div className="flex flex-col gap-2">
                           <label className="flex items-start gap-2 text-sm cursor-pointer">
                             <input
@@ -861,7 +863,7 @@ export function StaffManager({
                       </div>
 
                       <div className="rounded-md border p-3">
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">EV / high-voltage (IMI TechSafe)</p>
+                        <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">EV / high-voltage (IMI TechSafe)</p>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <label className="text-xs text-muted-foreground">
                             Qualification level
@@ -961,7 +963,7 @@ export function StaffManager({
       {addAccess && (
         <form onSubmit={submitAddAccess} className="rounded-lg border p-5 flex flex-col gap-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
               Add location access — {addAccess.name}
             </h3>
             <button
@@ -977,6 +979,7 @@ export function StaffManager({
             <div className="flex flex-col gap-1.5">
               <Label>Location</Label>
               <select
+                aria-label="Location"
                 value={addAccess.locationId}
                 onChange={(e) => setAddAccess((p) => (p ? { ...p, locationId: e.target.value } : p))}
                 disabled={pending}
@@ -990,6 +993,7 @@ export function StaffManager({
             <div className="flex flex-col gap-1.5">
               <Label>Role</Label>
               <select
+                aria-label="Role"
                 value={addAccess.role}
                 onChange={(e) => {
                   const r = e.target.value;
@@ -1009,6 +1013,7 @@ export function StaffManager({
             <div className="flex flex-col gap-1.5">
               <Label>Template</Label>
               <select
+                aria-label="Template"
                 value={addAccess.templateId}
                 onChange={(e) => {
                   const t = findTemplate(templates, e.target.value);
@@ -1046,7 +1051,7 @@ export function StaffManager({
           </div>
 
           <div className="rounded-md border p-3">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">MOT (DVSA)</p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">MOT (DVSA)</p>
             <div className="flex flex-col gap-2">
               <label className="flex items-start gap-2 text-sm cursor-pointer">
                 <input
@@ -1109,7 +1114,7 @@ export function StaffManager({
       {showInvite && (
         <form onSubmit={handleInviteSubmit} className="rounded-lg border p-5 flex flex-col gap-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
               Invite team member
             </h3>
             <button
@@ -1219,6 +1224,7 @@ export function StaffManager({
               <div className="flex flex-col gap-1.5">
                 <Label>Role</Label>
                 <select
+                  aria-label="Role"
                   value={invite.role}
                   onChange={(e) => {
                     const r = e.target.value;
@@ -1242,6 +1248,7 @@ export function StaffManager({
               <div className="flex flex-col gap-1.5">
                 <Label>Template</Label>
                 <select
+                  aria-label="Template"
                   value={invite.templateId}
                   onChange={(e) => applyInviteTemplate(e.target.value)}
                   disabled={pending}
@@ -1277,7 +1284,7 @@ export function StaffManager({
               </div>
 
               <div className="rounded-md border p-3">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 mb-2">MOT (DVSA)</p>
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">MOT (DVSA)</p>
                 <div className="flex flex-col gap-2">
                   <label className="flex items-start gap-2 text-sm cursor-pointer">
                     <input

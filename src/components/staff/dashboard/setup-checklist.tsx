@@ -94,7 +94,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
         <div className="flex items-center gap-3">
           <Ring done={checklist.done} total={checklist.total} />
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
               Getting set up · {checklist.done}/{checklist.total}
             </div>
             <div className="text-base font-semibold text-foreground">
@@ -119,7 +119,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
         {checklist.steps.map((s) => (
           <div
             key={s.key}
-            className={`flex items-start gap-2.5 rounded-sm border border-transparent p-2.5 ${s.done ? "opacity-60" : "hover:border-border"}`}
+            className={`flex items-start gap-2.5 rounded-sm border border-transparent p-2.5 ${s.done ? "opacity-80" : "hover:border-border"}`}
           >
             <span
               className={`mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full border ${
@@ -131,14 +131,14 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 {s.href && !s.done ? (
-                  <Link href={s.href} className="text-[13px] font-semibold text-foreground underline-offset-2 hover:underline">
+                  <Link href={s.href} className="text-sm font-semibold text-foreground underline-offset-2 hover:underline">
                     {s.label}
                   </Link>
                 ) : (
-                  <span className="text-[13px] font-semibold text-foreground">{s.label}</span>
+                  <span className="text-sm font-semibold text-foreground">{s.label}</span>
                 )}
                 {s.optional && (
-                  <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">optional</span>
+                  <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">optional</span>
                 )}
               </div>
               <div className="mt-[2px] text-xs leading-normal text-muted-foreground">{s.detail}</div>
@@ -147,7 +147,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                   <button
                     type="button"
                     onClick={copyBookingUrl}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Copy className="h-3 w-3" /> {copied ? "Copied!" : "Copy link"}
                   </button>
@@ -155,7 +155,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                 {!s.done && (
                   <Link
                     href={`/staff?assist=${encodeURIComponent(s.ask)}`}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Sparkles className="h-3 w-3" /> Ask AI
                   </Link>
@@ -172,7 +172,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
             type="button"
             onClick={() => void handleSeed()}
             disabled={seeding}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground hover:bg-accent disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60"
           >
             <FlaskConical className="h-3.5 w-3.5" />
             {seeding ? "Loading sample data…" : "Explore with sample data"}

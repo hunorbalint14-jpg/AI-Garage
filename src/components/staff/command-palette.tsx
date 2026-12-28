@@ -173,7 +173,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
       <div className="absolute left-1/2 top-[12%] w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-[#2a2f37] bg-[#15181d] text-[#e6e8eb] shadow-2xl">
         {/* Input row */}
         <div className="flex items-center gap-2.5 border-b border-[#2a2f37] px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[#5a6170]" />
+          <Search className="h-4 w-4 shrink-0 text-ws-text-3" />
           <input
             ref={inputRef}
             autoFocus
@@ -196,9 +196,9 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
               }
             }}
             placeholder="Search name, reg, phone, job, booking, quote, invoice №…"
-            className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#5a6170]"
+            className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-ws-text-3"
           />
-          <kbd className="hidden sm:block rounded border border-[#2a2f37] px-1.5 py-0.5 font-mono text-[10px] text-[#5a6170]">
+          <kbd className="hidden sm:block rounded border border-[#2a2f37] px-1.5 py-0.5 font-mono text-xs text-ws-text-3">
             ESC
           </kbd>
         </div>
@@ -210,8 +210,8 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
           {visibleActions.length > 0 && (
             <div className="mb-1">
               <div className="flex items-center gap-1.5 px-3 pb-1 pt-2">
-                <CornerDownLeft className="h-3 w-3 text-[#5a6170]" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+                <CornerDownLeft className="h-3 w-3 text-ws-text-3" />
+                <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                   Actions
                 </span>
               </div>
@@ -233,7 +233,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                       {action.label}
                     </span>
                     {isSelected && (
-                      <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-[#5a6170]" />
+                      <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-ws-text-3" />
                     )}
                   </button>
                 );
@@ -241,13 +241,13 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
             </div>
           )}
           {query.trim().length < 2 ? (
-            <p className="px-3 py-6 text-center text-sm text-[#5a6170]">
+            <p className="px-3 py-6 text-center text-sm text-ws-text-3">
               Type at least 2 characters — customers, regs, jobs, bookings, quotes, invoices.
             </p>
           ) : searching && searchFlat.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-[#5a6170]">Searching…</p>
+            <p className="px-3 py-6 text-center text-sm text-ws-text-3">Searching…</p>
           ) : flat.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-[#5a6170]">
+            <p className="px-3 py-6 text-center text-sm text-ws-text-3">
               No matches for &ldquo;{query}&rdquo;.
             </p>
           ) : (
@@ -258,8 +258,8 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
               return (
                 <div key={g.label} className="mb-1">
                   <div className="flex items-center gap-1.5 px-3 pb-1 pt-2">
-                    <GIcon className="h-3 w-3 text-[#5a6170]" />
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170]">
+                    <GIcon className="h-3 w-3 text-ws-text-3" />
+                    <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
                       {g.label}
                     </span>
                   </div>
@@ -289,7 +289,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                             <div className="truncate text-xs text-[#9aa1ad]">{hit.subtitle}</div>
                           )}
                         </div>
-                        {isSelected && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-[#5a6170]" />}
+                        {isSelected && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-ws-text-3" />}
                       </button>
                     );
                   })}

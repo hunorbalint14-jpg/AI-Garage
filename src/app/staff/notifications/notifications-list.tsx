@@ -55,7 +55,7 @@ export function NotificationsList({ notifications }: { notifications: StaffNotif
       )}
       <ul className="divide-y">
         {items.map((n) => (
-          <li key={n.id} className={`px-4 py-3 flex gap-3 items-start ${n.read_at ? "opacity-60" : ""}`}>
+          <li key={n.id} className={`px-4 py-3 flex gap-3 items-start ${n.read_at ? "opacity-80" : ""}`}>
             <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${KIND_DOT[n.kind] ?? "bg-slate-400"}`} />
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium">{n.title}</div>

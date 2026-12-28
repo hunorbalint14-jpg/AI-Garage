@@ -51,7 +51,7 @@ export function JobFilters({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Registration, customer, description…"
-            className="w-72 rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 font-mono text-[11px] text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+            className="w-72 rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 font-mono text-xs text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
           />
         </div>
       </form>
@@ -59,7 +59,7 @@ export function JobFilters({
         <select
           value={assignee}
           onChange={(e) => applyAssignee(e.target.value)}
-          className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+          className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
           aria-label="Filter by technician"
         >
           <option value="">Tech: all</option>

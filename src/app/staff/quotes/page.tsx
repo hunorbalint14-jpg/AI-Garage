@@ -310,13 +310,13 @@ export default async function QuotesPage({
               }`}
               style={active ? { boxShadow: `inset 0 -2px 0 ${tone.bar}` } : undefined}
             >
-              <span className={`font-mono text-[9px] font-semibold uppercase tracking-[0.12em] ${active ? tone.text : "text-ws-text-3"}`}>
+              <span className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${active ? tone.text : "text-ws-text-3"}`}>
                 {c.label}
               </span>
               <span className={`font-mono text-[18px] font-semibold leading-none ${active ? tone.text : "text-ws-text"}`}>
                 {c.value}
               </span>
-              {c.sub && <span className={`font-mono text-[9px] ${c.sub.cls}`}>{c.sub.text}</span>}
+              {c.sub && <span className={`font-mono text-xs ${c.sub.cls}`}>{c.sub.text}</span>}
             </Link>
           );
         })}
@@ -348,7 +348,7 @@ export default async function QuotesPage({
                 {["Quote", "Customer", "Total", "Status", "Expires", "Action"].map((h, i) => (
                   <th
                     key={h}
-                    className={`px-4 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3 ${
+                    className={`px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 ${
                       i === 2 || i === 5 ? "text-right" : ""
                     }`}
                   >
@@ -369,7 +369,7 @@ export default async function QuotesPage({
                   <tr key={r.id} className="border-t border-ws-border hover:bg-ws-hover/50">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                        <Link href={`/staff/quotes/${r.id}`} className="text-[13px] font-semibold text-ws-text no-underline hover:underline">
+                        <Link href={`/staff/quotes/${r.id}`} className="text-sm font-semibold text-ws-text no-underline hover:underline">
                           {r.title || "(no title)"}
                         </Link>
                         {isJob && <WorkshopBadge tone="purple">DVI</WorkshopBadge>}
@@ -383,7 +383,7 @@ export default async function QuotesPage({
                         </Link>
                       ) : "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[13px] font-semibold tabular-nums text-ws-text">
+                    <td className="px-4 py-2.5 text-right font-mono text-sm font-semibold tabular-nums text-ws-text">
                       £{Math.round(Number(r.total ?? 0)).toLocaleString("en-GB")}
                     </td>
                     <td className="px-4 py-2.5">
@@ -393,7 +393,7 @@ export default async function QuotesPage({
                     </td>
                     <td className="px-4 py-2.5">
                       <CountdownBadge expiresAt={isPending ? r.expires_at : null} />
-                      <div className="mt-1 font-mono text-[9px] text-ws-text-3">
+                      <div className="mt-1 font-mono text-xs text-ws-text-3">
                         {r.viewed_count > 0 ? `viewed ${r.viewed_count}×` : r.sent_at ? "never viewed" : "not sent"}
                         {r.reminder_count > 0 ? ` · ↺${r.reminder_count}` : ""}
                       </div>
@@ -404,14 +404,14 @@ export default async function QuotesPage({
                       ) : isApprovedUnbooked ? (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-ws-green no-underline transition-colors hover:bg-[#1a4029]"
+                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-green no-underline transition-colors hover:bg-[#1a4029]"
                         >
                           Book job →
                         </Link>
                       ) : (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="border-b border-[#3a4049] font-mono text-[10px] font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                          className="border-b border-[#3a4049] font-mono text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
                         >
                           view →
                         </Link>

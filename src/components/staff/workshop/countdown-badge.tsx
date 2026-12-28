@@ -11,9 +11,9 @@ export function dueDays(iso: string | null): number | null {
 
 export function CountdownBadge({ expiresAt }: { expiresAt: string | null }) {
   const days = dueDays(expiresAt);
-  if (days === null) return <span className="font-mono text-[10px] text-ws-text-3">—</span>;
+  if (days === null) return <span className="font-mono text-xs text-ws-text-3">—</span>;
   if (days < 0) return <WorkshopBadge tone="red">{Math.abs(days)}d over</WorkshopBadge>;
   if (days <= 1) return <WorkshopBadge tone="red">{days}d left</WorkshopBadge>;
   if (days <= 3) return <WorkshopBadge tone="amber">{days}d left</WorkshopBadge>;
-  return <span className="font-mono text-[10px] font-semibold text-ws-text-2">{days}d left</span>;
+  return <span className="font-mono text-xs font-semibold text-ws-text-2">{days}d left</span>;
 }

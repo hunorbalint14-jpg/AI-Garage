@@ -158,7 +158,7 @@ export function ReviseForm({
         )}
         <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
           <span className="text-xs text-muted-foreground shrink-0">New customer link (mint-once):</span>
-          <input readOnly value={sentInfo.url} className="flex-1 bg-transparent text-xs font-mono outline-none" />
+          <input aria-label="Customer link" readOnly value={sentInfo.url} className="flex-1 bg-transparent text-xs font-mono outline-none" />
           <Button size="sm" variant="outline" onClick={copyLink}>
             <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
           </Button>
@@ -210,7 +210,7 @@ export function ReviseForm({
       </div>
 
       <section className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Line items</h2>
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Line items</h2>
         {items.map((it, idx) => (
           <div key={idx} className="grid grid-cols-[1fr_110px_70px_100px_36px] items-center gap-2">
             <input
@@ -221,6 +221,7 @@ export function ReviseForm({
               className={inputClass}
             />
             <select
+              aria-label="Item type"
               value={it.type}
               onChange={(e) => updateItem(idx, { type: e.target.value as DraftItem["type"] })}
               disabled={pending}

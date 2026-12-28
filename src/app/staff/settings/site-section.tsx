@@ -193,7 +193,7 @@ export function SiteSection({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={g.url} alt="" className="h-16 w-16 rounded-md border object-cover" />
               ) : (
-                <div className="grid h-16 w-16 place-items-center rounded-md border text-[10px] text-muted-foreground">
+                <div className="grid h-16 w-16 place-items-center rounded-md border text-xs text-muted-foreground">
                   saved
                 </div>
               )}
@@ -212,6 +212,7 @@ export function SiteSection({
           ))}
           {canManage && gallery.length < 8 && (
             <input
+              aria-label="Add photos"
               ref={photoRef}
               type="file"
               accept="image/png,image/jpeg,image/webp"

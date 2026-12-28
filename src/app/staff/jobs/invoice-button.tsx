@@ -25,7 +25,7 @@ export function InvoiceButton({ jobId }: { jobId: string }) {
       type="button"
       onClick={run}
       disabled={pending}
-      className={`relative z-10 rounded-[2px] border px-2 py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors disabled:opacity-60 ${
+      className={`relative z-10 rounded-[2px] border px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] transition-colors disabled:opacity-60 ${
         error
           ? "border-ws-red-border bg-ws-red-bg text-ws-red"
           : "border-ws-green-border bg-ws-green-bg text-ws-green hover:bg-[#1a4029]"

@@ -28,7 +28,7 @@ export function WeekColumns({ days }: { days: (WeekDay & { bookings: BookingRow[
               key={b.id}
               href={`/staff/bookings/${b.id}`}
               className={`flex min-w-0 flex-col gap-0.5 rounded-[3px] border border-ws-border bg-ws-hover px-2 py-1.5 text-xs text-ws-text-2 no-underline hover:border-ws-text-3 ${
-                b.status === "cancelled" ? "line-through opacity-60" : ""
+                b.status === "cancelled" ? "line-through opacity-80" : ""
               }`}
             >
               <span className="flex items-center gap-1.5 font-semibold text-ws-text">

@@ -85,7 +85,7 @@ function CustomerRow({ customer }: { customer: DevCustomer }) {
           <p className="text-xs text-muted-foreground truncate">{customer.email ?? "No email"}</p>
         </div>
         {!customer.hasAuth && (
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] bg-muted text-muted-foreground">
+          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs bg-muted text-muted-foreground">
             No portal account
           </span>
         )}

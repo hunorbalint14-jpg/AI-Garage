@@ -111,7 +111,7 @@ export default async function AutomationsPage() {
       {error && <p className="text-sm text-ws-red">Failed to load: {error.message}</p>}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Customer communications
         </h2>
         {customerTasks.map((t) => (
@@ -120,7 +120,7 @@ export default async function AutomationsPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">
+        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Internal / staff reports
         </h2>
         {staffTasks.map((t) => (

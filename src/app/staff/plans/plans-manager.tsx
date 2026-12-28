@@ -151,7 +151,7 @@ function PlanCard({
     (plan.price_annual_pence == null || !!plan.stripe_price_annual_id);
 
   return (
-    <div className={`rounded-lg border p-4 flex flex-col gap-2 ${plan.active ? "" : "opacity-60"}`}>
+    <div className={`rounded-lg border p-4 flex flex-col gap-2 ${plan.active ? "" : "opacity-80"}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-medium">{plan.name}</h3>
@@ -315,6 +315,7 @@ function PlanForm({
           {included.map((it, idx) => (
             <div key={idx} className="flex flex-wrap items-end gap-2">
               <select
+                aria-label="Included service"
                 value={it.service_id}
                 onChange={(e) => updateIncluded(idx, { service_id: e.target.value })}
                 disabled={pending}

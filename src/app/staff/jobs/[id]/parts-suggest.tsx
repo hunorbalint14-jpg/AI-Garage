@@ -65,7 +65,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
             return (
               <li
                 key={`${p.name}-${i}`}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm ${isAdded ? "opacity-60" : ""}`}
+                className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm ${isAdded ? "opacity-80" : ""}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-2">
@@ -73,7 +73,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
                       {p.quantity !== 1 ? `${p.quantity} × ` : ""}
                       {p.name}
                     </span>
-                    <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{p.category}</span>
+                    <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{p.category}</span>
                     {p.productName ? (
                       <span className="text-xs text-muted-foreground">· {p.productName}</span>
                     ) : (
