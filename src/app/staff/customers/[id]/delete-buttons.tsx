@@ -41,7 +41,7 @@ function DeleteMenu({
 
   return (
     <>
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="order-last basis-full text-sm text-ws-red">{error}</p>}
       <DropdownMenu>
         <DropdownMenuTrigger
           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
@@ -70,7 +70,7 @@ export function CustomerMenu({ customerId }: { customerId: string }) {
       question={{
         title: "Delete this customer?",
         description:
-          "Their vehicles, reminders, quotes and recorded payments are deleted too. Their jobs and invoices stay, but no longer show whose they are. You can't undo this.",
+          "Their vehicles, reminders, quotes and recorded payments are deleted too. Their jobs stay, but no longer show whose they are. This only works if they have no invoices, and you can't undo it.",
       }}
       onDelete={async () => {
         const result = await deleteCustomer(customerId);

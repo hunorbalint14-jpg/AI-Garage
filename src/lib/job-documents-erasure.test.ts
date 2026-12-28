@@ -79,3 +79,19 @@ it.each([
   expect(removeReceptionistChats).toHaveBeenCalledWith(admin, ROW);
   expect(admin._chain[write]).not.toHaveBeenCalled();
 });
+
+// Invoices must be kept for tax, with the customer they were for.
+describe.each([
+  ["deleteCustomer", () => deleteCustomer("x")],
+  ["deleteCustomerHard", () => deleteCustomerHard("x", "asked")],
+] as const)("%s keeps a customer", (_name, run) => {
+  it.each([
+    ["who has invoices", { count: 1, error: null }, /has invoices/],
+    ["whose invoices can't be checked", { count: null, error: { message: "db down" } }, /Could not check/],
+  ])("%s", async (_case, invoices, message) => {
+    admin._chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: null, ...invoices }).then(resolve);
+    expect(await run()).toEqual({ error: expect.stringMatching(message) });
+    expect(removeJobDocuments).not.toHaveBeenCalled();
+    expect(admin._chain.delete).not.toHaveBeenCalled();
+  });
+});
