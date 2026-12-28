@@ -1826,6 +1826,7 @@ erDiagram
         <div class="field-row"><div class="k">CRON_SECRET</div><div class="scope cron">cron</div><div class="desc">Shared bearer secret. Set on Vercel project so Vercel Cron can authenticate to <code>/api/cron/tick</code>.</div></div>
         <div class="field-row"><div class="k">STRIPE_SECRET_KEY</div><div class="scope server">server</div><div class="desc">Platform Stripe secret. Used to manage Connect accounts and create Checkout sessions.</div></div>
         <div class="field-row"><div class="k">STRIPE_WEBHOOK_SECRET</div><div class="scope server">server</div><div class="desc">Verifies signatures on <code>POST /api/webhooks/stripe</code>.</div></div>
+        <div class="field-row"><div class="k">STRIPE_PLATFORM_WEBHOOK_SECRET</div><div class="scope server">server</div><div class="desc">Same route, for the second Stripe endpoint that sends our own account's events (AI top-ups, garage plans).</div></div>
         <div class="field-row"><div class="k">STRIPE_PLATFORM_FEE_PERCENT</div><div class="scope server">server</div><div class="desc">Default <code>2</code>. Skimmed from every customer payment via <code>application_fee_amount</code>.</div></div>
         <div class="field-row"><div class="k">XERO_CLIENT_ID</div><div class="scope server">server</div><div class="desc">Xero app client id.</div></div>
         <div class="field-row"><div class="k">XERO_CLIENT_SECRET</div><div class="scope server">server</div><div class="desc">Xero app secret (with <code>XERO_SALES_ACCOUNT_CODE</code> for the income account).</div></div>

@@ -29,7 +29,7 @@ keep it in step with the code.
 
 Grouped; see `npm run check:env` output for the per-var failure mode.
 
-- **Payments (Stripe)** — `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (missing → webhook 500s, payments never confirmed), `STRIPE_TENANT_PRICE_PRO_MONTHLY`, `STRIPE_TENANT_PRICE_GROWTH_ANNUAL`. Optional: `STRIPE_PLATFORM_FEE_PERCENT` (default 2).
+- **Payments (Stripe)** — `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (missing → webhook 500s, payments never confirmed), `STRIPE_PLATFORM_WEBHOOK_SECRET` (missing → top-ups and plan changes only land when the owner opens Billing), `STRIPE_TENANT_PRICE_PRO_MONTHLY`, `STRIPE_TENANT_PRICE_GROWTH_ANNUAL`. Optional: `STRIPE_PLATFORM_FEE_PERCENT` (default 2).
 - **AI (Anthropic)** — `ANTHROPIC_API_KEY` (read implicitly by the SDK; assist, drafting, receptionist).
 - **Setup lookups** — `COMPANIES_HOUSE_API_KEY` (Companies House REST key: company search in the setup copilot), `HMRC_CLIENT_ID` + `HMRC_CLIENT_SECRET` (HMRC Developer Hub app subscribed to "Check a UK VAT number" v2.0). Optional `HMRC_API_BASE` (default production; `https://test-api.service.hmrc.gov.uk` for the sandbox). Missing → the copilot skips the lookup and the VAT card says it couldn't check.
 - **Email (Resend)** — `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_SENDER_NAME`, `RESEND_WEBHOOK_SECRET`.
@@ -67,5 +67,6 @@ Grouped; see `npm run check:env` output for the per-var failure mode.
 - [ ] **Screenshot storage** — raise a ticket with the screenshot toggle on; confirm the image renders in the admin ticket detail (needs the `support-shots` bucket).
 - [ ] **Auth rate limiting** — hammer the login endpoint with bad credentials; confirm you get throttled (429). If not, the Upstash vars are missing.
 - [ ] **Stripe webhook** — a test payment produces a `stripe_webhook_events` row and flips the invoice to paid (see #442).
+- [ ] **Stripe webhook, our own account** — a second endpoint on the same URL with **Events from: Your account**, sending `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` and `charge.refunded`; its secret is `STRIPE_PLATFORM_WEBHOOK_SECRET`. A test AI top-up then produces a `stripe_webhook_events` row.
 - [ ] **Email deliverability** — a real send passes SPF/DKIM/DMARC, and a hard bounce / complaint lands in `email_suppressions` (see [email-deliverability.md](email-deliverability.md), #444).
 - [ ] **Ops alerts reach a human** — `/admin/health` → Alert rules → **Send test alert**; confirm it arrives in Slack and/or the ops inbox. No rule should show `reached nobody` in the Delivered column (#450, [ops-escalation.md](ops-escalation.md)).
