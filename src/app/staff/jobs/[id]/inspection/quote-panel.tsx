@@ -106,7 +106,7 @@ export function InspectionQuotePanel({
           <p className="text-sm text-muted-foreground">
             {eligible.length} finding{eligible.length === 1 ? "" : "s"} ready to price up.
           </p>
-          <Button size="sm" onClick={openPanel}>
+          <Button variant="outline" size="sm" onClick={openPanel}>
             <FileText className="h-3.5 w-3.5" /> Quote the red & amber items
           </Button>
         </div>
@@ -164,7 +164,7 @@ export function InspectionQuotePanel({
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button size="sm" onClick={handleCreate} loading={busy}>
+          <Button variant="outline" size="sm" onClick={handleCreate} loading={busy}>
             Create draft quote
           </Button>
         </div>

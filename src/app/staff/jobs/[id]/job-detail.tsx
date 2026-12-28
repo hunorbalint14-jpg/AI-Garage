@@ -645,7 +645,7 @@ export function JobDetail({
                   }}
                 />
               </div>
-              <Button type="submit" loading={pending}>Add</Button>
+              <Button type="submit" variant="outline" loading={pending}>Add</Button>
             </div>
             {itemError && (
               <p role="alert" className="text-sm text-ws-red">

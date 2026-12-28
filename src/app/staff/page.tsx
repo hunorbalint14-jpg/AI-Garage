@@ -6,6 +6,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { hasPermission } from "@/lib/permissions";
 import { CardGridSkeleton, BlockSkeleton, TableSkeleton } from "@/components/staff/skeletons";
 import { KpiTile } from "@/components/staff/dashboard/kpi-tile";
+import { ChipButton } from "@/components/staff/workshop";
 import { BayTimeline } from "@/components/staff/workshop/bay-timeline";
 import { WeeklyChart } from "@/components/staff/dashboard/weekly-chart";
 import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
@@ -328,9 +329,9 @@ async function DashboardContent() {
                     Set up bays →
                   </Link>
                 )}
-                <Link href="/staff/bookings/new" className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline">
-                  + New booking →
-                </Link>
+                <ChipButton variant="primary" href="/staff/bookings/new">
+                  + New booking
+                </ChipButton>
               </>
             }
           />

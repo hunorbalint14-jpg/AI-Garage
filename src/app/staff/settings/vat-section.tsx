@@ -154,7 +154,7 @@ export function VatSection({
         </div>
 
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={!canManage} loading={pending}>Save VAT settings</Button>
+          <Button type="submit" variant="outline" disabled={!canManage} loading={pending}>Save VAT settings</Button>
           {saved && <span className="text-sm text-ws-green">Saved.</span>}
           {error && <span className="text-sm text-ws-red">{error}</span>}
         </div>

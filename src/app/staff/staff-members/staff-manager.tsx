@@ -908,6 +908,7 @@ export function StaffManager({
                       <div className="flex gap-2">
                         <Button
                           size="sm"
+                          variant="outline"
                           loading={pending}
                           onClick={() => saveEdit(entry.userId, loc.locationId, loc.motTester, loc.motQcReviewer, loc.evLevel, loc.evCertifiedAt, loc.evExpiresAt)}
                         >
@@ -952,7 +953,7 @@ export function StaffManager({
                 disabled={pending}
               />
             </div>
-            <Button type="submit" size="sm" disabled={newPassword.length < 8} loading={pending}>
+            <Button type="submit" variant="outline" size="sm" disabled={newPassword.length < 8} loading={pending}>
               Set password
             </Button>
           </div>
@@ -1077,7 +1078,7 @@ export function StaffManager({
           </div>
 
           <div className="flex gap-2">
-            <Button type="submit" disabled={!addAccess.locationId} loading={pending}>
+            <Button type="submit" variant="outline" disabled={!addAccess.locationId} loading={pending}>
               Add access
             </Button>
             <Button type="button" variant="outline" onClick={() => setAddAccess(null)} disabled={pending}>

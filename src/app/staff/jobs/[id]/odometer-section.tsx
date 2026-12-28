@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Button } from "@/components/ui/button";
 import { setJobOdometer } from "../actions";
 
 // Visit odometer (#596). Prompt-but-allow: amber nag while empty, one number
@@ -69,15 +69,9 @@ export function OdometerSection({
               disabled={pending}
               className="w-32 rounded border border-black/20 bg-transparent px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
             />
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-            >
-              {pending && <AigSpinner />}
+            <Button type="button" variant="outline" size="sm" onClick={handleSave} loading={pending}>
               Save
-            </button>
+            </Button>
           </div>
         ) : (
           <button

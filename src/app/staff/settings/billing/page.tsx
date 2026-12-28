@@ -236,7 +236,7 @@ export default async function BillingPage({
                 // The stamped tier is inactive (trial ended / lapsed) with no
                 // live subscription — without this the "current" card has no
                 // button and a never-subscribed org has no portal either.
-                <UpgradeButtons tier={key} />
+                <UpgradeButtons tier={key} main />
               ) : subscribed ? (
                 // Already on a paid plan — upgrades/downgrades/cancel go through
                 // the billing portal so we never create a second subscription.
@@ -246,7 +246,8 @@ export default async function BillingPage({
               ) : key === "starter" ? (
                 <span className="text-xs text-muted-foreground">Manage from the billing portal</span>
               ) : (
-                <UpgradeButtons tier={key} />
+                // Pro is the plan the public price page points to.
+                <UpgradeButtons tier={key} main={current.key === "starter" && key === "pro"} />
               )}
             </div>
           );

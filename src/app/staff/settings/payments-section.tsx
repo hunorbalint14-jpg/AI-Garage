@@ -114,7 +114,7 @@ export function PaymentsSection({
       {(status === "pending" || status === "active") && (
         <div className="flex flex-wrap gap-2">
           <form action={openStripeDashboard}>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" variant="outline" disabled={pending}>
               Open Stripe dashboard
             </Button>
           </form>

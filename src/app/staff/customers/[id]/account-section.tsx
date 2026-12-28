@@ -329,7 +329,7 @@ export function AccountSection({
               </div>
             )}
 
-            <Button size="sm" onClick={handleSave} loading={pending} className="self-start">
+            <Button size="sm" variant="outline" onClick={handleSave} loading={pending} className="self-start">
               Save
             </Button>
           </div>

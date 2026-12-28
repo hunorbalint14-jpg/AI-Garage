@@ -87,7 +87,7 @@ export function JobTimeTracking({
               type="button"
               onClick={() => run(() => clockIn(jobId), "running")}
               disabled={pending}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
             >
               <Play className="h-4 w-4" /> Clock in
             </button>
@@ -98,7 +98,7 @@ export function JobTimeTracking({
             <button
               type="button"
               disabled
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground opacity-50"
+              className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium opacity-50"
             >
               <Play className="h-4 w-4" /> Starting…
             </button>
@@ -118,7 +118,7 @@ export function JobTimeTracking({
               type="button"
               onClick={() => run(() => resumeClock(myActive.id), "running")}
               disabled={pending}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
             >
               <Play className="h-4 w-4" /> Resume
             </button>
@@ -189,7 +189,7 @@ function EntryRow({
               if (Number.isFinite(n)) onAdjust(n);
               setEditing(false);
             }}
-            className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
           >
             Save
           </button>

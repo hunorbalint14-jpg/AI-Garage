@@ -248,7 +248,7 @@ export function BookingActions({
               <input type="checkbox" name="tell" defaultChecked /> Tell the customer the new time
             </label>
           )}
-          <Button type="submit" size="sm" loading={pending}>
+          <Button type="submit" variant="outline" size="sm" loading={pending}>
             Save new time
           </Button>
         </form>

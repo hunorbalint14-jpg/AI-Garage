@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Button } from "@/components/ui/button";
 import { startRegistration } from "@simplewebauthn/browser";
 import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 import { PasskeyEnrolmentCode } from "@/components/staff/passkey-enrolment-code";
@@ -79,15 +79,9 @@ export function MfaClient({ hasPasskey, canSkip }: { hasPasskey: boolean; canSki
       )}
       {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
 
-      <button
-        type="button"
-        onClick={run}
-        disabled={pending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
-      >
-        {pending && <AigSpinner />}
+      <Button type="button" onClick={run} loading={pending} className="h-11 w-full rounded-xl font-semibold">
         {hasPasskey ? "Verify with passkey" : "Set up passkey"}
-      </button>
+      </Button>
 
       {canSkip && (
         <a href="/staff" className="text-sm text-muted-foreground transition-colors hover:text-foreground">

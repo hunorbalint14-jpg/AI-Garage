@@ -119,7 +119,7 @@ export function InspectionSendPanel({
                 />
                 Also send by WhatsApp
               </label>
-              <Button size="sm" onClick={handleSend} loading={busy} disabled={needsVerdict}>
+              <Button size="sm" variant={sent ? "outline" : "default"} onClick={handleSend} loading={busy} disabled={needsVerdict}>
                 <Send className="h-3.5 w-3.5" /> {sent ? "Resend report" : "Send report"}
               </Button>
             </div>

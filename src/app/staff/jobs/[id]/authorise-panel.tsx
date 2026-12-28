@@ -174,11 +174,11 @@ export function AuthorisePanel({
         </div>
         <div className="flex flex-wrap gap-2">
           {exceeds && (
-            <Button size="sm" onClick={handleRequestReauth} loading={requesting}>
+            <Button variant="outline" size="sm" onClick={handleRequestReauth} loading={requesting}>
               <Send className="h-3.5 w-3.5" /> Request re-authorisation
             </Button>
           )}
-          <Button variant={auth && !exceeds ? "outline" : exceeds ? "outline" : "default"} size="sm" onClick={() => setOpen(true)} disabled={items.length === 0}>
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)} disabled={items.length === 0}>
             <PenLine className="h-3.5 w-3.5" /> {auth ? "Re-sign at counter" : "Authorise work"}
           </Button>
         </div>

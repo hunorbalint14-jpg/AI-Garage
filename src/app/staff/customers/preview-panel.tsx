@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { sendReminder } from "./actions";
 import {
   DeckRow,
@@ -22,17 +23,7 @@ import { DUE_TEXT_CLASS, type InsightAction } from "@/lib/customer-insights";
 
 const STAT_LABEL_CLASS = "font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3";
 
-export function PreviewPanel({
-  row,
-  brandColor,
-  onBrand,
-  onClose,
-}: {
-  row: DeckRow;
-  brandColor: string;
-  onBrand: string;
-  onClose: () => void;
-}) {
+export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => void }) {
   return (
     <aside
       className="animate-cd-slide-in overflow-hidden rounded-[10px] border border-ws-border bg-ws-card xl:sticky xl:top-0"
@@ -98,8 +89,7 @@ export function PreviewPanel({
       <div className="border-t border-ws-border p-4">
         <Link
           href={`/staff/customers/${row.id}`}
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] text-sm font-semibold transition-colors hover:brightness-110"
-          style={{ background: brandColor, color: onBrand }}
+          className={buttonVariants({ variant: "outline", size: "lg", className: "w-full" })}
         >
           Open full record →
         </Link>

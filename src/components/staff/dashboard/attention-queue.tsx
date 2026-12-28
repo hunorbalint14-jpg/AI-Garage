@@ -46,7 +46,7 @@ export function AttentionQueue({
         </div>
         <Link
           href="/staff/reminders"
-          className="rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline"
+          className="rounded-[2px] border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground no-underline transition-colors hover:text-foreground"
         >
           Send reminders →
         </Link>

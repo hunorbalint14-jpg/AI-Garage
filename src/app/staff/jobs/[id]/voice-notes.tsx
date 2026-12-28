@@ -179,7 +179,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
           <p className="text-sm text-muted-foreground">
             Press the mic and speak naturally. Describe what you did — parts, labour, observations. Stop when done, then click <strong>Structure with AI</strong>.
           </p>
-          <Button onClick={startListening} className="self-start">
+          <Button variant="outline" onClick={startListening} className="self-start">
             <Mic className="mr-2 h-4 w-4" /> Start recording
           </Button>
         </div>
@@ -214,7 +214,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       {/* Structure button */}
       {phase === "idle" && transcript && !structured && (
         <div className="mt-3 flex gap-2">
-          <Button onClick={handleStructure} disabled={pending}>
+          <Button variant="outline" onClick={handleStructure} disabled={pending}>
             <Sparkles className="mr-2 h-4 w-4" /> Structure with AI
           </Button>
           <Button variant="outline" onClick={reset}>
@@ -270,7 +270,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
             <p className="mt-1 text-xs text-muted-foreground">Prices will be added after — defaults to £0.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => handleApply(true)} disabled={pending}>
+            <Button variant="outline" onClick={() => handleApply(true)} disabled={pending}>
               <Check className="mr-2 h-4 w-4" />
               Apply to job + append summary
             </Button>

@@ -161,13 +161,13 @@ export function AccountingSection({ connection, health, canManage }: Props) {
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => handleConnect("xero")} disabled={!canManage || pending}>
+            <Button variant="outline" onClick={() => handleConnect("xero")} disabled={!canManage || pending}>
               Connect Xero
             </Button>
-            <Button onClick={() => handleConnect("quickbooks")} disabled={!canManage || pending}>
+            <Button variant="outline" onClick={() => handleConnect("quickbooks")} disabled={!canManage || pending}>
               Connect QuickBooks
             </Button>
-            <Button onClick={() => handleConnect("sage")} disabled={!canManage || pending}>
+            <Button variant="outline" onClick={() => handleConnect("sage")} disabled={!canManage || pending}>
               Connect Sage
             </Button>
           </div>

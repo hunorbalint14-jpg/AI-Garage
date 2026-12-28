@@ -183,7 +183,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                     <td className="px-4 py-3 text-right">
                       <div className="flex flex-col items-end gap-1.5">
                         {item.status === "pending_review" && !isOpen && (
-                          <Button size="sm" onClick={() => open(item)} disabled={!sendable}>
+                          <Button size="sm" variant="outline" onClick={() => open(item)} disabled={!sendable}>
                             Review &amp; send
                           </Button>
                         )}

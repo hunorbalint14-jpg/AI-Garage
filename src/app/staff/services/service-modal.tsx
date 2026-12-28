@@ -120,7 +120,7 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
       {error && <p className="text-sm text-ws-red">{error}</p>}
 
       <div className="flex gap-2">
-        <Button type="submit" loading={pending}>{service ? "Save changes" : "Add service"}</Button>
+        <Button type="submit" variant={service ? "outline" : "default"} loading={pending}>{service ? "Save changes" : "Add service"}</Button>
         <Button type="button" variant="outline" onClick={onDone} disabled={pending}>Cancel</Button>
       </div>
     </form>

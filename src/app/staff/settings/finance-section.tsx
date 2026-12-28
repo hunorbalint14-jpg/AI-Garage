@@ -137,7 +137,7 @@ export function FinanceSection({
 
       {canManage && (
         <div>
-          <Button size="sm" onClick={handleSave} disabled={pending}>
+          <Button size="sm" variant="outline" onClick={handleSave} disabled={pending}>
             {pending ? "Saving…" : saved ? "Saved" : "Save finance settings"}
           </Button>
         </div>

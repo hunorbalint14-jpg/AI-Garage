@@ -54,11 +54,11 @@ export function SupplierManager({ suppliers, canEdit }: { suppliers: Supplier[];
 
   return (
     <div className="flex flex-col gap-4">
-      {canEdit && (
+      {canEdit && !showAdd && (
         <div>
-          <Button onClick={() => setShowAdd((v) => !v)}>
+          <Button onClick={() => setShowAdd(true)}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {showAdd ? "Cancel" : "Add supplier"}
+            Add supplier
           </Button>
         </div>
       )}
@@ -320,7 +320,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
 
       {canEdit && (
         <div className="flex gap-2">
-          <Button onClick={save} loading={pending}>
+          <Button variant="outline" onClick={save} loading={pending}>
             Save ordering
           </Button>
           {o && (

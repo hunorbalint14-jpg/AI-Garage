@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 // Staff-portal 404 (notFound() from a staff route, e.g. a stale/foreign-org
 // detail URL). Renders inside the shell so staff keep their navigation.
@@ -12,10 +13,7 @@ export default function StaffNotFound() {
           This record doesn&apos;t exist in your organisation — the link may be stale, or the item
           was deleted.
         </p>
-        <Link
-          href="/staff"
-          className="mt-6 inline-block rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-600"
-        >
+        <Link href="/staff" className={buttonVariants({ size: "lg", className: "mt-6" })}>
           Back to dashboard
         </Link>
       </div>

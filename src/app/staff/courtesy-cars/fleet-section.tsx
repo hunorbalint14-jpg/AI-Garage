@@ -22,7 +22,6 @@ import {
   FuelChipPicker,
   fmtDateTime,
   fuelLabel,
-  lighten,
   useClientNow,
 } from "./courtesy-ui";
 import type { DamageMarker } from "@/lib/courtesy-damage";
@@ -194,8 +193,6 @@ const DAY_MS = 864e5;
 const WINDOW_DAYS = 7;
 const TODAY_INDEX = 2;
 
-const BRAND_BUTTON_CLASS =
-  "inline-flex flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] transition-colors hover:bg-[var(--brand-hover)] active:translate-y-px disabled:opacity-50";
 const GHOST_BUTTON_CLASS =
   "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text disabled:opacity-50";
 const MICRO_LABEL_CLASS =
@@ -570,22 +567,17 @@ export function FleetSection({
   return (
     <div
       style={
-        { "--brand": brandColor, "--brand-hover": lighten(brandColor) } as React.CSSProperties
+        { "--brand": brandColor } as React.CSSProperties
       }
     >
       <PageHeader
         title="Courtesy cars"
         description="One diary for the whole fleet — who has what, when it's due back, and the paper trail for every loan."
         action={
-          <button
-            type="button"
-            onClick={() => openWizard(null)}
-            className={`${BRAND_BUTTON_CLASS} h-8 px-[14px] text-sm font-semibold`}
-            style={{ background: "var(--brand)", color: onBrand }}
-          >
+          <Button type="button" onClick={() => openWizard(null)}>
             <Plus className="h-[14px] w-[14px]" strokeWidth={2.5} />
             New loan
-          </button>
+          </Button>
         }
       />
 
@@ -687,14 +679,9 @@ export function FleetSection({
                 <input name="notes" className={`${INPUT_CLASS} mt-1`} disabled={pending} />
               </label>
               <div className="sm:col-span-4">
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className={`${BRAND_BUTTON_CLASS} h-7 px-3 text-xs font-semibold`}
-                  style={{ background: "var(--brand)", color: onBrand }}
-                >
+                <Button type="submit" variant="outline" size="sm" disabled={pending}>
                   {pending ? "Saving…" : "Add courtesy car"}
-                </button>
+                </Button>
               </div>
             </form>
 
@@ -1111,15 +1098,9 @@ export function FleetSection({
                         Back
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={pending}
-                      className={`${BRAND_BUTTON_CLASS} h-8 px-[14px] text-sm font-semibold`}
-                      style={{ background: "var(--brand)", color: onBrand }}
-                    >
+                    <Button type="button" onClick={handleNext} disabled={pending}>
                       {pending ? "Saving…" : wizStep === 3 ? "Complete check-out" : "Next"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

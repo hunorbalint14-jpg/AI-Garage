@@ -251,7 +251,7 @@ export function QuoteDetailActions({
       )}
       {canConvert && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setConvertOpen((v) => !v)} disabled={pending}>
+          <Button variant={convertOpen ? "outline" : "default"} onClick={() => setConvertOpen((v) => !v)} disabled={pending}>
             <CalendarPlus className="mr-2 h-4 w-4" /> Convert to booking
           </Button>
         </div>

@@ -159,7 +159,7 @@ export function InspectionVisitsSection({
             </>
           )}
 
-          <Button type="submit" loading={pending} className="self-start">Save</Button>
+          <Button type="submit" variant="outline" loading={pending} className="self-start">Save</Button>
         </fieldset>
       </form>
 

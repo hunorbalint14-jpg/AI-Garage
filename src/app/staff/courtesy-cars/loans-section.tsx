@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { returnCourtesyCar } from "./actions";
 import { uploadLoanPhotos } from "./fleet-section";
 import { newDamage, summariseDamage, type DamageMarker } from "@/lib/courtesy-damage";
@@ -16,7 +17,6 @@ import {
   agoLabel,
   fmtDateTime,
   fuelLabel,
-  lighten,
   useClientNow,
 } from "./courtesy-ui";
 
@@ -193,7 +193,7 @@ export function LoansSection({
   return (
     <div
       className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]"
-      style={{ "--brand": brandColor, "--brand-hover": lighten(brandColor) } as React.CSSProperties}
+      style={{ "--brand": brandColor } as React.CSSProperties}
     >
       <section className="flex min-w-0 flex-col gap-2.5">
         <h2 className={SECTION_LABEL_CLASS}>Out now — {open.length}</h2>
@@ -315,13 +315,14 @@ export function LoansSection({
                       </EvidenceChip>
                     )}
                     <span className="flex-1" />
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => (isReturning ? closeReturn() : openReturn(loan))}
-                      className="inline-flex h-7 flex-none items-center justify-center rounded-lg bg-[#e5e5e5] px-3 text-xs font-semibold text-[#171717] active:translate-y-px"
                     >
                       {isReturning ? "Close" : "Return car"}
-                    </button>
+                    </Button>
                   </div>
 
                   {photosOpen && (
@@ -433,14 +434,9 @@ export function LoansSection({
                       {error && <p className="text-xs text-ws-red">{error}</p>}
 
                       <div className="flex items-center gap-2">
-                        <button
-                          type="submit"
-                          disabled={pending}
-                          style={{ background: "var(--brand)", color: onBrand }}
-                          className="inline-flex h-7 items-center justify-center rounded-lg px-3 text-xs font-semibold hover:bg-[var(--brand-hover)] active:translate-y-px disabled:opacity-60"
-                        >
+                        <Button type="submit" variant="outline" size="sm" disabled={pending}>
                           {pending ? "Saving…" : "Complete return"}
-                        </button>
+                        </Button>
                         <button
                           type="button"
                           onClick={closeReturn}

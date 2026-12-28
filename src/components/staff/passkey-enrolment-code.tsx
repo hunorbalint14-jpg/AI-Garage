@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Button } from "@/components/ui/button";
 
 // While owner MFA is enforced, a first passkey needs a code emailed to the
 // account (AI Scan alert 72). Shown when /api/auth/passkey/register/begin
@@ -87,14 +87,9 @@ export function PasskeyEnrolmentCode({ onVerified }: { onVerified: () => void })
             placeholder="000000"
             autoFocus
           />
-          <button
-            type="submit"
-            disabled={pending || code.replace(/\s+/g, "").length !== 6}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
-          >
-            {pending && <AigSpinner />}
+          <Button type="submit" disabled={code.replace(/\s+/g, "").length !== 6} loading={pending} className="h-11 w-full rounded-xl font-semibold">
             Confirm code
-          </button>
+          </Button>
           <button
             type="button"
             onClick={send}
@@ -105,15 +100,9 @@ export function PasskeyEnrolmentCode({ onVerified }: { onVerified: () => void })
           </button>
         </form>
       ) : (
-        <button
-          type="button"
-          onClick={send}
-          disabled={pending}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
-        >
-          {pending && <AigSpinner />}
+        <Button type="button" onClick={send} loading={pending} className="h-11 w-full rounded-xl font-semibold">
           Email me a code
-        </button>
+        </Button>
       )}
     </div>
   );

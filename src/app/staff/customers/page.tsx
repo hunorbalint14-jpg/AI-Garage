@@ -1,7 +1,6 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { allRows } from "@/lib/all-rows";
-import { onBrandColor } from "@/lib/brand-color";
 import {
   computeInsight,
   daysUntil,
@@ -327,7 +326,6 @@ export default async function CustomersPage({
       scanTruncated={scanTruncated}
       branchLabel={branchLabel}
       brandColor={brandColor}
-      onBrand={onBrandColor(brandColor)}
       error={error?.message ?? null}
     />
   );

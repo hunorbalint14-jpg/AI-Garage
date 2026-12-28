@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -43,6 +44,7 @@ export function useConfirm(): ConfirmFn {
 }
 
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const onStaffPage = usePathname()?.startsWith("/staff");
   const [pending, setPending] = useState<{ resolve: (value: boolean) => void } | null>(null);
   // Options live in their own state and survive settle(), so the text doesn't
   // vanish a frame before the closing dialog does.
@@ -92,10 +94,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => settle(true)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors ${
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   options.destructive
-                    ? "bg-red-600 hover:bg-red-500"
-                    : "bg-green-600 hover:bg-green-500"
+                    ? "bg-red-600 text-white hover:bg-red-500"
+                    : onStaffPage
+                      ? "bg-ws-amber text-ws-rail hover:bg-ws-amber/85"
+                      : "bg-green-600 text-white hover:bg-green-500"
                 }`}
               >
                 {options.confirmLabel ?? "Confirm"}
