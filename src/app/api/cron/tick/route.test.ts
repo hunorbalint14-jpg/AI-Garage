@@ -16,7 +16,10 @@ vi.mock("@/lib/platform/cron-runs", () => ({ recordCronRun: (...a: unknown[]) =>
 vi.mock("@/lib/platform/uptime-maintenance", () => ({ runUptimeMaintenance: vi.fn(async () => {}) }));
 vi.mock("@/lib/finance/reconcile", () => ({ reconcileFinanceApplications: vi.fn(async () => {}) }));
 
-const dueTasks: { data: unknown[] } = { data: [] };
+const PRO = { organization: { tenant_plan: "pro", tenant_subscription_status: "active" } };
+const STARTER = { organization: { tenant_plan: "starter" } };
+const dueTasks: { data: unknown[] | null; error?: { message: string } } = { data: [] };
+const updates: Record<string, unknown>[] = [];
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => {
@@ -24,7 +27,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       chain.select = () => chain;
       chain.eq = () => chain;
       chain.or = async () => dueTasks;
-      chain.update = () => ({ eq: async () => ({ error: null }) });
+      chain.update = (values: object) => ({ eq: async (_: string, id: string) => (updates.push({ id, ...values }), { error: null }) });
       return chain;
     },
   }),
@@ -44,6 +47,8 @@ beforeEach(() => {
   dispatchCron.mockReset();
   recordCronRun.mockReset();
   dueTasks.data = [];
+  delete dueTasks.error;
+  updates.length = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -55,7 +60,7 @@ describe("cron/tick dispatch", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-29T14:00:00Z"));
     dueTasks.data = [
-      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null },
+      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null, location: PRO },
     ];
     dispatchCron.mockResolvedValue({ ok: true, status: 200 });
 
@@ -71,7 +76,7 @@ describe("cron/tick dispatch", () => {
   it("sends a branch's reminder tasks in one request", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));
-    const task = (id: string, location_id: string, task_type: string) => ({ id, location_id, task_type, frequency: "daily", hour: 9, day_of_week: null, next_run_at: null });
+    const task = (id: string, location_id: string, task_type: string) => ({ id, location_id, task_type, frequency: "daily", hour: 9, day_of_week: null, next_run_at: null, location: PRO });
     dueTasks.data = [
       task("t1", "loc-1", "mot_reminders"),
       task("t2", "loc-1", "service_reminders"),
@@ -85,6 +90,31 @@ describe("cron/tick dispatch", () => {
       "invoice_dunning",
       "mot_reminders",
     ]);
+  });
+
+  it("sends only the booking message and staff tasks for a garage on Starter", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));
+    const types = [
+      "mot_reminders", "service_reminders", "tax_reminders", "invoice_dunning", "review_requests", "deferred_followups",
+      "booking_confirmations", "tyre_care", "weekly_digest",
+    ];
+    dueTasks.data = types.map((task_type) => ({ id: task_type, location_id: "loc-1", task_type, frequency: "daily", hour: 9, day_of_week: null, next_run_at: null, location: STARTER }));
+    dispatchCron.mockResolvedValue({ ok: true, status: 200 });
+    await GET(tickRequest());
+    const sent = dispatchCron.mock.calls.map(([url]) => new URL(url).searchParams.get("task_type"));
+    expect(sent).toEqual(["booking_confirmations", "tyre_care", "weekly_digest"]);
+    // The rest move on without a "last run", so an upgrade starts at the usual hour.
+    expect(updates).toHaveLength(types.length);
+    expect(updates.filter((u) => u.last_run_at).map((u) => u.id).sort()).toEqual([...sent].sort());
+  });
+
+  it("records a failed tick when the due tasks can't be read", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));
+    Object.assign(dueTasks, { data: null, error: { message: "boom" } });
+    await GET(tickRequest());
+    expect(recordCronRun.mock.calls[0][2]).toBe(false);
   });
 
   it("runs the five daily passes at 09:00 UTC and records a failed pass as a failed tick", async () => {
@@ -120,7 +150,7 @@ describe("cron/tick dispatch", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-29T09:00:04Z"));
     dueTasks.data = [
-      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null },
+      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null, location: PRO },
     ];
 
     await GET(tickRequest("https://attacker.example/api/cron/tick"));

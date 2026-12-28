@@ -23,6 +23,10 @@ export const maxDuration = 60;
 /** A customer isn't pulsed again within this window (repeat visits). */
 const PULSE_CAP_DAYS = 30;
 
+/** Nobody is asked about a visit older than this. The queue keeps filling while
+ *  the task is off, the branch is prelive or the plan doesn't include it. */
+const MAX_AGE_DAYS = 14;
+
 type LocationRow = {
   id: string;
   slug: string;
@@ -91,6 +95,7 @@ export async function GET(request: NextRequest) {
       .select("id, customer_id, customer:customers(full_name, email, phone)")
       .eq("location_id", location.id)
       .eq("status", "queued")
+      .gte("created_at", new Date(Date.now() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString())
       .limit(200)) as unknown as { data: QueuedRow[] | null };
     const rows = queued ?? [];
     if (rows.length === 0) continue;

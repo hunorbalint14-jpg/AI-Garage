@@ -43,6 +43,7 @@ export function TaskCard({
   task,
   canEdit,
   canConfigure,
+  needsPro = false,
   followupDays,
   tyreThresholds,
 }: {
@@ -50,6 +51,8 @@ export function TaskCard({
   canEdit: boolean;
   /** Times and channels are a Pro feature; the on/off switch isn't. */
   canConfigure: boolean;
+  /** Doesn't run on this garage's plan. Its on/off choice is kept for an upgrade. */
+  needsPro?: boolean;
   followupDays?: number[] | null;
   tyreThresholds?: { rotationMiles: number; balanceMiles: number } | null;
 }) {
@@ -135,7 +138,7 @@ export function TaskCard({
     : "bg-ws-purple-bg text-ws-purple dark:bg-purple-900/30 dark:text-purple-300";
 
   return (
-    <div className={`rounded-lg border transition-opacity ${enabled ? "" : "opacity-80"}`}>
+    <div className={`rounded-lg border transition-opacity ${enabled && !needsPro ? "" : "opacity-80"}`}>
       <div className="flex items-start justify-between gap-4 p-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -143,26 +146,31 @@ export function TaskCard({
             <span className={`text-xs px-1.5 py-0.5 rounded font-medium uppercase tracking-wide ${audienceBadge}`}>
               {meta.audience}
             </span>
-            {!enabled && (
+            {needsPro && (
+              <span className="text-xs px-1.5 py-0.5 rounded font-medium bg-ws-amber-bg text-ws-amber">Needs Pro</span>
+            )}
+            {!enabled && !needsPro && (
               <span className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-1.5 py-0.5 rounded bg-muted">
                 Paused
               </span>
             )}
           </div>
           <p className="text-xs text-muted-foreground">{meta.description}</p>
-          <div className="mt-1.5 flex items-center gap-3 flex-wrap">
-            <span className="text-xs text-muted-foreground font-mono">{formatSchedule(task.frequency, task.hour, task.day_of_week)}</span>
-            {task.next_run_at && (
-              <span className="text-xs text-muted-foreground">
-                Next: {new Date(task.next_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-              </span>
-            )}
-            {task.last_run_at && (
-              <span className="text-xs text-muted-foreground">
-                Last run: {new Date(task.last_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-              </span>
-            )}
-          </div>
+          {!needsPro && (
+            <div className="mt-1.5 flex items-center gap-3 flex-wrap">
+              <span className="text-xs text-muted-foreground font-mono">{formatSchedule(task.frequency, task.hour, task.day_of_week)}</span>
+              {task.next_run_at && (
+                <span className="text-xs text-muted-foreground">
+                  Next: {new Date(task.next_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              )}
+              {task.last_run_at && (
+                <span className="text-xs text-muted-foreground">
+                  Last run: {new Date(task.last_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {canEdit && canConfigure && (
@@ -173,16 +181,18 @@ export function TaskCard({
               {expanded ? "Close" : "Configure"}
             </button>
           )}
-          <button
-            onClick={handleToggle}
-            disabled={!canEdit}
-            role="switch"
-            aria-checked={enabled}
-            aria-label={meta.label}
-            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
-          >
-            <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${enabled ? "translate-x-4" : "translate-x-0"}`} />
-          </button>
+          {!needsPro && (
+            <button
+              onClick={handleToggle}
+              disabled={!canEdit}
+              role="switch"
+              aria-checked={enabled}
+              aria-label={meta.label}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
+            >
+              <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${enabled ? "translate-x-4" : "translate-x-0"}`} />
+            </button>
+          )}
         </div>
       </div>
 
