@@ -115,6 +115,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Staff booked it, so the buyer hasn't seen the terms yet. Paying accepts them.
     const terms = toPay && !booking.buyer_agreed_at ? buyerTerms(!!booking.visit_postcode) : null;
 
+    // On both: either of the two events Stripe sends can record the payment.
+    const metadata = { booking_id: booking.id, ...(terms ? { buyer_agreed: "1" } : {}) };
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -129,10 +132,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         ),
         payment_intent_data: {
           application_fee_amount: platformFeePence(amountPence, effectiveFeePercent(org)),
-          metadata: { booking_id: booking.id },
+          metadata,
           receipt_email: booking.customer?.email ?? undefined,
         },
-        metadata: { booking_id: booking.id, ...(terms ? { buyer_agreed: "1" } : {}) },
+        metadata,
         ...(terms
           ? { custom_text: { submit: { message: `By paying, you agree to this: ${terms.sellerAgreed} ${terms.goAhead}` } } }
           : {}),

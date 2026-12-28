@@ -7,6 +7,7 @@ import {
   isVatTreatment,
   isLikelyUkVatNumber,
   lineTreatmentOf,
+  treatmentForCategory,
 } from "./vat";
 
 describe("isLikelyUkVatNumber", () => {
@@ -106,5 +107,13 @@ describe("computeInvoiceVat", () => {
   });
   it("empty lines are safe", () => {
     expect(computeInvoiceVat([], 0)).toEqual({ vatAmount: 0, effectiveRate: 0 });
+  });
+});
+
+describe("treatmentForCategory", () => {
+  it("takes MOT fees out of VAT, and puts them back when the category changes again", () => {
+    expect(treatmentForCategory("mot", "standard")).toBe("outside_scope");
+    expect(treatmentForCategory("brakes", "outside_scope")).toBe("standard");
+    expect(treatmentForCategory("brakes", "exempt")).toBe("exempt");
   });
 });

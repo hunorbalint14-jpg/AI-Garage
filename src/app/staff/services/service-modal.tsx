@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { VAT_TREATMENTS, VAT_TREATMENT_LABELS } from "@/lib/vat";
+import { VAT_TREATMENTS, VAT_TREATMENT_LABELS, isVatTreatment, treatmentForCategory, type VatTreatment } from "@/lib/vat";
 
 export type ServiceRow = {
   id: string;
@@ -33,9 +33,13 @@ function fmt(n: number | null) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceRow; offerPrePurchase: boolean; onDone: () => void }) {
+type FormOptions = { offerPrePurchase: boolean; vatRegistered: boolean };
+
+function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormOptions & { service?: ServiceRow; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [treatment, setTreatment] = useState<VatTreatment>(isVatTreatment(service?.vat_treatment) ? service.vat_treatment : "standard");
+  const [vatIncluded, setVatIncluded] = useState(service?.vat_included !== false);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,7 +61,7 @@ function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceR
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Category</Label>
-          <NativeSelect name="category" defaultValue={service?.category ?? "General"} disabled={pending}>
+          <NativeSelect name="category" defaultValue={service?.category ?? "general"} onChange={(e) => setTreatment(treatmentForCategory(e.target.value, treatment))} disabled={pending}>
             {CATEGORIES.map((c) => <option key={c} value={c.toLowerCase()}>{c}</option>)}
           </NativeSelect>
         </div>
@@ -69,22 +73,31 @@ function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceR
           <Label>Price (£)</Label>
           <Input name="price" type="number" min="0" step="0.01" placeholder="0.00" defaultValue={service?.price ?? ""} disabled={pending} />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label>VAT</Label>
-          <NativeSelect name="vatIncluded" defaultValue={service?.vat_included !== false ? "true" : "false"} disabled={pending}>
-            <option value="true">Price includes VAT</option>
-            <option value="false">Price ex-VAT</option>
-          </NativeSelect>
-        </div>
-        <div className="flex flex-col gap-1.5 col-span-2">
-          <Label>VAT treatment</Label>
-          <NativeSelect name="vatTreatment" defaultValue={service?.vat_treatment ?? "standard"} disabled={pending}>
-            {VAT_TREATMENTS.map((t) => (
-              <option key={t} value={t}>{VAT_TREATMENT_LABELS[t]}</option>
-            ))}
-          </NativeSelect>
-          <p className="text-xs text-muted-foreground">MOT test fees are outside the scope of VAT — no VAT is ever added to them.</p>
-        </div>
+        {/* Kept when hidden, so the prices are right if the garage registers later. */}
+        <input type="hidden" name="vatIncluded" value={String(vatIncluded)} />
+        <input type="hidden" name="vatTreatment" value={treatment} />
+        {vatRegistered && treatment === "standard" && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="service-vat-included">VAT</Label>
+            <NativeSelect id="service-vat-included" value={String(vatIncluded)} onChange={(e) => setVatIncluded(e.target.value === "true")} disabled={pending}>
+              <option value="true">Price includes VAT</option>
+              <option value="false">Price ex-VAT</option>
+            </NativeSelect>
+          </div>
+        )}
+        {vatRegistered && (
+          <div className="flex flex-col gap-1.5 col-span-2">
+            <Label htmlFor="service-vat-treatment">VAT treatment</Label>
+            <NativeSelect id="service-vat-treatment" value={treatment} onChange={(e) => setTreatment(e.target.value as VatTreatment)} disabled={pending}>
+              {VAT_TREATMENTS.map((t) => (
+                <option key={t} value={t}>{VAT_TREATMENT_LABELS[t]}</option>
+              ))}
+            </NativeSelect>
+            {treatment === "outside_scope" && (
+              <p className="text-xs text-muted-foreground">MOT test fees are outside the scope of VAT — no VAT is ever added to them.</p>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-1.5 col-span-2">
           <Label>Description</Label>
           <Input name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
@@ -114,7 +127,7 @@ function ServiceForm({ service, offerPrePurchase, onDone }: { service?: ServiceR
   );
 }
 
-export function ServiceCard({ service, offerPrePurchase }: { service: ServiceRow; offerPrePurchase: boolean }) {
+export function ServiceCard({ service, ...options }: FormOptions & { service: ServiceRow }) {
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -137,7 +150,7 @@ export function ServiceCard({ service, offerPrePurchase }: { service: ServiceRow
   if (editing) {
     return (
       <div className="rounded-xl border p-4">
-        <ServiceForm service={service} offerPrePurchase={offerPrePurchase} onDone={() => setEditing(false)} />
+        <ServiceForm service={service} {...options} onDone={() => setEditing(false)} />
       </div>
     );
   }
@@ -156,7 +169,7 @@ export function ServiceCard({ service, offerPrePurchase }: { service: ServiceRow
         </div>
         <div className="shrink-0 text-right">
           <p className="font-bold text-lg tabular-nums">{fmt(service.price)}</p>
-          <p className="text-xs text-muted-foreground">{service.duration_minutes} min · VAT {service.vat_included ? "incl." : "excl."}</p>
+          <p className="text-xs text-muted-foreground">{service.duration_minutes} min{options.vatRegistered && ` · ${(service.vat_treatment ?? "standard") === "standard" ? `VAT ${service.vat_included ? "incl." : "excl."}` : "No VAT"}`}</p>
         </div>
       </div>
       <div className="flex gap-2 pt-1 border-t">
@@ -170,7 +183,7 @@ export function ServiceCard({ service, offerPrePurchase }: { service: ServiceRow
   );
 }
 
-export function AddServiceButton({ offerPrePurchase }: { offerPrePurchase: boolean }) {
+export function AddServiceButton(options: FormOptions) {
   const [open, setOpen] = useState(false);
 
   if (!open) return <Button onClick={() => setOpen(true)}>+ Add service</Button>;
@@ -179,7 +192,7 @@ export function AddServiceButton({ offerPrePurchase }: { offerPrePurchase: boole
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-background border shadow-xl p-6">
         <h2 className="text-lg font-bold mb-4">New service</h2>
-        <ServiceForm offerPrePurchase={offerPrePurchase} onDone={() => setOpen(false)} />
+        <ServiceForm {...options} onDone={() => setOpen(false)} />
       </div>
     </div>
   );
