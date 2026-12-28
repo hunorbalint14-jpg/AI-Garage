@@ -300,7 +300,7 @@ export default async function BookingWidgetPage({
               {deferredContext.items.map((it, i) => (
                 <li key={i}>
                   {it.description}
-                  {it.price !== null && <span className="text-slate-400"> · £{it.price.toFixed(2)}</span>}
+                  {it.price !== null && <span className="text-slate-500"> · £{it.price.toFixed(2)}</span>}
                 </li>
               ))}
             </ul>
@@ -327,7 +327,7 @@ export default async function BookingWidgetPage({
             <ul className="mt-2 text-xs text-slate-600 list-disc list-inside">
               {quoteContext.items.map((it, i) => (
                 <li key={i}>
-                  {it.description} <span className="text-slate-400">· {it.type} · {it.quantity}×</span>
+                  {it.description} <span className="text-slate-500">· {it.type} · {it.quantity}×</span>
                 </li>
               ))}
             </ul>

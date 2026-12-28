@@ -193,7 +193,7 @@ export default async function MotHistoryPage({
           </div>
         )}
 
-        <p className="text-center text-xs text-gray-500">
+        <p className="text-center text-xs text-gray-400">
           Data from the DVSA MOT history service. Updated daily.
         </p>
       </main>

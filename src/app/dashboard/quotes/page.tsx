@@ -90,7 +90,7 @@ export default async function PortalQuotesPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-500">{title}</h2>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">{title}</h2>
       <div className="flex flex-col gap-2">{children}</div>
     </section>
   );

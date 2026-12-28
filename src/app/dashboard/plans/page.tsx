@@ -162,7 +162,7 @@ export default async function PlansPage({
 
       {memberships.length > 0 && (
         <section>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-500">Your memberships</h2>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Your memberships</h2>
           {totalSaved > 0 && (
             <p className="mb-3 text-sm text-gray-400">
               You&rsquo;ve saved{" "}
@@ -192,7 +192,7 @@ export default async function PlansPage({
 
                   {remaining.length > 0 && (
                     <div className="mt-3 border-t border-white/10 pt-3">
-                      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+                      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-400">
                         Included this period
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -202,7 +202,7 @@ export default async function PlansPage({
                             className={`rounded-lg border px-2.5 py-1 text-xs ${
                               it.remaining > 0
                                 ? "border-white/10 bg-white/[0.04] text-gray-300"
-                                : "border-white/5 text-gray-500"
+                                : "border-white/5 text-gray-400"
                             }`}
                           >
                             {it.name}: <span className="font-semibold tabular-nums">{it.remaining}</span> of {it.total} left
@@ -219,7 +219,7 @@ export default async function PlansPage({
       )}
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-500">Available plans</h2>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Available plans</h2>
         {plans.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-gray-400 backdrop-blur-sm">
             {org.name} has no membership plans yet.

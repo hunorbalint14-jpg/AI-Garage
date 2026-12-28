@@ -281,7 +281,7 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
           Book your visit online
         </Link>
       </section>
-      <footer className="border-t border-neutral-900 py-6 text-center text-xs text-neutral-500">
+      <footer className="border-t border-neutral-900 py-6 text-center text-xs text-neutral-400">
         <div className="flex items-center justify-center gap-4">
           <span>{site.org.name}</span>
           <Link href="/login" className="underline underline-offset-4 hover:text-neutral-300">

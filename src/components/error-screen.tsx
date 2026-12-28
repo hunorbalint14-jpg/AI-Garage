@@ -54,7 +54,7 @@ export function ErrorScreen({
         </div>
       )}
       {error.digest && (
-        <p className="mt-6 text-xs text-gray-500">
+        <p className="mt-6 text-xs text-gray-400">
           Error reference: <code className="font-mono">{error.digest}</code>
         </p>
       )}

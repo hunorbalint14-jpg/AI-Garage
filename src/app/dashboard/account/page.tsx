@@ -100,7 +100,7 @@ export default async function PortalAccountPage({
 
       {/* Balance */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-sm">
-        <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+        <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
           <Wallet className="h-4 w-4" /> Balance on account
         </div>
         <p className="mt-2 text-3xl font-bold tabular-nums">{fmt(balance.total)}</p>
@@ -119,7 +119,7 @@ export default async function PortalAccountPage({
               key={c.label}
               className={`rounded-xl border px-3 py-2 ${c.alert ? "border-red-500/30 bg-red-500/10" : "border-white/10 bg-white/[0.03]"}`}
             >
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">{c.label}</p>
+              <p className="text-[11px] uppercase tracking-wider text-gray-400">{c.label}</p>
               <p className={`mt-0.5 font-semibold tabular-nums ${c.alert ? "text-red-400" : ""}`}>{fmt(c.value)}</p>
             </div>
           ))}
@@ -137,7 +137,7 @@ export default async function PortalAccountPage({
 
       {/* Open invoices */}
       <section>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
           <Receipt className="h-4 w-4" /> Open invoices
         </h2>
         {openInvoices.length === 0 ? (
@@ -182,7 +182,7 @@ export default async function PortalAccountPage({
       {/* Statement */}
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Statement — {period.label}</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Statement — {period.label}</h2>
           <div className="flex items-center gap-1 text-sm">
             <Link
               href={`/dashboard/account?month=${shiftMonth(selected, -1)}`}
@@ -203,7 +203,7 @@ export default async function PortalAccountPage({
         <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-gray-500">
+              <tr className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-gray-400">
                 <th className="px-4 py-2.5 font-medium">Date</th>
                 <th className="px-4 py-2.5 font-medium">Detail</th>
                 <th className="px-4 py-2.5 text-right font-medium">Charged</th>
@@ -235,7 +235,7 @@ export default async function PortalAccountPage({
               ))}
               {statement.lines.length === 0 && (
                 <tr className="border-b border-white/5">
-                  <td className="px-4 py-3 text-center text-gray-500" colSpan={5}>
+                  <td className="px-4 py-3 text-center text-gray-400" colSpan={5}>
                     No activity this month.
                   </td>
                 </tr>
@@ -249,7 +249,7 @@ export default async function PortalAccountPage({
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-gray-400">
           Statements cover invoiced work only — jobs awaiting your monthly invoice appear once billed. Work history for
           each vehicle lives in{" "}
           <Link href="/dashboard/history" className="text-gray-300 underline underline-offset-2 hover:text-white">

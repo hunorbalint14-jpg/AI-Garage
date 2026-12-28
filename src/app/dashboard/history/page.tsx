@@ -72,10 +72,10 @@ export default async function ServiceHistoryPage() {
         <div className="flex flex-col gap-8">
           {[...groups.values()].map(({ vehicle, jobs: vehicleJobs }) => (
             <section key={vehicle?.id ?? "unknown"}>
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
                 <Car className="h-4 w-4" />
                 <span className="font-mono tracking-widest text-gray-300">{vehicle?.registration ?? "—"}</span>
-                <span className="font-sans normal-case tracking-normal text-gray-500">{vehicleName(vehicle)}</span>
+                <span className="font-sans normal-case tracking-normal text-gray-400">{vehicleName(vehicle)}</span>
               </h2>
               <div className="flex flex-col gap-2">
                 {vehicleJobs.map((job) => (

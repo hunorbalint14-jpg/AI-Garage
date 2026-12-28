@@ -110,7 +110,7 @@ export default async function PlanInvitePage({
 
   return (
     <Shell color={color}>
-      <p className="text-xs uppercase tracking-wider text-gray-500">{org.name}</p>
+      <p className="text-xs uppercase tracking-wider text-gray-400">{org.name}</p>
       <h1 className="mt-1 text-2xl font-bold">{plan.name}</h1>
       {plan.description && <p className="mt-2 text-sm text-gray-400">{plan.description}</p>}
       {perk && <p className="mt-2 text-sm font-medium">{perk}</p>}
@@ -125,7 +125,7 @@ export default async function PlanInvitePage({
 
       <SubscribeButtons slug={slug} token={t ?? ""} orgColor={color} monthly={monthly} annual={annual} />
 
-      <p className="mt-6 text-xs text-gray-500">
+      <p className="mt-6 text-xs text-gray-400">
         Secure card payment via Stripe. You can cancel anytime from your account.
       </p>
     </Shell>

@@ -92,7 +92,7 @@ export default async function BookingPaidPage({
             Payment of <span className="font-semibold text-gray-200">{amount}</span> received.
           </p>
         )}
-        {b?.customer?.email && <p className="mt-6 text-xs text-gray-500">We&apos;ve emailed your booking details.</p>}
+        {b?.customer?.email && <p className="mt-6 text-xs text-gray-400">We&apos;ve emailed your booking details.</p>}
         <a
           href={dashboardUrl}
           className="mt-6 inline-block text-sm font-semibold text-green-300 underline"

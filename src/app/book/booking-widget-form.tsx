@@ -59,7 +59,7 @@ type Props = {
 };
 
 const INPUT =
-  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
+  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
 
 function fmtGbp(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -81,10 +81,10 @@ function Stepper({ current }: { current: number }) {
           <span
             className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
               i < current
-                ? "text-green-600"
+                ? "text-green-700"
                 : i === current
                   ? "bg-gray-900 text-white"
-                  : "text-gray-400"
+                  : "text-gray-500"
             }`}
           >
             {i + 1} {label}
@@ -366,7 +366,7 @@ export function BookingWidgetForm({
           ) : (
             [...new Set(services.map((s) => s.category))].map((cat) => (
               <div key={cat} className="flex flex-col gap-1.5">
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
                   {cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </p>
                 {services
@@ -594,8 +594,8 @@ export function BookingWidgetForm({
         </div>
       </div>
 
-      <p className="text-center text-xs text-gray-400">
-        Powered by <span className="font-medium text-gray-500">AI Garage</span>
+      <p className="text-center text-xs text-gray-500">
+        Powered by <span className="font-medium">AI Garage</span>
       </p>
     </form>
   );

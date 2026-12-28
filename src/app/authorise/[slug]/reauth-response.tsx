@@ -71,7 +71,7 @@ export function ReauthResponse({
             onChange={(e) => setSignedName(e.target.value)}
             placeholder="Type your full name to authorise"
             autoComplete="name"
-            className="w-full rounded-lg border px-3 py-2.5 text-sm"
+            className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-slate-500"
             disabled={busy}
           />
           <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
@@ -113,7 +113,7 @@ export function ReauthResponse({
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             placeholder="Optional — tell the garage why (they'll call to talk it through)"
-            className="w-full rounded-lg border px-3 py-2 text-sm"
+            className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-slate-500"
             disabled={busy}
           />
           {error && <p className="text-sm text-red-600">{error}</p>}

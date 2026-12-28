@@ -80,7 +80,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             maxLength={1000}
-            className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white placeholder:text-gray-500 focus:border-white/20 focus:outline-none"
+            className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white placeholder:text-gray-400 focus:border-white/20 focus:outline-none"
             placeholder="e.g. I'd like to think about it"
           />
           <div className="flex gap-3">
