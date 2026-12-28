@@ -14,9 +14,8 @@ import { BayTimeline } from "./bay-timeline";
 
 const at = "2026-07-06T10:00:00.000Z";
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  render(
+function show() {
+  return render(
     <ConfirmProvider>
       <BayTimeline
         interactive
@@ -38,8 +37,15 @@ beforeEach(() => {
       />
     </ConfirmProvider>,
   );
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  show();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const block = () => screen.getByRole("link");
 const edge = () => block().querySelector(".cursor-ew-resize")!;
@@ -86,4 +92,15 @@ describe("BayTimeline", () => {
   it("says the status in the booking's name", () => {
     expect(block().getAttribute("aria-label")).toMatch(/AB12 CDE.*Alex Example, Scheduled$/);
   });
+});
+
+it.each([
+  ["a phone, where the now line is off the edge", 327, true],
+  ["a desktop, where it already shows", 1400, false],
+])("scrolls to the current time only when needed: %s", (_name, width, scrolls) => {
+  cleanup();
+  vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(600);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width);
+  const { container } = show();
+  expect(container.querySelector(".overflow-x-auto")!.scrollLeft > 0).toBe(scrolls);
 });
