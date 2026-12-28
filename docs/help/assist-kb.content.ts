@@ -368,7 +368,7 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["gdpr", "privacy", "delete customer", "data protection", "retention", "dpa"],
     body: [
       "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Compliance. Data retention length is configurable per organisation.",
-      "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. Erasing or deleting a customer also removes their AI receptionist chats.",
+      "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. A customer who has invoices can't be deleted, because invoices must be kept for tax: erase their personal details instead ('Erase PII' under Compliance on the customer's record). Erasing or deleting a customer also removes their AI receptionist chats.",
     ].join("\n"),
   },
   {
