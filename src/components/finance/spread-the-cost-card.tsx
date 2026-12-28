@@ -12,7 +12,7 @@ import { onBrandColor } from "@/lib/brand-color";
 // sent to Bumper's hosted checkout.
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-0";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-offset-0";
 
 type Props = {
   start: (address: FinanceAddressInput) => Promise<StartFinanceResult>;
@@ -56,7 +56,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
             check — no impact on your credit score.
           </span>
         </span>
-        <span className="text-slate-400 text-sm">{open ? "−" : "+"}</span>
+        <span className="text-slate-500 text-sm">{open ? "−" : "+"}</span>
       </button>
 
       {open && (
@@ -119,7 +119,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
           >
             {pending ? "Starting…" : "Check eligibility with Bumper"}
           </button>
-          <p className="text-[11px] text-slate-400 text-center">
+          <p className="text-[11px] text-slate-500 text-center">
             Finance is provided by Bumper International Ltd, authorised and regulated by the FCA.
             Subject to status; terms apply.
           </p>

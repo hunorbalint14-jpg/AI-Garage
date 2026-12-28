@@ -182,7 +182,7 @@ export function CheckResponse({
               onChange={(e) => setSignedName(e.target.value)}
               placeholder="Type your full name to authorise"
               autoComplete="name"
-              className="w-full rounded-lg border px-3 py-2.5 text-sm"
+              className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-slate-500"
               disabled={busy}
             />
             <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
@@ -223,7 +223,7 @@ export function CheckResponse({
               onChange={(e) => setReason(e.target.value)}
               rows={2}
               placeholder="Optional — tell the garage why (helps them help you next time)"
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+              className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-slate-500"
               disabled={busy}
             />
             <div className="flex gap-2">

@@ -262,7 +262,7 @@ export default async function CustomerDashboard() {
 
         {/* Vehicles */}
         <section>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-2">
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
             <Car className="h-4 w-4" /> Your vehicles
           </h2>
           {!customer ? (
@@ -289,7 +289,7 @@ export default async function CustomerDashboard() {
         {/* Upcoming bookings */}
         {bookings.length > 0 && (
           <section>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-2">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
               <CalendarDays className="h-4 w-4" /> Upcoming
             </h2>
             <div className="flex flex-col gap-3">
@@ -326,7 +326,7 @@ export default async function CustomerDashboard() {
         {/* Trade account balance (#504) */}
         {acctBalance && (
           <section>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-2">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
               <Wallet className="h-4 w-4" /> Your account
             </h2>
             <Link
@@ -351,7 +351,7 @@ export default async function CustomerDashboard() {
         {/* Invoices */}
         {invoices.length > 0 && (
           <section>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-2">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
               <Receipt className="h-4 w-4" /> Recent invoices
             </h2>
             <div className="flex flex-col gap-2">

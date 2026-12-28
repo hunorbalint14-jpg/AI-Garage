@@ -135,7 +135,7 @@ export default async function CustomerInvoicePage({
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Invoice</p>
+            <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Invoice</p>
             <h1 className="text-2xl font-bold font-mono">{invoice.invoice_number}</h1>
             <p className="text-sm text-gray-400 mt-1">{org.name}</p>
           </div>
@@ -146,15 +146,15 @@ export default async function CustomerInvoicePage({
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 grid grid-cols-1 gap-3 text-sm backdrop-blur-sm sm:grid-cols-3 sm:gap-4">
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Bill to</p>
+            <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Bill to</p>
             <p className="font-semibold">{customer.full_name ?? "—"}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Issued</p>
+            <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Issued</p>
             <p>{fmtDate(invoice.issued_at)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Due</p>
+            <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Due</p>
             <p className={computedStatus === "overdue" ? "font-semibold text-red-400" : ""}>{fmtDate(invoice.due_at)}</p>
             {invoice.paid_at && <p className="text-xs text-green-400 mt-1">Paid {fmtDate(invoice.paid_at)}</p>}
           </div>
@@ -164,14 +164,14 @@ export default async function CustomerInvoicePage({
           <table className="w-full text-sm">
             <thead className="border-b border-white/10">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Description</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Qty</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Total</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-400">Description</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-400">Qty</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-400">Total</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
-                <tr><td colSpan={3} className="px-4 py-4 text-center text-gray-500 text-sm">No line items</td></tr>
+                <tr><td colSpan={3} className="px-4 py-4 text-center text-gray-400 text-sm">No line items</td></tr>
               ) : items.map((it) => (
                 <tr key={it.id} className="border-t border-white/5">
                   <td className="px-4 py-3">

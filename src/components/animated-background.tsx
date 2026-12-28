@@ -1,3 +1,5 @@
+import { onBrandColor } from "@/lib/brand-color";
+
 type Props = {
   brandColor?: string;
   intensity?: "default" | "strong" | "none";
@@ -9,9 +11,10 @@ export function AnimatedBackground({
 }: Props) {
   if (intensity === "none") return null;
 
-  const op = intensity === "strong" ? [0.55, 0.40, 0.32] : [0.35, 0.22, 0.18];
-
   if (brandColor) {
+    // A pale brand colour glows so brightly that the grey text on top of it can't be read.
+    const dim = onBrandColor(brandColor) === "#ffffff" ? 1 : 0.4;
+    const op = (intensity === "strong" ? [0.55, 0.40, 0.32] : [0.35, 0.22, 0.18]).map((o) => o * dim);
     return (
       <div
         className="fixed inset-0 pointer-events-none overflow-hidden z-0"

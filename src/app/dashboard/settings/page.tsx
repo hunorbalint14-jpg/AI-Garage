@@ -58,7 +58,7 @@ export default async function PortalSettingsPage() {
       </div>
 
       <section>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
           <Mail className="h-4 w-4" /> Contact preferences
         </h2>
         <ContactPrefsForm
@@ -72,7 +72,7 @@ export default async function PortalSettingsPage() {
 
       {branches.length > 1 && (
         <section>
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
             <MapPin className="h-4 w-4" /> Home garage
           </h2>
           <p className="mb-2 text-sm text-gray-400">The branch you usually visit.</p>

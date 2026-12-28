@@ -78,7 +78,7 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
         rows={3}
         maxLength={2000}
         placeholder="Anything you'd like to add? (optional)"
-        className="w-full rounded-lg border border-gray-300 p-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2"
+        className="w-full rounded-lg border border-gray-300 p-3 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2"
         style={{ ["--tw-ring-color" as string]: accent }}
       />
 

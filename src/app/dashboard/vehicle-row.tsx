@@ -83,7 +83,7 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
               ] as const
             ).map(([label, date, days]) => (
               <div key={label} className="rounded-xl bg-white/5 p-3">
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{label}</p>
                 <p className="font-semibold">{formatDate(date)}</p>
                 {days !== null && (
                   <p className={`mt-1 text-xs font-medium ${DUE_CLASS[dueUrgency(days)]}`}>

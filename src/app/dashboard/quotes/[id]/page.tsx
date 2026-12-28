@@ -90,7 +90,7 @@ export default async function PortalQuoteDetailPage({
       </div>
 
       <div>
-        <p className="mb-1 text-xs uppercase tracking-wider text-gray-500">Quote</p>
+        <p className="mb-1 text-xs uppercase tracking-wider text-gray-400">Quote</p>
         <h1 className="text-2xl font-bold">{detail.title || "Quote"}</h1>
       </div>
 
@@ -120,7 +120,7 @@ export default async function PortalQuoteDetailPage({
         (videoUrl ? (
           <video controls preload="metadata" playsInline src={videoUrl} className="w-full rounded-lg border border-white/10 bg-black" />
         ) : (
-          <p className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-500">
+          <p className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400">
             <Video className="mr-1 inline h-3 w-3" /> Inspection video is no longer available.
           </p>
         ))}
@@ -130,7 +130,7 @@ export default async function PortalQuoteDetailPage({
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td className="px-4 py-4 text-center text-gray-500">No items.</td>
+                <td className="px-4 py-4 text-center text-gray-400">No items.</td>
               </tr>
             ) : (
               items.map((it) => (

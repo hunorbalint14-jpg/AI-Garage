@@ -76,10 +76,10 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
   if (cancelled) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
-        <p className="text-sm text-gray-500 line-through">
+        <p className="text-sm text-gray-400 line-through">
           {typeLabel(booking.type)} — {new Date(booking.scheduled_at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
         </p>
-        <p className="text-xs text-gray-500 mt-1">Cancelled</p>
+        <p className="text-xs text-gray-400 mt-1">Cancelled</p>
         {cancelled.refundDue && (
           <p className="mt-2 text-sm text-gray-300">
             You paid {cancelled.refundDue} online, so a refund is due. The garage will arrange it.
@@ -103,7 +103,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
             {booking.vehicle ? (
               booking.vehicle.registration
             ) : (
-              <span className="text-gray-500">No vehicle on file</span>
+              "No vehicle on file"
             )}
             {branchLine && ` · ${branchLine}`}
           </p>
@@ -134,7 +134,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
           >
             Complete payment →
           </a>
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-gray-400">
             Your slot is held until the payment completes.
           </span>
         </div>
@@ -177,7 +177,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
       )}
 
       {!actionable && !unpaid && (
-        <p className="mt-3 text-xs text-gray-500">
+        <p className="mt-3 text-xs text-gray-400">
           Work on this booking has started — {garagePhone ? `call us on ${garagePhone}` : "contact the garage"} if
           you need to make changes.
         </p>

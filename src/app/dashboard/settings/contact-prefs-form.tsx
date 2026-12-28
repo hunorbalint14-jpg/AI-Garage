@@ -101,7 +101,7 @@ export function ContactPrefsForm({
         disabled={!hasPhone}
       />
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         These control marketing only. You&apos;ll still receive essential service messages — MOT/service reminders, invoices and quote updates.
       </p>
 

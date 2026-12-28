@@ -19,7 +19,7 @@ const THEME = {
   light: {
     dayIdle: "border-gray-200 bg-white text-gray-900 hover:border-gray-400",
     dayClosed: "border-gray-200 bg-gray-50 text-gray-300",
-    dayLabel: "text-gray-400",
+    dayLabel: "text-gray-500",
     slotIdle: "border-gray-200 bg-white text-gray-900 hover:border-gray-400",
     slotTaken: "border-gray-100 bg-gray-50 text-gray-300 line-through",
     helper: "text-gray-500",
@@ -28,7 +28,7 @@ const THEME = {
   dark: {
     dayIdle: "border-white/15 bg-white/[0.03] text-white hover:border-white/40",
     dayClosed: "border-white/10 bg-transparent text-white/25",
-    dayLabel: "text-white/40",
+    dayLabel: "text-white/60",
     slotIdle: "border-white/15 bg-white/[0.03] text-white hover:border-white/40",
     slotTaken: "border-white/5 bg-transparent text-white/25 line-through",
     helper: "text-white/50",

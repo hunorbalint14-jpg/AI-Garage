@@ -203,7 +203,7 @@ export function QuoteResponse({
           placeholder="e.g. Too expensive right now, or I want a second opinion."
           rows={3}
           disabled={pending}
-          className="w-full rounded-md border px-3 py-2 text-sm"
+          className="w-full rounded-md border px-3 py-2 text-sm placeholder:text-slate-500"
         />
         <div className="flex gap-2">
           <button
@@ -258,12 +258,12 @@ export function QuoteResponse({
                       className="mt-1 h-4 w-4"
                     />
                     <div className="flex-1 text-sm">
-                      <div className={checked ? "" : "line-through text-slate-400"}>{it.description}{noVatLabel(it)}</div>
+                      <div className={checked ? "" : "line-through text-slate-500"}>{it.description}{noVatLabel(it)}</div>
                       <div className="text-xs text-slate-500 capitalize">
                         {it.type} · {it.quantity} × {formatGBP(it.unit_price)}
                       </div>
                     </div>
-                    <div className={`text-sm tabular-nums ${checked ? "" : "line-through text-slate-400"}`}>
+                    <div className={`text-sm tabular-nums ${checked ? "" : "line-through text-slate-500"}`}>
                       {formatGBP(it.quantity * it.unit_price)}
                     </div>
                   </label>
@@ -292,7 +292,7 @@ export function QuoteResponse({
           onChange={(e) => setSignedName(e.target.value)}
           placeholder="Type your full name to authorise"
           autoComplete="name"
-          className="w-full rounded-md border px-3 py-2.5 text-sm"
+          className="w-full rounded-md border px-3 py-2.5 text-sm placeholder:text-slate-500"
           disabled={pending}
         />
         <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">

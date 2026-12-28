@@ -133,7 +133,7 @@ export default async function ServiceHistoryDetailPage({
       </div>
 
       <div>
-        <p className="mb-1 text-xs uppercase tracking-wider text-gray-500">Service record</p>
+        <p className="mb-1 text-xs uppercase tracking-wider text-gray-400">Service record</p>
         <h1 className="text-2xl font-bold">{job.description || "Service"}</h1>
         <p className="mt-1 text-sm text-gray-400">
           {fmtDate(job.completed_at ?? job.created_at)}
@@ -149,14 +149,14 @@ export default async function ServiceHistoryDetailPage({
 
       {/* Work carried out */}
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
           <Wrench className="h-4 w-4" /> Work carried out
         </div>
         <table className="w-full text-sm">
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td className="px-4 py-4 text-center text-sm text-gray-500">No line items recorded.</td>
+                <td className="px-4 py-4 text-center text-sm text-gray-400">No line items recorded.</td>
               </tr>
             ) : (
               items.map((it) => (
@@ -187,7 +187,7 @@ export default async function ServiceHistoryDetailPage({
         return (
           <section key={q.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
             <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
                 <Video className="h-4 w-4" /> {q.title || "Vehicle inspection"}
               </span>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${quoteStatusStyle[q.status] ?? "bg-blue-500/20 text-blue-400"}`}>
@@ -200,7 +200,7 @@ export default async function ServiceHistoryDetailPage({
                 (url ? (
                   <video controls preload="metadata" playsInline src={url} className="w-full rounded-lg border border-white/10 bg-black" />
                 ) : (
-                  <p className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-500">Inspection video is no longer available.</p>
+                  <p className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400">Inspection video is no longer available.</p>
                 ))}
               {qItems.length > 0 && (
                 <table className="w-full text-sm">
@@ -229,7 +229,7 @@ export default async function ServiceHistoryDetailPage({
       {/* Latest tyre check */}
       {tyre && (
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
             <Gauge className="h-4 w-4" /> Tyre tread — {fmtDate(tyre.checked_at)}
           </div>
           <div className="grid grid-cols-2 gap-3 p-4 text-sm sm:grid-cols-4">
@@ -242,7 +242,7 @@ export default async function ServiceHistoryDetailPage({
               const low = t.depth !== null && t.depth < 3;
               return (
                 <div key={t.label} className="rounded-xl bg-white/5 p-3">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{t.label}</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{t.label}</p>
                   <p className={`font-semibold ${low ? "text-red-400" : ""}`}>{t.depth !== null ? `${t.depth} mm` : "—"}</p>
                   {t.replaced && <p className="mt-1 text-xs text-green-400">Replaced</p>}
                 </div>

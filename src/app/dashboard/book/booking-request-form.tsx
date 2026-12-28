@@ -92,7 +92,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
   const willPayNow = paymentsEnabled && visit.ready && totalPence > 0;
 
   const inputClass =
-    "w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-white/30 transition-colors [&>option]:bg-[#0d1525] [&>option]:text-white";
+    "w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-white/30 transition-colors [&>option]:bg-[#0d1525] [&>option]:text-white";
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -135,7 +135,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {locations.length > 1 ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="book-branch" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Branch</label>
+          <label htmlFor="book-branch" className="text-xs font-semibold uppercase tracking-wider text-gray-400">Branch</label>
           <select
             id="book-branch"
             name="locationId"
@@ -155,7 +155,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
 
       {!forBuyer && (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="book-vehicle" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Vehicle</label>
+          <label htmlFor="book-vehicle" className="text-xs font-semibold uppercase tracking-wider text-gray-400">Vehicle</label>
           <select id="book-vehicle" name="vehicleId" defaultValue={defaultVehicleId} disabled={pending} className={inputClass}>
             <option value="">— No specific vehicle —</option>
             {vehicles.map((v) => (
@@ -169,7 +169,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="book-type" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Appointment type</label>
+        <label htmlFor="book-type" className="text-xs font-semibold uppercase tracking-wider text-gray-400">Appointment type</label>
         <select
           id="book-type"
           name="serviceId"
@@ -204,7 +204,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
 
       {forBuyer && (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="buyers-car" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+          <label htmlFor="buyers-car" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
             Registration of the car you want to buy
           </label>
           <input
@@ -224,14 +224,14 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         disabled={pending}
         classes={{
           input: inputClass,
-          label: "text-xs font-semibold uppercase tracking-wider text-gray-500",
+          label: "text-xs font-semibold uppercase tracking-wider text-gray-400",
           text: "text-sm text-gray-300",
           panel: "rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-gray-200",
         }}
       />
 
       <fieldset disabled={pending} className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Date &amp; time</legend>
+        <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Date &amp; time</legend>
         <SlotPicker
           key={`${locationId}-${serviceId}-${visit.visit}`}
           visit={visit.visit}
@@ -246,7 +246,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
       </fieldset>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="book-notes" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Notes (optional)</label>
+        <label htmlFor="book-notes" className="text-xs font-semibold uppercase tracking-wider text-gray-400">Notes (optional)</label>
         <textarea
           id="book-notes"
           name="notes"

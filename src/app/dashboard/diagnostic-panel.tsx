@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Search } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import Link from "next/link";
 import { runCustomerDiagnostic } from "./diagnostic-actions";
@@ -29,7 +30,7 @@ const URGENCY_LABEL = {
 const PROB_STYLE = {
   likely: "text-white font-semibold",
   possible: "text-gray-300",
-  unlikely: "text-gray-500",
+  unlikely: "text-gray-400",
 };
 
 export function DiagnosticPanel({ vehicles, orgColor }: Props) {
@@ -61,8 +62,8 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
 
   return (
     <section>
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-2">
-        🔍 Diagnose a problem
+      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+        <Search className="h-4 w-4" /> Diagnose a problem
       </h2>
 
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-sm flex flex-col gap-4">
@@ -83,7 +84,7 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
         )}
 
         <textarea
-          className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-white/30 resize-none disabled:opacity-50"
+          className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-white/30 resize-none disabled:opacity-50"
           rows={3}
           placeholder="Describe the problem… e.g. 'grinding noise when braking at low speed', 'engine warning light came on', 'car pulls to the left'"
           value={symptom}
@@ -114,11 +115,11 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
 
             {/* Likely causes */}
             <div>
-              <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Likely causes</p>
+              <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Likely causes</p>
               <ul className="flex flex-col gap-1.5">
                 {result.likelyCauses.map((c, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
-                    <span className="text-gray-600 mt-0.5 shrink-0">
+                    <span className="text-gray-400 mt-0.5 shrink-0">
                       {c.probability === "likely" ? "●" : c.probability === "possible" ? "◐" : "○"}
                     </span>
                     <span className={PROB_STYLE[c.probability]}>{c.cause}</span>
@@ -130,11 +131,11 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
             {/* Cost + action */}
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-xs text-gray-500 mb-1">Estimated cost</p>
+                <p className="text-xs text-gray-400 mb-1">Estimated cost</p>
                 <p className="font-semibold text-white">{result.estimatedCost}</p>
               </div>
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-xs text-gray-500 mb-1">Recommended</p>
+                <p className="text-xs text-gray-400 mb-1">Recommended</p>
                 <p className="text-gray-300 text-xs leading-relaxed">{result.recommendedAction}</p>
               </div>
             </div>
