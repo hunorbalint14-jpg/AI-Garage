@@ -33,6 +33,8 @@ const STATUS_TONE: Record<string, WorkshopTone> = {
   sent: "blue",
   paid: "green",
   overdue: "red",
+  part_refunded: "amber",
+  refunded: "purple",
 };
 
 function fmt(n: number) {
@@ -107,7 +109,7 @@ export default async function InvoicesPage({
 
   const rows = (invoices ?? []).map((inv) => {
     const status =
-      inv.status !== "paid" && new Date(inv.due_at) < new Date() ? "overdue" : inv.status;
+      inv.status === "sent" && new Date(inv.due_at) < new Date() ? "overdue" : inv.status;
     return { ...inv, computedStatus: status };
   });
 
@@ -203,7 +205,7 @@ export default async function InvoicesPage({
                   </td>
                   <td className="px-4 py-2">
                     <WorkshopBadge tone={STATUS_TONE[inv.computedStatus] ?? "neutral"}>
-                      {inv.computedStatus}
+                      {inv.computedStatus.replace(/_/g, " ")}
                     </WorkshopBadge>
                   </td>
                   <td className="px-4 py-2 text-right">
