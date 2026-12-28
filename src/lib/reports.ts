@@ -146,6 +146,7 @@ export function utilisationSummary(input: UtilisationInput): UtilisationSummary 
 
 export type PaidInvoiceLite = { subtotal: number; vat_amount: number; total: number };
 
+// Takes rows of the `takings` view, where a refund is a negative row.
 export function vatSummary(invoices: PaidInvoiceLite[]): { net: number; vat: number; gross: number; count: number } {
   let net = 0, vat = 0, gross = 0;
   for (const inv of invoices) {
@@ -153,7 +154,7 @@ export function vatSummary(invoices: PaidInvoiceLite[]): { net: number; vat: num
     vat += Number(inv.vat_amount) || 0;
     gross += Number(inv.total) || 0;
   }
-  return { net: round2(net), vat: round2(vat), gross: round2(gross), count: invoices.length };
+  return { net: round2(net), vat: round2(vat), gross: round2(gross), count: invoices.filter((i) => i.total > 0).length };
 }
 
 // --- Reporting period -----------------------------------------------------

@@ -58,6 +58,14 @@ describe("rollupProductivity", () => {
 });
 
 describe("vatSummary", () => {
+  it("takes refunds off without counting them as invoices", () => {
+    expect(
+      vatSummary([
+        { subtotal: 100, vat_amount: 20, total: 120 },
+        { subtotal: -10, vat_amount: -2, total: -12 },
+      ]),
+    ).toEqual({ net: 90, vat: 18, gross: 108, count: 1 });
+  });
   it("sums net/vat/gross over paid invoices", () => {
     expect(
       vatSummary([

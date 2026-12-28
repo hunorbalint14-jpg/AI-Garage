@@ -582,8 +582,8 @@ export function FleetSection({
       />
 
       <section className="rounded-[12px] border border-ws-border bg-ws-card px-[18px] py-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="flex items-baseline gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
             <h2 className={SECTION_LABEL_CLASS}>Loan diary — this week</h2>
             {/* Adding a car and taking one off the fleet live here — this is
                 the only route to them, so it has to read as a button. */}
@@ -728,8 +728,8 @@ export function FleetSection({
           </div>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-[168px_minmax(0,1fr)] items-center gap-x-3">
-              <div />
+            <div className="mt-3 grid items-center gap-x-3 gap-y-1 sm:grid-cols-[168px_minmax(0,1fr)]">
+              <div className="hidden sm:block" />
               <div className="flex">
                 {dayCells.map((d, i) => (
                   <div
@@ -750,7 +750,7 @@ export function FleetSection({
               {lanes.map(({ car, bars }) => (
                 <div
                   key={car.id}
-                  className="grid grid-cols-[168px_minmax(0,1fr)] items-center gap-x-3"
+                  className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[168px_minmax(0,1fr)]"
                   style={car.active ? undefined : { opacity: 0.45 }}
                 >
                   <div className="flex min-w-0 items-center gap-2">

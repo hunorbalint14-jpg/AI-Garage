@@ -192,7 +192,7 @@ export function LoansSection({
 
   return (
     <div
-      className="grid grid-cols-[1.15fr_1fr] items-start gap-5"
+      className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]"
       style={{ "--brand": brandColor } as React.CSSProperties}
     >
       <section className="flex min-w-0 flex-col gap-2.5">
