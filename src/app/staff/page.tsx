@@ -13,6 +13,7 @@ import { loadTyreCareMetrics } from "@/lib/tyre-care-metrics-data";
 import type { TyreCareMetrics } from "@/lib/tyre-care-metrics";
 import { BayTimeline } from "@/components/staff/workshop/bay-timeline";
 import { WeeklyChart } from "@/components/staff/dashboard/weekly-chart";
+import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
 import { AttentionQueue } from "@/components/staff/dashboard/attention-queue";
 import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
 import { MyDay } from "@/components/staff/dashboard/my-day";
@@ -176,7 +177,8 @@ async function DashboardContent() {
   const totalCustomers = stats.total_customers;
   const totalVehicles = stats.total_vehicles;
   const remindersMonth = stats.reminders_month;
-  const attentionVehicles = stats.attention_vehicles;
+  const vehicleBookings = await fetchVehicleBookings(admin, stats.attention_vehicles.map((v) => v.id));
+  const attentionVehicles = stats.attention_vehicles.map((v) => ({ ...v, booked: bookedWork(vehicleBookings.get(v.id)) }));
   const openInvoicesCount = stats.invoices_open.draft_count + stats.invoices_open.sent_count;
   const openInvoicesValue = Number(stats.invoices_open.draft_total) + Number(stats.invoices_open.sent_total);
   const activeJobs = stats.active_jobs;

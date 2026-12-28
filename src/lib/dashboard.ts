@@ -14,6 +14,8 @@ export type AttentionVehicle = {
   mot_expiry: string | null;
   service_due: string | null;
   customer: { id: string; full_name: string | null } | null;
+  /** When it's booked in for that work. */
+  booked?: { mot: string | null; service: string | null };
 };
 
 export type BookingSlot = {
@@ -224,7 +226,15 @@ export function fmtGBP(n: number): string {
   }).format(n);
 }
 
-// Overdue = MOT or service past due; urgent = due within 14 days and not
+/** Days until each is due. Null when there's no date, or it's already booked in for it. */
+export function daysToArrange(v: AttentionVehicle, nowMs: number = Date.now()): { mot: number | null; service: number | null } {
+  return {
+    mot: v.mot_expiry && !v.booked?.mot ? dueDays(v.mot_expiry, nowMs) : null,
+    service: v.service_due && !v.booked?.service ? dueDays(v.service_due, nowMs) : null,
+  };
+}
+
+// Overdue = MOT or service past due and not booked in; urgent = due within 14 days and not
 // already overdue. Mutually exclusive; remaining attention vehicles are
 // "upcoming" (due within the RPC's 60-day window).
 export function classifyAttention(
@@ -232,13 +242,11 @@ export function classifyAttention(
   nowMs: number = Date.now(),
 ): { overdue: AttentionVehicle[]; urgent: AttentionVehicle[] } {
   const overdue = vehicles.filter((v) => {
-    const m = v.mot_expiry ? dueDays(v.mot_expiry, nowMs) : null;
-    const s = v.service_due ? dueDays(v.service_due, nowMs) : null;
+    const { mot: m, service: s } = daysToArrange(v, nowMs);
     return (m !== null && m < 0) || (s !== null && s < 0);
   });
   const urgent = vehicles.filter((v) => {
-    const m = v.mot_expiry ? dueDays(v.mot_expiry, nowMs) : null;
-    const s = v.service_due ? dueDays(v.service_due, nowMs) : null;
+    const { mot: m, service: s } = daysToArrange(v, nowMs);
     return (
       !overdue.includes(v) &&
       ((m !== null && m >= 0 && m <= 14) || (s !== null && s >= 0 && s <= 14))
