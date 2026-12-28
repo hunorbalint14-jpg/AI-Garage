@@ -20,12 +20,15 @@ export function MfaNudge({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+    <div className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200 sm:py-3">
       <ShieldAlert className="h-5 w-5 shrink-0 text-amber-400" />
       <span className="flex-1 leading-snug">
-        Secure your account: set up two-factor sign-in with a passkey before it becomes required.{" "}
+        <span className="hidden sm:inline">
+          Secure your account: set up two-factor sign-in with a passkey before it becomes required.{" "}
+        </span>
         <Link href="/staff/mfa" className="font-semibold text-amber-100 underline underline-offset-2 hover:text-white">
-          Set it up
+          <span className="sm:hidden">Set up two-factor sign-in</span>
+          <span className="hidden sm:inline">Set it up</span>
         </Link>
       </span>
       <button
