@@ -16,6 +16,7 @@ import { recordWebhookDelivery } from "@/lib/platform/webhooks";
 import { decidePlanFunding } from "@/lib/plan-funding";
 import { applyAccountPayment } from "@/lib/account-payments";
 import { logAudit } from "@/lib/audit";
+import { recordInvoicePayment } from "@/lib/invoice-payment";
 import { paymentIsBound, type PaymentTargetKind } from "@/lib/stripe-payment-binding";
 
 export const runtime = "nodejs";
@@ -393,28 +394,16 @@ async function handleStripeEvent(
       }
 
       if (invoiceId && (await bound("invoice", invoiceId, session.amount_total))) {
-        const { count } = must("invoice paid", await admin
-          .from("invoices")
-          .update(
-            {
-              status: "paid",
-              paid_at: new Date().toISOString(),
-              stripe_paid_at: new Date().toISOString(),
-              stripe_paid_amount_pence: session.amount_total ?? null,
-              stripe_payment_intent_id: paymentIntentId,
-              stripe_checkout_session_id: session.id,
-            },
-            { count: "exact" },
-          )
-          .eq("id", invoiceId));
-        console.log("[stripe-webhook] checkout.session.completed invoice", {
-          invoiceId,
-          rowsUpdated: count,
+        const settled = await recordInvoicePayment(admin, invoiceId, {
+          paymentIntentId,
+          pence: session.amount_total ?? null,
+          sessionId: session.id,
         });
+        console.log("[stripe-webhook] checkout.session.completed invoice", { invoiceId, settled });
 
         // Push payment to the accounting provider so the invoice is
         // marked paid there too.
-        if (count && count > 0) {
+        if (settled) {
           try {
             await pushPaymentToAccounting({
               invoiceId,
@@ -456,29 +445,16 @@ async function handleStripeEvent(
       const invoiceId = pi.metadata?.invoice_id;
       const bookingId = pi.metadata?.booking_id;
       if (invoiceId && (await bound("invoice", invoiceId, pi.amount_received ?? pi.amount))) {
-        const { count } = must("invoice paid", await admin
-          .from("invoices")
-          .update(
-            {
-              status: "paid",
-              paid_at: new Date().toISOString(),
-              stripe_paid_at: new Date().toISOString(),
-              stripe_paid_amount_pence: pi.amount_received ?? pi.amount ?? null,
-              stripe_payment_intent_id: pi.id,
-            },
-            { count: "exact" },
-          )
-          .eq("id", invoiceId)
-          .neq("status", "paid"));
-        console.log("[stripe-webhook] payment_intent.succeeded invoice", {
-          invoiceId,
-          rowsUpdated: count,
+        const settled = await recordInvoicePayment(admin, invoiceId, {
+          paymentIntentId: pi.id,
+          pence: pi.amount_received ?? pi.amount ?? null,
         });
+        console.log("[stripe-webhook] payment_intent.succeeded invoice", { invoiceId, settled });
 
         // Same push the checkout.session.completed path does — this route
         // previously marked the invoice paid locally with no provider
         // payment, leaving the accounting package showing it unpaid.
-        if (count && count > 0) {
+        if (settled) {
           try {
             await pushPaymentToAccounting({
               invoiceId,

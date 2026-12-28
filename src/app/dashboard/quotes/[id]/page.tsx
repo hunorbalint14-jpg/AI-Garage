@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { unpaidDeposit } from "@/lib/quote-deposit-pay";
+import { noVatLabel } from "@/lib/quote-service-shared";
 import { PortalShell } from "../../portal-shell";
 import { QuoteResponseOwner } from "./quote-response-owner";
 
@@ -21,7 +22,7 @@ type QuoteDetail = {
   deposit_pct: number | null;
   deposit_amount: number | null;
 };
-type Item = { id: string; description: string; type: string; quantity: number; unit_price: number; sort_order: number };
+type Item = { id: string; description: string; type: string; quantity: number; unit_price: number; no_vat: boolean; sort_order: number };
 
 function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -61,7 +62,7 @@ export default async function PortalQuoteDetailPage({
       .select("id, title, description, video_path, status, subtotal, vat_amount, total, deposit_required, deposit_pct, deposit_amount")
       .eq("id", quote.id)
       .maybeSingle(),
-    admin.from(itemsTable).select("id, description, type, quantity, unit_price, sort_order").eq("quote_id", quote.id).order("sort_order", { ascending: true }),
+    admin.from(itemsTable).select("id, description, type, quantity, unit_price, no_vat, sort_order").eq("quote_id", quote.id).order("sort_order", { ascending: true }),
   ]);
 
   const detail = detailRes.data as QuoteDetail | null;
@@ -130,7 +131,7 @@ export default async function PortalQuoteDetailPage({
             ) : (
               items.map((it) => (
                 <tr key={it.id} className="border-t border-white/5 first:border-t-0">
-                  <td className="px-4 py-3">{it.description}</td>
+                  <td className="px-4 py-3">{it.description}{noVatLabel(it)}</td>
                   <td className="px-4 py-3 capitalize text-gray-400">{it.type}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-gray-400">×{it.quantity}</td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">{fmt(it.quantity * it.unit_price)}</td>

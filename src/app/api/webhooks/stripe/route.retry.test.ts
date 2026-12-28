@@ -39,9 +39,9 @@ function setup(events: Record<string, unknown>[] = []) {
     if (table === "invoices" && updatesFail) {
       chain.update = () => {
         const failed: Record<string, unknown> = {
-          then: (ok: (v: unknown) => unknown) => Promise.resolve({ count: null, error: { message: "db down" } }).then(ok),
+          then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: null, error: { message: "db down" } }).then(ok),
         };
-        failed.eq = failed.neq = () => failed;
+        failed.eq = failed.in = failed.select = () => failed;
         return failed as never;
       };
     }

@@ -494,10 +494,19 @@ export async function refundInvoice(
     const acct = (org as { stripe_account_id: string | null } | null)?.stripe_account_id;
     if (!acct) return { error: "The garage's Stripe account isn't connected." };
     try {
-      const refund = await stripe.refunds.create(
-        { payment_intent: inv.stripe_payment_intent_id, amount: grossPence, metadata: { invoice_id: invoiceId } },
-        { stripeAccount: acct },
-      );
+      // Same refund, same key: two clicks, or a try again after our save failed, refund once.
+      const key = `refund-${invoiceId}-${priorRefundedPence}-${grossPence}`;
+      const send = (idempotencyKey: string) =>
+        stripe.refunds.create(
+          { payment_intent: inv.stripe_payment_intent_id!, amount: grossPence, metadata: { invoice_id: invoiceId } },
+          { stripeAccount: acct, idempotencyKey },
+        );
+      const refund = await send(key).catch((err: { headers?: Record<string, string> }) => {
+        // Stripe repeats an old refusal for the same key, so ask again under a new one.
+        // shortcut: the new key holds for a minute, use a saved attempt id if refusals get common.
+        if (err.headers?.["idempotent-replayed"] !== "true") throw err;
+        return send(`${key}-${Math.floor(Date.now() / 60_000)}`);
+      });
       stripeRefundId = refund.id;
     } catch (err) {
       return { error: `Stripe refund failed: ${(err as Error).message}` };
@@ -514,13 +523,18 @@ export async function refundInvoice(
     stripeRefundId,
     createdBy: ctx.user.id,
   });
+  if (!creditNoteId) {
+    return {
+      error: stripeRefundId
+        ? "The money was refunded, but the credit note isn't saved yet. Reload this page in a few minutes before you refund again."
+        : "The refund wasn't saved. Please try again.",
+    };
+  }
   await recomputeInvoiceRefundStatus(admin, invoiceId);
 
-  if (creditNoteId) {
-    pushCreditNoteToAccounting(creditNoteId).catch((err) =>
-      console.error("[invoices/refundInvoice] accounting credit note push failed", err),
-    );
-  }
+  pushCreditNoteToAccounting(creditNoteId).catch((err) =>
+    console.error("[invoices/refundInvoice] accounting credit note push failed", err),
+  );
 
   await logAudit({
     organizationId: ctx.organization.id,

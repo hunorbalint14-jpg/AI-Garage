@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2, Send, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { NoVatCheckbox } from "@/components/staff/no-vat-checkbox";
 import { reviseQuote, type StandaloneQuoteItemInput, type QuoteNotifyChannel } from "../../actions";
 
 type DraftItem = {
@@ -13,6 +14,7 @@ type DraftItem = {
   quantity: string;
   unit_price: string;
   product_id: string;
+  no_vat?: boolean;
   /** Cleared when the hours are changed by hand. */
   labour_source?: "garage" | "ai" | null;
 };
@@ -46,7 +48,7 @@ export function ReviseForm({
   initialTitle: string;
   initialDescription: string;
   initialCustomerMessage: string;
-  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null; labour_source: "garage" | "ai" | null }[];
+  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null; no_vat: boolean; labour_source: "garage" | "ai" | null }[];
   customerName: string | null;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -69,6 +71,7 @@ export function ReviseForm({
           quantity: String(it.quantity),
           unit_price: String(it.unit_price),
           product_id: it.product_id ?? "",
+          no_vat: it.no_vat,
           labour_source: it.labour_source,
         }))
       : [newDraftItem()],
@@ -112,6 +115,7 @@ export function ReviseForm({
       quantity: parseFloat(it.quantity) || 0,
       unit_price: parseFloat(it.unit_price) || 0,
       product_id: it.product_id || null,
+      no_vat: it.no_vat,
       labour_source: it.labour_source,
     }));
     startTransition(async () => {
@@ -255,6 +259,7 @@ export function ReviseForm({
             >
               <Trash2 className="h-4 w-4" />
             </button>
+            <NoVatCheckbox checked={!!it.no_vat} onChange={(no_vat) => updateItem(idx, { no_vat })} disabled={pending} />
           </div>
         ))}
         <div className="flex items-center justify-between">

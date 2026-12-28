@@ -19,7 +19,7 @@ import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { formatDayHours, formatWeeklySummary, ukInstant } from "@/lib/business-hours";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { resolveVehicleHighVoltage } from "@/lib/vehicle-fuel";
-import { serviceNetUnitPrice, invoicedVatRate, isVatTreatment, type VatTreatment } from "@/lib/vat";
+import { quoteLineVat, serviceNetUnitPrice, invoicedVatRate, isVatTreatment, type VatTreatment } from "@/lib/vat";
 import { logAudit } from "@/lib/audit";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
@@ -602,12 +602,12 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   if (fromQuoteId && quoteRow) {
     const { data: quoteItems } = await admin
       .from("quote_items")
-      .select("id, description, type, quantity, unit_price, labour_source")
+      .select("id, description, type, quantity, unit_price, no_vat, labour_source")
       .eq("quote_id", fromQuoteId)
       .order("sort_order");
     const approved = new Set(((quoteRow as { approved_item_ids: string[] | null } | null)?.approved_item_ids ?? []) as string[]);
     if (quoteItems && quoteItems.length > 0) {
-      type QuoteItemRow = { id: string; description: string; type: string; quantity: number; unit_price: number; labour_source: string | null };
+      type QuoteItemRow = { id: string; description: string; type: string; quantity: number; unit_price: number; no_vat: boolean; labour_source: string | null };
       const rows = (quoteItems as QuoteItemRow[])
         .filter((it) => approved.size === 0 || approved.has(it.id))
         .map((it) => ({
@@ -617,7 +617,7 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
           quantity: it.quantity,
           unit_price: it.unit_price,
           labour_source: it.labour_source,
-          vat_treatment: "standard",
+          ...quoteLineVat(it),
         }));
       if (rows.length > 0) await admin.from("job_items").insert(rows);
     }
@@ -797,6 +797,8 @@ export async function markVisitWasted(bookingId: string): Promise<UpdateBookingS
 
 export type ChargeNoShowResult = { error: string } | { success: true; amountPence: number };
 
+const NO_SHOW_UNCONFIRMED = "We couldn't confirm that the fee was taken. Check the payment in Stripe.";
+
 // Charge the org's no-show fee against the card saved at booking time.
 // Always a deliberate staff click — never automatic — and only possible once
 // the booking is already marked no_show.
@@ -859,6 +861,17 @@ export async function chargeNoShowFee(bookingId: string): Promise<ChargeNoShowRe
   const { stripe, platformFeePence } = await import("@/lib/stripe");
   const { effectiveFeePercent } = await import("@/lib/tenant-plans");
 
+  // Claimed before the charge, so two people clicking together, or a save that
+  // fails afterwards, can't take the fee twice.
+  const { data: claimed, error: claimErr } = await admin
+    .from("bookings")
+    .update({ no_show_charged_at: new Date().toISOString(), no_show_charge_amount_pence: amountPence, no_show_charge_error: NO_SHOW_UNCONFIRMED })
+    .eq("id", booking.id)
+    .is("no_show_charged_at", null)
+    .select("id");
+  if (claimErr) return { error: claimErr.message };
+  if (!claimed?.length) return { error: "The no-show fee was already charged." };
+
   try {
     const intent = await stripe.paymentIntents.create(
       {
@@ -875,15 +888,8 @@ export async function chargeNoShowFee(bookingId: string): Promise<ChargeNoShowRe
       { stripeAccount: org.stripe_account_id },
     );
 
-    await admin
-      .from("bookings")
-      .update({
-        no_show_charge_intent_id: intent.id,
-        no_show_charged_at: new Date().toISOString(),
-        no_show_charge_amount_pence: amountPence,
-        no_show_charge_error: null,
-      })
-      .eq("id", booking.id);
+    const { error: saveErr } = await admin.from("bookings").update({ no_show_charge_intent_id: intent.id, no_show_charge_error: null }).eq("id", booking.id);
+    if (saveErr) console.error("[bookings] no-show charge taken, payment id not saved", { bookingId: booking.id, intent: intent.id });
 
     await logAudit({
       organizationId: ctx.organization.id,
@@ -898,10 +904,17 @@ export async function chargeNoShowFee(bookingId: string): Promise<ChargeNoShowRe
   } catch (err) {
     // Declines (insufficient funds, expired/blocked card) land here — record
     // the failure so staff see why and can chase by other means.
-    const message = err instanceof Error ? err.message : "Charge failed";
+    const reason = err instanceof Error ? err.message : "Charge failed";
+    // Stripe answered, so no money moved and staff may try again. With no answer
+    // the fee may have been taken: keep the claim rather than risk a second one.
+    const refused = !!(err as { statusCode?: number }).statusCode && (err as { statusCode: number }).statusCode < 500;
+    const message = refused ? reason : NO_SHOW_UNCONFIRMED;
     await admin
       .from("bookings")
-      .update({ no_show_charge_error: message.slice(0, 300) })
+      .update({
+        no_show_charge_error: message.slice(0, 300),
+        ...(refused && { no_show_charged_at: null, no_show_charge_amount_pence: null }),
+      })
       .eq("id", booking.id);
     await logAudit({
       organizationId: ctx.organization.id,
@@ -911,7 +924,7 @@ export async function chargeNoShowFee(bookingId: string): Promise<ChargeNoShowRe
       metadata: { amount_pence: amountPence, error: message.slice(0, 200) },
     });
     revalidatePath(`/staff/bookings/${bookingId}`);
-    return { error: `Charge failed: ${message}` };
+    return { error: refused ? `Charge failed: ${message}` : message };
   }
 }
 

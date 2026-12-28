@@ -22,9 +22,8 @@ export {
 type Admin = ReturnType<typeof createAdminClient>;
 
 // The quote's stored VAT rate (percent). Falls back to the default for any
-// legacy row that somehow lacks one.
+// legacy row that somehow lacks one; 0 is a real rate.
 export async function getQuoteVatRate(admin: Admin, quoteId: string): Promise<number> {
   const { data } = await admin.from("quotes").select("vat_rate").eq("id", quoteId).maybeSingle();
-  const rate = Number((data as { vat_rate?: number | null } | null)?.vat_rate);
-  return Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_VAT_RATE;
+  return Number((data as { vat_rate?: number | null } | null)?.vat_rate ?? DEFAULT_VAT_RATE);
 }

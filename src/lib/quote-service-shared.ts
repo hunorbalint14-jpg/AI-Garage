@@ -8,25 +8,28 @@ export type QuoteItemInput = {
   quantity: number;
   unit_price: number;
   product_id?: string | null;
+  /** No VAT on this line, e.g. an MOT test fee. */
+  no_vat?: boolean;
 };
 
-// Default VAT rate (%) applied to a newly drafted quote. The per-row
-// `quotes.vat_rate` is the source of truth once the row exists — never assume
-// 20 on read/approve.
+// The standard VAT rate (%). A new quote takes the garage's own rate, which is 0
+// when it isn't VAT registered; once the row exists, `quotes.vat_rate` is the
+// source of truth, 0 included. Never assume 20 on read/approve.
 export const DEFAULT_VAT_RATE = 20;
 
+/** Shown after a line that carries no VAT, so the VAT row adds up for the reader. */
+export const noVatLabel = (line: { no_vat?: boolean }) => (line.no_vat ? " (no VAT)" : "");
+
 // Subtotal / VAT / total from line items at a given VAT percentage. The rate is
-// always passed in (from the quote row, or DEFAULT_VAT_RATE at creation).
+// always passed in (from the quote row, or the garage's own rate at creation).
 export function computeTotals(
-  items: Pick<QuoteItemInput, "quantity" | "unit_price">[],
+  items: Pick<QuoteItemInput, "quantity" | "unit_price" | "no_vat">[],
   vatRate: number = DEFAULT_VAT_RATE,
 ): { subtotal: number; vat: number; total: number } {
-  const subtotal = items.reduce(
-    (sum, it) => sum + Number(it.quantity || 0) * Number(it.unit_price || 0),
-    0,
-  );
-  const subtotalRounded = Math.round(subtotal * 100) / 100;
-  const vat = Math.round(subtotalRounded * vatRate) / 100;
+  const net = (lines: typeof items) =>
+    Math.round(lines.reduce((sum, it) => sum + Number(it.quantity || 0) * Number(it.unit_price || 0), 0) * 100) / 100;
+  const subtotalRounded = net(items);
+  const vat = Math.round(net(items.filter((it) => !it.no_vat)) * vatRate) / 100;
   const total = Math.round((subtotalRounded + vat) * 100) / 100;
   return { subtotal: subtotalRounded, vat, total };
 }

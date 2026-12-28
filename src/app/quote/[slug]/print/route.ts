@@ -73,7 +73,7 @@ export async function GET(
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("description, type, quantity, unit_price")
+    .select("description, type, quantity, unit_price, no_vat")
     .eq("quote_id", quote.id)
     .order("sort_order");
   const items = (itemRows ?? []) as QuotePrintItem[];
