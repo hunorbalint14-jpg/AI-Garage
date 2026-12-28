@@ -65,7 +65,8 @@ Notes:
 
 | Surface | Behaviour |
 |---|---|
-| Jobs, bookings, bays, quotes, invoices, customer payments, reminders | **Unchanged.** Never billing-gated. |
+| Jobs, bookings, bays, quotes, invoices, customer payments, reminders sent by hand, booking confirmations, quote reminders | **Unchanged.** Never billing-gated. |
+| Automatic MOT, service and tax reminders, invoice chasers, feedback requests, deferred-work follow-ups | Stop. The tick skips them (`taskRunsOnPlan`) and keeps the on/off choices, so they resume on the next run once billing recovers. |
 | Customer payments' platform fee | Reverts to Starter 2% (`effectiveFeePercent`) on every payment path. |
 | Xero sync, campaigns, automations, AI receptionist | Gated off via `entitledTo()` in pages + server actions; `FeatureGateBanner` shows the upgrade message. Config/data untouched — features resume instantly when billing recovers. |
 | Adding locations | Capped at the effective tier (Starter = 1) — `settings/actions.ts`. Existing branches stay fully accessible; nothing is archived. |

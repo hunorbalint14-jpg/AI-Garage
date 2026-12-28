@@ -23,3 +23,8 @@ export function formatSchedule(frequency: Frequency, hour: number, dayOfWeek: nu
   if (frequency === "daily") return `Daily at ${hh}`;
   return `Weekly on ${days[dayOfWeek ?? 1]} at ${hh}`;
 }
+
+// What the tick reads. Here so a database test can run it: a refused query
+// would stop every garage's messages.
+export const DUE_TASK_COLUMNS =
+  "id, location_id, task_type, frequency, hour, day_of_week, next_run_at, location:locations!inner(organization:organizations!organization_id!inner(tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))";

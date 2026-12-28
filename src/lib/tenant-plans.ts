@@ -124,6 +124,13 @@ export function entitledTo(org: OrgBilling, key: FeatureKey, now: Date = new Dat
   return tenantHasFeature(org, key) && tenantBillingActive(org, now);
 }
 
+// Scheduled tasks for every plan. The others message customers, and need automations.
+const RUNS_ON_EVERY_PLAN = new Set<string>(["booking_confirmations", "tyre_care", "weekly_digest"]);
+
+export function taskRunsOnPlan(taskType: string, org: OrgBilling, now?: Date): boolean {
+  return RUNS_ON_EVERY_PLAN.has(taskType) || entitledTo(org, "automations", now);
+}
+
 export const UPGRADE_MESSAGE: Record<FeatureKey, string> = {
   accounting: "Accounting sync (Xero / QuickBooks) is a Pro feature. Upgrade your plan in Settings → Billing.",
   campaigns: "Campaigns are a Pro feature. Upgrade your plan in Settings → Billing.",

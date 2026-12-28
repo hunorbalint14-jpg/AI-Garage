@@ -1,18 +1,20 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { computeNextRunAt, type Frequency } from "@/lib/cron/schedule";
+import { computeNextRunAt, DUE_TASK_COLUMNS, type Frequency } from "@/lib/cron/schedule";
 import { runUptimeMaintenance } from "@/lib/platform/uptime-maintenance";
 import { reconcileFinanceApplications } from "@/lib/finance/reconcile";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { cronBaseUrl, dispatchCron, type DispatchResult } from "@/lib/cron/dispatch";
+import { taskRunsOnPlan, type OrgBilling } from "@/lib/tenant-plans";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 // Runs hourly via Vercel Cron. Finds scheduled_tasks where next_run_at <= now,
 // dispatches each to the appropriate cron route with location_id + task_type
-// filters, then advances next_run_at to the next occurrence.
+// filters, then advances next_run_at to the next occurrence. A task the garage's
+// plan doesn't include is only advanced, so it picks up again on an upgrade.
 
 type TaskRow = {
   id: string;
@@ -22,6 +24,7 @@ type TaskRow = {
   hour: number;
   day_of_week: number | null;
   next_run_at: string | null;
+  location: { organization: OrgBilling };
 };
 
 const TASK_ROUTE: Record<string, string> = {
@@ -68,13 +71,13 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const nowIso = now.toISOString();
 
-  const { data: due } = await admin
+  const { data: due, error: dueError } = await admin
     .from("scheduled_tasks")
-    .select("id, location_id, task_type, frequency, hour, day_of_week, next_run_at")
+    .select(DUE_TASK_COLUMNS)
     .eq("enabled", true)
     .or(`next_run_at.lte.${nowIso},next_run_at.is.null`);
 
-  const tasks = (due ?? []) as TaskRow[];
+  const tasks = (due ?? []) as unknown as TaskRow[];
 
   // NOT request.url's origin: Vercel Cron invokes the tick on the *.vercel.app
   // deployment URL, which Deployment Protection guards, and the request host
@@ -87,6 +90,10 @@ export async function GET(request: NextRequest) {
       : Promise.resolve({ ok: false, status: 0, error: "no public origin (set NEXT_PUBLIC_ROOT_DOMAIN or CRON_BASE_URL)" });
 
   const results = { ran: 0, failed: 0, passes: 0, errors: [] as string[] };
+  if (dueError) {
+    results.failed++;
+    results.errors.push(`due tasks: ${dueError.message}`);
+  }
 
   // MOT, service and road tax reminders due at the same time go in one request,
   // so a customer with more than one gets one message.
@@ -95,22 +102,26 @@ export async function GET(request: NextRequest) {
     (t) => `${TASK_ROUTE[t.task_type]}|${t.location_id}`,
   );
   await mapPool([...groups.values()], DISPATCH_CONCURRENCY, async (group) => {
-    const [{ location_id, task_type }] = group;
-    const taskTypes = group.map((t) => t.task_type).join(",");
-    const params = new URLSearchParams({ location_id, task_type: taskTypes });
-    const r = await dispatch(`${TASK_ROUTE[task_type]}?${params}`);
-    if (r.ok) {
-      results.ran++;
-    } else {
-      results.failed++;
-      results.errors.push(`${taskTypes} @ ${location_id}: ${r.error}`);
+    const [{ location_id, task_type, location }] = group;
+    // Every task in a group shares a route, so the plan allows all or none.
+    const runs = taskRunsOnPlan(task_type, location.organization, now);
+    if (runs) {
+      const taskTypes = group.map((t) => t.task_type).join(",");
+      const params = new URLSearchParams({ location_id, task_type: taskTypes });
+      const r = await dispatch(`${TASK_ROUTE[task_type]}?${params}`);
+      if (r.ok) {
+        results.ran++;
+      } else {
+        results.failed++;
+        results.errors.push(`${taskTypes} @ ${location_id}: ${r.error}`);
+      }
     }
 
     for (const task of group) {
       const nextRunAt = computeNextRunAt(task.frequency, task.hour, task.day_of_week, now);
       await admin
         .from("scheduled_tasks")
-        .update({ last_run_at: nowIso, next_run_at: nextRunAt.toISOString() })
+        .update({ ...(runs && { last_run_at: nowIso }), next_run_at: nextRunAt.toISOString() })
         .eq("id", task.id);
     }
   });

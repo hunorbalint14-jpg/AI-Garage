@@ -197,10 +197,11 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "The schedule and the limits for every automatic message, so customers are kept informed without being nagged.",
     prose: [
+      "Booking confirmations and quote reminders go out on every plan. The other messages here need Pro or above: MOT, service and road-tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups. If a trial or subscription ends they stop, and they start again with the same on/off choices on an upgrade.",
       "MOT, service and road-tax reminders go out 30 days before the due date by default (change the number of days, the channels and the time of day per branch in Automations). The same reminder never goes to the same vehicle on the same channel twice within 30 days.",
       "Booking confirmations go the day before the booking. Quote reminders go 3 and 7 days after a quote is sent, up to 2 reminders by default (Settings → Quote reminders). If a reminder window is missed, only one catch-up reminder goes, never a burst.",
       "Overdue invoice reminders go by email at 1, 7 and 14 days overdue: three reminders at most, then they stop. Each one also waits for the gap before it, so an invoice that is already several weeks overdue gets its first reminder, the second 6 days later and the final one 7 days after that, never three days in a row. Reminders stop as soon as the invoice is paid, and a customer never gets two on the same day. Trade account customers get one reminder covering all their overdue invoices instead of one per invoice.",
-      "Feedback requests follow completed visits: at most one per customer every 30 days, sent on one channel.",
+      "Feedback requests follow completed visits: at most one per customer every 30 days, sent on one channel, and never about a visit more than 14 days ago.",
       "Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised (change the stages on the Automations card). A follow-up is held back if the customer had any other automatic message in the previous 7 days, so messages never stack up.",
       "Tyre-care suggestions only go when a member of staff approves them. They're blocked if the customer had any automatic message in the last 30 days, and are limited to 6 a year. Like campaigns and win-back offers, they're marketing, so they only go to customers who have agreed to marketing messages.",
     ],
@@ -494,7 +495,7 @@ const customer: Section[] = [
 
 const customerFaq: Faq[] = [
   { q: "Do I have to pay online?", a: "No — online card payment is a convenience. You can always pay at the garage; the invoice simply stays open until it's settled either way." },
-  { q: "Will I get reminded before my MOT?", a: "Yes — the garage sends MOT and service reminders automatically as the due date approaches, by email (and SMS where enabled). These are service messages, separate from marketing." },
+  { q: "Will I get reminded before my MOT?", a: "Most garages send MOT and service reminders as the due date approaches, by email (and SMS where enabled). If yours hasn't reminded you before, ask them. These are service messages, separate from marketing." },
   { q: "Can I stop marketing messages but keep reminders?", a: "Yes. Settings → toggle marketing email/SMS off. Reminders and booking confirmations still arrive because they're about your vehicle, not marketing." },
   { q: "How often will the garage message me?", a: "Only when there's a reason. You'll get an MOT, service or tax reminder about a month before it's due, a confirmation the day before a booking, and up to two reminders about a quote you haven't answered. If an invoice goes unpaid, there are up to three reminders spread over about two weeks, never two on consecutive days. Suggestions and offers only come if you've agreed to marketing, and the garage's system spaces its automatic messages out so they don't pile up." },
   { q: "How do I cancel my plan?", a: "Plans page → Cancel plan. It stops immediately and refunds your unspent balance (services already used are charged at the normal price). Consumer plans have no minimum term." },
@@ -719,11 +720,11 @@ const staff: Section[] = [
       "Line items, VAT and any plan credit/discount are itemised exactly as the customer sees them.",
       "Send (or re-send) by email; the customer pays from the link — or record a payment taken in person.",
       "Issue a credit note or refund where needed; everything lands in the audit log.",
-      "Overdue invoices are chased automatically by email at 1, 7 and 14 days overdue (three reminders at most, spaced out even for old debt); you can see what's been sent.",
+      "On Pro and above, overdue invoices are chased automatically by email at 1, 7 and 14 days overdue (three reminders at most, spaced out even for old debt); you can see what's been sent.",
     ],
     troubleshooting: [
       { problem: "Customer paid but it shows unpaid", fix: "Card payments mark themselves within moments. For bank transfers or cash, record the payment manually here." },
-      { problem: "An overdue invoice isn't being chased", fix: "Check the usual reasons. The customer has no email address. All three reminders have already gone. The invoice was already overdue when the branch went live (older debt is collected by hand unless the owner opted in on the Go-live screen). It's a sample invoice. Or Overdue invoice reminders is switched off for this branch in Automations. The next reminder may also just be waiting for its gap: 6 days after the first, 7 after the second." },
+      { problem: "An overdue invoice isn't being chased", fix: "Check the usual reasons. The garage is on Starter (automatic chasing needs Pro). The customer has no email address. All three reminders have already gone. The invoice was already overdue when the branch went live (older debt is collected by hand unless the owner opted in on the Go-live screen). It's a sample invoice. Or Overdue invoice reminders is switched off for this branch in Automations. The next reminder may also just be waiting for its gap: 6 days after the first, 7 after the second." },
     ],
   },
   {
@@ -884,7 +885,7 @@ const staff: Section[] = [
       "Vehicles due in the next 60 days are listed.",
       "Compose and send a reminder by email, SMS or push; the history shows delivery status.",
     ],
-    notes: ["Most reminders also go out automatically — this page is for sending one by hand. See Automations to schedule them."],
+    notes: ["On Pro and above, most reminders also go out automatically and this page is for sending one by hand. See Automations to schedule them."],
   },
   {
     id: "automations",
@@ -899,6 +900,7 @@ const staff: Section[] = [
       "Turn an automation on or off per branch; sending respects each customer's contact consent.",
     ],
     notes: [
+      "On Starter, booking confirmations, the weekly digest and Tyre-care recommendations run. The rest are marked Needs Pro and start on an upgrade, with the on/off choices you had before.",
       "Two automations never message customers themselves. The weekly digest goes to staff, and Tyre-care recommendations (where enabled) fills the Tyre care queue for staff to review.",
       "Overdue invoice reminders follow a fixed 1 / 7 / 14-days-overdue schedule with the gaps kept even for old debt. The full schedule and limits for every automation are in 'How often customers hear from you'.",
     ],
@@ -1121,7 +1123,7 @@ const staff: Section[] = [
     purpose: "Every repair a customer declined or was advised of but never booked — with its value.",
     steps: [
       "The open pipeline shows each item with price, urgency and age; the tiles up top total what's outstanding and what came back this month.",
-      "The automated follow-up (Automations → Deferred work follow-ups) chases each item at 14 and 30 days with a booking link.",
+      "On Pro and above, the automated follow-up (Automations → Deferred work follow-ups) chases each item at 14 and 30 days with a booking link.",
       "When the customer books, the item flips to recovered and counts as recovered revenue; dead items can be dismissed with a reason.",
     ],
     notes: ["Items are created automatically — from declined quote lines and from health-check advisories that never became a quote. Nothing needs manual entry."],
@@ -1260,7 +1262,7 @@ const staff: Section[] = [
       },
       {
         problem: "I turned an automation on but nothing sends.",
-        fix: "Prelive overrides every toggle on the Automations page. Your settings are kept and take effect the moment you go live.",
+        fix: "Prelive overrides every toggle on the Automations page. Your settings are kept and take effect the moment you go live. Automations marked Needs Pro don't run on the Starter plan.",
       },
       {
         problem: "There's no Go live button.",

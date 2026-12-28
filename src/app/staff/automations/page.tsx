@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FeatureGateBanner } from "@/components/staff/feature-gate-banner";
-import { entitledTo } from "@/lib/tenant-plans";
+import { entitledTo, taskRunsOnPlan } from "@/lib/tenant-plans";
 import { isPrelive } from "@/lib/prelive";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { type TaskType } from "./actions";
@@ -83,7 +83,7 @@ export default async function AutomationsPage() {
       </div>
 
       {!canConfigure && (
-        <FeatureGateBanner message="These messages go out on a standard schedule. You can switch any of them on or off. Changing the times and channels needs Pro." />
+        <FeatureGateBanner message="On your plan, customers get the booking confirmation the day before their visit. The other customer messages, and changing times and channels, need Pro." />
       )}
 
       {/* Prelive (#585) overrides every toggle below — say so here rather than
@@ -115,7 +115,14 @@ export default async function AutomationsPage() {
           Customer communications
         </h2>
         {customerTasks.map((t) => (
-          <TaskCard key={t.id} task={t} canEdit={canEdit} canConfigure={canConfigure} followupDays={t.task_type === "deferred_followups" ? followupDays : undefined} />
+          <TaskCard
+            key={t.id}
+            task={t}
+            canEdit={canEdit}
+            canConfigure={canConfigure}
+            needsPro={!taskRunsOnPlan(t.task_type, ctx.tenantBilling)}
+            followupDays={t.task_type === "deferred_followups" ? followupDays : undefined}
+          />
         ))}
       </section>
 

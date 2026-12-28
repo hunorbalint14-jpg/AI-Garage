@@ -46,7 +46,7 @@ export function trialNoticeDue(org: TrialOrg, now: Date): boolean {
 const FEATURE_LINES: Record<FeatureKey, string> = {
   accounting: "Xero, QuickBooks and Sage accounting sync",
   campaigns: "Marketing campaigns",
-  automations: "Automations",
+  automations: "Automatic MOT, service and tax reminders, invoice chasers, feedback requests and follow-ups",
   receptionist: "The AI receptionist",
 };
 
