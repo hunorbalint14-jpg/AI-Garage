@@ -12,6 +12,7 @@ import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { estimateLabourTime } from "@/lib/ai-labour";
+import { fetchGarageLabourTime, labourSource, type GarageTime, type VehicleRef } from "@/lib/labour-history";
 import { suggestParts, matchProduct } from "@/lib/ai-parts";
 import { parseMarkupRules, sellFromCost, marginPct, underTarget } from "@/lib/parts-pricing";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
@@ -42,7 +43,9 @@ async function jobPartQtyByProduct(
   return byProduct;
 }
 
-export type LabourEstimateResult = { error: string } | { hours: number; note: string };
+export type LabourEstimateResult =
+  | { error: string }
+  | { garage: GarageTime | null; ai: { hours: number; note: string } | null; aiError?: string };
 
 export type ClockResult = { error: string } | { success: true };
 
@@ -392,14 +395,31 @@ export async function setJobHighVoltage(
 
 export async function suggestLabourTime(
   description: string,
-  vehicleDescription?: string,
+  vehicle?: VehicleRef | null,
 ): Promise<LabourEstimateResult> {
   const ctx = await requireStaffContext();
-  if (!description.trim()) return { error: "Description required." };
+  const work = description.trim();
+  if (!work) return { error: "Description required." };
+
+  const [garage, ai] = await Promise.all([
+    fetchGarageLabourTime(createAdminClient(), ctx.location.id, work, vehicle),
+    aiLabourTime(ctx, work, vehicle),
+  ]);
+  // The garage's own time doesn't need the AI, so it still shows without it.
+  if ("error" in ai) return garage ? { garage, ai: null, aiError: ai.error } : ai;
+  return { garage, ai };
+}
+
+async function aiLabourTime(
+  ctx: Awaited<ReturnType<typeof requireStaffContext>>,
+  work: string,
+  vehicle?: VehicleRef | null,
+): Promise<{ error: string } | { hours: number; note: string }> {
   const limited = await enforceRateLimit("ai", ctx.user.id);
   if (!limited.ok) return tooManyAttemptsError(limited.retryAfter);
   try {
-    return await estimateLabourTime(description.trim(), vehicleDescription, {
+    const car = [vehicle?.year, vehicle?.make, vehicle?.model].filter(Boolean).join(" ") || undefined;
+    return await estimateLabourTime(work, car, {
       locationId: ctx.location.id,
       organizationId: ctx.organization.id,
       userId: ctx.user.id,
@@ -591,7 +611,7 @@ export async function addJobItem(jobId: string, formData: FormData): Promise<Add
 
   const { data, error } = await admin
     .from("job_items")
-    .insert({ job_id: jobId, description, type, quantity, unit_price: effectiveUnitPrice, product_id: productId, service_id: serviceId, vat_rate: lineVatRate, vat_treatment: lineVatTreatment, unit_cost: unitCost })
+    .insert({ job_id: jobId, description, type, quantity, unit_price: effectiveUnitPrice, product_id: productId, service_id: serviceId, vat_rate: lineVatRate, vat_treatment: lineVatTreatment, unit_cost: unitCost, labour_source: type === "labour" ? labourSource(formData.get("labourSource")) : null })
     .select("id")
     .single();
 
@@ -637,6 +657,15 @@ export async function updateJobItem(
   const { data: job } = await admin.from("jobs").select("location_id, status").eq("id", jobId).maybeSingle();
   if (!job || job.location_id !== ctx.location.id) return { error: "Job not found." };
   if (job.status !== "open") return { error: "Cannot modify a completed job." };
+
+  // Hours typed over a suggestion are no longer that suggestion's.
+  const { error: sourceErr } = await admin
+    .from("job_items")
+    .update({ labour_source: null })
+    .eq("id", itemId)
+    .eq("job_id", jobId)
+    .neq("quantity", quantity);
+  if (sourceErr) return { error: sourceErr.message };
 
   const { error } = await admin
     .from("job_items")

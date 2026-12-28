@@ -47,7 +47,7 @@ export default async function ReviseQuotePage({
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("description, type, quantity, unit_price, product_id")
+    .select("description, type, quantity, unit_price, product_id, labour_source")
     .eq("quote_id", id)
     .order("sort_order");
   const items = (itemRows ?? []) as {
@@ -56,6 +56,7 @@ export default async function ReviseQuotePage({
     quantity: number;
     unit_price: number;
     product_id: string | null;
+    labour_source: "garage" | "ai" | null;
   }[];
 
   const customer = quote.quote_type === "job" ? quote.job?.customer ?? null : quote.customer;

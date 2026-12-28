@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { logAudit } from "@/lib/audit";
+import { labourSource, type LabourSource } from "@/lib/labour-history";
 import {
   generateQuoteToken,
   generateQuoteSlug,
@@ -32,6 +33,8 @@ export type QuoteItemInput = {
   quantity: number;
   unit_price: number;
   product_id?: string | null;
+  /** Where a labour line's hours came from; null when typed in. */
+  labour_source?: LabourSource | null;
   // eVHC (#497): the finding this line prices. Feeds per-item outcomes and
   // the deferred-work bank (#498).
   inspection_item_id?: string | null;
@@ -200,6 +203,7 @@ export async function createQuote(args: {
     quantity: it.quantity,
     unit_price: it.unit_price,
     product_id: it.product_id ?? null,
+    labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     inspection_item_id: it.inspection_item_id ?? null,
     sort_order: idx,
   }));

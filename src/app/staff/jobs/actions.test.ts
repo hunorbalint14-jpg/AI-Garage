@@ -11,15 +11,19 @@ const applyStockDelta = vi.fn();
 vi.mock("@/lib/stock", () => ({ applyStockDelta }));
 vi.mock("@/lib/review-links", () => ({ enqueueReviewRequest: vi.fn() }));
 vi.mock("@/lib/ai-labour", () => ({ estimateLabourTime: vi.fn() }));
+const fetchGarageLabourTime = vi.fn();
+vi.mock("@/lib/labour-history", async (orig) => ({ ...(await orig<object>()), fetchGarageLabourTime }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
+const { estimateLabourTime } = await import("@/lib/ai-labour");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const {
   addJobItem,
   removeJobItem,
   updateJobItem,
+  suggestLabourTime,
   updateJob,
   completeJob,
   reopenJob,
@@ -41,6 +45,34 @@ describe.each([
   it("returns Permission denied", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ bookings: false }));
     expect(await run()).toEqual({ error: "Permission denied." });
+  });
+});
+
+describe("suggestLabourTime", () => {
+  it("still gives the garage's own time when the AI has none", async () => {
+    vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContext({ orgRole: "owner" }));
+    vi.mocked(createAdminClient).mockReturnValue(createTableFake({}).admin as never);
+    vi.mocked(estimateLabourTime).mockRejectedValue(new Error("down"));
+    fetchGarageLabourTime.mockResolvedValueOnce({ hours: 1.5 });
+    expect(await suggestLabourTime("Front brake pads")).toMatchObject({ garage: { hours: 1.5 }, ai: null });
+    fetchGarageLabourTime.mockResolvedValueOnce(null);
+    expect(await suggestLabourTime("Front brake pads")).toHaveProperty("error");
+  });
+});
+
+describe("updateJobItem", () => {
+  it("forgets where the hours came from once they change", async () => {
+    const ctx = mockStaffContext({ orgRole: "owner" });
+    vi.mocked(requireStaffContext).mockResolvedValue(ctx);
+    const db = createTableFake({
+      jobs: [{ id: "j_1", location_id: ctx.location.id, status: "open" }],
+      job_items: [{ id: "i_1", job_id: "j_1", quantity: 2, unit_price: 50, labour_source: "garage" }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    await updateJobItem("j_1", "i_1", 2, 60);
+    expect(db.tables.job_items[0]).toMatchObject({ unit_price: 60, labour_source: "garage" });
+    await updateJobItem("j_1", "i_1", 3, 60);
+    expect(db.tables.job_items[0]).toMatchObject({ quantity: 3, labour_source: null });
   });
 });
 

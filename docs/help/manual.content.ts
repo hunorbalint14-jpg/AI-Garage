@@ -602,6 +602,7 @@ const staff: Section[] = [
     purpose: "The working record of a visit: line items, time, checks, quotes and the invoice.",
     steps: [
       "Add parts (from Products) and labour lines as the work happens; totals and VAT update live — the margin strip shows the job's gross profit as you go.",
+      "Not sure how long a job takes? Describe the labour line and press 'Suggest' ('Estimate hours' on a quote). You see your garage's own time, worked out from at least three similar jobs your mechanics clocked, next to an AI estimate. Tap the one you want, or type your own hours. Your own time uses the same car where there are enough of those jobs, links to the latest ones, and warns you if you usually charge less than the work takes. Only completed jobs with one labour line count, because time is clocked for the whole job.",
       "Run a digital health check from the job (where enabled) or record tyre checks; attach photos/video for the customer.",
       "Keep paperwork with the job (where enabled): 'Add PDF' under Documents stores inspection reports, authorisations and old invoices, up to 20 MB each. Only staff can open them, and they're removed if the job is deleted or the customer is erased.",
       "Where AI summaries are on, press Summarise next to a PDF for a short staff-only summary with page links. It is saved for the whole team; click its line to open or close it. You also get a warning if the PDF's registration doesn't match the job. Check it against the PDF before you act on it.",

@@ -19,6 +19,8 @@ import { suggestLabourTime } from "../../jobs/actions";
 import { seedQuoteFromDiagnostic, type SeedFromDiagnosticResult } from "../ai-actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
 import { labourPrefillPrice } from "@/lib/labour-rate";
+import type { LabourSource } from "@/lib/labour-history";
+import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
@@ -28,8 +30,10 @@ type DraftItem = {
   quantity: string;
   unit_price: string;
   product_id: string;
-  // Set after an AI labour estimate — shown under the row, cleared on edit.
-  ai_note?: string;
+  // Set by "Estimate hours" and shown under the row, cleared on edit.
+  times?: LabourTimes;
+  /** Which suggestion the hours came from, null once they are typed in. */
+  labour_source?: LabourSource | null;
 };
 
 const newDraftItem = (): DraftItem => ({
@@ -108,13 +112,17 @@ export function QuoteBuilder({
     setAiError(null);
     setEstimatingIdx(idx);
     startTransition(async () => {
-      const result = await suggestLabourTime(desc, vehicleDescription);
+      const result = await suggestLabourTime(desc, selectedVehicle);
       setEstimatingIdx(null);
       if ("error" in result) {
         setAiError(result.error);
         return;
       }
-      updateItem(idx, { quantity: String(result.hours), ai_note: `AI estimate: ${result.hours} hrs — ${result.note}` });
+      const best = bestLabourTime(result);
+      updateItem(idx, {
+        times: result,
+        ...(best && { quantity: String(best.hours), labour_source: best.source }),
+      });
     });
   }
 
@@ -145,7 +153,8 @@ export function QuoteBuilder({
         quantity: String(it.quantity),
         unit_price: String(it.unit_price),
         product_id: "",
-        ai_note: `AI estimate: ${it.quantity} hrs — ${it.note}`,
+        times: { garage: null, ai: { hours: it.quantity, note: it.note } },
+        labour_source: "ai",
       }));
       setItems((prev) => {
         const nonEmpty = prev.filter((it) => it.description.trim());
@@ -234,6 +243,7 @@ export function QuoteBuilder({
       quantity: parseFloat(it.quantity),
       unit_price: parseFloat(it.unit_price),
       product_id: it.product_id || null,
+      labour_source: it.labour_source,
     }));
     if (parsed.some((it) => !it.description || !Number.isFinite(it.quantity) || it.quantity <= 0)) {
       return { ok: false, error: "Every line item needs a description and a quantity." };
@@ -507,7 +517,7 @@ export function QuoteBuilder({
               <Input
                 placeholder="Description"
                 value={it.description}
-                onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, ai_note: undefined })}
+                onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })}
                 required
                 disabled={pending}
               />
@@ -530,7 +540,7 @@ export function QuoteBuilder({
                 step="any"
                 min="0.01"
                 value={it.quantity}
-                onChange={(e) => updateItem(idx, { quantity: e.target.value })}
+                onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })}
                 disabled={pending}
                 placeholder="Qty"
               />
@@ -572,7 +582,14 @@ export function QuoteBuilder({
                 >
                   <Zap className="mr-1 h-3.5 w-3.5" /> Estimate hours
                 </Button>
-                {it.ai_note && <p className="text-xs text-muted-foreground">{it.ai_note}</p>}
+                {it.times && (
+                  <LabourTimeOptions
+                    times={it.times}
+                    source={it.labour_source ?? null}
+                    onPick={(hours, source) => updateItem(idx, { quantity: String(hours), labour_source: source })}
+                    disabled={pending}
+                  />
+                )}
               </div>
             )}
           </div>

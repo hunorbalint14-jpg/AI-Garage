@@ -11,6 +11,8 @@ import { prepareQuoteUpload, createQuote, sendQuoteWithToken, type QuoteItemInpu
 import { suggestLabourTime } from "../actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
 import { labourPrefillPrice } from "@/lib/labour-rate";
+import type { LabourSource, VehicleRef } from "@/lib/labour-history";
+import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
@@ -22,8 +24,10 @@ type DraftItem = {
   quantity: string;
   unit_price: string;
   product_id: string;
-  // Set after an AI labour estimate — shown under the row, cleared on edit.
-  ai_note?: string;
+  // Set by "Estimate hours" and shown under the row, cleared on edit.
+  times?: LabourTimes;
+  /** Which suggestion the hours came from, null once they are typed in. */
+  labour_source?: LabourSource | null;
 };
 
 const newDraftItem = (): DraftItem => ({ description: "", type: "part", quantity: "1", unit_price: "0", product_id: "" });
@@ -37,13 +41,13 @@ const inputClass = "w-full rounded-md border border-black/20 dark:border-white/2
 export function QuoteBuilder({
   jobId,
   products,
-  vehicleDescription,
+  vehicle,
   canSend,
   labourRate,
 }: {
   jobId: string;
   products: Product[];
-  vehicleDescription?: string;
+  vehicle?: VehicleRef | null;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate?: number | null;
   /** quotes_send: without it only "Save draft" is offered (the action refuses a send). */
@@ -149,13 +153,17 @@ export function QuoteBuilder({
     setAiError(null);
     setEstimatingIdx(idx);
     startTransition(async () => {
-      const result = await suggestLabourTime(desc, vehicleDescription);
+      const result = await suggestLabourTime(desc, vehicle);
       setEstimatingIdx(null);
       if ("error" in result) {
         setAiError(result.error);
         return;
       }
-      updateItem(idx, { quantity: String(result.hours), ai_note: `AI estimate: ${result.hours} hrs — ${result.note}` });
+      const best = bestLabourTime(result);
+      updateItem(idx, {
+        times: result,
+        ...(best && { quantity: String(best.hours), labour_source: best.source }),
+      });
     });
   }
 
@@ -184,6 +192,7 @@ export function QuoteBuilder({
       quantity: parseFloat(it.quantity),
       unit_price: parseFloat(it.unit_price),
       product_id: it.product_id || null,
+      labour_source: it.labour_source,
     }));
     if (parsed.some((it) => !it.description || !Number.isFinite(it.quantity) || it.quantity <= 0)) {
       setError("Fill in every item (description + quantity) before saving.");
@@ -329,7 +338,7 @@ export function QuoteBuilder({
                   </select>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_90px_110px_auto] gap-2 items-end">
-                  <Input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, ai_note: undefined })} required disabled={pending} />
+                  <Input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })} required disabled={pending} />
                   <select value={it.type} onChange={(e) => {
                     const type = e.target.value as "part" | "labour" | "other";
                     const price = labourPrefillPrice(type, it.unit_price, labourRate);
@@ -339,7 +348,7 @@ export function QuoteBuilder({
                     <option value="labour">Labour</option>
                     <option value="other">Other</option>
                   </select>
-                  <Input type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value })} disabled={pending} placeholder="Qty" />
+                  <Input type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })} disabled={pending} placeholder="Qty" />
                   <Input
                     type="number" step="0.01" min="0" value={it.unit_price}
                     onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
@@ -363,7 +372,14 @@ export function QuoteBuilder({
                     >
                       <Zap className="mr-1 h-3.5 w-3.5" /> Estimate hours
                     </Button>
-                    {it.ai_note && <p className="text-xs text-muted-foreground">{it.ai_note}</p>}
+                    {it.times && (
+                      <LabourTimeOptions
+                        times={it.times}
+                        source={it.labour_source ?? null}
+                        onPick={(hours, source) => updateItem(idx, { quantity: String(hours), labour_source: source })}
+                        disabled={pending}
+                      />
+                    )}
                   </div>
                 )}
               </div>
