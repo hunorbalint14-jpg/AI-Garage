@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantOrigin } from "@/lib/stripe";
 
 export const metadata: Metadata = {
-  title: "Booking confirmed · AI Garage",
+  title: "Booking confirmed",
   icons: {
     icon: [
       { url: "/brand/icon/aigarage-favicon.svg", type: "image/svg+xml" },

@@ -205,6 +205,14 @@ export function dueDays(d: string, nowMs: number = Date.now()): number {
   return Math.ceil((new Date(d).getTime() - nowMs) / (1000 * 60 * 60 * 24));
 }
 
+/** "40 days ago" / "today" / "in 5 days": how far off a due date is. */
+export function dueLabel(days: number | null): string {
+  if (days === null) return "—";
+  if (days === 0) return "today";
+  const n = `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
+  return days < 0 ? `${n} ago` : `in ${n}`;
+}
+
 // Cumulative total at the end of each of the last N weeks, oldest first,
 // reconstructed by walking back from today's total using the per-week added
 // counts from dashboard_stats (oldest week first).

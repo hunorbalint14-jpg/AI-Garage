@@ -1,6 +1,8 @@
 import { listShares } from "@/lib/doc-shares";
 import { ShareManager } from "./share-manager";
 
+export const metadata = { title: "Document links" };
+
 // Platform-admin page for minting + revoking signed share links to internal
 // docs (technical reference, user manual). Access is gated by the /admin
 // layout: reserved admin host + PLATFORM_ADMIN_EMAILS allowlist. The server

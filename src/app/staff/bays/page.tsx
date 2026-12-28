@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/staff/page-header";
 import { BayManager } from "./bay-manager";
 
+export const metadata = { title: "Bays" };
+
 export default async function BaysPage() {
   const ctx = await requireStaffContext();
 

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { SignupForm } from "./signup-form";
 import { AnimatedBackground } from "@/components/animated-background";
 
+export const metadata = { title: "Create your garage" };
+
 export default function SignupPage() {
   return (
     <div className="relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">

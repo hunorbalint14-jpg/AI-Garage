@@ -9,6 +9,8 @@ import { serviceTitle, standardDraft } from "@/lib/tyre-care-messages";
 import { loadContactStates } from "@/lib/tyre-care-contact";
 import { TyreCareList, type QueueItem } from "./tyre-care-list";
 
+export const metadata = { title: "Tyre care" };
+
 // Tyre-care review queue (#596). Recommendations the nightly check raised for
 // customers whose home branch is this one, each with the evidence it rests
 // on. Staff review, edit and send them — or dismiss with a reason, which is

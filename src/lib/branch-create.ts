@@ -1,5 +1,6 @@
 import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { slugifyName } from "@/lib/slug";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { tierFor, tenantBillingActive, TIERS, type OrgBilling } from "@/lib/tenant-plans";
 
@@ -8,15 +9,6 @@ import { tierFor, tenantBillingActive, TIERS, type OrgBilling } from "@/lib/tena
 // site can't message anyone until the owner goes live there (#585).
 
 type Admin = ReturnType<typeof createAdminClient>;
-
-/** URL-safe slug fragment from a branch name. */
-export function slugifyName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 30);
-}
 
 // Owners don't type a subdomain: it's the org slug + branch name, de-duped
 // against the shared slug namespace (orgs + locations + retired slugs).

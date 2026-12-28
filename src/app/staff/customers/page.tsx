@@ -18,6 +18,8 @@ import {
 import { type DeckRow } from "./customers-ui";
 import { CustomersDeck } from "./customers-deck";
 
+export const metadata = { title: "Customers" };
+
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 50;

@@ -8,6 +8,8 @@ import { motTestsToRows, persistMotTests } from "@/lib/mot-history";
 import { cacheGet, cacheSet } from "@/lib/redis";
 import { AnimatedBackground } from "@/components/animated-background";
 
+export const metadata = { title: "MOT history" };
+
 // Full DVSA MOT history for one of the customer's vehicles. Customers check
 // this on gov.uk anyway — surfacing it here keeps them in the garage's portal
 // (and right next to the "book" button when an advisory needs fixing).

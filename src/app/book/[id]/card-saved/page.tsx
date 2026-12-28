@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
-  title: "Booking confirmed · AI Garage",
+  title: "Booking confirmed",
 };
 
 // Landing page after the no-show card-save step (both success and skip —

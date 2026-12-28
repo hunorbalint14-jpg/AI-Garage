@@ -19,6 +19,9 @@ import { CopyPayLink } from "./copy-pay-link";
 import { inspectionToPay } from "@/lib/booking-pay";
 import { poundsText } from "@/lib/visits";
 import { ukDateTime } from "@/lib/business-hours";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("booking", params);
 
 type Booking = VisitInfo & {
   id: string;

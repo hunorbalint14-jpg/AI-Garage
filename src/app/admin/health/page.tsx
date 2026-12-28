@@ -7,6 +7,8 @@ import { readTopIssues, sentryConfigured } from "@/lib/platform/sentry";
 import { fetchEventFeed } from "@/lib/platform/events";
 import { ReliabilityDashboard } from "@/components/admin/reliability-dashboard";
 
+export const metadata = { title: "Health" };
+
 // /admin/health — Platform Reliability. The admin layout already gates this to
 // platform admins, so no extra auth here. Ops data → always fresh.
 export const dynamic = "force-dynamic";

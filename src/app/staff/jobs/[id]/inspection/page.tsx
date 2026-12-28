@@ -13,6 +13,8 @@ import { VehicleFactsList } from "@/components/vehicle-facts-list";
 import { OdometerSection } from "../odometer-section";
 import { StartInspectionButton } from "./start-button";
 
+export const metadata = { title: "Vehicle check" };
+
 // eVHC tech capture (#497 Phase 2). Mobile-first: this page is used on a
 // phone in the workshop. The heavy lifting is the client component; this
 // server page loads the inspection + signed photo URLs.

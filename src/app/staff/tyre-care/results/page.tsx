@@ -7,6 +7,8 @@ import { serviceTitle } from "@/lib/tyre-care-messages";
 import { SMALL_SAMPLE, type Rate } from "@/lib/tyre-care-metrics";
 import { loadTyreCareMetrics } from "@/lib/tyre-care-metrics-data";
 
+export const metadata = { title: "Tyre care results" };
+
 // Tyre-care results (#596 PR 6): is it working, and is it trusted? Conversion
 // says whether recommendations turn into work; the dismissal rate is the
 // false-positive proxy; the unsubscribe rate is the trust canary; coverage

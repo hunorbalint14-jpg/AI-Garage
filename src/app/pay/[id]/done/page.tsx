@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Payment received · AI Garage",
+  title: "Payment received",
   icons: {
     icon: [
       { url: "/brand/icon/aigarage-favicon.svg", type: "image/svg+xml" },

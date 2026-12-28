@@ -10,6 +10,8 @@ import {
   type TicketType,
 } from "@/lib/support-tickets";
 
+export const metadata = { title: "Support" };
+
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 30;

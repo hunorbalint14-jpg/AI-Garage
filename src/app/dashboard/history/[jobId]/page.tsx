@@ -6,6 +6,8 @@ import { getPortalContext, requireOwnedJob } from "@/lib/portal-auth";
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { PortalShell } from "../../portal-shell";
 
+export const metadata = { title: "Past visit" };
+
 type LineItem = { id: string; description: string; type: string; quantity: number; unit_price: number };
 type QuoteItem = LineItem & { quote_id: string; sort_order: number };
 

@@ -6,6 +6,8 @@ import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "./password-form";
 import { NotificationsForm } from "./notifications-form";
 
+export const metadata = { title: "Your account" };
+
 export default async function AccountPage({
   searchParams,
 }: {

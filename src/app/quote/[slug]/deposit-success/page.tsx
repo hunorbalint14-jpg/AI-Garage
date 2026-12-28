@@ -3,6 +3,8 @@ import { Check } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyQuoteAccess } from "@/lib/quote-links";
 
+export const metadata = { title: "Deposit paid" };
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

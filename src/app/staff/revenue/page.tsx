@@ -8,6 +8,8 @@ import { RevenueChart } from "./revenue-chart-lazy";
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 
+export const metadata = { title: "Revenue" };
+
 type InvoiceRow = {
   id: string;
   invoice_number: string;
@@ -167,7 +169,7 @@ export default async function RevenuePage({
             </Link>
           </div>
           {recentInvoices.length === 0 ? (
-            <p className="font-mono text-xs text-ws-text-3">{"// NO INVOICES YET"}</p>
+            <p className="font-mono text-xs text-ws-text-3">No invoices yet</p>
           ) : (
             <div className="rounded-lg border overflow-hidden">
               <table className="w-full text-sm">

@@ -39,6 +39,8 @@ import { SiteSection } from "./site-section";
 import { MtdReadinessCard } from "./mtd-readiness-card";
 import { getMtdReadiness } from "@/lib/mtd-readiness";
 
+export const metadata = { title: "Settings" };
+
 type LocationRow = { id: string; slug: string; name: string; address: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; live_at: string | null; created_at: string };
 
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";

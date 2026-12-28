@@ -8,7 +8,6 @@ import {
 } from "@/components/nav-progress";
 import { useMemo, useState } from "react";
 import { Search, ChevronLeft, ChevronDown, MapPin } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { LocationSwitcher } from "@/components/staff/location-switcher";
 import { SignOutButton } from "@/app/staff/sign-out-button";
 import { UserMenu } from "@/components/staff/user-menu";
@@ -144,13 +143,12 @@ export function StaffShell({
               <Link
                 key={m.key}
                 href={moduleHome}
-                className="group relative grid h-11 w-11 place-items-center rounded-lg transition-colors"
+                className="flex w-14 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[#9aa1ad] transition-colors hover:text-[#e6e8eb]"
                 style={
                   isActive
                     ? { background: brandColor, color: onBrand }
                     : undefined
                 }
-                title={m.label}
                 onClick={() => {
                   // On tablet, opening a module also reveals its pane
                   if (window.matchMedia("(max-width: 1023px)").matches) {
@@ -158,11 +156,8 @@ export function StaffShell({
                   }
                 }}
               >
-                <ModuleIconButton isActive={isActive} Icon={m.icon} />
-                {/* Hover tooltip (desktop only) */}
-                <span className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 hidden group-hover:lg:block whitespace-nowrap rounded border border-[#2a2f37] bg-[#0a0c0f] px-2.5 py-1 text-xs text-[#e6e8eb] shadow-lg z-50">
-                  {m.label}
-                </span>
+                <m.icon className="h-[19px] w-[19px]" />
+                <span className="text-xs font-medium">{m.label}</span>
               </Link>
             );
           })}
@@ -327,10 +322,6 @@ export function StaffShell({
 
 /* ─────────────────────────── sub-components ─────────────────────────── */
 
-function ModuleIconButton({ Icon }: { isActive: boolean; Icon: LucideIcon }) {
-  return <Icon className="h-[19px] w-[19px]" />;
-}
-
 function PaneWrapper({
   drawerOpen,
   children,
@@ -386,8 +377,7 @@ function ContextPane({
     <>
       <div className="flex items-center justify-between border-b border-[#2a2f37] px-4 pb-3 pt-4">
         <div className="min-w-0">
-          <div className="font-mono text-[10px] tracking-[0.2em] text-[#5a6170]">{"// MODULE"}</div>
-          <div className="mt-1 text-[15px] font-bold text-[#e6e8eb]">{module.label}</div>
+          <div className="text-[15px] font-bold text-[#e6e8eb]">{module.label}</div>
           <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5a6170] mt-1 truncate">
             {orgName} · {role.toUpperCase()}
           </div>

@@ -11,6 +11,8 @@ import { SpreadTheCostCard } from "@/components/finance/spread-the-cost-card";
 import { CustomerSignOutButton } from "../../dashboard/sign-out-button";
 import { startInvoiceFinance } from "./finance-actions";
 
+export const metadata = { title: "Invoice" };
+
 type JobItem = { id: string; description: string; type: string; quantity: number; unit_price: number };
 
 function fmt(n: number) {

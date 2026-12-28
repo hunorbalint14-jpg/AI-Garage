@@ -9,6 +9,8 @@ import { type TaskType } from "./actions";
 import { ensureDefaultTasks } from "@/lib/automation-defaults";
 import { TaskCard } from "./task-card";
 
+export const metadata = { title: "Automations" };
+
 export const dynamic = "force-dynamic";
 
 type ScheduledTask = {

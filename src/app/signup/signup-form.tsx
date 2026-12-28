@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { signUpGarage } from "./actions";
+import { slugifyName } from "@/lib/slug";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 
 const ROOT_HOSTNAME = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000").split(":")[0];
@@ -15,6 +16,8 @@ export function SignupForm() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
+  // Follows the business name until they type an address of their own.
+  const [ownSlug, setOwnSlug] = useState(false);
   const [sent, setSent] = useState<{ email: string; loginUrl: string } | null>(null);
 
   function handleSubmit(formData: FormData) {
@@ -56,7 +59,7 @@ export function SignupForm() {
     <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
       <h1 className="text-2xl font-bold tracking-tight">Get started free</h1>
       <p className="mt-1.5 text-sm text-gray-400">
-        Create your garage&apos;s account. You&apos;ll get your own branded subdomain.
+        Create your garage&apos;s account. You&apos;ll get your own web address.
       </p>
 
       <form action={handleSubmit} className="mt-6 flex flex-col gap-4">
@@ -64,25 +67,35 @@ export function SignupForm() {
           <label htmlFor="businessName" className="mb-1.5 block text-xs font-medium text-gray-300">
             Business name
           </label>
-          <input id="businessName" name="businessName" required className={inputCls} />
+          <input
+            id="businessName"
+            name="businessName"
+            required
+            autoComplete="organization"
+            onChange={(e) => !ownSlug && setSlug(slugifyName(e.target.value))}
+            className={inputCls}
+          />
         </div>
 
         <div>
           <label htmlFor="slug" className="mb-1.5 block text-xs font-medium text-gray-300">
-            Subdomain
+            Your web address
           </label>
           <input
             id="slug"
             name="slug"
             required
             value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+            onChange={(e) => {
+              setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+              setOwnSlug(e.target.value !== "");
+            }}
             placeholder="smith-motors"
             autoComplete="off"
             className={inputCls}
           />
           <p className="mt-1 text-xs text-gray-500">
-            {slug || "your-garage"}.{ROOT_HOSTNAME}
+            Your customers go to {slug || "your-garage"}.{ROOT_HOSTNAME}
           </p>
         </div>
 

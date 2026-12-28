@@ -8,6 +8,8 @@ import {
   type WorkshopTone,
 } from "@/components/staff/workshop";
 
+export const metadata = { title: "Design" };
+
 const TONES: WorkshopTone[] = ["amber", "green", "red", "blue", "purple", "neutral"];
 
 // Dev-only living styleguide for the workshop kit (UX review §1b).

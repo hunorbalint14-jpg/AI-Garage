@@ -63,8 +63,8 @@ export function OnboardingForm({
           {isEdit ? "Edit your AI setup" : "Let's set up your AI assistant"}
         </h1>
         <p className="mt-1.5 text-sm text-[#9aa1ad]">
-          A few questions about {orgName} so the AI receptionist, reminders, campaigns and diagnostics
-          sound like you and only offer what you actually do. You can change these later in Settings.
+          Four questions about {orgName}, so messages written by AI sound like you and only offer what you
+          actually do. You can change your answers later in Settings.
         </p>
 
         {brief && brief.trim() && (
@@ -90,72 +90,72 @@ export function OnboardingForm({
             </Field>
           )}
 
-          <Field label="Tone of voice for customer messages">
-            <select className={inputCls} value={a.tone} disabled={pending} onChange={(e) => set("tone", e.target.value)}>
-              {TONE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </Field>
-
           <CheckGroup label="Services you offer" options={SERVICE_OPTIONS}
             selected={a.services} onChange={(arr) => set("services", arr)} disabled={pending} />
-          <Field label="Signature / upsell services to promote (optional)">
-            <input className={inputCls} value={a.signatureServices} disabled={pending}
-              placeholder="e.g. winter health check, AC regas" onChange={(e) => set("signatureServices", e.target.value)} />
-          </Field>
-
-          <CheckGroup label="Amenities" options={AMENITY_OPTIONS}
-            selected={a.amenities} onChange={(arr) => set("amenities", arr)} disabled={pending} />
-
-          <Field label="Typical lead time for a booking (optional)">
-            <input className={inputCls} value={a.leadTime} disabled={pending}
-              placeholder="e.g. usually within 3–5 days" onChange={(e) => set("leadTime", e.target.value)} />
-          </Field>
-
-          <CheckGroup label="Diagnostic & specialist capabilities" options={DIAGNOSTIC_OPTIONS}
-            selected={a.diagnostics} onChange={(arr) => set("diagnostics", arr)} disabled={pending} />
 
           <Field label="What do you NOT do? (so the AI never promises it)">
             <textarea className={inputCls} rows={2} value={a.doesNotDo} disabled={pending}
               placeholder="e.g. no bodywork, no HGV, no tyres under 16″" onChange={(e) => set("doesNotDo", e.target.value)} />
           </Field>
 
-          <Field label="Parts policy (optional)">
-            <input className={inputCls} value={a.partsPolicy} disabled={pending}
-              placeholder="e.g. OEM where possible; customer-supplied parts not fitted" onChange={(e) => set("partsPolicy", e.target.value)} />
-          </Field>
-          <Field label="Tyres you sell (optional)">
-            <input className={inputCls} value={a.tyres} disabled={pending}
-              placeholder="e.g. budget to premium — Michelin, Continental, Avon" onChange={(e) => set("tyres", e.target.value)} />
-          </Field>
-
-          <Field label="How should customers book?">
-            <select className={inputCls} value={a.bookingPreference} disabled={pending} onChange={(e) => set("bookingPreference", e.target.value)}>
-              {BOOKING_PREFERENCE_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
+          <Field label="Tone of voice for customer messages">
+            <select className={inputCls} value={a.tone} disabled={pending} onChange={(e) => set("tone", e.target.value)}>
+              {TONE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </Field>
 
-          <Field label="What do you like to promote? (optional)">
-            <textarea className={inputCls} rows={2} value={a.promotions} disabled={pending}
-              placeholder="e.g. seasonal MOT offers, winter checks, AC regas in spring" onChange={(e) => set("promotions", e.target.value)} />
-          </Field>
-
-          <Field label="Receptionist greeting / persona (optional)">
-            <input className={inputCls} value={a.receptionistStyle} disabled={pending}
-              placeholder='e.g. "Hi, you’re through to Alex at …" — warm, helpful' onChange={(e) => set("receptionistStyle", e.target.value)} />
-          </Field>
-          <Field label="When should the receptionist hand off to a human? (optional)">
-            <input className={inputCls} value={a.escalation} disabled={pending}
-              placeholder="e.g. complaints, breakdowns, anything urgent" onChange={(e) => set("escalation", e.target.value)} />
-          </Field>
-
-          <Field label="Anything the AI should NEVER say? (optional)">
-            <textarea className={inputCls} rows={2} value={a.neverSay} disabled={pending}
-              placeholder="e.g. never guarantee a pass, never quote firm prices over chat" onChange={(e) => set("neverSay", e.target.value)} />
-          </Field>
-          <Field label="Anything else worth knowing? (optional)">
-            <textarea className={inputCls} rows={2} value={a.extraNotes} disabled={pending}
-              onChange={(e) => set("extraNotes", e.target.value)} />
-          </Field>
+          <details className="rounded-xl border border-white/10 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              More about your garage (optional, 12 questions)
+            </summary>
+            <div className="mt-5 flex flex-col gap-7 pb-2">
+              <Field label="Signature / upsell services to promote (optional)">
+                <input className={inputCls} value={a.signatureServices} disabled={pending}
+                  placeholder="e.g. winter health check, AC regas" onChange={(e) => set("signatureServices", e.target.value)} />
+              </Field>
+              <CheckGroup label="Amenities" options={AMENITY_OPTIONS}
+                selected={a.amenities} onChange={(arr) => set("amenities", arr)} disabled={pending} />
+              <Field label="Typical lead time for a booking (optional)">
+                <input className={inputCls} value={a.leadTime} disabled={pending}
+                  placeholder="e.g. usually within 3–5 days" onChange={(e) => set("leadTime", e.target.value)} />
+              </Field>
+              <CheckGroup label="Diagnostic & specialist capabilities" options={DIAGNOSTIC_OPTIONS}
+                selected={a.diagnostics} onChange={(arr) => set("diagnostics", arr)} disabled={pending} />
+              <Field label="Parts policy (optional)">
+                <input className={inputCls} value={a.partsPolicy} disabled={pending}
+                  placeholder="e.g. OEM where possible; customer-supplied parts not fitted" onChange={(e) => set("partsPolicy", e.target.value)} />
+              </Field>
+              <Field label="Tyres you sell (optional)">
+                <input className={inputCls} value={a.tyres} disabled={pending}
+                  placeholder="e.g. budget to premium — Michelin, Continental, Avon" onChange={(e) => set("tyres", e.target.value)} />
+              </Field>
+              <Field label="How should customers book?">
+                <select className={inputCls} value={a.bookingPreference} disabled={pending} onChange={(e) => set("bookingPreference", e.target.value)}>
+                  {BOOKING_PREFERENCE_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </Field>
+              <Field label="What do you like to promote? (optional)">
+                <textarea className={inputCls} rows={2} value={a.promotions} disabled={pending}
+                  placeholder="e.g. seasonal MOT offers, winter checks, AC regas in spring" onChange={(e) => set("promotions", e.target.value)} />
+              </Field>
+              <Field label="Receptionist greeting / persona (optional)">
+                <input className={inputCls} value={a.receptionistStyle} disabled={pending}
+                  placeholder='e.g. "Hi, you’re through to Alex at …" — warm, helpful' onChange={(e) => set("receptionistStyle", e.target.value)} />
+              </Field>
+              <Field label="When should the receptionist hand off to a human? (optional)">
+                <input className={inputCls} value={a.escalation} disabled={pending}
+                  placeholder="e.g. complaints, breakdowns, anything urgent" onChange={(e) => set("escalation", e.target.value)} />
+              </Field>
+              <Field label="Anything the AI should NEVER say? (optional)">
+                <textarea className={inputCls} rows={2} value={a.neverSay} disabled={pending}
+                  placeholder="e.g. never guarantee a pass, never quote firm prices over chat" onChange={(e) => set("neverSay", e.target.value)} />
+              </Field>
+              <Field label="Anything else worth knowing? (optional)">
+                <textarea className={inputCls} rows={2} value={a.extraNotes} disabled={pending}
+                  onChange={(e) => set("extraNotes", e.target.value)} />
+              </Field>
+            </div>
+          </details>
 
           {error && <p className="text-sm text-red-400">{error}</p>}
 

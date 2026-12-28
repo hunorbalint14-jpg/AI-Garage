@@ -10,6 +10,8 @@ import { DemoChip } from "@/components/staff/demo-chip";
 import { notFound } from "next/navigation";
 import { canViewInvoices } from "@/lib/staff-access";
 
+export const metadata = { title: "Invoices" };
+
 export const dynamic = "force-dynamic";
 
 type InvoiceRow = {
@@ -145,7 +147,7 @@ export default async function InvoicesPage({
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
           <p className="font-mono text-xs text-ws-text-3">
-            {query ? `// NO INVOICES MATCH "${query.toUpperCase()}"` : "// NO INVOICES YET"}
+            {query ? `No invoices match "${query}"` : "No invoices yet"}
           </p>
           {!query && (
             <p className="mt-2 text-sm text-muted-foreground">

@@ -489,7 +489,7 @@ export function BayTimeline({
 
         {effective.length === 0 && (
           <div className="w-full px-[22px] py-8 text-center font-mono text-xs text-muted-foreground">
-            {sameDay ? "// NO BOOKINGS TODAY" : "// NO BOOKINGS THIS DAY"}
+            {sameDay ? "No bookings today" : "No bookings this day"}
           </div>
         )}
       </div>
@@ -515,7 +515,7 @@ export function BayTimeline({
         )}
         {interactive && (
           <span className="ml-auto font-mono text-[9px] text-muted-foreground">
-            {"// DRAG A BLOCK TO RESCHEDULE · DRAG THE EDGE TO RESIZE"}
+            Drag a booking to move it. Drag its edge to change the length.
           </span>
         )}
       </div>

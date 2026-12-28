@@ -7,6 +7,8 @@ import { cachedActiveServices, cachedBays } from "@/lib/location-cache";
 import { parseVisitSettings } from "@/lib/visits";
 import { BookingForm } from "./booking-form";
 
+export const metadata = { title: "New booking" };
+
 export default async function NewBookingPage({
   searchParams,
 }: {

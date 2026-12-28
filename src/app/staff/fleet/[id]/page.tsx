@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FleetDetail } from "./fleet-detail";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("fleet", params);
 
 type Company = {
   id: string;

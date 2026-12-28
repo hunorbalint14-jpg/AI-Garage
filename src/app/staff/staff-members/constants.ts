@@ -66,7 +66,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, { label: string; desc: str
   invoices:           { label: "Invoices",                 desc: "Create, send and mark invoices paid" },
   reports:            { label: "Reports",                  desc: "Analytics dashboards" },
   quotes_draft:       { label: "Quotes — draft",           desc: "Create and edit quote drafts (DVI + standalone)" },
-  quotes_send:        { label: "Quotes — send",            desc: "Mint customer link and email the quote" },
+  quotes_send:        { label: "Quotes — send",            desc: "Create the customer link and email the quote" },
   quotes_approve_view:{ label: "Quotes — responses",       desc: "See customer responses and deposit status" },
   services:           { label: "Services catalogue",       desc: "Configure the service offering" },
   bays:               { label: "Bays",                     desc: "Set up workshop bays" },

@@ -33,6 +33,8 @@ import {
 } from "@/lib/dashboard";
 import { ukInstant, ukDateTime } from "@/lib/business-hours";
 
+export const metadata = { title: "Dashboard" };
+
 export const dynamic = "force-dynamic";
 
 // Dashboard-shaped fallback (header line + 8-tile KPI grid + schedule block +
@@ -275,7 +277,7 @@ async function DashboardContent() {
     tiles.push(
       <KpiTile
         key="wip"
-        label="WIP · open jobs"
+        label="Open jobs so far"
         value={fmtGBP(Number(stats.wip?.total ?? 0))}
         delta={`${stats.wip?.job_count ?? 0} job${(stats.wip?.job_count ?? 0) !== 1 ? "s" : ""} in progress`}
       />,
@@ -333,7 +335,7 @@ async function DashboardContent() {
       tiles.push(
         <KpiTile
           key="csat"
-          label="CSAT · 90d"
+          label="Customer rating · 90 days"
           value={pulse.avgScore !== null ? `${pulse.avgScore}★` : "—"}
           delta={
             pulse.responded > 0
@@ -465,7 +467,7 @@ async function DashboardContent() {
 
       {showEmptyHint && (
         <div className="rounded-md border border-border bg-card px-[22px] py-8 text-center font-mono text-xs text-muted-foreground">
-          {"// NO DASHBOARD MODULES ARE ENABLED FOR YOUR ROLE"}
+          Nothing to show for your role yet. Ask your manager to change what you can see.
         </div>
       )}
 

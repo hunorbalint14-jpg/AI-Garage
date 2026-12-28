@@ -7,6 +7,9 @@ import { InvoiceActions } from "./invoice-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { canViewInvoices } from "@/lib/staff-access";
 import { outstandingOf } from "@/lib/allocation";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("invoice", params);
 
 type Invoice = {
   id: string;

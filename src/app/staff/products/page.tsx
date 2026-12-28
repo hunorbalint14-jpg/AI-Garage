@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { seedDefaultProducts } from "@/lib/product-defaults";
 import { ProductManager } from "./product-manager";
 
+export const metadata = { title: "Products" };
+
 export const dynamic = "force-dynamic";
 
 type ProductRow = {

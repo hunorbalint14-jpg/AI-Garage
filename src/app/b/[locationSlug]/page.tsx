@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locationS
   const title = `${scoped.branch.name} — MOT, Servicing & Repairs`;
   const description = siteDescription(scoped.site);
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `${base}/b/${scoped.branch.slug}` },
     openGraph: { title, description, url: `${base}/b/${scoped.branch.slug}`, type: "website" },

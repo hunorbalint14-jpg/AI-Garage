@@ -20,10 +20,10 @@ export async function findSlugConflict(
   ]);
 
   if (orgRes.data && orgRes.data.id !== opts.excludeOrgId) {
-    return "That subdomain is taken by another organisation.";
+    return "That web address is taken by another garage.";
   }
   if (histRes.data) {
-    return "That subdomain was used before and is permanently reserved.";
+    return "That web address was used before and can't be used again.";
   }
   return null;
 }

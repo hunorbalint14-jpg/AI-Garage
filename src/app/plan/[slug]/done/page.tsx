@@ -1,5 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 
+export const metadata = { title: "Plan started" };
+
 // Static confirmation shown after Stripe Checkout returns. The subscription
 // itself is recorded by the webhook (checkout.session.completed), so this page
 // just reassures the customer — no token / DB lookup needed.

@@ -11,6 +11,8 @@ import {
 import { createShotSignedReadUrl } from "@/lib/support-shots";
 import { TicketControls } from "./ticket-controls";
 
+export const metadata = { title: "Support ticket" };
+
 export const dynamic = "force-dynamic";
 
 function fmtWhen(s: string): string {

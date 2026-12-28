@@ -4,6 +4,8 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { VehicleForm } from "./vehicle-form";
 
+export const metadata = { title: "Add vehicle" };
+
 export default async function NewVehiclePage({
   params,
 }: {

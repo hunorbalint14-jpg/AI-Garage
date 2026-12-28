@@ -70,6 +70,9 @@ import { OdometerSection } from "./odometer-section";
 import { BalancePrompt } from "./tyre-care-prompt";
 import { evaluateTyreCare, BALANCE_INTERVAL_MILES, type TyreRecommendation } from "@/lib/tyre-care";
 import { loadTyreCareData } from "@/lib/tyre-care-data";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("job", params);
 
 // Live balancing check for the vehicle on the ramp (#596). Never throws — a
 // failed read just means no prompt, not a broken job card.

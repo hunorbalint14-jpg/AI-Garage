@@ -1,6 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BETA_SURFACES, daysLive } from "@/lib/beta-registry";
 
+export const metadata = { title: "Beta surfaces" };
+
 // Beta-surface tracker (#456): what currently wears a BETA chip, how long
 // it's been out, and how much it's actually used — so the beta-drop gate
 // comes off on evidence rather than vibes. The graduation metric is

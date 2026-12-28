@@ -2,6 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveUnsubscribeToken } from "@/lib/unsubscribe";
 import { unsubscribeAction } from "./actions";
 
+export const metadata = { title: "Unsubscribe" };
+
 // Marketing opt-out landing page (#596 PR 5). Reached from the link in a
 // marketing email or text. Token-gated like the other public links; an
 // unknown token gets a neutral page rather than confirming it exists.

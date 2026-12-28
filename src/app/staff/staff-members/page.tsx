@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { StaffManager } from "./staff-manager";
 import { type Permissions, normalisePermissions } from "./constants";
 
+export const metadata = { title: "Team" };
+
 export type RoleTemplateOption = {
   id: string;
   organizationId: string | null;

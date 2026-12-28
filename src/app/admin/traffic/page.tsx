@@ -10,6 +10,8 @@ import {
 import { TrafficChart } from "@/components/admin/traffic-chart";
 import { RankPanel, Sparkline } from "@/components/admin/traffic-panels";
 
+export const metadata = { title: "Traffic" };
+
 export const dynamic = "force-dynamic";
 
 // /admin/traffic (#admin/traffic PR 2): who visits, per org and overall —

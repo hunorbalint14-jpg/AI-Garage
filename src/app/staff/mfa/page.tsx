@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isOwnerMfaEnforced, mfaAppliesToRole } from "@/lib/mfa";
 import { MfaClient } from "./mfa-client";
 
+export const metadata = { title: "Confirm it's you" };
+
 export default async function StaffMfaPage() {
   const ctx = await requireStaffContext({ allowMfaPending: true });
 

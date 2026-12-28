@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPlanInviteAccess } from "@/lib/plan-invites";
 import { SubscribeButtons } from "./subscribe-buttons";
 
+export const metadata = { title: "Service plan" };
+
 const fmt = (pence: number | null) =>
   pence == null ? null : new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
 

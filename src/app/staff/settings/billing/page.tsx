@@ -17,6 +17,8 @@ import { AI_TOPUPS, recordAiTopup, type TopupKind } from "@/lib/ai-topups";
 import { UpgradeButtons, ManageBillingButton, TopupButton } from "./billing-client";
 import { UpgradeSuccessModal } from "./upgrade-success-modal";
 
+export const metadata = { title: "Billing" };
+
 const LIVE_STATUSES = ["active", "trialing", "past_due"];
 
 const FEATURE_LABELS: Record<string, string> = {

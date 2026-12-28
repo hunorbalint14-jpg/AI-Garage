@@ -16,6 +16,8 @@ import { RemindButton } from "./remind-button";
 import { notFound } from "next/navigation";
 import { canViewQuotes } from "@/lib/staff-access";
 
+export const metadata = { title: "Quotes" };
+
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 50;
@@ -330,7 +332,7 @@ export default async function QuotesPage({
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-ws-border p-8 text-center">
           <p className="font-mono text-xs text-ws-text-3">
-            {query || statusFilter || typeFilter ? "// NO QUOTES MATCH THESE FILTERS" : "// NO QUOTES YET"}
+            {query || statusFilter || typeFilter ? "No quotes match these filters" : "No quotes yet"}
           </p>
           {!query && !statusFilter && !typeFilter && (
             <p className="mt-2 text-sm text-muted-foreground">Send your first with &lsquo;+ New quote&rsquo;.</p>

@@ -1,7 +1,10 @@
 import { requireStaffContext } from "@/lib/staff-context";
+import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
 import { ReminderComposer, type QueueVehicle, type SentReminder } from "./reminder-composer";
+
+export const metadata = { title: "Reminders" };
 
 function dueDays(d: string): number {
   return Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -147,5 +150,5 @@ export default async function RemindersPage() {
 
   const brandColor = (orgData as { primary_color?: string } | null)?.primary_color ?? "#6366f1";
 
-  return <ReminderComposer queue={queue} history={history} brandColor={brandColor} />;
+  return <ReminderComposer queue={queue} history={history} brandColor={brandColor} canAutomate={hasPermission(ctx, "automations")} />;
 }

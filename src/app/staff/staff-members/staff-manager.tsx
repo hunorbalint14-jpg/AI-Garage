@@ -112,12 +112,12 @@ function MfaBadge({ on }: { on: boolean }) {
   return on ? (
     <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-green-300 bg-green-500/[0.12]">
       <span className="h-[5px] w-[5px] rounded-full bg-green-400" />
-      MFA on
+      Two-step sign-in on
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground bg-white/5">
       <span className="h-[5px] w-[5px] rounded-full bg-muted-foreground/70" />
-      No MFA
+      Password only
     </span>
   );
 }
@@ -385,9 +385,9 @@ export function StaffManager({
 
   async function handleResetMfa(userId: string, name: string) {
     const ok = await confirm({
-      title: `Reset MFA for ${name}?`,
-      description: "Their passkeys are removed and they'll re-enrol at next login.",
-      confirmLabel: "Reset MFA",
+      title: `Reset two-step sign-in for ${name}?`,
+      description: "Their passkeys are removed. They set up a new one the next time they sign in.",
+      confirmLabel: "Reset",
       destructive: true,
     });
     if (!ok) return;
@@ -395,7 +395,7 @@ export function StaffManager({
     startTransition(async () => {
       const result = await resetStaffMfa(userId);
       if ("error" in result) setError(result.error);
-      else flash(`MFA reset for ${name}.`);
+      else flash(`Two-step sign-in reset for ${name}.`);
     });
   }
 
@@ -641,7 +641,7 @@ export function StaffManager({
                         </DropdownMenuItem>
                         {entry.hasMfa && (
                           <DropdownMenuItem onClick={() => handleResetMfa(entry.userId, displayName)}>
-                            Reset MFA
+                            Reset two-step sign-in
                           </DropdownMenuItem>
                         )}
                         {(isOwner || isAdmin) && entry.orgRole !== "owner" && (
@@ -694,7 +694,7 @@ export function StaffManager({
                         </DropdownMenuItem>
                         {entry.hasMfa && (
                           <DropdownMenuItem onClick={() => handleResetMfa(entry.userId, displayName)}>
-                            Reset MFA
+                            Reset two-step sign-in
                           </DropdownMenuItem>
                         )}
                         {canAddMore && (

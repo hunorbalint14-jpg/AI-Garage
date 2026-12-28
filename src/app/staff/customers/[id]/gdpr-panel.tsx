@@ -120,8 +120,8 @@ export function GdprPanel({
 
       <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ws-text-3">
         {consentUpdatedAt
-          ? `CONSENT UPDATED ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
-          : "CONSENT NEVER RECORDED"}
+          ? `Consent updated ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
+          : "Consent never recorded"}
       </p>
       <p className="text-[11.5px] text-ws-text-3">
         Marketing only. Transactional messages (booking confirmations, MOT reminders) always send under

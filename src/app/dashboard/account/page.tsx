@@ -8,6 +8,8 @@ import { buildStatement } from "@/lib/statement";
 import { PortalShell } from "../portal-shell";
 import { PayBalanceButton } from "./pay-balance-button";
 
+export const metadata = { title: "Your account" };
+
 // Fleet / trade account view (#504 PR 5): the account contact's open balance,
 // aging, open invoices and a monthly statement — the portal twin of the staff
 // statement page. Only exists for account customers; everyone else 404s so the

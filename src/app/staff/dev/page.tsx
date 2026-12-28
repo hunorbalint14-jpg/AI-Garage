@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/staff/page-header";
 import { DevTools } from "./dev-tools";
 
+export const metadata = { title: "Dev tools" };
+
 export type DevCustomer = {
   id: string;
   fullName: string | null;

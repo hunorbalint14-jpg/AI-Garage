@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { hasPermission } from "@/lib/permissions";
 import { DeferredRowActions } from "./row-actions";
 
+export const metadata = { title: "Deferred work" };
+
 // Deferred-work pipeline (#498 PR 4): every outstanding repair the branch has
 // banked — declined quote lines and never-quoted advisories — with lifecycle
 // actions and the recovery numbers up top. Records are created by the

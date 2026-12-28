@@ -68,7 +68,7 @@ export function PreviewPanel({
       </div>
 
       <div className="m-4 rounded-[10px] border border-ws-purple-border bg-ws-purple-bg p-3">
-        <p className={`${MONO_LABEL_CLASS} mb-1.5 text-ws-purple`}>{"// AI BRIEF"}</p>
+        <p className={`${MONO_LABEL_CLASS} mb-1.5 text-ws-purple`}>AI summary</p>
         <p className="text-[13px] leading-[1.55] text-ws-text">{row.brief}</p>
       </div>
 
@@ -159,7 +159,7 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
 
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-[14px]">
-      <p className={`${MONO_LABEL_CLASS} mb-0.5`}>NEXT BEST ACTIONS</p>
+      <p className={`${MONO_LABEL_CLASS} mb-0.5`}>What to do next</p>
       {actions.map((a) => (
         <button
           key={a.key}

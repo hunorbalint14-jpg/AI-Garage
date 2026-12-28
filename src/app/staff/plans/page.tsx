@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/staff/page-header";
 import { PlansManager, type PlanRow, type ServiceOption } from "./plans-manager";
 
+export const metadata = { title: "Service plans" };
+
 export default async function PlansPage() {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "services")) redirect("/staff");
