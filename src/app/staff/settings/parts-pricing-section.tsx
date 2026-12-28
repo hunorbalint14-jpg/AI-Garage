@@ -147,7 +147,7 @@ export function PartsPricingSection({
 
       {canEdit ? (
         <div className="flex items-center gap-3">
-          <Button size="sm" onClick={save} loading={pending}>
+          <Button size="sm" variant="outline" onClick={save} loading={pending}>
             Save
           </Button>
           {info && <p className="text-sm text-ws-green">{info}</p>}

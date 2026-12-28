@@ -79,11 +79,11 @@ export function PurchaseOrderManager({
 
   return (
     <div className="flex flex-col gap-4">
-      {canEdit && (
+      {canEdit && !draft && (
         <div>
-          <Button onClick={() => setDraft((d) => (d ? null : { supplierId: null, reference: "", lines: [] }))}>
+          <Button onClick={() => setDraft({ supplierId: null, reference: "", lines: [] })}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {draft ? "Cancel" : "New purchase order"}
+            New purchase order
           </Button>
         </div>
       )}
@@ -254,7 +254,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
                 </Button>
               )}
               {(po.status === "draft" || po.status === "ordered") && (
-                <Button size="sm" disabled={pending} onClick={() => run(() => receivePurchaseOrder(po.id), { title: `Receive ${po.reference || "this order"}?`, description: "Stock levels for its parts are increased. Parts ordered for a job put their cost on that job.", confirmLabel: "Receive order" })}>
+                <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => receivePurchaseOrder(po.id), { title: `Receive ${po.reference || "this order"}?`, description: "Stock levels for its parts are increased. Parts ordered for a job put their cost on that job.", confirmLabel: "Receive order" })}>
                   <PackageCheck className="mr-1.5 h-4 w-4" /> Receive into stock
                 </Button>
               )}
@@ -296,7 +296,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
                 placeholder={"Our order reference: GSF-889321\n2 x Brake Disc Pair Front (BD-9921) £42.50 each"}
               />
               <div className="mt-2 flex gap-2">
-                <Button size="sm" onClick={importConfirmation} loading={pending} disabled={!confirmationText.trim()}>
+                <Button size="sm" variant="outline" onClick={importConfirmation} loading={pending} disabled={!confirmationText.trim()}>
                   Import
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setShowImport(false)} disabled={pending}>

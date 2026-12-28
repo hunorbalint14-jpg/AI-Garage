@@ -32,7 +32,7 @@ export function VisitFeeForm({ bookingId }: { bookingId: string }) {
         <Label htmlFor="visit-fee" className="text-xs">Fee, including any VAT (£)</Label>
         <Input id="visit-fee" name="fee" type="number" min="0" max="1000" step="0.01" required disabled={pending} className="w-36" />
       </div>
-      <Button type="submit" loading={pending}>Save and tell the buyer</Button>
+      <Button type="submit" variant="outline" loading={pending}>Save and tell the buyer</Button>
       {error && <p role="alert" className="w-full text-sm text-ws-red">{error}</p>}
     </form>
   );

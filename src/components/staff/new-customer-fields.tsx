@@ -69,7 +69,7 @@ export function NewVehicleField({
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={save} loading={pending}>
+        <Button type="button" size="sm" variant="outline" onClick={save} loading={pending}>
           Save car
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={pending}>
@@ -160,7 +160,7 @@ export function NewCustomerFields({
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={save} loading={pending}>
+        <Button type="button" size="sm" variant="outline" onClick={save} loading={pending}>
           Save customer
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={pending}>

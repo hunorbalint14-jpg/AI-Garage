@@ -43,15 +43,6 @@ export const FUEL_SHORT = ["E", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞", "F
 
 export const DEFAULT_BRAND = "#6366f1";
 
-/** Mix a hex colour toward white — the hover step for brand-filled buttons. */
-export function lighten(hex: string, amount = 0.12): string {
-  const h = hex.replace("#", "");
-  if (h.length !== 6) return hex;
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  const [r, g, b] = [0, 2, 4].map((i) => mix(parseInt(h.slice(i, i + 2), 16)));
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
-
 export function fuelLabel(v: number | null): string {
   return v == null ? "—" : (FUEL_LABELS[v] ?? String(v));
 }

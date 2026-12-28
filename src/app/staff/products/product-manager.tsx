@@ -88,10 +88,10 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
         >
           Low stock{lowCount > 0 ? ` (${lowCount})` : ""}
         </button>
-        {canEdit && (
-          <Button onClick={() => setShowAdd((v) => !v)} className="ml-auto">
+        {canEdit && !showAdd && (
+          <Button onClick={() => setShowAdd(true)} className="ml-auto">
             <Plus className="mr-1.5 h-4 w-4" />
-            {showAdd ? "Cancel" : "Add product"}
+            Add product
           </Button>
         )}
       </div>

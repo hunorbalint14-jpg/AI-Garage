@@ -86,7 +86,7 @@ export function QuoteDepositSection({
             className="w-44"
           />
         </div>
-        <Button type="submit" disabled={!canManage} loading={pending}>
+        <Button type="submit" variant="outline" disabled={!canManage} loading={pending}>
           Save
         </Button>
       </form>

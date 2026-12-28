@@ -194,7 +194,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
                 </option>
               ))}
             </select>
-            <Button size="sm" onClick={handleAddCustomer} disabled={!selectedCustomerId} loading={pending}>
+            <Button size="sm" variant="outline" onClick={handleAddCustomer} disabled={!selectedCustomerId} loading={pending}>
               Add
             </Button>
           </div>

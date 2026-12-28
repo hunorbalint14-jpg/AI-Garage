@@ -409,7 +409,7 @@ export function QuoteBuilder({
 
           <div className="flex flex-wrap gap-2">
             {canSend && (
-              <Button onClick={() => handleSubmit("send")} disabled={pending}>
+              <Button variant="outline" onClick={() => handleSubmit("send")} disabled={pending}>
                 <Send className="mr-2 h-4 w-4" /> Send to customer
               </Button>
             )}

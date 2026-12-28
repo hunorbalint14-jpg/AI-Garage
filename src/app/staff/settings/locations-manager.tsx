@@ -110,7 +110,7 @@ export function LocationsManager({
                 {canManage &&
                   (editing ? (
                     <>
-                      <Button type="button" size="sm" loading={pending} onClick={() => saveRename(l.id)}>
+                      <Button type="button" size="sm" variant="outline" loading={pending} onClick={() => saveRename(l.id)}>
                         Save
                       </Button>
                       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setEditingId(null)}>

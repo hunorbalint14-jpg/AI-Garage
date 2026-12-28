@@ -353,7 +353,7 @@ function PlanForm({
       )}
 
       <div className="flex gap-2">
-        <Button type="submit" loading={pending}>
+        <Button type="submit" variant={isEdit ? "outline" : "default"} loading={pending}>
           {isEdit ? "Save" : "Create plan"}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>

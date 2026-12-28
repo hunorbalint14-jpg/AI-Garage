@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import { sendManualReminder } from "./actions";
 
-// One-click REMIND → on pending quote rows (UX review §1f): fires the
+// One-click Remind on pending quote rows (UX review §1f): fires the
 // existing manual-reminder action over email. The quote detail page keeps
 // the full channel picker for anything fancier.
 export function RemindButton({ quoteId }: { quoteId: string }) {
@@ -21,17 +22,8 @@ export function RemindButton({ quoteId }: { quoteId: string }) {
     return <span className="font-mono text-xs font-semibold text-ws-green">Sent ✓</span>;
   }
   return (
-    <button
-      type="button"
-      onClick={run}
-      disabled={pending}
-      className={`rounded-[2px] border px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] transition-colors disabled:opacity-60 ${
-        state === "error"
-          ? "border-ws-red-border bg-ws-red-bg text-ws-red"
-          : "border-ws-amber-border bg-ws-amber-bg text-ws-amber hover:bg-[#453519]"
-      }`}
-    >
-      {pending ? "Sending…" : state === "error" ? "Failed — retry" : "Remind →"}
-    </button>
+    <Button type="button" size="xs" variant={state === "error" ? "destructive" : "outline"} onClick={run} disabled={pending}>
+      {pending ? "Sending…" : state === "error" ? "Failed, try again" : "Remind"}
+    </Button>
   );
 }

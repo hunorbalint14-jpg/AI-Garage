@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 export type ChipVariant = "primary" | "secondary" | "quiet";
 
 // Three-level button hierarchy (UX review §1b) — replaces the four competing
 // button styles across the staff portal:
-//   primary   — amber mono CTA, max ONE per screen (e.g. "+ NEW BOOKING")
+//   primary   — the main amber button, same as <Button>, max ONE per screen (e.g. "+ New booking")
 //   secondary — bordered sans chip (e.g. "Export CSV")
 //   quiet     — mono underlined link (e.g. "view history →")
 const VARIANTS: Record<ChipVariant, string> = {
-  primary:
-    "rounded-[3px] border border-ws-amber-border bg-ws-amber-bg px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-amber transition-colors hover:bg-[#453519]",
+  primary: buttonVariants(),
   secondary:
     "rounded-[3px] border border-ws-border bg-ws-hover px-3.5 py-[7px] font-sans text-xs font-medium text-ws-text transition-colors hover:bg-[#232830]",
   quiet:
