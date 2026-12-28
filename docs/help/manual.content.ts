@@ -548,7 +548,7 @@ const staff: Section[] = [
       "Create a new booking with 'New booking'. Turning a booking into a job moves it to the workshop board.",
     ],
     troubleshooting: [
-      { problem: "Can't book a slot", fix: "Check the branch's opening hours (Settings → Business) and any special-day closure for that date — the calendar only offers open days." },
+      { problem: "Can't book a slot", fix: "Check the branch's opening hours (Settings → Business) and any special-day closure for that date — online booking only offers open days. Staff can still book outside hours from New booking, by confirming the warning." },
       { problem: "Customer says they never got the confirmation", fix: "Open the booking and re-send the confirmation. Check the email address on the customer record and ask them to check spam." },
     ],
   },
@@ -675,7 +675,7 @@ const staff: Section[] = [
     ],
     troubleshooting: [
       { problem: "Customer didn't get the quote", fix: "Open the quote and re-send. The link needs no login — check spam and that the email on the customer record is right." },
-      { problem: "Quote expired before they answered", fix: "Reissue it (revise) — validity days are set in Settings → Integrations." },
+      { problem: "Quote expired before they answered", fix: "Reissue it (revise) — validity days are set in Settings → Payments & Quotes." },
     ],
   },
   {
@@ -1015,7 +1015,8 @@ const staff: Section[] = [
     steps: [
       "Business: logo, brand colour, contact details, and per-day opening hours with one-off special days (bank holidays).",
       "Locations: add branches and set the primary location. On a new branch that isn't live yet, the owner can press Guided setup: a short chat that sets the branch's address, opening hours, bays, MOT arrangement and team, and can copy the price list from another branch.",
-      "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), check the Making Tax Digital readiness card, set the quote deposit (and the smallest quote it applies to) and quote validity.",
+      "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), and check the Making Tax Digital readiness card.",
+      "Payments & Quotes: set the quote deposit (and the smallest quote it applies to), quote validity and quote reminders.",
       "Compliance: accept the Data Processing Agreement and set MFA enforcement.",
     ],
     notes: ["Some actions (managing the team, GDPR) stay locked to owner/admin even when other permissions are granted."],

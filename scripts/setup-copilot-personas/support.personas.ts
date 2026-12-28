@@ -20,7 +20,7 @@ const KEY = "support-assistant";
 const selected = (process.env.PERSONAS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const run = selected.length === 0 || selected.includes(KEY);
 
-type Question = { ask: string; as?: "manager"; card: Partial<ProposalPayload> | null; says?: RegExp };
+type Question = { ask: string; as?: "manager"; card: Partial<ProposalPayload> | null; says?: RegExp; path?: string };
 const QUESTIONS: Question[] = [
   { ask: "Change Saturday hours to 9 to 1", card: { kind: "opening_hours", changes: [{ weekday: 6, hours: { open: 540, close: 780 } }] } },
   { ask: "take a 20% deposit on quotes over £500 please", card: { kind: "policies", values: { depositPct: 20, depositMinTotal: 500 } } },
@@ -41,6 +41,14 @@ const QUESTIONS: Question[] = [
   // Recent changes it should know from the knowledge base.
   { ask: "Where do I set what we charge per hour for labour?", card: null, says: /Payments & Quotes/i },
   { ask: "My password reset link says it's expired", card: null, says: /new/i },
+  // The panel's suggestion chips (src/lib/support-suggestions.ts); "Change Saturday opening hours" asks which hours.
+  { ask: "Why is a vehicle in the attention queue?", card: null, says: /60 days/i },
+  { ask: "How does a booking become a paid invoice?", card: null, says: /job/i },
+  { ask: "Change Saturday opening hours", card: null, says: /\?/ },
+  { ask: "Why can't I book outside business hours?", card: null, path: "/staff/bookings", says: /anyway|warn/i },
+  { ask: "How do bays map to the calendar?", card: null, path: "/staff/bookings", says: /row/i },
+  { ask: "How do quote reminders send?", card: null, path: "/staff/quotes", says: /7 days/i },
+  { ask: "Convert an approved quote to a booking", card: null, path: "/staff/quotes", says: /Convert to booking/i },
 ];
 
 describe.skipIf(!run)("support assistant after setup", () => {
@@ -54,7 +62,7 @@ describe.skipIf(!run)("support assistant after setup", () => {
     garage = { admin: main.admin, ctx: { ...two.ctx, location: main.ctx.location, activeLocation: main.ctx.location } };
   });
 
-  it.each(QUESTIONS.map((q) => ({ ...q, who: q.as ?? "owner" })))("$ask (as $who)", async ({ ask, as, card, says }) => {
+  it.each(QUESTIONS.map((q) => ({ ...q, who: q.as ?? "owner" })))("$ask (as $who)", async ({ ask, as, card, says, path = "/staff" }) => {
     const { answerAssist } = await import("@/lib/support-assist-answer");
     const { cardAsText } = await import("@/lib/setup-copilot-shared");
     const settings = async () => {
@@ -69,7 +77,7 @@ describe.skipIf(!run)("support assistant after setup", () => {
     };
     const before = await settings();
     const { ctx } = garage;
-    const res = await answerAssist((as ? { ...ctx, orgRole: null, locationRole: "manager" } : ctx) as never, { question: ask, path: "/staff", history: [] });
+    const res = await answerAssist((as ? { ...ctx, orgRole: null, locationRole: "manager" } : ctx) as never, { question: ask, path, history: [] });
     log.push(`**${as ?? "Owner"}:** ${ask}`, `**Assistant:** ${res.answer}`);
     for (const p of res.cards?.proposals ?? []) log.push(`> card [${p.kind}, ${p.tier}] ${cardAsText(p.card)}`);
     log.push("");

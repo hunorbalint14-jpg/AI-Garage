@@ -32,11 +32,11 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "opening-hours",
     title: "Opening hours, special days and the booking widget",
-    keywords: ["hours", "open", "closed", "sunday", "bank holiday", "special hours", "override"],
+    keywords: ["hours", "open", "closed", "sunday", "bank holiday", "special hours", "override", "outside hours", "business hours", "out of hours"],
     body: [
       "Opening hours are set per day of the week in Settings → Business (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
       "One-off exceptions (bank holidays, staff days out) are dated overrides: add a special day with custom hours or closed. Overrides beat the weekly pattern for that date.",
-      "The public booking widget only offers slots on days the branch is open, and staff see a warning when they book outside the configured hours. Changing hours does not move existing bookings.",
+      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Dragging a booking on the day schedule to a time outside the hours is refused, with no way to confirm it. Changing hours does not move existing bookings.",
     ].join("\n"),
   },
   {
@@ -152,12 +152,34 @@ export const ASSIST_KB: KbEntry[] = [
     ].join("\n"),
   },
   {
+    id: "attention-queue",
+    title: "The attention queue on the dashboard",
+    keywords: ["attention queue", "needs attention", "overdue vehicle", "urgent", "soon", "due within 14 days"],
+    body: [
+      "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: '+12d' means due in 12 days, '5d ago' means 5 days overdue.",
+      "Status: OVERDUE means the MOT or service date has passed, URGENT means one is due within 14 days, and SOON means within 60 days. It shows up to 20 vehicles from the active branch, earliest MOT date first. Vehicles with no customer attached are left out, and the queue only shows to staff with the Reminders permission.",
+      "A vehicle leaves the queue when its dates move more than 60 days ahead, not when it's booked in or a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
+      "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name to open their record and book the vehicle in.",
+    ].join("\n"),
+  },
+  {
+    id: "bays-calendar",
+    title: "How bays show on the booking calendar",
+    keywords: ["bay", "bays", "ramp", "calendar", "day schedule", "unassigned", "double booking"],
+    body: [
+      "Each bay set up on the Bays page (owners/admins) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month view shows bookings by date, not by bay.",
+      "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay.",
+      "A bay takes one booking at a time: an overlapping booking on the same bay is refused. Inspections at the seller's address don't use a bay.",
+    ].join("\n"),
+  },
+  {
     id: "quotes-lifecycle",
     title: "Quotes: sending, reminders and expiry",
-    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert"],
+    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote"],
     body: [
       "Quotes are sent to the customer by email with a secure link — no login needed. The customer approves or declines from that page; approval can take a deposit if configured.",
-      "Pending quotes get automatic reminder emails on the schedule configured in settings (default: a few days apart, a limited number of reminders), and expire after the configured validity period. Approved quotes convert into bookings or jobs with the line items carried over.",
+      "Pending quotes get automatic reminders on the channels the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
+      "To book in an approved quote, open it and press 'Convert to booking', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
     ].join("\n"),
   },
   {
@@ -297,7 +319,7 @@ export const ASSIST_KB: KbEntry[] = [
     ],
     body: [
       "MOT, service and road-tax reminders: 30 days before the due date by default. The days, channels and send hour are set per branch in Automations. The same reminder never goes to the same vehicle on the same channel twice within 30 days, and customers are contacted from their home branch, once.",
-      "Booking confirmations go the day before. Quote reminders go 3 and 7 days after sending, 2 at most by default (Settings → Quote reminders); a missed window catches up with a single reminder.",
+      "Booking confirmations go the day before. Quote reminders go 3 and 7 days after sending, 2 at most by default (Settings → Payments & Quotes); a missed window catches up with a single reminder.",
       "Overdue invoice reminders (dunning): email at 1, 7 and 14 days overdue, three at most, then they stop. Each reminder also waits the gap before it (6 days before the second, 7 before the third), so an invoice that's already weeks overdue gets its first reminder straight away and the others spaced out, never three days in a row. Never two on the same day; they stop when the invoice is paid. Trade account customers get one reminder covering all their overdue invoices. The schedule is fixed in the product and there's no setting to change it; the automation can be switched off per branch in Automations.",
       "Why an overdue invoice isn't being chased: the customer has no email address; all three reminders have gone; it's waiting for its gap; the invoice was already overdue when the branch went live (older debt is collected by hand unless the owner opted in on the Go-live screen); it's a sample invoice; or Overdue invoice reminders is off for that branch.",
       "Feedback requests follow completed visits: one per customer every 30 days, on one channel. Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised, and are held back if the customer had any other automatic message in the previous 7 days. Tyre-care suggestions need staff approval, are blocked if the customer had any automatic message in the last 30 days, and are capped at 6 a year. Campaigns, win-back offers and tyre-care suggestions are marketing and need the customer's marketing consent.",

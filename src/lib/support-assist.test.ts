@@ -15,6 +15,7 @@ import {
   HISTORY_MAX_MESSAGES,
   HISTORY_MAX_MSG_CHARS,
 } from "./support-assist";
+import { SUGGESTIONS } from "./support-suggestions";
 
 describe("corpus", () => {
   it("includes the customer guide (labelled) and the knowledge base", () => {
@@ -76,6 +77,25 @@ describe("rankSections", () => {
     // "bank holiday" appears in kb-opening-hours keywords.
     const docs = rankSections("are we open on the bank holiday?", null);
     expect(docs.some((d) => d.anchor === "kb-opening-hours")).toBe(true);
+  });
+});
+
+describe("suggested questions", () => {
+  // The section that answers each chip. Adding a chip means adding its answer.
+  const ANSWERED_BY: Record<string, string> = {
+    "Why is a vehicle in the attention queue?": "kb-attention-queue",
+    "How does a booking become a paid invoice?": "concept-lifecycle",
+    "Change Saturday opening hours": "kb-opening-hours",
+    "Why can't I book outside business hours?": "kb-opening-hours",
+    "How do bays map to the calendar?": "kb-bays-calendar",
+    "How do quote reminders send?": "kb-quotes-lifecycle",
+    "Convert an approved quote to a booking": "kb-quotes-lifecycle",
+  };
+  const chips = Object.entries(SUGGESTIONS).flatMap(([segment, qs]) => qs.map((q) => ({ q, path: `/staff/${segment}` })));
+
+  it.each(chips)("$q finds the section that answers it", ({ q, path }) => {
+    const top = rankSections(q, path).slice(0, 3).map((d) => d.anchor);
+    expect(top).toContain(ANSWERED_BY[q]);
   });
 });
 
