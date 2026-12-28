@@ -94,9 +94,9 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
         <div className="flex items-center gap-3">
           <Ring done={checklist.done} total={checklist.total} />
           <div>
-            <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+            <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
               Getting set up · {checklist.done}/{checklist.total}
-            </div>
+            </h2>
             <div className="text-base font-semibold text-foreground">
               {checklist.done === 0 ? "Welcome — let's get you trading" : "Keep going — nearly there"}
             </div>

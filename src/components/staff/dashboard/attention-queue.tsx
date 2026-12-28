@@ -20,6 +20,16 @@ function StatusBadge({ status }: { status: keyof typeof STATUS_BADGE }) {
   );
 }
 
+// Name and width; the two without a width share what's left.
+const COLUMNS = [
+  ["REG", "w-[152px]"],
+  ["CUSTOMER", ""],
+  ["VEHICLE", ""],
+  ["MOT", "w-[100px]"],
+  ["SERVICE", "w-[100px]"],
+  ["STATUS", "w-[112px]"],
+];
+
 const bookedLabel = (at: string) =>
   `Booked ${new Date(at).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "numeric", month: "short" })}`;
 
@@ -36,9 +46,9 @@ export function AttentionQueue({
     <div className="rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Attention queue
-          </div>
+          </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
             {overdueCount} overdue · {urgentCount} within 14 days ·{" "}
             {vehicles.length - overdueCount - urgentCount} upcoming or booked
@@ -58,57 +68,60 @@ export function AttentionQueue({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <div className="grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] border-b border-border px-[22px] py-2.5 font-mono text-xs tracking-[0.04em] text-muted-foreground">
-            {["REG", "CUSTOMER", "VEHICLE", "MOT", "SERVICE", "STATUS"].map((col) => (
-              <span key={col}>{col}</span>
-            ))}
-          </div>
-          {vehicles.map((v, i) => {
-            const { mot: motDays, service: svcDays } = daysToArrange(v);
-            const isOverdue =
-              (motDays !== null && motDays < 0) || (svcDays !== null && svcDays < 0);
-            const isUrgent =
-              !isOverdue &&
-              ((motDays !== null && motDays <= 14) || (svcDays !== null && svcDays <= 14));
-            const isBooked = (v.booked?.mot || v.booked?.service) && (motDays ?? 61) > 60 && (svcDays ?? 61) > 60;
-            const status = isOverdue ? "overdue" : isUrgent ? "urgent" : isBooked ? "booked" : "soon";
-            const label = (days: number | null, booked?: string | null) =>
-              booked ? bookedLabel(booked) : dueLabel(days);
-            const motLabel = label(motDays, v.booked?.mot);
-            const svcLabel = label(svcDays, v.booked?.service);
-            return (
-              <div
-                key={v.id}
-                className={`grid min-w-[720px] grid-cols-[130px_1fr_1fr_100px_100px_90px] items-center px-[22px] py-[11px] text-sm ${
-                  i < vehicles.length - 1 ? "border-b border-border" : ""
-                }`}
-              >
-                <div>
-                  <Plate reg={v.registration} />
-                </div>
-                <div>
-                  {v.customer ? (
-                    <Link
-                      href={`/staff/customers/${v.customer.id}`}
-                      className="text-foreground no-underline"
-                    >
-                      {v.customer.full_name ?? "Unnamed"}
-                    </Link>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </div>
-                <div className="text-muted-foreground">
-                  {[v.make, v.model].filter(Boolean).join(" ") || "—"}
-                </div>
-                <div className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(motDays)]}`}>{motLabel}</div>
-                <div className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(svcDays)]}`}>{svcLabel}</div>
-                <div>
-                  <StatusBadge status={status} />
-                </div>
-              </div>
-            );
-          })}
+          <table className="w-full min-w-[720px] table-fixed text-left text-sm">
+            <thead className="border-b border-border font-mono text-xs tracking-[0.04em] text-muted-foreground">
+              <tr>
+                {COLUMNS.map(([name, width]) => (
+                  <th key={name} scope="col" className={`py-2.5 font-normal first:pl-[22px] last:pr-[22px] ${width}`}>
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {vehicles.map((v) => {
+                const { mot: motDays, service: svcDays } = daysToArrange(v);
+                const isOverdue =
+                  (motDays !== null && motDays < 0) || (svcDays !== null && svcDays < 0);
+                const isUrgent =
+                  !isOverdue &&
+                  ((motDays !== null && motDays <= 14) || (svcDays !== null && svcDays <= 14));
+                const isBooked = (v.booked?.mot || v.booked?.service) && (motDays ?? 61) > 60 && (svcDays ?? 61) > 60;
+                const status = isOverdue ? "overdue" : isUrgent ? "urgent" : isBooked ? "booked" : "soon";
+                const label = (days: number | null, booked?: string | null) =>
+                  booked ? bookedLabel(booked) : dueLabel(days);
+                const motLabel = label(motDays, v.booked?.mot);
+                const svcLabel = label(svcDays, v.booked?.service);
+                return (
+                  <tr key={v.id} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="py-[11px] pl-[22px] font-normal">
+                      <Plate reg={v.registration} />
+                    </th>
+                    <td>
+                      {v.customer ? (
+                        <Link
+                          href={`/staff/customers/${v.customer.id}`}
+                          className="text-foreground no-underline"
+                        >
+                          {v.customer.full_name ?? "Unnamed"}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="text-muted-foreground">
+                      {[v.make, v.model].filter(Boolean).join(" ") || "—"}
+                    </td>
+                    <td className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(motDays)]}`}>{motLabel}</td>
+                    <td className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(svcDays)]}`}>{svcLabel}</td>
+                    <td className="pr-[22px]">
+                      <StatusBadge status={status} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
