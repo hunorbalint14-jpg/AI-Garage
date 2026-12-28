@@ -49,7 +49,7 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
 
   let itemsQuery = admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price, product_id, product:products(cost_price)")
+    .select("id, description, type, quantity, unit_price, product_id, labour_source, product:products(cost_price)")
     .eq("quote_id", q.id)
     .order("sort_order");
   if (q.approved_item_ids && q.approved_item_ids.length > 0) {
@@ -64,6 +64,7 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
     quantity: number;
     unit_price: number;
     product_id: string | null;
+    labour_source: string | null;
     product: { cost_price: number | null } | null;
   };
   const itemsToInsert = ((snapshot ?? []) as unknown as SnapshotLine[]).map((it) => ({
@@ -73,6 +74,7 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
     quantity: it.quantity,
     unit_price: it.unit_price,
     product_id: it.product_id,
+    labour_source: it.labour_source,
     // Quote lines are parts/labour — standard-rated (quotes carry no
     // per-line treatment; the MOT fee never rides a quote approval).
     vat_treatment: "standard",

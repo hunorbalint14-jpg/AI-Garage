@@ -602,12 +602,12 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   if (fromQuoteId && quoteRow) {
     const { data: quoteItems } = await admin
       .from("quote_items")
-      .select("id, description, type, quantity, unit_price")
+      .select("id, description, type, quantity, unit_price, labour_source")
       .eq("quote_id", fromQuoteId)
       .order("sort_order");
     const approved = new Set(((quoteRow as { approved_item_ids: string[] | null } | null)?.approved_item_ids ?? []) as string[]);
     if (quoteItems && quoteItems.length > 0) {
-      type QuoteItemRow = { id: string; description: string; type: string; quantity: number; unit_price: number };
+      type QuoteItemRow = { id: string; description: string; type: string; quantity: number; unit_price: number; labour_source: string | null };
       const rows = (quoteItems as QuoteItemRow[])
         .filter((it) => approved.size === 0 || approved.has(it.id))
         .map((it) => ({
@@ -616,6 +616,7 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
           type: it.type,
           quantity: it.quantity,
           unit_price: it.unit_price,
+          labour_source: it.labour_source,
           vat_treatment: "standard",
         }));
       if (rows.length > 0) await admin.from("job_items").insert(rows);

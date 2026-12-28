@@ -18,6 +18,8 @@ import { useConfirm } from "@/components/confirm-provider";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { serviceNetUnitPrice, vatRateFor, isVatTreatment } from "@/lib/vat";
 import { labourPrefillPrice } from "@/lib/labour-rate";
+import type { LabourSource } from "@/lib/labour-history";
+import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
 
 type Job = {
   id: string;
@@ -103,7 +105,15 @@ export function JobDetail({
   const [itemUnitPrice, setItemUnitPrice] = useState("0");
   const [productId, setProductId] = useState("");
   const [serviceId, setServiceId] = useState("");
-  const [labourHint, setLabourHint] = useState<string | null>(null);
+  const [labourTimes, setLabourTimes] = useState<LabourTimes | null>(null);
+  const [labourFrom, setLabourFrom] = useState<LabourSource | null>(null);
+  const [labourError, setLabourError] = useState<string | null>(null);
+
+  function clearLabourTimes() {
+    setLabourTimes(null);
+    setLabourFrom(null);
+    setLabourError(null);
+  }
 
   function handleProductPick(id: string) {
     setProductId(id);
@@ -114,7 +124,7 @@ export function JobDetail({
     setItemDesc(p.name);
     setItemType("part");
     setItemUnitPrice(String(p.unit_price));
-    setLabourHint(null);
+    clearLabourTimes();
   }
 
   function handleServicePick(id: string) {
@@ -130,7 +140,7 @@ export function JobDetail({
     // advertised price. Mirrors the server conversion in addJobItem.
     const rate = vatRegistered ? vatRateFor(isVatTreatment(s.vat_treatment) ? s.vat_treatment : "standard") : 0;
     setItemUnitPrice(String(serviceNetUnitPrice(s.price ?? 0, s.vat_included, rate)));
-    setLabourHint(null);
+    clearLabourTimes();
   }
 
   const isOpen = job.status === "open";
@@ -158,22 +168,25 @@ export function JobDetail({
         setItemUnitPrice("0");
         setProductId("");
         setServiceId("");
-        setLabourHint(null);
+        clearLabourTimes();
       }
     });
   }
 
   function handleSuggestLabour() {
     if (!itemDesc.trim()) return;
-    setLabourHint(null);
-    const vehicleDesc = [job.vehicle?.year, job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ") || undefined;
+    clearLabourTimes();
     startSuggest(async () => {
-      const result = await suggestLabourTime(itemDesc.trim(), vehicleDesc);
+      const result = await suggestLabourTime(itemDesc.trim(), job.vehicle);
       if ("error" in result) {
-        setLabourHint(`Error: ${result.error}`);
+        setLabourError(result.error);
       } else {
-        setItemQty(String(result.hours));
-        setLabourHint(`Suggested ${result.hours}h — ${result.note}`);
+        setLabourTimes(result);
+        const best = bestLabourTime(result);
+        if (best) {
+          setItemQty(String(best.hours));
+          setLabourFrom(best.source);
+        }
       }
     });
   }
@@ -331,7 +344,7 @@ export function JobDetail({
           products={products}
           canSend={canSendQuotes}
           labourRate={labourRate}
-          vehicleDescription={[job.vehicle?.year, job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ") || undefined}
+          vehicle={job.vehicle}
         />
       )}
 
@@ -502,7 +515,7 @@ export function JobDetail({
                   value={itemDesc}
                   onChange={(e) => {
                     setItemDesc(e.target.value);
-                    setLabourHint(null);
+                    clearLabourTimes();
                     // Manual edit detaches from any picked product / service.
                     if (productId) setProductId("");
                     if (serviceId) setServiceId("");
@@ -519,7 +532,7 @@ export function JobDetail({
                     const price = labourPrefillPrice(e.target.value, itemUnitPrice, labourRate);
                     setItemType(e.target.value);
                     if (price !== null) setItemUnitPrice(price);
-                    setLabourHint(null);
+                    clearLabourTimes();
                   }}
                   disabled={pending}
                   className={inputClass}
@@ -532,7 +545,8 @@ export function JobDetail({
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="quantity" className="text-xs">Qty / hrs</Label>
-                  {itemType === "labour" && itemDesc.trim().length > 3 && (
+                  {/* A picked service has a fixed price, so hours would multiply it. */}
+                  {itemType === "labour" && !serviceId && itemDesc.trim().length > 3 && (
                     <button
                       type="button"
                       onClick={handleSuggestLabour}
@@ -552,7 +566,10 @@ export function JobDetail({
                   required
                   disabled={pending}
                   value={itemQty}
-                  onChange={(e) => setItemQty(e.target.value)}
+                  onChange={(e) => {
+                    setItemQty(e.target.value);
+                    setLabourFrom(null);
+                  }}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -580,10 +597,18 @@ export function JobDetail({
               </div>
               <Button type="submit" loading={pending}>Add</Button>
             </div>
-            {labourHint && (
-              <p className={`text-xs ${labourHint.startsWith("Error") ? "text-ws-red" : "text-ws-green"}`}>
-                {labourHint}
-              </p>
+            <input type="hidden" name="labourSource" value={labourFrom ?? ""} />
+            {labourError && <p className="text-xs text-ws-red">{labourError}</p>}
+            {labourTimes && (
+              <LabourTimeOptions
+                times={labourTimes}
+                source={labourFrom}
+                onPick={(hours, source) => {
+                  setItemQty(String(hours));
+                  setLabourFrom(source);
+                }}
+                disabled={pending}
+              />
             )}
           </form>
         )}

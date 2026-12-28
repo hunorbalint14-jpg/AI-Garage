@@ -13,6 +13,8 @@ type DraftItem = {
   quantity: string;
   unit_price: string;
   product_id: string;
+  /** Cleared when the hours are changed by hand. */
+  labour_source?: "garage" | "ai" | null;
 };
 
 const newDraftItem = (): DraftItem => ({
@@ -44,7 +46,7 @@ export function ReviseForm({
   initialTitle: string;
   initialDescription: string;
   initialCustomerMessage: string;
-  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null }[];
+  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null; labour_source: "garage" | "ai" | null }[];
   customerName: string | null;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -67,6 +69,7 @@ export function ReviseForm({
           quantity: String(it.quantity),
           unit_price: String(it.unit_price),
           product_id: it.product_id ?? "",
+          labour_source: it.labour_source,
         }))
       : [newDraftItem()],
   );
@@ -109,6 +112,7 @@ export function ReviseForm({
       quantity: parseFloat(it.quantity) || 0,
       unit_price: parseFloat(it.unit_price) || 0,
       product_id: it.product_id || null,
+      labour_source: it.labour_source,
     }));
     startTransition(async () => {
       const result = await reviseQuote({
@@ -227,7 +231,7 @@ export function ReviseForm({
               min="0"
               step="0.25"
               value={it.quantity}
-              onChange={(e) => updateItem(idx, { quantity: e.target.value })}
+              onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })}
               disabled={pending}
               className={inputClass}
               aria-label="Quantity"

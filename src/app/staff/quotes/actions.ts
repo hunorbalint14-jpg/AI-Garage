@@ -29,6 +29,7 @@ import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service";
 import { decrypt } from "@/lib/encryption";
 import { dispatchQuoteReminder, encryptLinkToken } from "@/lib/quote-reminders";
 import { checkQuoteLineRefs } from "@/lib/quote-line-refs";
+import { labourSource, type LabourSource } from "@/lib/labour-history";
 import { createBooking } from "../bookings/actions";
 
 // These quotes store only product links; findings belong to job quotes.
@@ -40,6 +41,8 @@ export type StandaloneQuoteItemInput = {
   quantity: number;
   unit_price: number;
   product_id?: string | null;
+  /** Where a labour line's hours came from; null when typed in. */
+  labour_source?: LabourSource | null;
 };
 
 
@@ -215,6 +218,7 @@ export async function createStandaloneQuote(args: {
     quantity: it.quantity,
     unit_price: it.unit_price,
     product_id: it.product_id ?? null,
+    labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     sort_order: idx,
   }));
   const { error: itemsErr } = await admin.from("quote_items").insert(itemRows);
@@ -721,6 +725,7 @@ export async function reviseQuote(args: {
     quantity: it.quantity,
     unit_price: it.unit_price,
     product_id: it.product_id ?? null,
+    labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     sort_order: idx,
   }));
   const { error: itemsErr } = await admin.from("quote_items").insert(itemRows);
@@ -1002,6 +1007,7 @@ export async function updateStandaloneQuoteDraft(args: {
       quantity: it.quantity,
       unit_price: it.unit_price,
       product_id: it.product_id ?? null,
+      labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
       sort_order: idx,
     }));
     await admin.from("quote_items").insert(itemRows);
