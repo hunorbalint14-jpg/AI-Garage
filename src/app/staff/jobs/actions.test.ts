@@ -112,6 +112,19 @@ describe("completing and reopening", () => {
   });
 });
 
+describe("completeJob", () => {
+  it("keeps the notes typed but not saved yet", async () => {
+    const ctx = mockStaffContext({ orgRole: "owner" });
+    vi.mocked(requireStaffContext).mockResolvedValue(ctx);
+    const db = createTableFake({ jobs: [{ id: "j_1", location_id: ctx.location.id, status: "open", notes: null }] });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    const typed = new FormData();
+    typed.set("notes", " Rear tyre worn ");
+    await completeJob("j_1", typed);
+    expect(db.tables.jobs[0]).toMatchObject({ status: "complete", notes: "Rear tyre worn" });
+  });
+});
+
 describe("sendReviewRequest", () => {
   it("denies without reminders perm", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ reminders: false }));

@@ -417,6 +417,8 @@ export default async function JobDetailPage({
         quotes={quotes}
         canSendQuotes={hasPermission(ctx, "quotes_send")}
         canOrderParts={hasPermission(ctx, "products")}
+        canInvoice={hasPermission(ctx, "invoices")}
+        canRequestReview={hasPermission(ctx, "reminders")}
         labourRate={labourRate}
         vatRegistered={orgRes.data?.vat_registered !== false}
       />

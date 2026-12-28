@@ -54,13 +54,12 @@ export async function updateSchedule(
   return { success: true };
 }
 
+// Open to every plan: the messages go out on every plan, so every garage must
+// be able to stop them. Schedules, channels and "Run now" need Pro.
 export async function toggleTask(taskId: string, enabled: boolean): Promise<ActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "automations")) {
     return { error: "Permission denied." };
-  }
-  if (!entitledTo(ctx.tenantBilling, "automations")) {
-    return { error: UPGRADE_MESSAGE.automations };
   }
   const admin = createAdminClient();
   const { error } = await admin

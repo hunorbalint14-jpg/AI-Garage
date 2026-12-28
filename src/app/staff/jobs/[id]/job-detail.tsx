@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Zap } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addJobItem, removeJobItem, completeJob, reopenJob, deleteJob, updateJob, sendReviewRequest, suggestLabourTime } from "../actions";
 import { createInvoiceFromJob, sendInvoice } from "../../invoices/actions";
@@ -76,6 +76,8 @@ export function JobDetail({
   quotes,
   canSendQuotes,
   canOrderParts,
+  canInvoice,
+  canRequestReview,
   labourRate,
   vatRegistered,
 }: {
@@ -87,6 +89,8 @@ export function JobDetail({
   /** quotes_send: without it the quote builder only saves drafts. */
   canSendQuotes: boolean;
   canOrderParts: boolean;
+  canInvoice: boolean;
+  canRequestReview: boolean;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate: number | null;
   vatRegistered: boolean;
@@ -97,6 +101,9 @@ export function JobDetail({
   const [suggestPending, startSuggest] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
+  const detailsForm = useRef<HTMLFormElement>(null);
+  const [detailsSaving, startDetailsSave] = useTransition();
+  const [detailsSaved, setDetailsSaved] = useState<"saved" | { error: string } | null>(null);
 
   // Controlled add-item form state
   const [itemDesc, setItemDesc] = useState("");
@@ -199,13 +206,13 @@ export function JobDetail({
     });
   }
 
-  function handleUpdate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    const formData = new FormData(e.currentTarget);
-    startTransition(async () => {
+  // Runs when the reader leaves a changed field, and from the button.
+  function saveDetails() {
+    if (!isOpen || !detailsForm.current) return;
+    const formData = new FormData(detailsForm.current);
+    startDetailsSave(async () => {
       const result = await updateJob(job.id, formData);
-      if ("error" in result) setError(result.error);
+      setDetailsSaved("error" in result ? { error: result.error } : "saved");
     });
   }
 
@@ -217,8 +224,9 @@ export function JobDetail({
     });
     if (!ok) return;
     setError(null);
+    const details = detailsForm.current ? new FormData(detailsForm.current) : undefined;
     startTransition(async () => {
-      const result = await completeJob(job.id);
+      const result = await completeJob(job.id, details);
       if ("error" in result) setError(result.error);
     });
   }
@@ -258,7 +266,13 @@ export function JobDetail({
     });
   }
 
-  function handleCreateAndSendInvoice() {
+  async function handleCreateAndSendInvoice() {
+    const ok = await confirm({
+      title: `Send this invoice to ${job.customer?.full_name ?? "the customer"}?`,
+      description: `It goes to ${job.customer?.email} now, for ${formatGBP(subtotal)}${vatRegistered ? " before VAT" : ""} and before any discount or deposit. To check it first, choose "Create invoice (draft)".`,
+      confirmLabel: "Send invoice",
+    });
+    if (!ok) return;
     setError(null);
     startTransition(async () => {
       const result = await createInvoiceFromJob(job.id);
@@ -351,7 +365,18 @@ export function JobDetail({
 
       <QuoteList quotes={quotes} />
 
-      <form onSubmit={handleUpdate} className="rounded-lg border p-4 flex flex-col gap-3">
+      <form
+        ref={detailsForm}
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveDetails();
+        }}
+        onInput={() => setDetailsSaved(null)}
+        onBlur={(e) => {
+          const field = e.target as HTMLElement;
+          if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.value !== field.defaultValue) saveDetails();
+        }}
+        className="rounded-lg border p-4 flex flex-col gap-3">
         <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Description & notes</h2>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="description">Job description</Label>
@@ -376,10 +401,13 @@ export function JobDetail({
           />
         </div>
         {isOpen && (
-          <div>
-            <Button type="submit" size="sm" variant="outline" disabled={pending}>
+          <div className="flex items-center gap-3">
+            <Button type="submit" size="sm" variant="outline" disabled={pending || detailsSaving}>
               Save changes
             </Button>
+            <p role="status" className="text-xs text-muted-foreground">
+              {detailsSaving ? "Saving…" : detailsSaved === "saved" ? "Saved" : detailsSaved ? <span className="text-ws-red">{detailsSaved.error}</span> : null}
+            </p>
           </div>
         )}
       </form>
@@ -625,21 +653,27 @@ export function JobDetail({
           )}
           {!isOpen && !isInvoiced && (
             <>
-              <Button onClick={handleCreateAndSendInvoice} loading={pending}>
-                Create & send invoice
-              </Button>
-              <Button variant="outline" onClick={handleCreateInvoice} disabled={pending}>
-                Create invoice (draft)
-              </Button>
-              <Button variant="outline" onClick={handleReviewRequest} disabled={pending}>
-                Request Google review
-              </Button>
+              {canInvoice && job.customer?.email && (
+                <Button onClick={handleCreateAndSendInvoice} loading={pending}>
+                  Create & send invoice
+                </Button>
+              )}
+              {canInvoice && (
+                <Button variant="outline" onClick={handleCreateInvoice} disabled={pending}>
+                  Create invoice (draft)
+                </Button>
+              )}
+              {canRequestReview && (
+                <Button variant="outline" onClick={handleReviewRequest} disabled={pending}>
+                  Request Google review
+                </Button>
+              )}
               <Button variant="outline" onClick={handleReopen} disabled={pending}>
                 Reopen job
               </Button>
             </>
           )}
-          {isInvoiced && (
+          {isInvoiced && canRequestReview && (
             <Button variant="outline" onClick={handleReviewRequest} disabled={pending}>
               Request Google review
             </Button>

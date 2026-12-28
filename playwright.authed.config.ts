@@ -24,6 +24,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   timeout: 60_000,
+  // The dev server builds each page the first time it is opened. On a slow CI
+  // machine that takes about five seconds, which is the default wait.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: TENANT_ORIGIN,
     trace: "retain-on-failure",

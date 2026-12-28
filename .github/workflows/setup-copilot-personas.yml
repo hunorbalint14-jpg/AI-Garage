@@ -32,6 +32,9 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 2.122.1
+      # They are in the range Linux hands to outgoing connections, so one could be taken.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start Supabase (migrations + seed.sql)
         run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta,mailpit
       - name: Write .env.local from the local stack

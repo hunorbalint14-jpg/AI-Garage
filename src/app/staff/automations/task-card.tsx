@@ -42,11 +42,14 @@ const TASK_META: Record<TaskType, { label: string; description: string; audience
 export function TaskCard({
   task,
   canEdit,
+  canConfigure,
   followupDays,
   tyreThresholds,
 }: {
   task: Task;
   canEdit: boolean;
+  /** Times and channels are a Pro feature; the on/off switch isn't. */
+  canConfigure: boolean;
   followupDays?: number[] | null;
   tyreThresholds?: { rotationMiles: number; balanceMiles: number } | null;
 }) {
@@ -72,6 +75,7 @@ export function TaskCard({
     if (!canEdit) return;
     const next = !enabled;
     setEnabled(next);
+    setError(null);
     startTransition(async () => {
       const res = await toggleTask(task.id, next);
       if ("error" in res) { setEnabled(!next); setError(res.error); }
@@ -161,7 +165,7 @@ export function TaskCard({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {canEdit && (
+          {canEdit && canConfigure && (
             <button
               onClick={() => setExpanded((v) => !v)}
               className="text-xs text-muted-foreground underline hover:text-foreground"
@@ -172,13 +176,17 @@ export function TaskCard({
           <button
             onClick={handleToggle}
             disabled={!canEdit}
-            aria-label={enabled ? "Pause task" : "Enable task"}
+            role="switch"
+            aria-checked={enabled}
+            aria-label={meta.label}
             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
           >
             <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${enabled ? "translate-x-4" : "translate-x-0"}`} />
           </button>
         </div>
       </div>
+
+      {error && <p role="alert" className="px-4 pb-3 text-xs text-ws-red">{error}</p>}
 
       {expanded && (
         <div className="border-t px-4 py-3 flex flex-col gap-3 bg-muted/20">
@@ -328,7 +336,6 @@ export function TaskCard({
               </div>
             </div>
           )}
-          {error && <p className="text-xs text-ws-red">{error}</p>}
           {canEdit && (
             <div className="flex gap-2 pt-1">
               <button
