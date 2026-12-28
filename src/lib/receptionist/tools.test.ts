@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createTableFake } from "@/test/helpers/table-fake";
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true }), holdsBayFilter: vi.fn() }));
+vi.mock("@/lib/bay-availability", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/bay-availability")>()),
+  bayCapacityAt: vi.fn().mockResolvedValue({ available: true }),
+}));
 vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/dvla", () => ({ lookupVehicle: vi.fn().mockResolvedValue({ success: true, vehicle: { make: "Ford", motExpiry: "2027-01-02" } }) }));

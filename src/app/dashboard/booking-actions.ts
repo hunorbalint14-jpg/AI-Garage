@@ -9,7 +9,7 @@ import { customerBelongsToUser } from "@/lib/customer-linking";
 import { releaseCoverage } from "@/lib/service-plans";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
 import { tellCustomer, tellGarage } from "@/lib/booking-messages";
-import { visitSlotFree } from "@/lib/bay-availability";
+import { SLOT_TAKEN } from "@/lib/bay-availability";
 import { loadVisitBranch } from "@/lib/visit-fee";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { ukInstant } from "@/lib/business-hours";
@@ -113,6 +113,7 @@ export async function rescheduleCustomerBooking(
 
   const newDate = ukInstant(newDateTime);
   if (isNaN(newDate.getTime())) return { error: "Invalid date." };
+  if (newDate <= new Date()) return { error: "That time has passed. Please pick another time." };
 
   const admin = createAdminClient();
 
@@ -127,26 +128,16 @@ export async function rescheduleCustomerBooking(
   );
   if (hoursCheck.message) return { error: hoursCheck.message };
 
-  if (booking!.visit_postcode) {
-    const { settings } = await loadVisitBranch(admin, booking!.location_id);
-    const free = await visitSlotFree({
-      locationId: booking!.location_id,
-      scheduledAt: newDate.toISOString(),
-      durationMinutes: booking!.duration_minutes ?? 60,
-      travelMinutes: booking!.visit_travel_minutes ?? 0,
-      atOnce: settings.atOnce,
-      excludeBookingId: bookingId,
-    });
-    if (!free) return { error: "We're already out on a visit then. Please pick another time." };
+  const atOnce = booking!.visit_postcode ? (await loadVisitBranch(admin, booking!.location_id)).settings.atOnce : 1;
+  const { data: moved, error: moveError } = await admin.rpc("move_booking", {
+    p_booking_id: bookingId,
+    p_at: newDate.toISOString(),
+    p_at_once: atOnce,
+  });
+  if (moved === "full") {
+    return { error: booking!.visit_postcode ? "We're already out on a visit then. Please pick another time." : SLOT_TAKEN };
   }
-
-  const { data: moved, error: moveError } = await admin
-    .from("bookings")
-    .update({ scheduled_at: newDate.toISOString() })
-    .eq("id", bookingId)
-    .eq("status", "scheduled")
-    .select("id");
-  if (moveError || !moved?.length) return { error: "We couldn't change this booking. Please refresh the page and try again." };
+  if (moveError || moved !== "moved") return { error: "We couldn't change this booking. Please refresh the page and try again." };
 
   after(tellCustomer(bookingId, "moved"));
   after(tellGarage(bookingId, "moved"));

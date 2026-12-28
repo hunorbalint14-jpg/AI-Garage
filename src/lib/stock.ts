@@ -25,23 +25,17 @@ export async function applyStockDelta(
 ): Promise<{ ok: boolean; newQty?: number }> {
   if (!args.delta) return { ok: true };
   try {
-    const { data } = await admin
-      .from("products")
-      .select("stock_qty")
-      .eq("id", args.productId)
-      .eq("location_id", args.locationId)
-      .maybeSingle();
-    if (!data) return { ok: false };
-
-    const previous = (data.stock_qty as number) ?? 0;
-    const newQty = Math.max(0, previous + args.delta);
-
-    const { error } = await admin
-      .from("products")
-      .update({ stock_qty: newQty })
-      .eq("id", args.productId)
-      .eq("location_id", args.locationId);
-    if (error) return { ok: false };
+    const { data, error } = await admin.rpc("adjust_stock", {
+      p_product_id: args.productId,
+      p_location_id: args.locationId,
+      p_delta: args.delta,
+    });
+    const row = (data as { previous_qty: number; new_qty: number }[] | null)?.[0];
+    if (error || !row) {
+      console.error("[stock] not adjusted", { productId: args.productId, delta: args.delta, error });
+      return { ok: false };
+    }
+    const { previous_qty: previous, new_qty: newQty } = row;
 
     // Every stock path funnels through here (manual adjust, job consumption,
     // PO receipt — all server actions, so updateTag is allowed), making this

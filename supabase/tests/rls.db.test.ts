@@ -532,6 +532,72 @@ describe("customer_totals and user_id_by_email", () => {
   });
 });
 
+describe("bookings and stock at the same moment (migration 20261228140000)", () => {
+  const at = "2031-03-04T10:00:00Z";
+  const booking = (over: object = {}) => ({ location_id: greenLocation, scheduled_at: at, duration_minutes: 60, type: "service", ...over });
+  const book = (over: object = {}, atOnce = 1) => admin.rpc("book_slot", { p_booking: booking(over), p_at_once: atOnce });
+  const clear = () => admin.from("bookings").delete().eq("location_id", greenLocation).gte("scheduled_at", "2031-01-01");
+
+  it("the last bay goes to one of five, and a moved booking needs room too", async () => {
+    const bays = (await admin.from("bays").select("id").eq("location_id", greenLocation)).data!;
+    const temporary = bays.length ? null : (await admin.from("bays").insert({ location_id: greenLocation, name: "Race bay" }).select("id").single()).data!.id;
+    const room = bays.length || 1;
+    try {
+      // Leave one free.
+      for (let i = 1; i < room; i++) expect((await book()).data).toEqual(expect.any(String));
+      const tries = await Promise.all(Array.from({ length: 5 }, () => book()));
+      expect(tries.map((t) => t.error)).toEqual([null, null, null, null, null]);
+      expect(tries.filter((t) => t.data)).toHaveLength(1);
+
+      // Columns that weren't given keep their defaults.
+      const id = tries.find((t) => t.data)!.data;
+      expect((await admin.from("bookings").select("status, duration_minutes").eq("id", id).single()).data).toEqual({ status: "scheduled", duration_minutes: 60 });
+
+      // Straight after is free; half an hour later isn't.
+      const next = (await book({ scheduled_at: "2031-03-04T11:00:00Z", confirmed_at: at })).data;
+      expect(next).toEqual(expect.any(String));
+      const move = (to: string) => admin.rpc("move_booking", { p_booking_id: next, p_at: to });
+      expect((await move("2031-03-04T10:30:00Z")).data).toBe("full");
+      expect((await move("2031-03-04T11:30:00Z")).data).toBe("moved");
+      expect((await admin.from("bookings").select("confirmed_at").eq("id", next).single()).data).toEqual({ confirmed_at: null });
+      await admin.from("bookings").update({ status: "complete" }).eq("id", next);
+      expect((await move("2031-03-04T15:00:00Z")).data).toBe("closed");
+
+      // An unpaid booking lets go of its bay after 30 minutes.
+      await admin.from("bookings").update({ status: "payment_pending", created_at: "2026-01-01T00:00:00Z" }).eq("id", id);
+      expect((await book()).data).toEqual(expect.any(String));
+    } finally {
+      await clear();
+      if (temporary) await admin.from("bays").delete().eq("id", temporary);
+    }
+  });
+
+  it("a visit counts the drive, not the bays", async () => {
+    const visit = (time: string) => book({ scheduled_at: time, visit_postcode: "SM1 1AA", visit_travel_minutes: 30 });
+    try {
+      expect((await visit(at)).data).toEqual(expect.any(String));
+      expect((await visit("2031-03-04T11:30:00Z")).data).toBeNull();
+      expect((await visit("2031-03-04T12:00:00Z")).data).toEqual(expect.any(String));
+    } finally {
+      await clear();
+    }
+  });
+
+  it("keeps every stock change, and never goes below zero", async () => {
+    const made = await admin.from("products").insert({ location_id: greenLocation, name: "Race part", category: "parts", unit_price: 1, stock_qty: 10 }).select("id").single();
+    if (made.error) throw made.error;
+    const adjust = (delta: number, location = greenLocation) =>
+      admin.rpc("adjust_stock", { p_product_id: made.data.id, p_location_id: location, p_delta: delta });
+    try {
+      await Promise.all([5, 5, 5, -2, -2, 1].map((d) => adjust(d)));
+      expect((await adjust(-100)).data).toEqual([{ previous_qty: 22, new_qty: 0 }]);
+      expect((await adjust(5, (await locationIds(smithOrg))[0])).data).toEqual([]);
+    } finally {
+      await admin.from("products").delete().eq("id", made.data.id);
+    }
+  });
+});
+
 // Keep this last: some local Postgres images restart on a refused function call.
 describe("server-only functions", () => {
   it("can't be called by API roles", async () => {
@@ -543,6 +609,9 @@ describe("server-only functions", () => {
     expect((await smithOwner.rpc("apply_account_payment", payment)).error).not.toBeNull();
     const totals = { p_organization_id: smithOrg, p_location_ids: [] };
     expect((await smithOwner.rpc("customer_totals", totals)).error).not.toBeNull();
+    expect((await smithOwner.rpc("book_slot", { p_booking: { location_id: smithOrg } })).error).not.toBeNull();
+    expect((await smithOwner.rpc("move_booking", { p_booking_id: smithOrg, p_at: "2031-01-01" })).error).not.toBeNull();
+    expect((await smithOwner.rpc("adjust_stock", { p_product_id: smithOrg, p_location_id: smithOrg, p_delta: 1 })).error).not.toBeNull();
     expect((await anon.rpc("user_id_by_email", { p_email: "owner@smith-motors.demo" })).error).not.toBeNull();
   });
 });

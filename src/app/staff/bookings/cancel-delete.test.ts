@@ -68,8 +68,10 @@ describe("moveBooking", () => {
     ["the same time", "2027-01-05T10:00", true, 0],
     ["a new time nobody asked to send", "2027-01-05T12:00", false, 0],
   ])("%s", async (_name, scheduledAt, notifyCustomer, told) => {
-    setUp();
+    const tables = setUp({ confirmed_at: "2027-01-01T00:00:00Z" });
     expect(await moveBooking({ bookingId: "b_1", scheduledAt, notifyCustomer })).toEqual({ success: true });
+    // They confirmed the old time.
+    expect(tables.bookings[0].confirmed_at === null).toBe(scheduledAt !== "2027-01-05T10:00");
     expect(tellCustomer).toHaveBeenCalledTimes(told);
   });
 });

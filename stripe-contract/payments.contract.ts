@@ -53,7 +53,10 @@ vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: vi.fn(async () => ({ ok: true })), tooManyAttemptsError: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn(async () => ({ available: true })) }));
+vi.mock("@/lib/bay-availability", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/bay-availability")>()),
+  bayCapacityAt: vi.fn(async () => ({ available: true })),
+}));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn(async () => ({ message: null })) }));
 vi.mock("@/lib/quote-service", () => ({ getQuoteVatRate: vi.fn(async () => 20) }));
 vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(), notifyQuoteDecision: vi.fn(), whyNotAdded: vi.fn() }));

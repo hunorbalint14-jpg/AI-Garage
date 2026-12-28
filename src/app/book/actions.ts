@@ -11,7 +11,7 @@ import { garageLabel, garageLocationInline } from "@/lib/garage-identity";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
-import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
+import { bayCapacityAt, bookSlot, visitSlotFree } from "@/lib/bay-availability";
 import { readOnlineVisit } from "@/lib/visit-fee";
 import { checkoutLines, visitAddressLine } from "@/lib/visits";
 import {
@@ -311,9 +311,7 @@ export async function submitWidgetBooking(
     }
   }
 
-  // Build insert payload — only include from_quote_id if the v2 column exists.
-  // Try with it first; if Postgres rejects (column doesn't exist), retry without.
-  const baseInsert: Record<string, unknown> = {
+  const booking = await bookSlot(admin, {
     location_id: location.id,
     customer_id: customerId,
     vehicle_id: vehicleId,
@@ -326,34 +324,10 @@ export async function submitWidgetBooking(
     covered_by_plan: coveredByPlan,
     plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
     buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
+    from_quote_id: fromQuoteId,
     ...visit,
-  };
-
-  let booking: { id: string } | null = null;
-  let bookingErr: { message: string } | null = null;
-
-  if (fromQuoteId) {
-    const res = await admin
-      .from("bookings")
-      .insert({ ...baseInsert, from_quote_id: fromQuoteId })
-      .select("id")
-      .single();
-    if (res.error?.message?.includes("from_quote_id")) {
-      // Column doesn't exist yet — retry without it.
-      const fallback = await admin.from("bookings").insert(baseInsert).select("id").single();
-      booking = fallback.data;
-      bookingErr = fallback.error;
-    } else {
-      booking = res.data;
-      bookingErr = res.error;
-    }
-  } else {
-    const res = await admin.from("bookings").insert(baseInsert).select("id").single();
-    booking = res.data;
-    bookingErr = res.error;
-  }
-
-  if (bookingErr || !booking) return { error: bookingErr?.message ?? "Failed to create booking." };
+  }, inspectAt.atOnce);
+  if (booking.error !== undefined) return { error: booking.error };
 
   // Deferred-work recovery attribution (#498): the customer arrived from a
   // follow-up message's "Book it in" link — mark the covered records

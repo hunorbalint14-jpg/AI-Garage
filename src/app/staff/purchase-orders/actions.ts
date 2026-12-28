@@ -123,10 +123,9 @@ export async function markPurchaseOrderOrdered(poId: string): Promise<ActionResu
   return { success: true };
 }
 
-// Receive a PO: put the price paid onto the job lines the parts were ordered
-// for, add each product-linked line's quantity back into stock, then mark the
-// PO received. Idempotent via the status guard (a received PO can't be
-// received again).
+// Receive a PO: mark it received first, so a double click can't add the parts
+// twice, then put the price paid onto the job lines the parts were ordered for
+// and add each product-linked line's quantity into stock.
 export async function receivePurchaseOrder(poId: string): Promise<ActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "products")) return { error: "Permission denied." };
@@ -144,13 +143,26 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
   if (itemsErr) return { error: itemsErr.message };
   const items = (data ?? []) as { product_id: string | null; quantity: number; unit_cost: number; job_item_id: string | null }[];
 
-  // Before the stock, so a failure here can be retried without counting the
-  // parts in twice. A zero is a price nobody filled in, not a free part. The
-  // job may already be finished: this is what its parts really cost.
+  const before = po.status;
+  const { data: claimed, error: claimErr } = await admin
+    .from("purchase_orders")
+    .update({ status: "received", received_at: new Date().toISOString() })
+    .eq("id", poId)
+    .eq("status", before)
+    .select("id");
+  if (claimErr) return { error: claimErr.message };
+  if (!claimed.length) return { error: "This purchase order is already received." };
+
+  // Before the stock, so a failure here can be undone and tried again. A zero
+  // is a price nobody filled in, not a free part. The job may already be
+  // finished: this is what its parts really cost.
   const jobLines = items.filter((it) => it.job_item_id && Number(it.unit_cost) > 0);
   for (const it of jobLines) {
     const { error } = await admin.from("job_items").update({ unit_cost: it.unit_cost }).eq("id", it.job_item_id);
-    if (error) return { error: error.message };
+    if (error) {
+      await admin.from("purchase_orders").update({ status: before, received_at: null }).eq("id", poId);
+      return { error: error.message };
+    }
   }
 
   // Add each product-linked line back into stock via the shared helper — it
@@ -162,10 +174,11 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
     if (!it.product_id) continue;
     byProduct.set(it.product_id, (byProduct.get(it.product_id) ?? 0) + Number(it.quantity || 0));
   }
+  let missed = 0;
   for (const [productId, qty] of byProduct) {
     const delta = Math.round(qty);
     if (delta <= 0) continue;
-    await applyStockDelta(admin, {
+    const added = await applyStockDelta(admin, {
       productId,
       locationId: ctx.location.id,
       delta,
@@ -174,13 +187,8 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
       actorUserId: ctx.user.id,
       actorEmail: ctx.user.email ?? null,
     });
+    if (!added.ok) missed++;
   }
-
-  const { error } = await admin
-    .from("purchase_orders")
-    .update({ status: "received", received_at: new Date().toISOString() })
-    .eq("id", poId);
-  if (error) return { error: error.message };
 
   await logAudit({
     organizationId: ctx.organization.id,
@@ -189,11 +197,14 @@ export async function receivePurchaseOrder(poId: string): Promise<ActionResult> 
     action: "purchase_order.receive",
     entityType: "purchase_order",
     entityId: poId,
-    metadata: { products: byProduct.size, job_lines_costed: jobLines.length },
+    metadata: { products: byProduct.size, job_lines_costed: jobLines.length, stock_not_added: missed },
   });
 
   revalidatePath("/staff/purchase-orders");
   revalidatePath("/staff/products");
+  if (missed > 0) {
+    return { error: `The order is marked as received, but the stock of ${missed} ${missed === 1 ? "part" : "parts"} couldn't be updated. Change it by hand under Products.` };
+  }
   return { success: true };
 }
 

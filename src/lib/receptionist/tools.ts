@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { bayCapacityAt, holdsBayFilter } from "@/lib/bay-availability";
+import { bayCapacityAt, bookSlot, holdsBayFilter } from "@/lib/bay-availability";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { logAudit } from "@/lib/audit";
 import { candidateSlots, freeSlots, formatSlotLabel, type SlotBooking } from "./slots";
@@ -178,6 +178,8 @@ async function checkAvailability(date: string, ctx: ToolContext): Promise<string
   return free.map((s) => `${formatSlotLabel(s)} (iso: ${s.toISOString()})`).join("\n");
 }
 
+const SLOT_FILLED = "That slot just filled up — call check_availability again and offer alternatives.";
+
 async function createBooking(
   input: Record<string, unknown>,
   ctx: ToolContext,
@@ -224,7 +226,7 @@ async function createBooking(
     durationMinutes: duration,
   });
   if (!capacity.available) {
-    return { result: "That slot just filled up — call check_availability again and offer alternatives." };
+    return { result: SLOT_FILLED };
   }
 
   // Find-or-create the customer by phone (the one identity we trust here).
@@ -262,26 +264,21 @@ async function createBooking(
     ? `Booked by AI receptionist. Caller gave registration ${registration}, which is on file for a different customer: confirm the vehicle with them.`
     : "Booked by AI receptionist";
 
-  const { data: booking, error: bookingError } = await admin
-    .from("bookings")
-    .insert({
-      location_id: ctx.locationId,
-      customer_id: customerId,
-      vehicle_id: vehicleId,
-      service_id: serviceId,
-      buyer_agreed_at: buyers ? new Date().toISOString() : null,
-      scheduled_at: at.toISOString(),
-      duration_minutes: duration,
-      type: (service as { category: string }).category || "service",
-      status: "scheduled",
-      notes: bookingNotes,
-    })
-    .select("id")
-    .single();
-  if (bookingError || !booking) {
-    return { result: "Booking insert failed — apologise and hand off to the garage." };
-  }
-  const bookingId = (booking as { id: string }).id;
+  const booking = await bookSlot(admin, {
+    location_id: ctx.locationId,
+    customer_id: customerId,
+    vehicle_id: vehicleId,
+    service_id: serviceId,
+    buyer_agreed_at: buyers ? new Date().toISOString() : null,
+    scheduled_at: at.toISOString(),
+    duration_minutes: duration,
+    type: (service as { category: string }).category || "service",
+    status: "scheduled",
+    notes: bookingNotes,
+  });
+  if (booking.full) return { result: SLOT_FILLED };
+  if (booking.error !== undefined) return { result: "Booking insert failed — apologise and hand off to the garage." };
+  const bookingId = booking.id;
 
   await admin
     .from("receptionist_conversations")

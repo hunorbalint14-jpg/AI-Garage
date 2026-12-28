@@ -1174,7 +1174,13 @@ export async function moveBooking(args: {
   const timeChanged = +new Date(scheduledIso) !== +new Date(booking.scheduled_at);
   const { error } = await admin
     .from("bookings")
-    .update({ scheduled_at: scheduledIso, bay_id: targetBay, duration_minutes: duration })
+    .update({
+      scheduled_at: scheduledIso,
+      bay_id: targetBay,
+      duration_minutes: duration,
+      // The customer confirmed the old time, not this one.
+      ...(timeChanged && { confirmed_at: null, confirmation_sent_at: null, reschedule_requested_at: null }),
+    })
     .eq("id", booking.id)
     .eq("location_id", ctx.location.id);
   if (error) return { error: error.message };

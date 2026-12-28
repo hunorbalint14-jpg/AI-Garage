@@ -10,7 +10,7 @@ import { sendSms } from "@/lib/sms";
 import { tellGarage } from "@/lib/booking-messages";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
-import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
+import { bayCapacityAt, bookSlot, visitSlotFree } from "@/lib/bay-availability";
 import { readOnlineVisit } from "@/lib/visit-fee";
 import { checkoutLines, visitAddressLine, visitFeeNote } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
@@ -202,27 +202,22 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     !!location.organization?.stripe_charges_enabled &&
     totalPence > 0;
 
-  const { data: booking, error } = await admin
-    .from("bookings")
-    .insert({
-      location_id: branchId,
-      customer_id: cust.id,
-      vehicle_id: vehicleId || null,
-      service_id: service.id,
-      scheduled_at: ukInstant(scheduledAt).toISOString(),
-      duration_minutes: durationMinutes,
-      type,
-      notes,
-      status: willPayNow ? "payment_pending" : "scheduled",
-      covered_by_plan: coveredByPlan,
-      plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
-      buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
-      ...visit,
-    })
-    .select("id")
-    .single();
-
-  if (error || !booking) return { error: error?.message ?? "Failed to create booking." };
+  const booking = await bookSlot(admin, {
+    location_id: branchId,
+    customer_id: cust.id,
+    vehicle_id: vehicleId || null,
+    service_id: service.id,
+    scheduled_at: ukInstant(scheduledAt).toISOString(),
+    duration_minutes: durationMinutes,
+    type,
+    notes,
+    status: willPayNow ? "payment_pending" : "scheduled",
+    covered_by_plan: coveredByPlan,
+    plan_subscription_id: coveredByPlan && planState ? planState.subscriptionId : null,
+    buyer_agreed_at: forBuyer ? new Date().toISOString() : null,
+    ...visit,
+  }, inspectAt.atOnce);
+  if (booking.error !== undefined) return { error: booking.error };
 
   if (coveredByPlan && planState) {
     await reserveCoverage(admin, planState, { id: service.id, pricePence: servicePricePence }, booking.id);

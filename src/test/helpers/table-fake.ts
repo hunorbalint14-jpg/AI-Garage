@@ -147,11 +147,33 @@ export function createTableFake(
     },
   };
 
-  // Only user_id_by_email does anything; mock the rest in the test.
-  const rpc = vi.fn(async (fn: string, args?: Row) => ({
-    data: fn === "user_id_by_email" ? ([...users.values()].find((u) => u.email?.toLowerCase() === args?.p_email)?.id ?? null) : null,
-    error: null,
-  }));
+  // Simple versions of the functions the app writes through, without their
+  // locks and room checks (supabase/tests covers those). Mock the rest in the test.
+  const rpc = vi.fn(async (fn: string, args: Row = {}): Promise<{ data: unknown; error: unknown }> => {
+    if (fn === "user_id_by_email") {
+      return { data: [...users.values()].find((u) => u.email?.toLowerCase() === args.p_email)?.id ?? null, error: null };
+    }
+    if (fn === "book_slot") {
+      const { data, error } = await (from("bookings") as { insert: (v: unknown) => { select: () => { single: () => Promise<{ data: Row | null; error: unknown }> } } })
+        .insert(args.p_booking)
+        .select()
+        .single();
+      return { data: data?.id ?? null, error };
+    }
+    if (fn === "move_booking") {
+      const booking = tables.bookings?.find((b) => b.id === args.p_booking_id && b.status === "scheduled");
+      if (booking) booking.scheduled_at = args.p_at;
+      return { data: booking ? "moved" : "closed", error: null };
+    }
+    if (fn === "adjust_stock") {
+      const product = tables.products?.find((p) => p.id === args.p_product_id && p.location_id === args.p_location_id);
+      if (!product) return { data: [], error: null };
+      const previous_qty = Number(product.stock_qty);
+      product.stock_qty = Math.max(0, previous_qty + Number(args.p_delta));
+      return { data: [{ previous_qty, new_qty: product.stock_qty }], error: null };
+    }
+    return { data: null, error: null };
+  });
 
   return { admin: { from, auth, rpc }, writes, tables, users };
 }
