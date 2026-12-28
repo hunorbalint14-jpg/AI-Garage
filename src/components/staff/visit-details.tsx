@@ -1,3 +1,4 @@
+import { PhoneLink } from "@/components/phone-link";
 import { directionsUrl, poundsText, visitAddressLine } from "@/lib/visits";
 
 export type VisitInfo = {
@@ -39,7 +40,7 @@ export function VisitDetails({ visit, children }: { visit: VisitInfo; children?:
           <>
             <dt className="text-muted-foreground">Phone</dt>
             <dd>
-              <a href={`tel:${visit.seller_phone.replace(/[^\d+]/g, "")}`} className="underline">{visit.seller_phone}</a>
+              <PhoneLink phone={visit.seller_phone} />
             </dd>
           </>
         )}

@@ -13,6 +13,7 @@ import { PlanInvitePanel, type InvitePlanOption } from "./plan-invite-panel";
 import { MembershipsSection, type MembershipRow } from "./memberships-section";
 import { isSubscriptionLive } from "@/lib/service-plans";
 import { HomeGarageSelect } from "@/components/home-garage-select";
+import { PhoneLink } from "@/components/phone-link";
 import { setCustomerHomeGarage } from "../actions";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { deferredFindingsForVehicles, type DeferredFinding } from "@/lib/deferred-work";
@@ -440,7 +441,7 @@ export default async function CustomerDetailPage({
               {customer.email ?? "no email on file"}
             </ContactChip>
             <ContactChip icon={<Phone className="h-3 w-3 flex-none" />}>
-              {customer.phone ?? "no phone on file"}
+              {customer.phone ? <PhoneLink phone={customer.phone} className="hover:underline" /> : "no phone on file"}
             </ContactChip>
             {multiBranch ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-[12px] text-ws-text-2">

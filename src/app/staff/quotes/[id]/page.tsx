@@ -7,6 +7,7 @@ import { listLocationStaff } from "@/lib/staff-directory";
 import { noVatLabel } from "@/lib/quote-service-shared";
 import { QuoteDetailActions } from "./quote-detail-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
+import { PhoneLink } from "@/components/phone-link";
 import { canViewQuotes } from "@/lib/staff-access";
 
 export const dynamic = "force-dynamic";
@@ -203,7 +204,7 @@ export default async function QuoteDetailPage({
             ) : "—"}
             {displayCustomer && (
               <div className="text-xs text-muted-foreground">
-                {displayCustomer.email ?? "no email"} · {displayCustomer.phone ?? "no phone"}
+                {displayCustomer.email ?? "no email"} · {displayCustomer.phone ? <PhoneLink phone={displayCustomer.phone} /> : "no phone"}
               </div>
             )}
           </dd>

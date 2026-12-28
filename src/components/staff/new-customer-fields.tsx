@@ -5,7 +5,80 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addCustomer, addVehicle, dvlaLookup } from "@/app/staff/customers/actions";
-import type { PickerCustomer } from "@/app/staff/customer-picker-actions";
+import type { PickerCustomer, PickerVehicle } from "@/app/staff/customer-picker-actions";
+
+/** Adds a car by its plate. Its details are a bonus: the plate is saved even if the lookup fails. */
+async function addCar(customerId: string, plate: string): Promise<{ error: string } | { vehicle: PickerVehicle }> {
+  const registration = plate.trim().toUpperCase();
+  const found = await dvlaLookup(registration);
+  const { make, model, year, motExpiry } =
+    "error" in found ? { make: null, model: null, year: null, motExpiry: null } : found.vehicle;
+  const car = new FormData();
+  car.set("registration", registration);
+  car.set("make", make ?? "");
+  car.set("model", model ?? "");
+  car.set("year", year ? String(year) : "");
+  car.set("motExpiry", motExpiry ?? "");
+  const added = await addVehicle(customerId, car);
+  return "error" in added ? added : { vehicle: { id: added.vehicleId, registration, make, model, year } };
+}
+
+/** For a customer we know, in a car we don't. */
+export function NewVehicleField({
+  customerId,
+  onAdded,
+  onCancel,
+}: {
+  customerId: string;
+  onAdded: (vehicle: PickerVehicle) => void;
+  onCancel: () => void;
+}) {
+  const [plate, setPlate] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function save() {
+    setError(null);
+    startTransition(async () => {
+      const added = await addCar(customerId, plate);
+      if ("error" in added) setError(added.error);
+      else onAdded(added.vehicle);
+    });
+  }
+
+  return (
+    <div role="group" aria-label="New car" className="flex flex-col gap-2">
+      <Label htmlFor="new-vehicle-registration">Registration of the new car</Label>
+      <Input
+        id="new-vehicle-registration"
+        value={plate}
+        autoComplete="off"
+        autoFocus
+        className="uppercase"
+        disabled={pending}
+        onChange={(e) => setPlate(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault(); // it would submit the form around us
+          save();
+        }}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-ws-red">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="button" size="sm" onClick={save} loading={pending}>
+          Save car
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={pending}>
+          Back
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 // Adds a customer, and their car, without leaving the form the picker is in.
 // Not a <form>: it sits inside one.
@@ -46,25 +119,13 @@ export function NewCustomerFields({
         preferredLocationId: branchId ?? null,
         vehicles: [],
       };
-      const registration = values.registration.trim().toUpperCase();
-      if (!withVehicle || !registration) {
+      if (!withVehicle || !values.registration.trim()) {
         onAdded(customer, "", null);
         return;
       }
-      // The car's details are a bonus: save the plate even if the lookup fails.
-      const found = await dvlaLookup(registration);
-      const { make, model, year, motExpiry } =
-        "error" in found ? { make: null, model: null, year: null, motExpiry: null } : found.vehicle;
-      const car = new FormData();
-      car.set("registration", registration);
-      car.set("make", make ?? "");
-      car.set("model", model ?? "");
-      car.set("year", year ? String(year) : "");
-      car.set("motExpiry", motExpiry ?? "");
-      const added = await addVehicle(saved.customerId, car);
+      const added = await addCar(saved.customerId, values.registration);
       if ("error" in added) onAdded(customer, "", `The customer is saved, but not the car: ${added.error}`);
-      else
-        onAdded({ ...customer, vehicles: [{ id: added.vehicleId, registration, make, model, year }] }, added.vehicleId, null);
+      else onAdded({ ...customer, vehicles: [added.vehicle] }, added.vehicle.id, null);
     });
   }
 

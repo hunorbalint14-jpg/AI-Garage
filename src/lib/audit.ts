@@ -97,6 +97,7 @@ export type AuditAction =
   | "feature_flag.set"
   // Scheduling / labour (Phase 3)
   | "booking.assign"
+  | "booking.update"
   | "booking.move"
   | "booking.cancel"
   | "booking.delete"

@@ -588,6 +588,7 @@ const staff: Section[] = [
     purpose: "Every job by stage: open, completed, invoiced.",
     steps: [
       "Cards show the vehicle, customer, assignee and a high-voltage (⚡ EV) flag where it applies.",
+      "Car already at the counter? Press 'New job', find it by registration, name or phone (or add it), say what it's in for and press Start job. It goes in the diary too.",
       "Open a job to add parts and labour, record work and mark it complete.",
       "Completed jobs flow through to invoicing in one step.",
     ],
@@ -598,9 +599,10 @@ const staff: Section[] = [
     title: "Inside a job",
     persona: "staff",
     route: "/staff/jobs",
-    capture: { clickToDetail: "a[href*='/staff/jobs/']" },
+    capture: { clickToDetail: "a[href*='/staff/jobs/']:not([href$='/new'])" },
     purpose: "The working record of a visit: line items, time, checks, quotes and the invoice.",
     steps: [
+      "The bar at the top stays in view as you scroll: the registration, the customer, a button to call them, and the next step (Mark complete, then Send invoice).",
       "Add parts (from Products) and labour lines as the work happens; totals and VAT update live — the margin strip shows the job's gross profit as you go.",
       "Not sure how long a job takes? Describe the labour line and press 'Suggest' ('Estimate hours' on a quote). You see your garage's own time, worked out from at least three similar jobs your mechanics clocked, next to an AI estimate. Tap the one you want, or type your own hours. Your own time uses the same car where there are enough of those jobs, links to the latest ones, and warns you if you usually charge less than the work takes. Only completed jobs with one labour line count, because time is clocked for the whole job.",
       "Run a digital health check from the job (where enabled) or record tyre checks; attach photos/video for the customer.",
