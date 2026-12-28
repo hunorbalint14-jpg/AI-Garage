@@ -122,21 +122,21 @@ export function SlotPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Week nav + day strip */}
-      <div className="flex items-center gap-1.5">
+      {/* Week nav + day strip. On a phone the days wrap four to a row, so each is wide enough to tap. */}
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
         <button
           type="button"
-          aria-label="Earlier week"
+          aria-label="Earlier days"
           disabled={atToday || loading}
           onClick={() => {
             const earlier = addDays(weekStart, -7);
             setWeekStart(earlier > todayKey() ? earlier : todayKey());
           }}
-          className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg border text-sm ${t.slotIdle} disabled:cursor-not-allowed disabled:opacity-30`}
+          className={`flex h-11 shrink-0 items-center justify-center gap-1 rounded-lg border text-sm sm:w-8 ${t.slotIdle} disabled:cursor-not-allowed disabled:opacity-30`}
         >
-          ‹
+          ‹<span className="sm:hidden">Earlier days</span>
         </button>
-        <div className="grid min-w-0 flex-1 grid-cols-7 gap-1.5">
+        <div className="order-first col-span-2 grid min-w-0 grid-cols-4 gap-1.5 sm:order-none sm:flex-1 sm:grid-cols-7">
           {days.length === 0
             ? Array.from({ length: 7 }, (_, i) => (
                 <div key={i} className={`h-14 animate-pulse rounded-lg ${t.skeleton}`} />
@@ -170,12 +170,12 @@ export function SlotPicker({
         </div>
         <button
           type="button"
-          aria-label="Later week"
+          aria-label="Later days"
           disabled={loading}
           onClick={() => setWeekStart(addDays(weekStart, 7))}
-          className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg border text-sm ${t.slotIdle} disabled:cursor-not-allowed disabled:opacity-30`}
+          className={`flex h-11 shrink-0 items-center justify-center gap-1 rounded-lg border text-sm sm:w-8 ${t.slotIdle} disabled:cursor-not-allowed disabled:opacity-30`}
         >
-          ›
+          <span className="sm:hidden">Later days</span>›
         </button>
       </div>
 
