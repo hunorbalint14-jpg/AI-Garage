@@ -2,8 +2,10 @@
 
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Check, Clock, UserX, Wrench, X } from "lucide-react";
 import { useConfirm } from "@/components/confirm-provider";
 import { moveBooking } from "@/app/staff/bookings/actions";
+import { statusLabel, typeLabel } from "@/app/staff/bookings/booking-display";
 import type { BayRow, BookingSlot } from "@/lib/dashboard";
 import { stackLanes } from "./stack-lanes";
 import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
@@ -13,13 +15,14 @@ import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
 // component — one file owns the block styles and status colours. Now a client
 // component: scheduled blocks drag to reschedule (time + bay) and resize from
 // the right edge to change duration (#491), with optimistic updates + undo.
+// Mouse only: on a touch screen the same gesture is how you scroll the diary.
 
-const BOOKING_STATUS: Record<string, { bg: string; border: string; accent: string }> = {
-  scheduled:   { bg: "var(--muted)", border: "var(--border)", accent: "var(--muted-foreground)" },
-  in_progress: { bg: "#3a2c14", border: "#ffb020", accent: "#ffb020" },
-  complete:    { bg: "#13301f", border: "#5fdd9d", accent: "#5fdd9d" },
-  cancelled:   { bg: "#3a1a1a", border: "#ff5b5b", accent: "#ff5b5b" },
-  no_show:     { bg: "#2a1a2a", border: "#9a4a9a", accent: "#9a4a9a" },
+const BOOKING_STATUS = {
+  scheduled:   { bg: "var(--muted)", border: "var(--border)", accent: "var(--muted-foreground)", icon: Clock },
+  in_progress: { bg: "var(--color-ws-amber-bg)", border: "var(--color-ws-amber)", accent: "var(--color-ws-amber)", icon: Wrench },
+  complete:    { bg: "var(--color-ws-green-bg)", border: "var(--color-ws-green)", accent: "var(--color-ws-green)", icon: Check },
+  cancelled:   { bg: "var(--color-ws-red-bg)", border: "var(--color-ws-red)", accent: "var(--color-ws-red)", icon: X },
+  no_show:     { bg: "var(--color-ws-purple-bg)", border: "var(--color-ws-purple)", accent: "var(--color-ws-purple)", icon: UserX },
 };
 
 const PX_PER_HOUR = 90;
@@ -106,6 +109,8 @@ export function BayTimeline({
   const [snack, setSnack] = useState<{ text: string; undo?: Undo } | null>(null);
   const snackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rowsRef = useRef<(HTMLDivElement | null)[]>([]);
+  // The click that follows a drag must not also open the booking.
+  const justDragged = useRef<string | null>(null);
 
   function showSnack(next: { text: string; undo?: Undo }) {
     if (snackTimer.current) clearTimeout(snackTimer.current);
@@ -238,6 +243,8 @@ export function BayTimeline({
   }
 
   function startDrag(e: React.PointerEvent, b: BookingSlot, rowIndex: number, mode: "move" | "resize") {
+    if (e.pointerType !== "mouse") return;
+    justDragged.current = null;
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
@@ -271,8 +278,16 @@ export function BayTimeline({
     if (!drag || drag.id !== b.id) return;
     const d = drag;
     setDrag(null);
-    if (d.moved) applyDrop(b, d);
-    else router.push(`/staff/bookings/${b.id}`);
+    if (d.moved) {
+      justDragged.current = b.id;
+      applyDrop(b, d);
+    }
+  }
+
+  function openBooking(b: BookingSlot) {
+    const dragged = justDragged.current === b.id;
+    justDragged.current = null;
+    if (!dragged) router.push(`/staff/bookings/${b.id}`);
   }
 
   function renderBlock(b: BookingSlot, rowIndex: number, unassignedLane: boolean, lane: number, laneCount: number) {
@@ -281,7 +296,8 @@ export function BayTimeline({
     const baseLeft = Math.max(0, (startH - DAY_START) * PX_PER_HOUR);
     const baseWidth = Math.max(4, (b.durationMinutes / 60) * PX_PER_HOUR);
     if (baseLeft >= TIMELINE_W) return null;
-    const s = BOOKING_STATUS[b.status] ?? BOOKING_STATUS.scheduled;
+    const s = BOOKING_STATUS[b.status as keyof typeof BOOKING_STATUS] ?? BOOKING_STATUS.scheduled;
+    const StatusIcon = s.icon;
 
     const isThisDrag = drag?.id === b.id;
     const isDragging = !!(isThisDrag && drag!.moved);
@@ -306,16 +322,19 @@ export function BayTimeline({
         key={b.id}
         role="link"
         tabIndex={0}
-        aria-label={`Booking ${b.registration ?? b.type} at ${fmtTime(startDate)}`}
+        aria-label={[`Booking ${b.registration ?? typeLabel(b.type)} at ${fmtTime(startDate)}`, b.customerName, statusLabel(b.status)]
+          .filter(Boolean)
+          .join(", ")}
         onPointerDown={canDrag ? (e) => startDrag(e, b, rowIndex, "move") : undefined}
         onPointerMove={isThisDrag ? onPointerMove : undefined}
         onPointerUp={isThisDrag ? () => onPointerUp(b) : undefined}
-        onClick={!canDrag ? () => router.push(`/staff/bookings/${b.id}`) : undefined}
+        onPointerCancel={isThisDrag ? () => setDrag(null) : undefined}
+        onClick={() => openBooking(b)}
         onKeyDown={(e) => {
           if (e.key === "Enter") router.push(`/staff/bookings/${b.id}`);
         }}
         className={`booking-block absolute overflow-visible rounded-[2px] ${isNarrow ? "p-0" : "px-1.5 py-1"} ${
-          canDrag ? "cursor-grab touch-none" : "cursor-pointer"
+          canDrag ? "cursor-grab" : "cursor-pointer"
         } ${isDragging ? "z-30 opacity-90 shadow-lg" : ""}`}
         style={{
           left: leftPx,
@@ -342,26 +361,29 @@ export function BayTimeline({
               }}
             />
           ))}
-        {!isNarrow && (
+        {isNarrow ? (
+          <div className="grid h-full place-items-center">
+            <StatusIcon className="h-3 w-3" style={{ color: s.accent }} aria-hidden />
+          </div>
+        ) : (
           <>
             {b.registration && (
               <div className="truncate font-mono text-xs font-bold leading-[1.2] tracking-[0.04em]" style={{ color: s.accent }}>
                 {b.registration}
               </div>
             )}
-            <div className="mt-px truncate text-xs leading-[1.2] text-muted-foreground">
-              {b.visit?.address ?? b.customerName ?? b.type}
+            <div className="mt-px flex items-center gap-1 text-xs leading-[1.2] text-muted-foreground">
+              <StatusIcon className="h-3 w-3 shrink-0" style={{ color: s.accent }} aria-hidden />
+              <span className="truncate">{b.visit?.address ?? b.customerName ?? typeLabel(b.type)}</span>
             </div>
           </>
         )}
 
-        {/* Right-edge resize handle */}
+        {/* Right-edge resize handle; moves and releases bubble to the block */}
         {canResize && (
           <div
             onPointerDown={(e) => startDrag(e, b, rowIndex, "resize")}
-            onPointerMove={isThisDrag ? onPointerMove : undefined}
-            onPointerUp={isThisDrag ? () => onPointerUp(b) : undefined}
-            className="absolute inset-y-0 right-0 w-2 cursor-ew-resize touch-none"
+            className="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
             aria-hidden
           />
         )}
@@ -371,15 +393,15 @@ export function BayTimeline({
           <div className="booking-tooltip" style={tooltipSide}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {b.registration && (
-                <span className="rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">
+                <span className="whitespace-nowrap rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">
                   {b.registration}
                 </span>
               )}
               <span
-                className="ml-auto rounded-[2px] px-[5px] py-0.5 font-mono text-xs capitalize tracking-[0.04em]"
+                className="ml-auto whitespace-nowrap rounded-[2px] px-[5px] py-0.5 font-mono text-xs tracking-[0.04em]"
                 style={{ background: s.bg, color: s.accent, border: `1px solid ${s.border}` }}
               >
-                {b.status.replace(/_/g, " ")}
+                {statusLabel(b.status)}
               </span>
             </div>
             {b.customerName && (
@@ -405,9 +427,9 @@ export function BayTimeline({
     <div className="relative rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Day schedule · {dateObj.toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" })} · {padStart}–{padEnd}
-          </div>
+          </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
             {effective.length === 0
               ? sameDay ? "No bookings today" : "No bookings this day"
@@ -496,15 +518,10 @@ export function BayTimeline({
 
       {/* Legend + drag hint */}
       <div className="flex flex-wrap items-center gap-3.5 border-t border-border px-[22px] py-3">
-        {[
-          { label: "Scheduled", color: "var(--muted-foreground)" },
-          { label: "In progress", color: "#ffb020" },
-          { label: "Complete", color: "#5fdd9d" },
-          { label: "Cancelled", color: "#ff5b5b" },
-        ].map((l) => (
-          <div key={l.label} className="flex items-center gap-[5px]">
-            <div className="h-2.5 w-2.5 rounded-[1px]" style={{ background: l.color }} />
-            <span className="font-mono text-xs text-muted-foreground">{l.label}</span>
+        {Object.entries(BOOKING_STATUS).map(([status, { accent, icon: Icon }]) => (
+          <div key={status} className="flex items-center gap-[5px]">
+            <Icon className="h-3 w-3" style={{ color: accent }} aria-hidden />
+            <span className="font-mono text-xs text-muted-foreground">{statusLabel(status)}</span>
           </div>
         ))}
         {showNow && (
@@ -515,7 +532,8 @@ export function BayTimeline({
         )}
         {interactive && (
           <span className="ml-auto font-mono text-xs text-muted-foreground">
-            Drag a booking to move it. Drag its edge to change the length.
+            <span className="pointer-coarse:hidden">Drag a booking to move it. Drag its edge to change the length.</span>
+            <span className="hidden pointer-coarse:inline">Tap a booking to change its time or bay.</span>
           </span>
         )}
       </div>

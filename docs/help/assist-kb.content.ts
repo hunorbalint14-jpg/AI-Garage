@@ -168,7 +168,7 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["bay", "bays", "ramp", "calendar", "day schedule", "unassigned", "double booking"],
     body: [
       "Each bay set up under Shop → Bays in the menu (needs the Bays permission) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
-      "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay.",
+      "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay, and dragging needs a mouse. On a phone or tablet, tap the booking, then use 'Change time' or pick a bay.",
       "A bay takes one booking at a time: an overlapping booking on the same bay is refused. A booking without a bay at a time when every bay is busy shows a warning first; press 'Create anyway' to squeeze it in. Bookings that overlap in the same row are drawn one under the other. Inspections at the seller's address don't use a bay.",
     ].join("\n"),
   },
