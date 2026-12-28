@@ -20,6 +20,13 @@ export function isVatTreatment(v: unknown): v is VatTreatment {
   return typeof v === "string" && (VAT_TREATMENTS as readonly string[]).includes(v);
 }
 
+// The treatment a service form should show after its category changes. MOT test
+// fees are outside the scope of VAT; leaving MOT undoes only that.
+export function treatmentForCategory(category: string, current: VatTreatment): VatTreatment {
+  if (category === "mot") return "outside_scope";
+  return current === "outside_scope" ? "standard" : current;
+}
+
 export function vatRateFor(treatment: VatTreatment, standardRate: number = STANDARD_VAT_RATE): number {
   return treatment === "standard" ? standardRate : 0;
 }

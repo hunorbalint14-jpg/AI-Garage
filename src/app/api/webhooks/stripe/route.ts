@@ -428,7 +428,8 @@ async function handleStripeEvent(
         });
         console.log("[stripe-webhook] checkout.session.completed booking", { bookingId, recorded });
 
-        // Booked and paid by the customer online: nobody has been told yet.
+        // Booked and paid by the customer online, and not confirmed by
+        // payment_intent.succeeded yet: nobody has been told.
         if (recorded === "confirmed") {
           after(tellCustomer(bookingId, "confirmed"));
           after(tellGarage(bookingId, "new"));
@@ -481,24 +482,29 @@ async function handleStripeEvent(
         pi.metadata?.kind !== "no_show_fee" &&
         (await bound("booking", bookingId, null))
       ) {
-        const { count } = must("booking paid", await admin
+        const { data: confirmed } = must("booking paid", await admin
           .from("bookings")
-          .update(
-            {
-              status: "scheduled",
-              paid_at: new Date().toISOString(),
-              paid_amount_pence: pi.amount_received ?? pi.amount ?? null,
-              stripe_payment_intent_id: pi.id,
-            },
-            { count: "exact" },
-          )
+          .update({
+            status: "scheduled",
+            paid_at: new Date().toISOString(),
+            paid_amount_pence: pi.amount_received ?? pi.amount ?? null,
+            stripe_payment_intent_id: pi.id,
+            ...(pi.metadata?.buyer_agreed ? { buyer_agreed_at: new Date().toISOString() } : {}),
+          })
           .eq("id", bookingId)
           .eq("status", "payment_pending")
-          .is("paid_at", null));
+          .is("paid_at", null)
+          .select("id"));
         console.log("[stripe-webhook] payment_intent.succeeded booking", {
           bookingId,
-          rowsUpdated: count,
+          rowsUpdated: confirmed?.length ?? 0,
         });
+        // Often arrives before checkout.session.completed: whichever of the two
+        // confirms the booking sends the messages.
+        if (confirmed?.length) {
+          after(tellCustomer(bookingId, "confirmed"));
+          after(tellGarage(bookingId, "new"));
+        }
       }
       break;
     }

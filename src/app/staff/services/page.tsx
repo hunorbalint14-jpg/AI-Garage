@@ -13,17 +13,22 @@ export default async function ServicesPage() {
 
   const admin = createAdminClient();
 
-  const { data: services } = await admin
-    .from("services")
-    .select("id, name, category, description, price, duration_minutes, vat_included, vat_treatment, pre_purchase, active")
-    .eq("location_id", ctx.location.id)
-    .order("active", { ascending: false })
-    .order("category", { ascending: true })
-    .order("name", { ascending: true });
+  const [{ data: services }, { data: org }] = await Promise.all([
+    admin
+      .from("services")
+      .select("id, name, category, description, price, duration_minutes, vat_included, vat_treatment, pre_purchase, active")
+      .eq("location_id", ctx.location.id)
+      .order("active", { ascending: false })
+      .order("category", { ascending: true })
+      .order("name", { ascending: true }),
+    admin.from("organizations").select("vat_registered").eq("id", ctx.organization.id).maybeSingle(),
+  ]);
 
   const rows = (services ?? []) as ServiceRow[];
   // The report comes from the health check screens, so no health checks, no option.
   const offerPrePurchase = await isFeatureEnabled("evhc");
+
+  const options = { offerPrePurchase, vatRegistered: org?.vat_registered !== false };
 
   // Group by category
   const grouped = new Map<string, ServiceRow[]>();
@@ -49,7 +54,7 @@ export default async function ServicesPage() {
       <PageHeader
         title="Services"
         description="Manage the services your garage offers, prices, and durations."
-        action={<AddServiceButton offerPrePurchase={offerPrePurchase} />}
+        action={<AddServiceButton {...options} />}
       />
 
       {rows.length === 0 ? (
@@ -66,7 +71,7 @@ export default async function ServicesPage() {
               </h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {categoryServices.map((s) => (
-                  <ServiceCard key={s.id} service={s} offerPrePurchase={offerPrePurchase} />
+                  <ServiceCard key={s.id} service={s} {...options} />
                 ))}
               </div>
             </section>
