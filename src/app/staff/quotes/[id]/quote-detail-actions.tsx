@@ -352,7 +352,7 @@ export function QuoteDetailActions({
       )}
       {customerUrl && (
         <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground shrink-0">Customer link (save it — mint-once):</span>
+          <span className="text-xs text-muted-foreground shrink-0">Customer link (copy it now, it will not be shown again):</span>
           <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
           <Button size="sm" variant="outline" onClick={copyLink}>
             <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}

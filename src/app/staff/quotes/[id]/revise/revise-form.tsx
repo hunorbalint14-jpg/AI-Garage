@@ -157,7 +157,7 @@ export function ReviseForm({
           </p>
         )}
         <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground shrink-0">New customer link (mint-once):</span>
+          <span className="text-xs text-muted-foreground shrink-0">New customer link (copy it now, it will not be shown again):</span>
           <input aria-label="Customer link" readOnly value={sentInfo.url} className="flex-1 bg-transparent text-xs font-mono outline-none" />
           <Button size="sm" variant="outline" onClick={copyLink}>
             <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
