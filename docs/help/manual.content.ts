@@ -526,10 +526,10 @@ const staff: Section[] = [
     route: "/staff",
     purpose: "Today at a glance: your day, the schedule, vehicles needing attention and key numbers.",
     steps: [
-      "'My day' pins your own clocked-on state and open jobs assigned to you.",
-      "Tiles track active jobs, today's bookings, quotes awaiting, low stock, courtesy cars out and no-shows — each links to its page.",
+      "'My day' lists the open jobs and today's bookings assigned to you, registration first, and shows when you're clocked on.",
       "The day schedule shows each bay's bookings on a timeline; use 'New booking' to add one.",
-      "Priority actions list where to focus now (overdue invoices, quotes waiting, vehicles due).",
+      "Priority actions list where to focus now (unpaid invoices, quotes waiting, vehicles due).",
+      "The figures below, such as unpaid invoices, open jobs and quotes waiting for a reply, each open the list behind them. Profit, average invoice, utilisation and customer ratings are in Reports.",
       "Switch your active branch from the top-bar selector — every figure re-scopes to it.",
     ],
     notes: ["What you see is role-aware: owners and accountants get the financial tiles; mechanics see their own work first."],
@@ -750,6 +750,7 @@ const staff: Section[] = [
       "Profitability shows gross profit, margin % and your effective labour rate for jobs paid in the period.",
       "Review the VAT summary and aged-debtor buckets (current, 1–30, 31–60, 60+ days) — aged debt is what's actually outstanding after part-payments.",
       "Productivity and utilisation break billable hours down by mechanic.",
+      "Customer ratings shows the average score, how many customers replied and how many were unhappy.",
     ],
   },
   {

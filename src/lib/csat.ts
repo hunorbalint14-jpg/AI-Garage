@@ -1,5 +1,4 @@
-// CSAT maths for the post-service pulse (#508). Pure — shared by the
-// dashboard tile and (later) the reports page. "CSAT" here is the share of
+// CSAT maths for the post-service pulse (#508). Pure — used by the reports page. "CSAT" here is the share of
 // responded pulses scoring 4–5; avg star score shown alongside.
 
 export type PulseRow = { status: string; score: number | null };
