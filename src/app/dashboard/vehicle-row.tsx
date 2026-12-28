@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { dueUrgency } from "@/lib/customer-insights";
 
 // Condensed vehicle row (UX review §1g): plate + name + ONE status chip;
 // the old six-tile date grid lives behind the expander.
@@ -28,13 +29,12 @@ function formatDate(d: string | null) {
   return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function dueText(days: number | null): { text: string; cls: string } | null {
-  if (days === null) return null;
-  if (days < 0) return { text: `${Math.abs(days)}d overdue`, cls: "text-red-400" };
-  if (days <= 30) return { text: `in ${days}d`, cls: "text-red-400" };
-  if (days <= 60) return { text: `in ${days}d`, cls: "text-amber-400" };
-  return { text: `in ${days}d`, cls: "text-green-400" };
-}
+const DUE_CLASS = { red: "text-red-400", amber: "text-amber-400", none: "text-gray-400" };
+const CHIP_CLASS = {
+  red: "bg-red-500/20 text-red-400",
+  amber: "bg-amber-500/20 text-amber-400",
+  none: "bg-green-500/20 text-green-400",
+};
 
 export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
   const [open, setOpen] = useState(false);
@@ -47,7 +47,8 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
   if (mot !== null && mot <= 30) parts.push(mot < 0 ? "MOT overdue" : `MOT ${mot}d`);
   if (tax !== null && tax <= 30) parts.push(tax < 0 ? "tax overdue" : `tax ${tax}d`);
   if (svc !== null && svc <= 30) parts.push(svc < 0 ? "service overdue" : `service ${svc}d`);
-  const urgent = parts.length > 0;
+  const known = [mot, tax, svc].filter((d) => d !== null);
+  const urgency = dueUrgency(known.length ? Math.min(...known) : null);
 
   return (
     <div className="rounded-[14px] border border-white/10 bg-white/[0.03] backdrop-blur-sm">
@@ -62,11 +63,9 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
         </span>
         <span className="min-w-0 flex-1 truncate text-[13px] text-gray-200">{name}</span>
         <span
-          className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            urgent ? "bg-red-500/20 text-red-400" : "bg-green-500/20 text-green-400"
-          }`}
+          className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHIP_CLASS[urgency]}`}
         >
-          {urgent ? parts.join(" · ") : "All good ✓"}
+          {parts.join(" · ") || "All good ✓"}
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}
@@ -82,16 +81,17 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
                 ["Service due", vehicle.service_due, svc],
                 ["Road tax due", vehicle.tax_due_date, tax],
               ] as const
-            ).map(([label, date, days]) => {
-              const due = dueText(days);
-              return (
-                <div key={label} className="rounded-xl bg-white/5 p-3">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</p>
-                  <p className="font-semibold">{formatDate(date)}</p>
-                  {due && <p className={`mt-1 text-xs font-medium ${due.cls}`}>{due.text}</p>}
-                </div>
-              );
-            })}
+            ).map(([label, date, days]) => (
+              <div key={label} className="rounded-xl bg-white/5 p-3">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+                <p className="font-semibold">{formatDate(date)}</p>
+                {days !== null && (
+                  <p className={`mt-1 text-xs font-medium ${DUE_CLASS[dueUrgency(days)]}`}>
+                    {days < 0 ? `${-days}d overdue` : `in ${days}d`}
+                  </p>
+                )}
+              </div>
+            ))}
           </div>
           <Link
             href={`/dashboard/mot/${vehicle.id}`}

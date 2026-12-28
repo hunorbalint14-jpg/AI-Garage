@@ -559,8 +559,8 @@ export default async function CustomerDetailPage({
             )}
 
             <p className="mt-2.5 text-xs text-ws-text-3">
-              Due pills: <span className="font-semibold text-ws-red">red</span> = 30 days or overdue,{" "}
-              <span className="font-medium text-ws-amber">amber</span> = within 60 days. Reminders send to every
+              Dates: <span className="font-semibold text-ws-red">red</span> = overdue,{" "}
+              <span className="font-medium text-ws-amber">amber</span> = due within 30 days, grey = later. Reminders send to every
               channel on file (email + SMS + WhatsApp) and need a date plus contact details.
             </p>
           </section>

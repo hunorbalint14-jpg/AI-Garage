@@ -217,7 +217,7 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "A quick key to the colours and symbols across the app.",
     prose: [
-      "Due-date badges (vehicles). Green = fine. Amber = due soon (roughly within 30–60 days). Red = due now or overdue. They appear on MOT, service and road-tax dates so the most urgent vehicle stands out at a glance.",
+      "Due-date badges (vehicles). Red = overdue. Amber = due within 30 days. Grey = later. They appear on MOT, service and road-tax dates so the most urgent vehicle stands out at a glance.",
       "The EV / high-voltage sign (⚡). On a job, a lightning/high-voltage flag means the vehicle is electric or hybrid with dangerous high-voltage systems. Only mechanics with a valid EV (SERMI) qualification should work on it — the garage tracks who's qualified, and their certificate expiry, in Settings. It's a safety flag, not a service type.",
       "Booking & job statuses. Bookings move scheduled → in progress → complete (or cancelled / no-show). Jobs move open → completed → invoiced. Quotes move sent → viewed → approved / declined / expired. Invoices move draft → sent → paid (or overdue).",
       "Coverage labels (member booking). 'Included in your plan' means £0 to pay; 'member price' means the plan discount has been applied to the amount shown.",
@@ -314,7 +314,7 @@ const customer: Section[] = [
     route: "/dashboard",
     purpose: "Your home screen: every vehicle with its MOT, service and tax status, plus upcoming visits.",
     steps: [
-      "Each vehicle card shows MOT, service and tax due dates with a colour cue — green (fine), amber (due soon), red (due now or overdue).",
+      "Each vehicle card shows MOT, service and tax due dates with a colour cue: red (overdue), amber (due within 30 days), grey (later).",
       "'Action needed' flags a vehicle with something overdue so it stands out.",
       "Use 'Book an appointment' to start a booking already filled in with your details.",
       "Upcoming bookings and recent invoices sit below; tap any to open it.",

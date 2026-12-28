@@ -52,7 +52,7 @@ function StatCard({ label, value, sub, accent }: { label: string; value: string;
   return (
     <div className="rounded-xl border bg-card p-5">
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-2xl font-bold tabular-nums ${accent ?? ""}`}>{value}</p>
+      <p className={`mt-2 text-2xl font-bold tabular-nums ${value === fmt(0) ? "text-muted-foreground" : (accent ?? "")}`}>{value}</p>
       {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );

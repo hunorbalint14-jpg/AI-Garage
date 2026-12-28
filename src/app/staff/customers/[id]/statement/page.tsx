@@ -110,8 +110,8 @@ export default async function StatementPage({
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
           <div><p className="text-muted-foreground text-xs">Not yet due</p><p className="tabular-nums font-medium">{fmt(s.aging.current)}</p></div>
           <div><p className="text-muted-foreground text-xs">1–30 days</p><p className="tabular-nums font-medium">{fmt(s.aging.d30)}</p></div>
-          <div><p className="text-muted-foreground text-xs">31–60 days</p><p className="tabular-nums font-medium text-ws-amber">{fmt(s.aging.d60)}</p></div>
-          <div><p className="text-muted-foreground text-xs">60+ days</p><p className="tabular-nums font-medium text-ws-red">{fmt(s.aging.d90)}</p></div>
+          <div><p className="text-muted-foreground text-xs">31–60 days</p><p className={`tabular-nums font-medium ${s.aging.d60 > 0 ? "text-ws-amber" : ""}`}>{fmt(s.aging.d60)}</p></div>
+          <div><p className="text-muted-foreground text-xs">60+ days</p><p className={`tabular-nums font-medium ${s.aging.d90 > 0 ? "text-ws-red" : ""}`}>{fmt(s.aging.d90)}</p></div>
           <div><p className="text-muted-foreground text-xs">Total outstanding</p><p className="tabular-nums font-semibold">{fmt(s.totalOutstanding)}</p></div>
         </div>
       </section>

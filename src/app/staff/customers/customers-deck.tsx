@@ -7,11 +7,10 @@ import { Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/staff/pagination";
 import { DemoChip } from "@/components/staff/demo-chip";
-import type { SegmentKey, SortKey } from "@/lib/customer-insights";
+import { DUE_TEXT_CLASS, type SegmentKey, type SortKey } from "@/lib/customer-insights";
 import {
   CARD_CLASS,
   CONTROL_CLASS,
-  DUE_TEXT_CLASS,
   DeckRow,
   HealthAvatar,
   HealthRing,

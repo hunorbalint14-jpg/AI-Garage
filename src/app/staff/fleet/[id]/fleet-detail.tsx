@@ -8,6 +8,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 
 type Company = { id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null };
 type Customer = { id: string; full_name: string | null; email: string | null; phone: string | null };
@@ -20,10 +21,11 @@ function dueDays(d: string | null) {
 function dueBadge(d: string | null) {
   const days = dueDays(d);
   if (days === null) return <span className="text-muted-foreground">—</span>;
-  if (days < 0) return <span className="text-ws-red font-semibold text-xs">Overdue</span>;
-  if (days <= 30) return <span className="text-ws-red font-semibold text-xs">{days}d</span>;
-  if (days <= 60) return <span className="text-ws-amber font-medium text-xs">{days}d</span>;
-  return <span className="text-muted-foreground text-xs">{new Date(d!).toLocaleDateString("en-GB")}</span>;
+  return (
+    <span className={`text-xs ${DUE_TEXT_CLASS[dueUrgency(days)]}`}>
+      {days < 0 ? "Overdue" : days <= 60 ? `${days}d` : new Date(d!).toLocaleDateString("en-GB")}
+    </span>
+  );
 }
 
 export function FleetDetail({ company, customers, vehicles, unassignedCustomers }: {
