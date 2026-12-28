@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { Button } from "@/components/ui/button";
 import { NewFleetForm } from "./new-fleet-form";
 
+export const metadata = { title: "Fleet" };
+
 type FleetRow = {
   id: string;
   name: string;
@@ -54,7 +56,7 @@ export default async function FleetPage() {
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">{"// NO FLEET COMPANIES YET"}</p>
+          <p className="font-mono text-xs text-ws-text-3">No fleet companies yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Add one to group commercial customers and their vehicles.
           </p>

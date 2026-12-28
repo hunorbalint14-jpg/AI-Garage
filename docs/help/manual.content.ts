@@ -1019,7 +1019,7 @@ const staff: Section[] = [
       "Locations: add branches and set the primary location. On a new branch that isn't live yet, the owner can press Guided setup: a short chat that sets the branch's address, opening hours, bays, MOT arrangement and team, and can copy the price list from another branch.",
       "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), and check the Making Tax Digital readiness card.",
       "Payments & Quotes: set the quote deposit (and the smallest quote it applies to), quote validity and quote reminders.",
-      "Compliance: accept the Data Processing Agreement and set MFA enforcement.",
+      "Compliance: accept the Data Processing Agreement and choose whether two-step sign-in is required.",
     ],
     notes: ["Some actions (managing the team, GDPR) stay locked to owner/admin even when other permissions are granted."],
     troubleshooting: [
@@ -1298,10 +1298,10 @@ const staff: Section[] = [
     title: "My account",
     persona: "staff",
     route: "/staff/account",
-    purpose: "Your own sign-in security: password, passkeys, MFA.",
+    purpose: "Your own sign-in security: password, passkeys, two-step sign-in.",
     steps: [
       "Change your password, or add a passkey (Face ID / fingerprint / security key) for faster, phishing-resistant sign-in.",
-      "If your organisation enforces MFA, set it up here.",
+      "If your garage requires two-step sign-in, set it up here.",
     ],
   },
   {

@@ -100,9 +100,9 @@ describe("dueUrgency", () => {
 describe("formatNextDue / formatAgo", () => {
   it("formats the next-due cell", () => {
     expect(formatNextDue(null)).toBe("—");
-    expect(formatNextDue({ kind: "mot", days: 17, vehicleId: "v", registration: "R" })).toBe("MOT · 17d");
+    expect(formatNextDue({ kind: "mot", days: 17, vehicleId: "v", registration: "R" })).toBe("MOT due in 17 days");
     expect(formatNextDue({ kind: "service", days: -12, vehicleId: "v", registration: "R" })).toBe(
-      "Service · overdue 12d",
+      "Service due 12 days ago",
     );
   });
 

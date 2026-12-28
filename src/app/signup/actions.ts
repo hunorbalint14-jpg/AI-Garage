@@ -40,7 +40,7 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
   if (addressProblem) return { error: addressProblem };
 
   const slugInput = (formData.get("slug") as string | null)?.trim().toLowerCase();
-  if (!slugInput) return { error: "Subdomain is required." };
+  if (!slugInput) return { error: "Choose a web address." };
 
   const slugError = validateSlug(slugInput);
   if (slugError) return { error: slugError };

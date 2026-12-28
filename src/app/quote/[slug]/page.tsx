@@ -12,6 +12,8 @@ import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
 
+export const metadata = { title: "Your quote" };
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

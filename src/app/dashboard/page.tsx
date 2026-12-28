@@ -15,6 +15,8 @@ import { NavProgressProvider, NavProgressOverlay } from "@/components/nav-progre
 import { CustomerSignOutButton } from "./sign-out-button";
 import { PortalNav } from "./portal-nav";
 
+export const metadata = { title: "Overview" };
+
 type Vehicle = {
   id: string;
   registration: string;

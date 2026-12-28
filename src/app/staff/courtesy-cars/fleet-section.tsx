@@ -854,7 +854,7 @@ export function FleetSection({
             >
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
-                  <div className="font-mono text-[10px] tracking-[0.2em] text-ws-text-3">{"// NEW LOAN"}</div>
+                  <div className="font-mono text-[10px] tracking-[0.2em] text-ws-text-3">New loan</div>
                   <div className="mt-[3px] text-[16px] font-bold">
                     {wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
                   </div>
@@ -1148,7 +1148,7 @@ export function FleetSection({
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
                   <div className="font-mono text-[10px] tracking-[0.2em] text-ws-text-3">
-                    {"// PHOTO HISTORY"}
+                    Photo history
                   </div>
                   <div className="mt-[3px] text-[16px] font-bold">
                     Photos — {galleryCar.registration}

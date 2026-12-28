@@ -502,7 +502,7 @@ export async function setStaffPassword(
 export async function resetStaffMfa(userId: string): Promise<StaffActionResult> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") return { error: "Owner or admin only." };
-  if (userId === ctx.user.id) return { error: "Cannot reset your own MFA here — use your profile settings." };
+  if (userId === ctx.user.id) return { error: "You can't reset your own two-step sign-in here. Use Settings, under Security." };
 
   const admin = createAdminClient();
   const { data: { user }, error: userErr } = await admin.auth.admin.getUserById(userId);

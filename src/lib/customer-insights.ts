@@ -7,6 +7,8 @@
 // that pick the signal, which keeps the copy honest — it can only say things
 // the numbers support.
 
+import { dueLabel } from "./dashboard";
+
 export type SegmentKey = "all" | "attention" | "mot30" | "owes" | "plan" | "quiet";
 
 /** The one-word verdict shown in the list's AI SIGNAL column. */
@@ -117,12 +119,9 @@ export function dueUrgency(days: number | null): Urgency {
 
 const DUE_LABEL: Record<DueKind, string> = { mot: "MOT", service: "Service", tax: "Road tax" };
 
-/** "MOT · 17d" / "Service · overdue 12d" — the NEXT DUE cell. */
+/** "MOT due in 17 days" / "Service due 12 days ago" — the NEXT DUE cell. */
 export function formatNextDue(due: NextDue | null): string {
-  if (!due) return "—";
-  return due.days < 0
-    ? `${DUE_LABEL[due.kind]} · overdue ${-due.days}d`
-    : `${DUE_LABEL[due.kind]} · ${due.days}d`;
+  return due ? `${DUE_LABEL[due.kind]} due ${dueLabel(due.days)}` : "—";
 }
 
 /** "5 wks ago" / "11 mos ago" / "never" — the LAST IN cell. */

@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createSignatureReadUrl, type AuthItemSnapshot } from "@/lib/work-auth";
 import { PrintButton } from "./print-button";
 
+export const metadata = { title: "Work authorisation" };
+
 // Authorisation record view (#503 PR 2). Renders the IMMUTABLE snapshot —
 // items, terms, signature, identity trail — exactly as stored. Print CSS
 // stands in for a generated PDF (the artefact row is the legal record).

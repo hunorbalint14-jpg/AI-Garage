@@ -7,6 +7,8 @@ import { listSupplierIntegrations } from "@/lib/suppliers/connectors";
 import { PageHeader } from "@/components/staff/page-header";
 import { PurchaseOrderManager, type PODraft, type PORow, type POSupplier } from "./po-manager";
 
+export const metadata = { title: "Purchase orders" };
+
 export const dynamic = "force-dynamic";
 
 type RawProduct = {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { daysToArrange, type AttentionVehicle } from "@/lib/dashboard";
+import { daysToArrange, dueLabel, type AttentionVehicle } from "@/lib/dashboard";
 import { APP_TZ } from "@/lib/business-hours";
 import { Plate } from "@/components/staff/workshop";
 
@@ -20,7 +20,7 @@ function StatusBadge({ status }: { status: keyof typeof STATUS_BADGE }) {
 }
 
 const bookedLabel = (at: string) =>
-  `In ${new Date(at).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "numeric", month: "short" })}`;
+  `Booked ${new Date(at).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "numeric", month: "short" })}`;
 
 export function AttentionQueue({
   vehicles,
@@ -39,7 +39,7 @@ export function AttentionQueue({
             Attention queue
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
-            {overdueCount} overdue · {urgentCount} within 14d ·{" "}
+            {overdueCount} overdue · {urgentCount} within 14 days ·{" "}
             {vehicles.length - overdueCount - urgentCount} upcoming or booked
           </div>
         </div>
@@ -53,7 +53,7 @@ export function AttentionQueue({
 
       {vehicles.length === 0 ? (
         <div className="px-[22px] py-8 text-center font-mono text-xs text-muted-foreground">
-          {"// NO VEHICLES DUE WITHIN 60 DAYS"}
+          No cars due in the next 60 days
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -72,7 +72,7 @@ export function AttentionQueue({
             const isBooked = (v.booked?.mot || v.booked?.service) && (motDays ?? 61) > 60 && (svcDays ?? 61) > 60;
             const status = isOverdue ? "overdue" : isUrgent ? "urgent" : isBooked ? "booked" : "soon";
             const label = (days: number | null, booked?: string | null) =>
-              booked ? bookedLabel(booked) : days === null ? "—" : days < 0 ? `${Math.abs(days)}d ago` : `+${days}d`;
+              booked ? bookedLabel(booked) : dueLabel(days);
             const motLabel = label(motDays, v.booked?.mot);
             const svcLabel = label(svcDays, v.booked?.service);
             const dueClass = (days: number | null) =>

@@ -36,6 +36,9 @@ import {
 } from "../customers-ui";
 import { CopilotBand } from "./copilot-band";
 import { RecordTopBar } from "./record-topbar";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("customer", params);
 
 type Customer = {
   id: string;
@@ -483,7 +486,7 @@ export default async function CustomerDetailPage({
         <div className="flex min-w-0 flex-col gap-5">
           <section className={`${SECTION_CLASS} px-5 py-4`}>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <SectionLabel>VEHICLES</SectionLabel>
+              <SectionLabel>Vehicles</SectionLabel>
               <Link
                 href={`/staff/customers/${customer.id}/vehicles/new`}
                 className="text-[12px] text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
@@ -561,7 +564,7 @@ export default async function CustomerDetailPage({
           </section>
 
           <section id="activity" className={`${SECTION_CLASS} px-5 py-4`}>
-            <SectionLabel className="mb-3.5">ACTIVITY</SectionLabel>
+            <SectionLabel className="mb-3.5">Activity</SectionLabel>
             {activityItems.length === 0 ? (
               <p className="text-sm text-ws-text-2">Nothing has happened on this record yet.</p>
             ) : (
@@ -584,7 +587,7 @@ export default async function CustomerDetailPage({
           </section>
 
           <section id="compose" className={`${SECTION_CLASS} px-5 py-4`}>
-            <SectionLabel className="mb-3">MESSAGE CUSTOMER</SectionLabel>
+            <SectionLabel className="mb-3">Message customer</SectionLabel>
             <DraftMessagePanel
               customerId={customer.id}
               hasEmail={!!customer.email}
@@ -595,7 +598,7 @@ export default async function CustomerDetailPage({
 
           {reminderItems.length > 0 && (
             <section className={`${SECTION_CLASS} px-5 py-4`}>
-              <SectionLabel className="mb-2">REMINDER HISTORY</SectionLabel>
+              <SectionLabel className="mb-2">Reminder history</SectionLabel>
               <p className="mb-3 text-[11.5px] text-ws-text-3">
                 One row per send. Expand to read the message per channel — the channel icon is green when it
                 went out, red when it failed.
@@ -606,7 +609,7 @@ export default async function CustomerDetailPage({
 
           {pulses.length > 0 && (
             <section className={`${SECTION_CLASS} px-5 py-4`}>
-              <SectionLabel className="mb-3">FEEDBACK</SectionLabel>
+              <SectionLabel className="mb-3">Feedback</SectionLabel>
               <ul className="divide-y divide-ws-border">
                 {pulses.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
@@ -668,7 +671,7 @@ export default async function CustomerDetailPage({
 
           <section id="membership" className={`${SECTION_CLASS} px-5 py-4`}>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <SectionLabel>MEMBERSHIP</SectionLabel>
+              <SectionLabel>Membership</SectionLabel>
               {liveMembership && (
                 <span className="flex-none rounded-full border border-ws-green-border bg-ws-green-bg px-2.5 py-0.5 text-[11px] font-semibold text-ws-green">
                   ACTIVE
@@ -689,7 +692,7 @@ export default async function CustomerDetailPage({
           </section>
 
           <section className={`${SECTION_CLASS} px-5 py-4`}>
-            <SectionLabel className="mb-3">COMPLIANCE</SectionLabel>
+            <SectionLabel className="mb-3">Compliance</SectionLabel>
             <GdprPanel
               customerId={customer.id}
               customerName={customer.full_name ?? "this customer"}

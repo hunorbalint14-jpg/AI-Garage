@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchOrgOverview, formatGbp } from "@/lib/platform-stats";
 
+export const metadata = { title: "AI use" };
+
 export const dynamic = "force-dynamic";
 
 type AiRow = { feature: string; model: string; input_tokens: number; output_tokens: number; cost_pence: number };

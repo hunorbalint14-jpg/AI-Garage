@@ -23,7 +23,7 @@ export function isSettingsTab(v: string | undefined): v is SettingsTabKey {
 // ?tab= param, each tab is a plain link (deep-linkable, no client JS).
 export function SettingsTabs({ active }: { active: SettingsTabKey }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav className="flex flex-wrap gap-x-1 border-b">
       {SETTINGS_TABS.map((t) => {
         const isActive = t.key === active;
         return (

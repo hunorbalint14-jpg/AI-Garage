@@ -1,6 +1,8 @@
 import { listFeatureFlags } from "@/lib/feature-flags";
 import { FlagToggle } from "./flag-toggle";
 
+export const metadata = { title: "Feature flags" };
+
 export default async function FeatureFlagsPage() {
   const flags = await listFeatureFlags();
 

@@ -28,6 +28,8 @@ import {
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
 import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
 
+export const metadata = { title: "Reports" };
+
 export const dynamic = "force-dynamic";
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);

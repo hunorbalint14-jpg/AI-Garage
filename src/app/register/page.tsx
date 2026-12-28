@@ -5,6 +5,8 @@ import { getCurrentTenant } from "@/lib/tenant-data";
 import { RegisterForm } from "./register-form";
 import { AnimatedBackground } from "@/components/animated-background";
 
+export const metadata = { title: "Create an account" };
+
 export default async function RegisterPage() {
   const tenant = await getCurrentTenant();
   if (!tenant) redirect("/");

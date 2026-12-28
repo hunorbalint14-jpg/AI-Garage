@@ -35,7 +35,7 @@ export type NavModule = {
 export const NAV_MODULES: NavModule[] = [
   {
     key: "ops",
-    label: "Ops",
+    label: "Work",
     icon: CalendarDays,
     items: [
       { key: "dashboard", href: "/staff",            label: "Dashboard", icon: LayoutDashboard },
@@ -44,6 +44,7 @@ export const NAV_MODULES: NavModule[] = [
       { key: "customers", href: "/staff/customers",  label: "Customers", icon: Users,        permission: "customers" },
       { key: "fleet",     href: "/staff/fleet",      label: "Fleet",     icon: Building2,    permission: "fleet" },
       { key: "reminders", href: "/staff/reminders",  label: "Reminders", icon: Bell,         permission: "reminders" },
+      { key: "automations", href: "/staff/automations", label: "Automations", icon: Zap,       permission: "automations" },
       { key: "courtesy-cars", href: "/staff/courtesy-cars", label: "Courtesy cars", icon: CarFront, permission: "bookings" },
     ],
   },
@@ -83,7 +84,6 @@ export const NAV_MODULES: NavModule[] = [
       // Hidden by the layout while the tyre_care flag is off (hiddenNavKeys).
       { key: "tyre-care",   href: "/staff/tyre-care",   label: "Tyre care",   icon: Disc3,     permission: "reminders", beta: true },
       { key: "receptionist", href: "/staff/receptionist", label: "Receptionist", icon: PhoneCall, permission: "bookings", beta: true },
-      { key: "automations", href: "/staff/automations", label: "Automations", icon: Zap,       permission: "automations" },
     ],
   },
   {

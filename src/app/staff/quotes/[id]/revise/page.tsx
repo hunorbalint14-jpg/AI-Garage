@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ReviseForm } from "./revise-form";
 import { canDraftQuotes } from "@/lib/staff-access";
 
+export const metadata = { title: "Revise quote" };
+
 export const dynamic = "force-dynamic";
 
 type PersonRef = { full_name: string | null; email: string | null; phone: string | null } | null;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Privacy Policy — AI Garage",
+  title: "Privacy Policy",
   description: "How AI Garage and the garages using our platform handle your personal data.",
 };
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateSlug } from "./slug";
+import { slugifyName, validateSlug } from "./slug";
 
 describe("validateSlug", () => {
   it("accepts valid slugs", () => {
@@ -10,8 +10,8 @@ describe("validateSlug", () => {
   });
 
   it("rejects empty", () => {
-    expect(validateSlug("")).toMatch(/required/i);
-    expect(validateSlug("   ")).toMatch(/required/i);
+    expect(validateSlug("")).toMatch(/choose a web address/i);
+    expect(validateSlug("   ")).toMatch(/choose a web address/i);
   });
 
   it("rejects too short", () => {
@@ -37,7 +37,19 @@ describe("validateSlug", () => {
   it.each(["www", "app", "api", "admin", "staff", "login", "signup", "dashboard", "settings"])(
     "rejects reserved slug %s",
     (slug) => {
-      expect(validateSlug(slug)).toMatch(/reserved/i);
+      expect(validateSlug(slug)).toMatch(/not available/i);
     },
   );
+});
+
+describe("slugifyName", () => {
+  it.each([
+    ["Smith Motors", "smith-motors"],
+    ["  Dave's Garage & MOT Centre ", "daves-garage-mot-centre"],
+    ["A very long garage name that goes past", "a-very-long-garage-name-that-g"],
+    ["Twenty nine letters exactly x yz", "twenty-nine-letters-exactly-x"],
+  ])("turns %s into a usable web address", (name, slug) => {
+    expect(slugifyName(name)).toBe(slug);
+    expect(validateSlug(slug)).toBeNull();
+  });
 });

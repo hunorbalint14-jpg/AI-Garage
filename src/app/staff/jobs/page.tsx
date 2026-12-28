@@ -8,11 +8,13 @@ import { DemoChip } from "@/components/staff/demo-chip";
 import { JobFilters } from "./job-filters";
 import { InvoiceButton } from "./invoice-button";
 
+export const metadata = { title: "Jobs" };
+
 export const dynamic = "force-dynamic";
 
 // Workshop floor (UX review §1e): every job grouped by lifecycle stage, and
 // every card carries the reg, an aging dot, a plain-English age and the £
-// value — the "Done · unbilled" column is where the garage leaks money, so it
+// value — the "Done, not invoiced" column is where the garage leaks money, so it
 // gets an alarm surface, a £-waiting total and a one-click INVOICE action.
 
 type JobRow = {
@@ -157,21 +159,21 @@ export default async function JobsPage({
       labelClass: "text-ws-amber",
       accent: "border-l-ws-amber",
       surface: "bg-ws-card border-ws-border",
-      total: `${fmtPounds(wipTotal)} WIP`,
+      total: `${fmtPounds(wipTotal)} so far`,
       totalClass: "text-ws-text-2",
       jobs: openJobs,
-      empty: filtered ? "// NO MATCHING OPEN JOBS" : "// NOTHING ON THE FLOOR",
+      empty: filtered ? "No open jobs match" : "No cars in the workshop",
     },
     {
       key: "complete" as const,
-      label: "Done · unbilled",
+      label: "Done, not invoiced",
       labelClass: "text-ws-amber",
       accent: "border-l-ws-amber",
       surface: "bg-[#17130c] border-ws-amber-border",
-      total: `${fmtPounds(waitingTotal)} WAITING`,
+      total: `${fmtPounds(waitingTotal)} to invoice`,
       totalClass: "text-ws-amber",
       jobs: unbilledJobs,
-      empty: filtered ? "// NO MATCHING COMPLETED JOBS" : "// NOTHING AWAITING AN INVOICE",
+      empty: filtered ? "No finished jobs match" : "Nothing waiting for an invoice",
     },
     {
       key: "invoiced" as const,
@@ -179,10 +181,10 @@ export default async function JobsPage({
       labelClass: "text-ws-green",
       accent: "border-l-ws-green",
       surface: "bg-ws-card border-ws-border",
-      total: `${fmtPounds(weekTotal)} THIS WK`,
+      total: `${fmtPounds(weekTotal)} this week`,
       totalClass: "text-ws-text-2",
       jobs: invoicedJobs,
-      empty: filtered ? "// NO MATCHING INVOICED JOBS" : "// NO INVOICED JOBS YET",
+      empty: filtered ? "No invoiced jobs match" : "No invoiced jobs yet",
     },
   ];
 

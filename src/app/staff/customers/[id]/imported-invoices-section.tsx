@@ -23,7 +23,7 @@ export function ImportedInvoicesSection({ invoices }: { invoices: ImportedInvoic
       <div className="mb-3 flex items-center gap-2">
         <FileClock className="h-3.5 w-3.5 text-ws-text-3" />
         <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ws-text-3">
-          {"// PAST INVOICES"}
+          Past invoices
         </h2>
         <span className="rounded border border-ws-border px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-ws-text-3">
           imported

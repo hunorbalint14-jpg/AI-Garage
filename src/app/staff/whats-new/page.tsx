@@ -1,6 +1,8 @@
 import { PageHeader } from "@/components/staff/page-header";
 import { RELEASE_NOTES, type ReleaseEntryKind } from "@/lib/release-notes";
 
+export const metadata = { title: "What's new" };
+
 const KIND_STYLE: Record<ReleaseEntryKind, { label: string; cls: string }> = {
   new: { label: "New", cls: "bg-green-950/60 text-green-300 border-green-800" },
   improved: { label: "Improved", cls: "bg-sky-950/60 text-sky-300 border-sky-800" },

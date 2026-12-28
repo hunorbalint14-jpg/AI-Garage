@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { listSupplierIntegrations } from "@/lib/suppliers/connectors";
 import { SupplierManager, type Supplier } from "./supplier-manager";
 
+export const metadata = { title: "Suppliers" };
+
 export const dynamic = "force-dynamic";
 
 export default async function SuppliersPage() {

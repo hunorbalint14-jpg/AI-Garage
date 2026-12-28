@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
+import { dueLabel } from "@/lib/dashboard";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { draftReminderPreview, sendReminderDraft } from "./actions";
 
@@ -78,12 +79,6 @@ function Plate({ reg }: { reg: string }) {
   );
 }
 
-function dueDaysLabel(days: number | null): string {
-  if (days === null) return "—";
-  if (days < 0) return `${Math.abs(days)}d ago`;
-  return `+${days}d`;
-}
-
 // Mirrors the subject built server-side in sendReminderDraft — deterministic, no AI.
 function reminderSubject(v: QueueVehicle): string {
   const label = v.primaryReminderType === "mot" ? "MOT" : "SERVICE";
@@ -120,10 +115,12 @@ export function ReminderComposer({
   queue,
   history,
   brandColor = "#6366f1",
+  canAutomate,
 }: {
   queue: QueueVehicle[];
   history: SentReminder[];
   brandColor?: string;
+  canAutomate: boolean;
 }) {
   const accent = brandColor;
   const accentBg = `${brandColor}18`;
@@ -311,7 +308,7 @@ export function ReminderComposer({
                   marginBottom: 4,
                 }}
               >
-                {"// QUEUE · "}{pendingQueue.length} PENDING
+                {pendingQueue.length} to send
               </div>
               <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)" }}>
                 Ready to send
@@ -319,6 +316,11 @@ export function ReminderComposer({
               <div style={{ fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
                 MOT &amp; service reminders
               </div>
+              {canAutomate && (
+                <Link href="/staff/automations" className="mt-1 inline-block text-xs underline">
+                  Change automatic reminders
+                </Link>
+              )}
             </div>
 
             {/* Pending vehicles */}
@@ -332,15 +334,15 @@ export function ReminderComposer({
                   textAlign: "center",
                 }}
               >
-                {"// ALL SENT"}
+                Nothing left to send
               </div>
             ) : (
               pendingQueue.map((v) => {
                 const isActive = selected?.vehicleId === v.vehicleId;
                 const primaryDays =
                   v.primaryReminderType === "mot" ? v.motDays : v.svcDays;
-                const label = v.primaryReminderType === "mot" ? "MOT" : "SVC";
-                const dayLabel = dueDaysLabel(primaryDays);
+                const label = v.primaryReminderType === "mot" ? "MOT" : "Service";
+                const dayLabel = dueLabel(primaryDays);
                 const dayColor = dueDaysColor(primaryDays, accent);
                 const lastSentDays = v.lastReminderAt
                   ? Math.floor(
@@ -392,7 +394,7 @@ export function ReminderComposer({
                       >
                         <Plate reg={v.registration} />
                         <span style={{ fontFamily: mono, fontSize: 10, color: dayColor }}>
-                          {label} {dayLabel}
+                          {label} due {dayLabel}
                         </span>
                       </div>
                       {v.bookedAt && (
@@ -411,7 +413,7 @@ export function ReminderComposer({
                         <div
                           style={{ fontFamily: mono, fontSize: 10, color: "var(--muted-foreground)", marginTop: 4 }}
                         >
-                          last sent {lastSentDays}d ago
+                          Last sent {dueLabel(-lastSentDays)}
                         </div>
                       )}
                     </div>
@@ -427,7 +429,7 @@ export function ReminderComposer({
                             borderRadius: 2,
                           }}
                         >
-                          E
+                          Email
                         </span>
                       )}
                       {v.customerPhone && (
@@ -457,7 +459,7 @@ export function ReminderComposer({
           <>
             {history.length === 0 ? (
               <div style={{ padding: "20px 16px", fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)", textAlign: "center" }}>
-                {"// NO MESSAGES SENT YET"}
+                No messages sent yet
               </div>
             ) : (
               history.map((h) => {
@@ -530,13 +532,13 @@ export function ReminderComposer({
               letterSpacing: "0.1em",
             }}
           >
-            {"// SELECT A MESSAGE FROM HISTORY"}
+            Choose a message on the left
           </div>
         )}
         {mode === "history" && selectedHistory && (
           <div style={{ padding: "24px 32px", flex: 1 }}>
             <div style={{ fontFamily: mono, fontSize: 10, color: "var(--muted-foreground)", letterSpacing: "0.16em", marginBottom: 4 }}>
-              {"// SENT MESSAGE · READ ONLY"}
+              Sent message
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 600, margin: "8px 0 4px", color: "var(--foreground)" }}>
               {selectedHistory.customerName ?? "Customer"}
@@ -593,7 +595,7 @@ export function ReminderComposer({
             )}
 
             {!selectedHistory.emailText && !selectedHistory.smsText && (
-              <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>{"// MESSAGE TEXT NOT STORED"}</div>
+              <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>The words of this message were not saved</div>
             )}
           </div>
         )}
@@ -609,18 +611,18 @@ export function ReminderComposer({
               letterSpacing: "0.1em",
             }}
           >
-            {"// SELECT A VEHICLE FROM THE QUEUE"}
+            Choose a car on the left
           </div>
         ) : mode === "queue" && selected ? (
           <div style={{ padding: "24px 32px", flex: 1 }}>
             {/* Draft header */}
             <div style={{ marginBottom: 4 }}>
               <span style={{ fontFamily: mono, fontSize: 10, color: accent, letterSpacing: "0.16em" }}>
-                {"// DRAFT "}{String(draftIndex).padStart(2, "0")} OF {String(pendingQueue.length).padStart(2, "0")}
+                Message {draftIndex} of {pendingQueue.length}
               </span>
               {" "}
               <span style={{ fontFamily: mono, fontSize: 10, color: "var(--muted-foreground)" }}>
-                {draft.type === "sent" ? "SENT" : "QUEUED · NOT SENT"}
+                {draft.type === "sent" ? "Sent" : "Not sent yet"}
               </span>
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 600, margin: "8px 0 4px", color: "var(--foreground)" }}>
@@ -630,8 +632,8 @@ export function ReminderComposer({
               <Plate reg={selected.registration} />
               <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
               <span style={{ fontFamily: mono, fontSize: 11, color: accent }}>
-                {selected.primaryReminderType.toUpperCase()}{" "}
-                {dueDaysLabel(
+                {selected.primaryReminderType === "mot" ? "MOT" : "Service"} due{" "}
+                {dueLabel(
                   selected.primaryReminderType === "mot" ? selected.motDays : selected.svcDays,
                 )}
               </span>
@@ -655,7 +657,7 @@ export function ReminderComposer({
                     marginBottom: 10,
                   }}
                 >
-                  {"// COMPOSE · WRITE YOUR OWN OR USE AI ASSIST"}
+                  Write your own, or let AI help
                 </div>
 
                 {/* Tone chips — only parameterise "Draft reminder for me" */}
@@ -719,7 +721,7 @@ export function ReminderComposer({
                       marginBottom: 12,
                     }}
                   >
-                    {"// CLAUDE IS DRAFTING — WILL FILL BOTH FIELDS…"}
+                    AI is writing a draft for both boxes…
                   </div>
                 )}
 
@@ -995,7 +997,7 @@ export function ReminderComposer({
                     marginBottom: 6,
                   }}
                 >
-                  {"// SENT ✓"}
+                  Sent ✓
                 </div>
                 <div style={{ fontSize: 14, color: "var(--foreground)" }}>
                   Reminder sent via{" "}
@@ -1039,7 +1041,7 @@ export function ReminderComposer({
         {mode === "history" && selectedHistory ? (
           <>
             <div style={{ fontFamily: mono, fontSize: 10, color: "var(--muted-foreground)", letterSpacing: "0.16em", marginBottom: 6 }}>
-              {"// SENT REMINDER"}
+              Sent reminder
             </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: "var(--foreground)", marginBottom: 2 }}>
               {selectedHistory.customerName ?? "Unknown"}
@@ -1071,7 +1073,7 @@ export function ReminderComposer({
               letterSpacing: "0.14em",
             }}
           >
-            {"// SELECT A VEHICLE"}
+            Choose a car
           </div>
         ) : (
           <>
@@ -1084,7 +1086,7 @@ export function ReminderComposer({
                 marginBottom: 6,
               }}
             >
-              {"// CUSTOMER CARD"}
+              Customer
             </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: "var(--foreground)", marginBottom: 2 }}>
               {selected.customerName ?? "Unknown"}
@@ -1199,7 +1201,7 @@ export function ReminderComposer({
                               fontWeight: 600,
                             }}
                           >
-                            {dueDaysLabel(r.days)}
+                            {dueLabel(r.days)}
                           </span>
                           <span style={{ fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)", marginLeft: 6 }}>
                             {r.date
@@ -1245,12 +1247,12 @@ export function ReminderComposer({
                   })}
                 </div>
                 <div style={{ fontFamily: mono, fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
-                  {Math.floor(
-                    // eslint-disable-next-line react-hooks/purity -- relative "days ago" label; render-fresh time not needed
-                    (Date.now() - new Date(selected.lastReminderAt).getTime()) /
-                      (1000 * 60 * 60 * 24),
+                  {dueLabel(
+                    -Math.floor(
+                      // eslint-disable-next-line react-hooks/purity -- relative "days ago" label; render-fresh time not needed
+                      (Date.now() - new Date(selected.lastReminderAt).getTime()) / (1000 * 60 * 60 * 24),
+                    ),
                   )}
-                  d ago
                 </div>
               </div>
             )}

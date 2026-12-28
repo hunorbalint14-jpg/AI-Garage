@@ -5,6 +5,8 @@ import { cachedActiveServices } from "@/lib/location-cache";
 import { PageHeader } from "@/components/staff/page-header";
 import { NewJobForm } from "./new-job-form";
 
+export const metadata = { title: "New job" };
+
 export default async function NewJobPage({
   searchParams,
 }: {

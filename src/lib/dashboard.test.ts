@@ -7,6 +7,7 @@ import {
   cumulativeWeeklySeries,
   dashboardWidgets,
   dueDays,
+  dueLabel,
   fmtGBP,
   type AttentionVehicle,
   type OrgRole,
@@ -229,5 +230,11 @@ describe("buildPriorityItems", () => {
     expect(items).toHaveLength(1);
     expect(items[0].href).toBe("/staff/bookings");
     expect(items[0].body).toBe("No urgent actions today.");
+  });
+});
+
+describe("dueLabel", () => {
+  it("says how far off a due date is in words", () => {
+    expect([null, -40, -1, 0, 1, 5].map(dueLabel)).toEqual(["—", "40 days ago", "1 day ago", "today", "in 1 day", "in 5 days"]);
   });
 });

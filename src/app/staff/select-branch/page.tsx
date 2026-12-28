@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { BranchSelect } from "./branch-select";
 
+export const metadata = { title: "Choose a branch" };
+
 export const dynamic = "force-dynamic";
 
 // Shown right after sign-in. A user who can act in more than one branch picks

@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { ImportWizard } from "./import-wizard";
 import { isLocationLive } from "@/lib/prelive";
 
+export const metadata = { title: "Import data" };
+
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const ctx = await requireStaffContext();
   // Opened from the setup chat's import button: the way back is the chat.

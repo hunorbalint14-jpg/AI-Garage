@@ -8,6 +8,8 @@ import { notFound } from "next/navigation";
 import { canDraftQuotes } from "@/lib/staff-access";
 import { hasPermission } from "@/lib/permissions";
 
+export const metadata = { title: "New quote" };
+
 export const dynamic = "force-dynamic";
 
 export default async function NewQuotePage() {

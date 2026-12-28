@@ -12,6 +12,8 @@ import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache"
 import { parseVisitSettings } from "@/lib/visits";
 import { httpUrlOrNull } from "@/lib/safe-url";
 
+export const metadata = { title: "Book online" };
+
 export default async function BookingWidgetPage({
   searchParams,
 }: {

@@ -8,6 +8,8 @@ import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { contextForBranch } from "@/lib/setup-copilot-shared";
 import { loadOpenSession, settleReturnedHandoffs } from "@/lib/setup-copilot";
 
+export const metadata = { title: "Set up your garage" };
+
 export const dynamic = "force-dynamic";
 
 // Owner-only AI setup survey. Gates the dashboard on first login (staff/layout

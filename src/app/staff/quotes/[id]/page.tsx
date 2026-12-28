@@ -9,6 +9,9 @@ import { QuoteDetailActions } from "./quote-detail-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { PhoneLink } from "@/components/phone-link";
 import { canViewQuotes } from "@/lib/staff-access";
+import { recordTitle } from "@/lib/staff-page-title";
+
+export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("quote", params);
 
 export const dynamic = "force-dynamic";
 

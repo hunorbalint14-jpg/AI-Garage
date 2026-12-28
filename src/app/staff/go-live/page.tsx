@@ -10,6 +10,8 @@ import { isLocationLive } from "@/lib/prelive";
 import { GoLiveButton } from "./go-live-button";
 import { FirstRunForm } from "./first-run-form";
 
+export const metadata = { title: "Go live" };
+
 export const dynamic = "force-dynamic";
 
 const fmtDate = (iso: string) =>

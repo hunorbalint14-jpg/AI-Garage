@@ -4,6 +4,8 @@ import { getCurrentTenant } from "@/lib/tenant-data";
 import { loginLinkError } from "@/lib/login-link-error";
 import { AnimatedBackground } from "@/components/animated-background";
 
+export const metadata = { title: "Sign in" };
+
 type Props = {
   searchParams: Promise<{ error?: string | string[] }>;
 };

@@ -5,6 +5,8 @@ import { subscriptionStatusLabel, isSubscriptionLive } from "@/lib/service-plans
 import { PortalShell } from "../portal-shell";
 import { SubscribeButtons, CancelButton } from "./plans-client";
 
+export const metadata = { title: "Plans" };
+
 type PlanRow = {
   id: string;
   name: string;

@@ -8,6 +8,7 @@ import { ConfirmProvider } from "@/components/confirm-provider";
 import { OutOfDatePage } from "@/components/out-of-date-page";
 import { SessionTimeout } from "@/components/session-timeout";
 import { TrackPageview } from "@/components/track-pageview";
+import { getCurrentTenant } from "@/lib/tenant-data";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,11 +28,7 @@ const geistMono = Geist_Mono({
 // same variable inside their subtree for their own fonts, exactly as before.
 const rootFontScope = { "--font-sans": "var(--font-geist-sans)" } as React.CSSProperties;
 
-export const metadata: Metadata = {
-  title: {
-    default: "AI Garage",
-    template: "%s · AI Garage",
-  },
+const metadata: Metadata = {
   description: "AI-powered garage management for independent UK workshops.",
   applicationName: "AI Garage",
   manifest: "/manifest.webmanifest",
@@ -68,6 +65,12 @@ export const metadata: Metadata = {
     "msapplication-TileImage": "/brand/icon/png/favicon-192.png",
   },
 };
+
+// A garage's own pages carry the garage's name in the browser tab.
+export async function generateMetadata(): Promise<Metadata> {
+  const name = (await getCurrentTenant())?.organization.name ?? "AI Garage";
+  return { ...metadata, title: { default: name, template: `%s · ${name}` } };
+}
 
 export const viewport: Viewport = {
   themeColor: [

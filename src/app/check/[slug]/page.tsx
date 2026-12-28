@@ -10,6 +10,8 @@ import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 import { loadBuyersCar } from "@/lib/pre-purchase-server";
 import { BoughtCar } from "./bought-car";
 
+export const metadata = { title: "Your vehicle check" };
+
 // eVHC customer report (#497 Phase 5). Token-gated, no login — the
 // /quote/[slug] recipe. Green items render read-only (the trust builder);
 // amber/red findings show photos + the AI customer summary; priced findings

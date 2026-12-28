@@ -4,6 +4,8 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EditCustomerForm } from "./edit-customer-form";
 
+export const metadata = { title: "Edit customer" };
+
 export default async function EditCustomerPage({
   params,
 }: {

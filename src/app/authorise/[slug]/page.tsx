@@ -2,6 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReauthAccess, latestAuthorisation, type ReauthVerifyReason } from "@/lib/work-auth";
 import { ReauthResponse } from "./reauth-response";
 
+export const metadata = { title: "Approve extra work" };
+
 // Re-authorisation page (#503 PR 4). Token-gated, no login — the customer
 // reviews the UPDATED itemised total (new items flagged, delta vs what they
 // previously authorised shown up front) and approves or declines.

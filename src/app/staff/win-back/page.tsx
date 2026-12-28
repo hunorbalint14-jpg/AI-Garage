@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/staff/page-header";
 import { ShowingLatest } from "@/components/staff/showing-latest";
 import { WinBackList, type WinBackVehicle } from "./win-back-list";
 
+export const metadata = { title: "Win-back" };
+
 // Vehicles flagged by the nightly MOT delta sync: a fresh MOT test appeared
 // with no booking or job at this garage around the test date — the customer
 // went elsewhere. Surface them for a re-engagement message before the

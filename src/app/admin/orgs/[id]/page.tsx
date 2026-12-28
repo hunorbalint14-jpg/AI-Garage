@@ -15,6 +15,8 @@ import { ReceptionistNumbers, type ReceptionistLoc } from "./receptionist-number
 import { fetchTrafficStats } from "@/lib/platform/traffic-stats";
 import { RankPanel, Sparkline } from "@/components/admin/traffic-panels";
 
+export const metadata = { title: "Garage" };
+
 export const dynamic = "force-dynamic";
 
 type AiRow = { feature: string; model: string; input_tokens: number; output_tokens: number; cost_pence: number };

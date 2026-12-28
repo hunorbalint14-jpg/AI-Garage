@@ -11,6 +11,8 @@ import { QuoteQuestion } from "@/components/quote-question";
 import { askQuoteQuestionAsOwner } from "../actions";
 import { QuoteResponseOwner } from "./quote-response-owner";
 
+export const metadata = { title: "Quote" };
+
 type QuoteDetail = {
   id: string;
   title: string | null;

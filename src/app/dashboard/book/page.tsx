@@ -14,6 +14,8 @@ import {
   type DiscountConfig,
 } from "@/lib/service-plans";
 
+export const metadata = { title: "Book an appointment" };
+
 // Discounted charge for a non-free member service — identical maths to the
 // server charge in requestBooking (computeMemberDiscount on pounds). Display-only.
 function discountedPence(priceGbp: number, config: DiscountConfig): number {

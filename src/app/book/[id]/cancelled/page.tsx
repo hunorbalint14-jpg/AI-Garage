@@ -4,7 +4,7 @@ import { tenantOrigin } from "@/lib/stripe";
 import { inspectionToPay } from "@/lib/booking-pay";
 
 export const metadata: Metadata = {
-  title: "Booking payment cancelled · AI Garage",
+  title: "Booking payment cancelled",
   icons: {
     icon: [
       { url: "/brand/icon/aigarage-favicon.svg", type: "image/svg+xml" },

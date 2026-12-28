@@ -1,6 +1,8 @@
 import { fetchActiveIncidents } from "@/lib/platform/incidents";
 import { IncidentsPanel } from "@/components/admin/incidents-panel";
 
+export const metadata = { title: "Incidents" };
+
 // Incident management — its own admin section. Declare / update / publish /
 // resolve platform incidents. The title lives in the topbar (AdminTopbar).
 export const dynamic = "force-dynamic";

@@ -208,7 +208,7 @@ export const URGENCY_TEXT_CLASS: Record<Urgency, string> = {
   none: "text-ws-text-3",
 };
 
-/** Small mono label with the deck's `// ` prefix convention. */
+/** Small label above a part of the customer record. */
 export function SectionLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <h2 className={`${MONO_LABEL_CLASS} ${className}`}>{`// ${children}`}</h2>;
+  return <h2 className={`${MONO_LABEL_CLASS} ${className}`}>{children}</h2>;
 }

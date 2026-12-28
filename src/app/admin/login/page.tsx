@@ -1,5 +1,7 @@
 import { PlatformLoginForm } from "./login-form";
 
+export const metadata = { title: "Admin sign in" };
+
 export const dynamic = "force-dynamic";
 
 export default function PlatformLoginPage() {

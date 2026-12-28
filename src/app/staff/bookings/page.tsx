@@ -30,6 +30,8 @@ import {
 } from "@/lib/business-hours";
 import type { BookingSlot } from "@/lib/dashboard";
 
+export const metadata = { title: "Bookings" };
+
 const BOOKING_SELECT =
   "id, scheduled_at, duration_minutes, type, status, notes, assigned_to, bay_id, confirmation_sent_at, confirmed_at, reschedule_requested_at, is_demo, visit_postcode, visit_address, visit_travel_minutes, customer:customers(id, full_name), vehicle:vehicles(registration)";
 
@@ -181,7 +183,6 @@ export default async function BookingsPage({
           ? await renderMonthView({ params, year, monthIdx, monthParam, locationId: ctx.location.id, admin, weekly, specialHours })
           : await renderDaySurface({ params, theDate, locationId: ctx.location.id, admin, nameMap, weekly, specialHours })}
 
-      <p className="text-right font-mono text-[10px] text-ws-text-3">filters + view persist in the URL</p>
     </div>
   );
 }
@@ -293,7 +294,7 @@ async function renderDaySurface({
         />
       ) : (
         <div className="rounded-md border border-ws-border bg-ws-card px-[22px] py-10 text-center font-mono text-xs text-ws-text-3">
-          {"// CLOSED THIS DAY"}
+          Closed this day
         </div>
       )}
     </div>
@@ -419,7 +420,7 @@ async function renderListView({
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-ws-border p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">{"// NO BOOKINGS TO SHOW"}</p>
+          <p className="font-mono text-xs text-ws-text-3">No bookings to show</p>
         </div>
       ) : (
         <>

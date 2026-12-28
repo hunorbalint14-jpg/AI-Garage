@@ -7,6 +7,8 @@ import { buildStatement } from "@/lib/statement";
 import { loadStatementData } from "../payment-actions";
 import { PrintButton } from "@/app/staff/authorisations/[id]/print-button";
 
+export const metadata = { title: "Statement" };
+
 // Account statement (#504 PR 4): opening balance, period activity with a
 // running balance, closing balance, aging on outstanding. Print CSS is the
 // PDF (the established stance).

@@ -5,6 +5,8 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PageHeader } from "@/components/staff/page-header";
 import { ServiceCard, AddServiceButton, type ServiceRow } from "./service-modal";
 
+export const metadata = { title: "Services" };
+
 const CATEGORY_ORDER = ["mot", "servicing", "brakes", "tyres", "exhausts", "clutch & gearbox", "electrics", "air conditioning", "diagnostics", "bodywork", "general"];
 
 export default async function ServicesPage() {
@@ -59,7 +61,7 @@ export default async function ServicesPage() {
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">{"// NO SERVICES YET"}</p>
+          <p className="font-mono text-xs text-ws-text-3">No services yet</p>
           <p className="mt-2 text-sm text-muted-foreground">Add your first service to get started.</p>
         </div>
       ) : (

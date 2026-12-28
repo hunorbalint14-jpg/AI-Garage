@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CustomerForm } from "./customer-form";
 
+export const metadata = { title: "Add customer" };
+
 export default function NewCustomerPage() {
   return (
     <div className="flex flex-col gap-4">

@@ -196,7 +196,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Staff sign-in, passkeys and session timeouts",
     keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired"],
     body: [
-      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. Organisations can enforce MFA in Settings → Compliance.",
+      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. A garage can require two-step sign-in in Settings → Compliance.",
       "Sessions end automatically 12 hours after sign-in regardless of activity — if you were signed out mid-shift, that's the security timeout, not a fault. Sign back in and your work is where you left it.",
       "Locked out? An owner or admin can reset access from the Team page.",
     ].join("\n"),
@@ -406,7 +406,7 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "signup-email-checks",
     title: "Signing up a new garage: email checks",
-    keywords: ["sign up", "signup", "register garage", "confirmation email", "email bounced", "invalid email", "subdomain"],
+    keywords: ["sign up", "signup", "register garage", "confirmation email", "email bounced", "invalid email", "subdomain", "web address"],
     body: [
       "When a garage signs up, the owner's email address is checked first: a badly formed address, a domain with no mail server, or an address that bounced before is refused with a message saying why, and nothing is created.",
       "The confirmation email is sent during sign-up. If it can't be sent, the sign-up stops and no garage, web address or account is left behind, so the owner can try again with another address. A sign-up whose confirmation email bounces later is removed too.",

@@ -230,11 +230,11 @@ export function CustomersDeck({
       {/* AI segments */}
       <div className={`${CARD_CLASS} px-4 py-3`}>
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
-          <span className={`${MONO_LABEL_CLASS} text-ws-purple`}>{"// AI SEGMENTS"}</span>
+          <span className={`${MONO_LABEL_CLASS} text-ws-purple`}>AI groups</span>
           <span className="font-mono text-[10px] text-ws-text-3">
             {scanTruncated
-              ? `SCORED THE ${scanned} MOST RECENT OF ${recordCount} RECORDS`
-              : "RECALCULATED JUST NOW · DUE DATES + BALANCES + VISIT PATTERNS"}
+              ? `From the ${scanned} newest of ${recordCount} customers`
+              : "From due dates, unpaid invoices and past visits"}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -418,7 +418,7 @@ export function CustomersDeck({
 
               {rows.length === 0 && (
                 <p className="p-12 text-center font-mono text-xs text-ws-text-3">
-                  {"// NO CUSTOMERS MATCH — CLEAR SEARCH OR SEGMENT"}
+                  No customers match. Clear the search or the group.
                 </p>
               )}
             </div>
@@ -459,7 +459,7 @@ export function CustomersDeck({
             ))}
             {rows.length === 0 && (
               <li className="p-8 text-center font-mono text-xs text-ws-text-3">
-                {"// NO CUSTOMERS MATCH — CLEAR SEARCH OR SEGMENT"}
+                No customers match. Clear the search or the group.
               </li>
             )}
           </ul>

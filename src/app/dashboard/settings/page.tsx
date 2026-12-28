@@ -6,6 +6,8 @@ import { ContactPrefsForm } from "./contact-prefs-form";
 import { HomeGarageSelect } from "@/components/home-garage-select";
 import { updateHomeGarage } from "./actions";
 
+export const metadata = { title: "Settings" };
+
 type PrefsRow = {
   marketing_email_consent: boolean | null;
   marketing_sms_consent: boolean | null;

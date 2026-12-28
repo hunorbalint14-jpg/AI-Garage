@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { visitAddressLine } from "@/lib/visits";
 import { ConfirmButtons } from "./confirm-buttons";
 
+export const metadata = { title: "Confirm your booking" };
+
 export const dynamic = "force-dynamic";
 
 type OrgBrand = { name: string; primary_color: string | null; logo_url: string | null };

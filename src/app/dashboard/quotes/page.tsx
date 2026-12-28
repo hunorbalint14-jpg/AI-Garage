@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
 import { PortalShell } from "../portal-shell";
 
+export const metadata = { title: "Quotes" };
+
 type QuoteRow = { id: string; title: string | null; status: string; total: number; created_at: string };
 type ListQuote = QuoteRow & { source: "job" | "standalone" };
 

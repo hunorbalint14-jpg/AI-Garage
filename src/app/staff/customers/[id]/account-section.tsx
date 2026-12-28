@@ -140,7 +140,7 @@ export function AccountSection({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className={MONO_LABEL_CLASS}>{"// TRADE ACCOUNT"}</h2>
+        <h2 className={MONO_LABEL_CLASS}>Trade account</h2>
         <button
           type="button"
           onClick={() => setOn((v) => !v)}

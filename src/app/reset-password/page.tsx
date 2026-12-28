@@ -8,6 +8,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+export const metadata = { title: "Choose a new password" };
+
 type Props = {
   searchParams: Promise<{ t?: string }>;
 };

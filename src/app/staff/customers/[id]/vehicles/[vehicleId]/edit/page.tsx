@@ -12,6 +12,8 @@ import {
 import { MileageEstimatePanel } from "../tyres/mileage-estimate";
 import { vehicleMileageEstimate } from "@/lib/tyre-care-data";
 
+export const metadata = { title: "Edit vehicle" };
+
 type TyreCheck = {
   id: string;
   checked_at: string;

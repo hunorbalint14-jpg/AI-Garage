@@ -8,6 +8,8 @@ import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
 import { BroadcastForm } from "./broadcast-form";
 import { CampaignHistory, type CampaignDetail } from "./campaign-history";
 
+export const metadata = { title: "Campaigns" };
+
 // Applies to the page's server actions too: a full three-channel broadcast
 // takes ~30s per 500 customers.
 export const maxDuration = 300;

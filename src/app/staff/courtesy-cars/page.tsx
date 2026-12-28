@@ -8,6 +8,8 @@ import { DEFAULT_BRAND } from "./courtesy-ui";
 import { FleetSection, type CourtesyCarView, type OpenJobView } from "./fleet-section";
 import { LoansSection, type LoanView } from "./loans-section";
 
+export const metadata = { title: "Courtesy cars" };
+
 export const dynamic = "force-dynamic";
 
 export default async function CourtesyCarsPage() {

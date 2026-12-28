@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
 import { PortalShell } from "../portal-shell";
 
+export const metadata = { title: "Service history" };
+
 type HistoryJob = {
   id: string;
   status: string;
