@@ -28,6 +28,8 @@ export type ConfirmOptions = {
   cancelLabel?: string;
   /** Red confirm button for destructive / irreversible actions. */
   destructive?: boolean;
+  /** A tick box under the text, ticked to start with. onChange hears each change. */
+  checkbox?: { label: string; onChange: (checked: boolean) => void };
 };
 
 type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
@@ -65,6 +67,17 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             <AlertDialogTitle>{options.title}</AlertDialogTitle>
             {options.description && (
               <AlertDialogDescription>{options.description}</AlertDialogDescription>
+            )}
+            {options.checkbox && (
+              <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-200">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  onChange={(e) => options.checkbox!.onChange(e.target.checked)}
+                  className="h-4 w-4 accent-green-600"
+                />
+                {options.checkbox.label}
+              </label>
             )}
             <AlertDialogFooter>
               <button

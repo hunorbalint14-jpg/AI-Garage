@@ -1,14 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 import { verifyQuoteAccess, tenantQuoteUrl, type QuoteRecord } from "@/lib/quote-links";
 import { stripe, platformFeePence, tenantOrigin, publicOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { depositPctForTotal } from "@/lib/deposit-policy";
 import { readDepositMinTotal } from "@/lib/settings-writes";
-import { createStaffNotification } from "@/lib/staff-notifications";
 import { headers } from "next/headers";
 import { getQuoteVatRate } from "@/lib/quote-service";
 import { computeTotals } from "@/lib/quote-service-shared";
@@ -16,7 +15,7 @@ import { bankQuoteLines } from "@/lib/deferred-work";
 import { recordQuoteAuthorisation } from "@/lib/work-auth";
 // Post-authorisation steps live in a plain lib module: every export of this
 // public "use server" file is callable by anyone (AI Scan alert #4).
-import { applyApprovedItems, notifyStaffOfStandaloneDecision } from "@/lib/quote-apply";
+import { applyApprovedItems, notifyQuoteDecision, whyNotAdded } from "@/lib/quote-apply";
 
 // Requester identity for the authorisation artefact (#503): first hop of
 // x-forwarded-for (Vercel) + the user agent. Best-effort.
@@ -31,94 +30,6 @@ async function requesterIdentity(): Promise<{ ip: string | null; userAgent: stri
   } catch {
     return { ip: null, userAgent: null };
   }
-}
-
-// Notify staff via both email AND in-app notification. The two surfaces are
-// complementary — email reaches the mechanic when they're off the dashboard,
-// the in-app bell reaches them when they're working in another tab.
-async function notifyStaffOfDecision(args: {
-  quoteId: string;
-  jobId: string;
-  locationId: string;
-  organizationId: string | null;
-  decision: "approved" | "declined" | "rebooked" | "deposit_paid";
-  declineReason: string | null;
-  total: number;
-  vehicleReg: string | null;
-  customerName: string | null;
-  createdBy: string | null;
-  bookingId?: string | null;
-}) {
-  const admin = createAdminClient();
-  const recipients = new Set<string>();
-
-  if (args.createdBy) {
-    const { data: actor } = await admin.auth.admin.getUserById(args.createdBy);
-    if (actor?.user?.email) recipients.add(actor.user.email);
-  }
-
-  const { data: locMembers } = await admin
-    .from("location_users")
-    .select("user_id")
-    .eq("location_id", args.locationId);
-  for (const m of locMembers ?? []) {
-    const { data: u } = await admin.auth.admin.getUserById((m as { user_id: string }).user_id);
-    if (u?.user?.email) recipients.add(u.user.email);
-  }
-
-  const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(args.total);
-  const who = args.customerName ?? "Customer";
-  const reg = args.vehicleReg ?? "the vehicle";
-
-  let subject: string;
-  let text: string;
-  let kind: "quote.approved" | "quote.declined" | "quote.rebooked" | "quote.deposit_paid";
-  let body: string;
-
-  switch (args.decision) {
-    case "approved":
-      subject = `✓ Quote approved by ${who} (${reg})`;
-      text = `${who} approved the additional-work quote on ${reg} (${totalFmt}). The items have been added to the job — continue the work.`;
-      kind = "quote.approved";
-      body = `${reg} · ${totalFmt}`;
-      break;
-    case "declined":
-      subject = `✗ Quote declined by ${who} (${reg})`;
-      text = `${who} declined the additional-work quote on ${reg} (${totalFmt}).${args.declineReason ? `\n\nReason: ${args.declineReason}` : ""}\n\nContinue with the original booking scope only.`;
-      kind = "quote.declined";
-      body = `${reg} · ${totalFmt}${args.declineReason ? ` · "${args.declineReason}"` : ""}`;
-      break;
-    case "rebooked":
-      subject = `→ Quote → new booking from ${who} (${reg})`;
-      text = `${who} declined the in-job upsell on ${reg} (${totalFmt}) but submitted a separate booking for the same scope. Open the new booking to start the work.`;
-      kind = "quote.rebooked";
-      body = `${reg} · ${totalFmt} · new booking submitted`;
-      break;
-    case "deposit_paid":
-      subject = `✓ Deposit paid by ${who} (${reg})`;
-      text = `${who} paid the deposit for the additional-work quote on ${reg} (${totalFmt}). The items have been added to the job — continue the work.`;
-      kind = "quote.deposit_paid";
-      body = `${reg} · ${totalFmt} · deposit captured`;
-      break;
-  }
-
-  for (const email of recipients) {
-    await sendEmail({ to: email, subject, text });
-  }
-
-  // In-app notification — target the original mechanic, fall back to location-wide
-  // visibility via the location_id (any covering mechanic sees it).
-  void createStaffNotification({
-    userId: args.createdBy,
-    locationId: args.locationId,
-    organizationId: args.organizationId,
-    kind,
-    title: subject.replace(/^[^A-Za-z]+/, ""),
-    body,
-    href: `/staff/jobs/${args.jobId}`,
-    entityType: "job_quote",
-    entityId: args.quoteId,
-  });
 }
 
 /** The deposit percent this approval takes: 0 when deposits are off or the total is under the minimum. */
@@ -319,18 +230,20 @@ export async function approveQuote(
       metadata: { job_id: q.job_id, total: approvedTotal, after_close: true, partial: validSelectedIds.length > 0 },
     });
 
-    void notifyStaffOfDecision({
-      quoteId: q.id,
-      jobId: q.job_id,
-      locationId: q.location_id,
-      organizationId: org?.id ?? null,
-      decision: "approved",
-      declineReason: null,
-      total: approvedTotal,
-      vehicleReg: jobRow?.vehicle?.registration ?? null,
-      customerName: jobRow?.customer?.full_name ?? null,
-      createdBy: q.created_by,
-    });
+    after(
+      notifyQuoteDecision({
+        quoteId: q.id,
+        jobId: q.job_id,
+        locationId: q.location_id,
+        organizationId: org?.id ?? null,
+        decision: "approved",
+        total: approvedTotal,
+        vehicleReg: jobRow?.vehicle?.registration ?? null,
+        customerName: jobRow?.customer?.full_name ?? null,
+        createdBy: q.created_by,
+        notAdded: whyNotAdded({ jobOpen: false }),
+      }),
+    );
 
     return { success: true };
   }
@@ -401,28 +314,30 @@ export async function approveQuote(
   }
 
   // No deposit — apply items now.
-  const { appliedIds } = await applyApprovedItems(q.id);
+  const applied = await applyApprovedItems(q.id);
 
   await logAudit({
     organizationId: org?.id ?? null,
     action: "quote.approve",
     entityType: "job_quote",
     entityId: q.id,
-    metadata: { job_id: q.job_id, total: approvedTotal, items_added: appliedIds.length, partial: validSelectedIds.length > 0 },
+    metadata: { job_id: q.job_id, total: approvedTotal, items_added: applied.appliedIds.length, ...(applied.failed && { items_failed: true }), partial: validSelectedIds.length > 0 },
   });
 
-  void notifyStaffOfDecision({
-    quoteId: q.id,
-    jobId: q.job_id,
-    locationId: q.location_id,
-    organizationId: org?.id ?? null,
-    decision: "approved",
-    declineReason: null,
-    total: approvedTotal,
-    vehicleReg: jobRow.vehicle?.registration ?? null,
-    customerName: jobRow.customer?.full_name ?? null,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: q.job_id,
+      locationId: q.location_id,
+      organizationId: org?.id ?? null,
+      decision: "approved",
+      total: approvedTotal,
+      vehicleReg: jobRow.vehicle?.registration ?? null,
+      customerName: jobRow.customer?.full_name ?? null,
+      createdBy: q.created_by,
+      notAdded: whyNotAdded(applied),
+    }),
+  );
 
   return { success: true };
 }
@@ -495,18 +410,20 @@ export async function declineQuote(
     metadata: { job_id: q.job_id, total: q.total, reason: cleanReason },
   });
 
-  void notifyStaffOfDecision({
-    quoteId: q.id,
-    jobId: q.job_id,
-    locationId: q.location_id,
-    organizationId: jobRow?.location?.organization_id ?? null,
-    decision: "declined",
-    declineReason: cleanReason,
-    total: q.total,
-    vehicleReg: jobRow?.vehicle?.registration ?? null,
-    customerName: jobRow?.customer?.full_name ?? null,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: q.job_id,
+      locationId: q.location_id,
+      organizationId: jobRow?.location?.organization_id ?? null,
+      decision: "declined",
+      declineReason: cleanReason,
+      total: q.total,
+      vehicleReg: jobRow?.vehicle?.registration ?? null,
+      customerName: jobRow?.customer?.full_name ?? null,
+      createdBy: q.created_by,
+    }),
+  );
 
   return { success: true };
 }
@@ -750,17 +667,19 @@ async function approveStandaloneQuote(
     metadata: { total: approvedTotal, partial: validSelectedIds.length > 0 },
   });
 
-  void notifyStaffOfStandaloneDecision({
-    quoteId: q.id,
-    locationId: q.location_id,
-    organizationId: q.organization_id,
-    decision: "approved",
-    declineReason: null,
-    total: approvedTotal,
-    vehicleReg: q.vehicle?.registration ?? null,
-    customerName: q.customer?.full_name ?? null,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: null,
+      locationId: q.location_id,
+      organizationId: q.organization_id,
+      decision: "approved",
+      total: approvedTotal,
+      vehicleReg: q.vehicle?.registration ?? null,
+      customerName: q.customer?.full_name ?? null,
+      createdBy: q.created_by,
+    }),
+  );
 
   return { success: true };
 }
@@ -812,17 +731,20 @@ async function declineStandaloneQuote(
     metadata: { total: q.total, reason: cleanReason },
   });
 
-  void notifyStaffOfStandaloneDecision({
-    quoteId: q.id,
-    locationId: q.location_id,
-    organizationId: q.organization_id,
-    decision: "declined",
-    declineReason: cleanReason,
-    total: q.total,
-    vehicleReg: q.vehicle?.registration ?? null,
-    customerName: q.customer?.full_name ?? null,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: null,
+      locationId: q.location_id,
+      organizationId: q.organization_id,
+      decision: "declined",
+      declineReason: cleanReason,
+      total: q.total,
+      vehicleReg: q.vehicle?.registration ?? null,
+      customerName: q.customer?.full_name ?? null,
+      createdBy: q.created_by,
+    }),
+  );
 
   return { success: true };
 }

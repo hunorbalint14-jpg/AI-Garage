@@ -1,18 +1,16 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { releaseCoverage } from "@/lib/service-plans";
-import { sendEmail, tenantPortalUrl } from "@/lib/email";
 import { onlinePaymentToRefund } from "@/lib/booking-refund";
-import { sendSms } from "@/lib/sms";
-import { garageLabel, garageLocationInline } from "@/lib/garage-identity";
+import { tellCustomer, tellGarage } from "@/lib/booking-messages";
 import { visitSlotFree } from "@/lib/bay-availability";
 import { loadVisitBranch } from "@/lib/visit-fee";
-import { visitAddressLine } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { ukInstant } from "@/lib/business-hours";
 
@@ -68,7 +66,7 @@ async function getCustomerAndBooking(bookingId: string) {
 export type BookingActionResult = { error: string } | { success: true; refundDue?: string };
 
 export async function cancelCustomerBooking(bookingId: string): Promise<BookingActionResult> {
-  const { error, customer, booking, org, location } = await getCustomerAndBooking(bookingId);
+  const { error, booking } = await getCustomerAndBooking(bookingId);
   if (error) return { error };
 
   if (booking!.status === "cancelled") return { error: "Already cancelled." };
@@ -81,44 +79,19 @@ export async function cancelCustomerBooking(bookingId: string): Promise<BookingA
   }
 
   const admin = createAdminClient();
-  await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
+  const { data: cancelled, error: cancelError } = await admin
+    .from("bookings")
+    .update({ status: "cancelled" })
+    .eq("id", bookingId)
+    .eq("status", "scheduled")
+    .select("id");
+  if (cancelError || !cancelled?.length) return { error: "We couldn't cancel this booking. Please refresh the page and try again." };
   // Free any included-service allowance this booking reserved.
   await releaseCoverage(admin, bookingId);
   const refund = await onlinePaymentToRefund(admin, bookingId);
 
-  const garageName = org?.name ?? "";
-  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null, visit: visitAddressLine(booking!) };
-  const where = garageLabel(identity);
-  const firstName = customer!.full_name?.split(" ")[0] ?? "there";
-  const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
-  const dateStr = new Date(booking!.scheduled_at).toLocaleString("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
-  });
-
-  if (customer!.email) {
-    await sendEmail({
-      to: customer!.email,
-      subject: `Appointment cancelled — ${typeLabel} at ${where}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment on ${dateStr} at ${where} has been cancelled.${refund ? `\n\nYou paid ${refund.amount} online, so a refund is due. ${garageName} will arrange it.${refund.invoiceId ? `\nYour invoice: ${tenantPortalUrl(org!.slug, `/invoice/${refund.invoiceId}`)}` : ""}` : ""}\n\nIf you'd like to rebook, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nThank you,\n${garageName}`,
-    });
-  }
-  if (customer!.phone) {
-    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} on ${dateStr} has been cancelled.${refund ? ` Your refund of ${refund.amount} is due from us.` : ""} Contact us to rebook.` });
-  }
-
-  // Notify staff
-  const orgUsers = await admin.from("org_users").select("user_id").eq("organization_id", org!.id);
-  for (const { user_id } of orgUsers.data ?? []) {
-    const { data } = await admin.auth.admin.getUserById(user_id);
-    if (data.user?.email) {
-      await sendEmail({
-        to: data.user.email,
-        subject: `Booking cancelled by customer — ${typeLabel} from ${customer!.full_name ?? "customer"}`,
-        text: `${customer!.full_name ?? "A customer"} has cancelled their ${typeLabel} appointment on ${dateStr}.${refund ? `\n\nThey paid ${refund.amount} online, so a refund is due. Refund it here: ${tenantPortalUrl(org!.slug, refund.invoiceId ? `/staff/invoices/${refund.invoiceId}` : `/staff/bookings/${bookingId}`)}` : ""}\n\nYou can view this in the staff portal.`,
-      });
-    }
-  }
+  after(tellCustomer(bookingId, "cancelled"));
+  after(tellGarage(bookingId, "cancelled"));
 
   revalidatePath("/dashboard");
   return { success: true, ...(refund ? { refundDue: refund.amount } : {}) };
@@ -128,7 +101,7 @@ export async function rescheduleCustomerBooking(
   bookingId: string,
   newDateTime: string,
 ): Promise<BookingActionResult> {
-  const { error, customer, booking, org, location } = await getCustomerAndBooking(bookingId);
+  const { error, booking, location } = await getCustomerAndBooking(bookingId);
   if (error) return { error };
 
   if (booking!.status === "cancelled") return { error: "Cannot reschedule a cancelled booking." };
@@ -167,44 +140,16 @@ export async function rescheduleCustomerBooking(
     if (!free) return { error: "We're already out on a visit then. Please pick another time." };
   }
 
-  await admin
+  const { data: moved, error: moveError } = await admin
     .from("bookings")
     .update({ scheduled_at: newDate.toISOString() })
-    .eq("id", bookingId);
+    .eq("id", bookingId)
+    .eq("status", "scheduled")
+    .select("id");
+  if (moveError || !moved?.length) return { error: "We couldn't change this booking. Please refresh the page and try again." };
 
-  const garageName = org?.name ?? "";
-  const identity = { orgName: garageName, locationName: location?.name ?? null, address: location?.address ?? null, visit: visitAddressLine(booking!) };
-  const where = garageLabel(identity);
-  const firstName = customer!.full_name?.split(" ")[0] ?? "there";
-  const typeLabel = booking!.type === "mot" ? "MOT" : booking!.type.charAt(0).toUpperCase() + booking!.type.slice(1);
-  const newDateStr = newDate.toLocaleString("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
-  });
-
-  if (customer!.email) {
-    await sendEmail({
-      to: customer!.email,
-      subject: `Appointment rescheduled — ${typeLabel} at ${where}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.\n\nIf you need to make further changes, please contact us.${org?.phone ? `\n\nCall us on ${org.phone}.` : ""}\n\nSee you then!\n${garageName}`,
-    });
-  }
-  if (customer!.phone) {
-    await sendSms({ to: customer!.phone, body: `Hi ${firstName}, your ${typeLabel} ${booking!.visit_postcode ? "with" : "at"} ${garageLocationInline(identity)} has been rescheduled to ${newDateStr}.${org?.phone ? ` Questions? Call ${org.phone}.` : ""}` });
-  }
-
-  // Notify staff
-  const orgUsers = await admin.from("org_users").select("user_id").eq("organization_id", org!.id);
-  for (const { user_id } of orgUsers.data ?? []) {
-    const { data } = await admin.auth.admin.getUserById(user_id);
-    if (data.user?.email) {
-      await sendEmail({
-        to: data.user.email,
-        subject: `Booking rescheduled by customer — ${typeLabel} from ${customer!.full_name ?? "customer"}`,
-        text: `${customer!.full_name ?? "A customer"} has rescheduled their ${typeLabel} to ${newDateStr}.\n\nView the updated booking in the staff portal.`,
-      });
-    }
-  }
+  after(tellCustomer(bookingId, "moved"));
+  after(tellGarage(bookingId, "moved"));
 
   revalidatePath("/dashboard");
   return { success: true };

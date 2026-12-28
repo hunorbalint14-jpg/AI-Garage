@@ -1,14 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
-import { applyApprovedItems } from "@/lib/quote-apply";
+import { applyApprovedItems, notifyQuoteDecision, whyNotAdded } from "@/lib/quote-apply";
 import { getQuoteVatRate } from "@/lib/quote-service";
 import { computeTotals } from "@/lib/quote-service-shared";
 import { bankQuoteLines } from "@/lib/deferred-work";
 import { logAudit } from "@/lib/audit";
-import { sendEmail } from "@/lib/email";
-import { createStaffNotification } from "@/lib/staff-notifications";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { depositPctForTotal } from "@/lib/deposit-policy";
@@ -62,55 +61,6 @@ async function vehicleRegForQuote(source: "job" | "standalone", quoteId: string,
   if (!jobId) return null;
   const { data } = await admin.from("jobs").select("vehicle:vehicles(registration)").eq("id", jobId).maybeSingle();
   return (data as { vehicle: { registration: string | null } | null } | null)?.vehicle?.registration ?? null;
-}
-
-// Compact staff notification (email + in-app bell), mirroring the token path's
-// notify but built from the public helpers so we don't touch that module.
-async function notifyStaff(args: {
-  quoteId: string;
-  locationId: string;
-  organizationId: string | null;
-  decision: "approved" | "declined";
-  reason: string | null;
-  total: number;
-  vehicleReg: string | null;
-  customerName: string | null;
-  createdBy: string | null;
-}) {
-  const admin = createAdminClient();
-  const recipients = new Set<string>();
-  if (args.createdBy) {
-    const { data: actor } = await admin.auth.admin.getUserById(args.createdBy);
-    if (actor?.user?.email) recipients.add(actor.user.email);
-  }
-  const { data: members } = await admin.from("location_users").select("user_id").eq("location_id", args.locationId);
-  for (const m of members ?? []) {
-    const { data: u } = await admin.auth.admin.getUserById((m as { user_id: string }).user_id);
-    if (u?.user?.email) recipients.add(u.user.email);
-  }
-
-  const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(args.total);
-  const who = args.customerName ?? "Customer";
-  const reg = args.vehicleReg ?? "the vehicle";
-  const approved = args.decision === "approved";
-  const subject = approved ? `✓ Quote approved by ${who} (${reg})` : `✗ Quote declined by ${who} (${reg})`;
-  const text = approved
-    ? `${who} approved the quote on ${reg} (${totalFmt}) from their account.`
-    : `${who} declined the quote on ${reg} (${totalFmt}).${args.reason ? `\n\nReason: ${args.reason}` : ""}`;
-
-  for (const email of recipients) await sendEmail({ to: email, subject, text });
-
-  void createStaffNotification({
-    userId: args.createdBy,
-    locationId: args.locationId,
-    organizationId: args.organizationId,
-    kind: approved ? "quote.approved" : "quote.declined",
-    title: subject.replace(/^[^A-Za-z]+/, ""),
-    body: `${reg} · ${totalFmt}${args.reason ? ` · "${args.reason}"` : ""}`,
-    href: `/staff/quotes/${args.quoteId}`,
-    entityType: "job_quote",
-    entityId: args.quoteId,
-  });
 }
 
 export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApproveResult> {
@@ -218,27 +168,30 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
 
   // No deposit — for job quotes, apply the approved items to the job now
   // (reuses the exported helper; safely no-ops if the job is no longer open).
-  if (quote.source === "job") await applyApprovedItems(q.id);
+  const applied = quote.source === "job" ? await applyApprovedItems(q.id) : null;
 
   await logAudit({
     organizationId: org?.id ?? null,
     action: quote.source === "job" ? "quote.approve" : "quote.approve",
     entityType: quote.source === "job" ? "job_quote" : "standalone_quote",
     entityId: q.id,
-    metadata: { total: approvedTotal, via: "portal" },
+    metadata: { total: approvedTotal, via: "portal", ...(applied?.failed && { items_failed: true }) },
   });
 
-  void notifyStaff({
-    quoteId: q.id,
-    locationId: q.location_id,
-    organizationId: org?.id ?? null,
-    decision: "approved",
-    reason: null,
-    total: approvedTotal,
-    vehicleReg,
-    customerName: customer.full_name,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: quote.source === "job" ? quote.job_id : null,
+      locationId: q.location_id,
+      organizationId: org?.id ?? null,
+      decision: "approved",
+      total: approvedTotal,
+      vehicleReg,
+      customerName: customer.full_name,
+      createdBy: q.created_by,
+      notAdded: applied && whyNotAdded(applied),
+    }),
+  );
 
   return { success: true };
 }
@@ -286,17 +239,20 @@ export async function declineQuoteAsOwner(quoteId: string, reason: string | null
     metadata: { total: q.total, reason: cleanReason, via: "portal" },
   });
 
-  void notifyStaff({
-    quoteId: q.id,
-    locationId: q.location_id,
-    organizationId: org?.id ?? null,
-    decision: "declined",
-    reason: cleanReason,
-    total: q.total,
-    vehicleReg,
-    customerName: customer.full_name,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: quote.source === "job" ? quote.job_id : null,
+      locationId: q.location_id,
+      organizationId: org?.id ?? null,
+      decision: "declined",
+      declineReason: cleanReason,
+      total: q.total,
+      vehicleReg,
+      customerName: customer.full_name,
+      createdBy: q.created_by,
+    }),
+  );
 
   return { success: true };
 }

@@ -23,7 +23,7 @@ describe("paid bookings and cancellation (#746)", () => {
   ])("a payment for a %s booking leaves it %s", async (before, after, notified) => {
     createStaffNotification.mockClear();
     const db = createTableFake({ bookings: [{ id: "b_1", location_id: "l_1", status: before }] });
-    expect(await recordBookingPayment(db.admin as never, "b_1", payment)).toBe(true);
+    expect(await recordBookingPayment(db.admin as never, "b_1", payment)).toBe(before === "payment_pending" ? "confirmed" : "paid");
     expect(db.tables.bookings[0]).toMatchObject({ status: after, paid_amount_pence: 12000 });
     expect(createStaffNotification).toHaveBeenCalledTimes(notified);
   });

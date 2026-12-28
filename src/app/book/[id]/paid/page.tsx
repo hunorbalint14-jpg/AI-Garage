@@ -26,7 +26,7 @@ export default async function BookingPaidPage({
   const admin = createAdminClient();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, scheduled_at, paid_amount_pence, visit_postcode, service:services(name), location:locations(name, slug, organization:organizations!organization_id(name, slug))")
+    .select("id, scheduled_at, paid_amount_pence, visit_postcode, customer:customers(email), service:services(name), location:locations(name, slug, organization:organizations!organization_id(name, slug))")
     .eq("id", id)
     .maybeSingle();
 
@@ -35,6 +35,7 @@ export default async function BookingPaidPage({
     scheduled_at: string;
     paid_amount_pence: number | null;
     visit_postcode: string | null;
+    customer: { email: string | null } | null;
     service: { name: string } | null;
     location: { name: string; slug: string; organization: { name: string; slug: string } | null } | null;
   };
@@ -91,9 +92,7 @@ export default async function BookingPaidPage({
             Payment of <span className="font-semibold text-gray-200">{amount}</span> received.
           </p>
         )}
-        <p className="mt-6 text-xs text-gray-500">
-          A receipt has been emailed to you by Stripe if receipts are enabled on the garage&apos;s account.
-        </p>
+        {b?.customer?.email && <p className="mt-6 text-xs text-gray-500">We&apos;ve emailed your booking details.</p>}
         <a
           href={dashboardUrl}
           className="mt-6 inline-block text-sm font-semibold text-green-300 underline"

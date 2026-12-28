@@ -261,6 +261,9 @@ export default async function BookingDetailPage({
         bookingId={booking.id}
         status={booking.status}
         hasJob={!!job}
+        canTellCustomer={
+          !!(booking.customer?.email || booking.customer?.phone) && new Date(booking.scheduled_at) > new Date()
+        }
         visit={
           booking.visit_postcode
             ? {

@@ -11,12 +11,10 @@ vi.mock("@/lib/portal-auth", async (importOriginal) => ({
   getPortalContext: vi.fn(),
   requireOwnedQuote: vi.fn(),
 }));
-vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn() }));
+vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(), notifyQuoteDecision: vi.fn(), whyNotAdded: vi.fn() }));
 vi.mock("@/lib/quote-service", () => ({ getQuoteVatRate: vi.fn(async () => 20) }));
 vi.mock("@/lib/deferred-work", () => ({ bankQuoteLines: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
-vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
 const createCheckout = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/stripe", () => ({ stripe: { checkout: { sessions: { create: createCheckout } } }, platformFeePence: vi.fn(), tenantOrigin: vi.fn() }));
 vi.mock("@/lib/tenant-plans", () => ({ effectiveFeePercent: vi.fn() }));

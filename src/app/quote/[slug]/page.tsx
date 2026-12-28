@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyQuoteAccess, type QuoteVerifyReason, type QuoteSource } from "@/lib/quote-links";
 import { createSignedReadUrl } from "@/lib/quote-storage";
@@ -92,20 +93,20 @@ export default async function QuotePage({
 
   if (!quote) return renderGate("not_found");
 
-  // Fire-and-forget view counter + audit log. NB: supabase-js builders are
-  // lazy — they only execute once .then() is called, so a bare `void rpc(...)`
+  // View counter + audit log. NB: supabase-js builders are
+  // lazy — they only execute once .then() is called, so a bare `rpc(...)`
   // silently never runs (this counter was dead until #497 Phase 5 found it).
-  void admin.rpc("quotes_increment_view", { p_id: quote.id }).then(
+  after(Promise.resolve(admin.rpc("quotes_increment_view", { p_id: quote.id })).then(
     () => undefined,
     (err) => console.error("[quote] view counter failed", err),
-  );
-  void logAudit({
+  ));
+  after(logAudit({
     organizationId: quote.org?.id ?? null,
     action: "quote.view",
     entityType: verify.quote.source === "standalone" ? "standalone_quote" : "job_quote",
     entityId: quote.id,
     metadata: {},
-  });
+  }));
 
   const videoUrl = quote.video_path ? await createSignedReadUrl(quote.video_path, 1800) : null;
 

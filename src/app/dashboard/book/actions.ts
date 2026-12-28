@@ -1,11 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { customerBelongsToUser } from "@/lib/customer-linking";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
+import { tellGarage } from "@/lib/booking-messages";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
@@ -268,6 +270,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     } catch (err) {
       console.error("[dashboard/book] checkout session create failed", err);
       await admin.from("bookings").update({ status: "scheduled" }).eq("id", booking.id);
+      after(tellGarage(booking.id, "new"));
       return {
         error:
           "Couldn't start the payment session. Your appointment is requested but not yet paid — please contact the garage.",
@@ -275,6 +278,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
     }
   }
 
+  after(tellGarage(booking.id, "new"));
   if (cust.email) {
     await sendEmail({
       to: cust.email,

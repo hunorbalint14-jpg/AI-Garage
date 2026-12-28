@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -156,11 +157,11 @@ export async function raiseConsolidatedInvoice(
   // accounting provider at raise time (only via the manual retry button,
   // and then as a wrong single standard-rated line — see sync.ts's
   // consolidatedSalesLines for the per-job treatment-split push).
-  pushInvoiceToAccounting(invoice.id).then(async () => {
+  after(pushInvoiceToAccounting(invoice.id).then(async () => {
     for (const id of deposits.allocationIds) await pushAllocationToAccounting(id);
   }).catch((err) =>
     console.error("[consolidated] accounting push failed", err),
-  );
+  ));
 
   await logAudit({
     organizationId: ctx.organization.id,

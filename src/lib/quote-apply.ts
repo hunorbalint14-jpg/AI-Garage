@@ -1,7 +1,7 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
-import { createStaffNotification } from "@/lib/staff-notifications";
+import { notifyGarage } from "@/lib/notify-garage";
 import { quoteLineVat } from "@/lib/vat";
 
 // Server-side quote steps that must only run AFTER the caller has been
@@ -109,78 +109,65 @@ export async function applyApprovedItems(quoteId: string): Promise<{ appliedIds:
   return { appliedIds, jobOpen: true };
 }
 
-// Mirrors notifyStaffOfDecision but writes the standalone_quote.* notification
-// kinds + omits jobId from the URL (links the staff back to the quote detail).
-export async function notifyStaffOfStandaloneDecision(args: {
+/** Why an approved quote's lines are not on its job, in words for staff. Null when they are. */
+export function whyNotAdded(result: { jobOpen: boolean; failed?: true }): string | null {
+  if (result.failed) return "The items could NOT be added to the job. Add them by hand.";
+  return result.jobOpen ? null : "The job is no longer open, so the items were not added to it.";
+}
+
+/**
+ * Tell the mechanic and the branch what the customer decided. `jobId` is null
+ * for a quote that isn't part of a job. Call it inside after().
+ */
+export async function notifyQuoteDecision(args: {
   quoteId: string;
+  jobId: string | null;
   locationId: string;
-  organizationId: string;
+  organizationId: string | null;
   decision: "approved" | "declined" | "deposit_paid";
-  declineReason: string | null;
   total: number;
   vehicleReg: string | null;
   customerName: string | null;
   createdBy: string | null;
-}) {
-  const admin = createAdminClient();
-  const recipients = new Set<string>();
-
-  if (args.createdBy) {
-    const { data: actor } = await admin.auth.admin.getUserById(args.createdBy);
-    if (actor?.user?.email) recipients.add(actor.user.email);
-  }
-  const { data: locMembers } = await admin
-    .from("location_users")
-    .select("user_id")
-    .eq("location_id", args.locationId);
-  for (const m of locMembers ?? []) {
-    const { data: u } = await admin.auth.admin.getUserById((m as { user_id: string }).user_id);
-    if (u?.user?.email) recipients.add(u.user.email);
-  }
-
-  const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(args.total);
+  declineReason?: string | null;
+  notAdded?: string | null;
+}): Promise<void> {
+  const amount = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(args.total);
   const who = args.customerName ?? "Customer";
   const reg = args.vehicleReg ?? "the vehicle";
+  const quote = args.jobId ? "additional-work quote" : "quote";
+  const next = args.jobId
+    ? (args.notAdded ?? "The items have been added to the job — continue the work.")
+    : "Contact the customer to schedule the work.";
+  const { subject, text, note } = {
+    approved: {
+      subject: `✓ Quote approved by ${who} (${reg})`,
+      text: `${who} approved the ${quote} on ${reg} (${amount}). ${next}`,
+      note: args.notAdded,
+    },
+    declined: {
+      subject: `✗ Quote declined by ${who} (${reg})`,
+      text: `${who} declined the ${quote} on ${reg} (${amount}).${args.declineReason ? `\n\nReason: ${args.declineReason}` : ""}${args.jobId ? "\n\nContinue with the original booking scope only." : ""}`,
+      note: args.declineReason && `"${args.declineReason}"`,
+    },
+    deposit_paid: {
+      subject: `✓ Deposit paid by ${who} (${reg})`,
+      text: `${who} paid the deposit (${amount}) for the ${quote} on ${reg}. ${next}`,
+      note: args.notAdded ?? "deposit captured",
+    },
+  }[args.decision];
 
-  let subject: string;
-  let text: string;
-  let kind: "quote.approved" | "quote.declined" | "quote.deposit_paid";
-  let body: string;
-
-  switch (args.decision) {
-    case "approved":
-      subject = `✓ Quote approved by ${who} (${reg})`;
-      text = `${who} approved the quote for ${reg} (${totalFmt}). Contact the customer to schedule the work.`;
-      kind = "quote.approved";
-      body = `${reg} · ${totalFmt}`;
-      break;
-    case "declined":
-      subject = `✗ Quote declined by ${who} (${reg})`;
-      text = `${who} declined the quote for ${reg} (${totalFmt}).${args.declineReason ? `\n\nReason: ${args.declineReason}` : ""}`;
-      kind = "quote.declined";
-      body = `${reg} · ${totalFmt}${args.declineReason ? ` · "${args.declineReason}"` : ""}`;
-      break;
-    case "deposit_paid":
-      subject = `✓ Deposit paid by ${who} (${reg})`;
-      text = `${who} paid the deposit on the quote for ${reg} (${totalFmt}). Contact them to schedule.`;
-      kind = "quote.deposit_paid";
-      body = `${reg} · ${totalFmt} · deposit captured`;
-      break;
-  }
-
-  for (const email of recipients) {
-    await sendEmail({ to: email, subject, text });
-  }
-
-  void createStaffNotification({
+  await notifyGarage({
+    to: "branch",
     userId: args.createdBy,
     locationId: args.locationId,
     organizationId: args.organizationId,
-    kind,
-    title: subject.replace(/^[^A-Za-z]+/, ""),
-    body,
-    href: `/staff/quotes/${args.quoteId}`,
-    entityType: "standalone_quote",
+    kind: `quote.${args.decision}`,
+    subject,
+    text,
+    body: [reg, amount, note].filter(Boolean).join(" · "),
+    href: args.jobId ? `/staff/jobs/${args.jobId}` : `/staff/quotes/${args.quoteId}`,
+    entityType: args.jobId ? "job_quote" : "standalone_quote",
     entityId: args.quoteId,
   });
 }
@@ -236,15 +223,17 @@ export async function applyStandaloneQuoteDeposit(args: {
     metadata: { total: q.total, deposit_pence: args.amountPence, payment_intent_id: args.paymentIntentId },
   });
 
-  void notifyStaffOfStandaloneDecision({
-    quoteId: q.id,
-    locationId: q.location_id,
-    organizationId: q.organization_id,
-    decision: "deposit_paid",
-    declineReason: null,
-    total: args.amountPence / 100,
-    vehicleReg: q.vehicle?.registration ?? null,
-    customerName: q.customer?.full_name ?? null,
-    createdBy: q.created_by,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: q.id,
+      jobId: null,
+      locationId: q.location_id,
+      organizationId: q.organization_id,
+      decision: "deposit_paid",
+      total: args.amountPence / 100,
+      vehicleReg: q.vehicle?.registration ?? null,
+      customerName: q.customer?.full_name ?? null,
+      createdBy: q.created_by,
+    }),
+  );
 }

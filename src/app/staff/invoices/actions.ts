@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
@@ -240,11 +241,11 @@ export async function createInvoiceFromJob(jobId: string): Promise<CreateInvoice
 
   // Fire-and-forget: push to the accounting provider. Logs internally,
   // never blocks the staff response.
-  pushInvoiceToAccounting(invoice.id).then(async () => {
+  after(pushInvoiceToAccounting(invoice.id).then(async () => {
     for (const id of deposits.allocationIds) await pushAllocationToAccounting(id);
   }).catch((err) =>
     console.error("[invoices/createInvoiceFromJob] accounting push failed", err),
-  );
+  ));
 
   await logAudit({
     organizationId: ctx.organization.id,
@@ -412,14 +413,14 @@ export async function markInvoicePaid(invoiceId: string): Promise<InvoiceActionR
   if (!marked?.length) return { error: CLOSED };
 
   // Sync the payment to the accounting provider, fire-and-forget.
-  pushPaymentToAccounting({
+  after(pushPaymentToAccounting({
     invoiceId,
     amountPence: Math.round(outstandingOf(invoice) * 100),
     paymentDate: paidAt,
     reference: "Manual mark-as-paid",
   }).catch((err) =>
     console.error("[invoices/markInvoicePaid] accounting push failed", err),
-  );
+  ));
 
   await logAudit({
     organizationId: ctx.organization.id,
@@ -532,9 +533,9 @@ export async function refundInvoice(
   }
   await recomputeInvoiceRefundStatus(admin, invoiceId);
 
-  pushCreditNoteToAccounting(creditNoteId).catch((err) =>
+  after(pushCreditNoteToAccounting(creditNoteId).catch((err) =>
     console.error("[invoices/refundInvoice] accounting credit note push failed", err),
-  );
+  ));
 
   await logAudit({
     organizationId: ctx.organization.id,

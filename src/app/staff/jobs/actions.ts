@@ -752,14 +752,14 @@ export async function completeJob(jobId: string): Promise<UpdateJobResult> {
     customer_id: string | null;
     customer: { email: string | null; phone: string | null } | null;
   };
-  void enqueueReviewRequest({
+  after(enqueueReviewRequest({
     jobId,
     locationId: ctx.location.id,
     organizationId: ctx.organization.id,
     customerId: jobRow.customer_id,
     customerEmail: jobRow.customer?.email ?? null,
     customerPhone: jobRow.customer?.phone ?? null,
-  });
+  }));
 
   revalidatePath(`/staff/jobs/${jobId}`);
   revalidatePath("/staff/bookings");

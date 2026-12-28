@@ -1,17 +1,19 @@
 "use server";
 
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail, tenantPortalUrl } from "@/lib/email";
+import { tenantPortalUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
-import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
+import { tellCustomer, tellGarage } from "@/lib/booking-messages";
+import { garageLabel, garageLocationInline } from "@/lib/garage-identity";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { bayCapacityAt, visitSlotFree } from "@/lib/bay-availability";
 import { readOnlineVisit } from "@/lib/visit-fee";
-import { checkoutLines, visitAddressLine, visitFeeNote } from "@/lib/visits";
+import { checkoutLines, visitAddressLine } from "@/lib/visits";
 import {
   parseWeeklyHours,
   checkDateTimeWithinHours,
@@ -28,7 +30,7 @@ import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { sameEmail, customerBelongsToUser, bookingUpdatesForExistingCustomer } from "@/lib/customer-linking";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
-import { buyerTermsNote, hasBuyerAgreed } from "@/lib/pre-purchase";
+import { hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -409,7 +411,7 @@ export async function submitWidgetBooking(
     type QuoteRow = { created_by: string | null; job_id: string; total: number };
     const qrow = quoteRow as QuoteRow | null;
     const totalFmt = qrow ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(qrow.total) : "";
-    void createStaffNotification({
+    after(createStaffNotification({
       userId: qrow?.created_by ?? null,
       locationId: location.id,
       organizationId: location.organization.id,
@@ -419,11 +421,10 @@ export async function submitWidgetBooking(
       href: `/staff/bookings/${booking.id}`,
       entityType: "booking",
       entityId: booking.id,
-    });
+    }));
   }
 
   const garageName = location.organization.name;
-  const garagePhone = location.organization.phone;
   // Name the branch (+ address) in the customer's confirmation so they know
   // which site to attend, not just the org/brand.
   const identity = { orgName: garageName, locationName: location.name, address: location.address, visit: visit && visitAddressLine(visit) };
@@ -479,6 +480,7 @@ export async function submitWidgetBooking(
         .from("bookings")
         .update({ status: "scheduled" })
         .eq("id", booking.id);
+      after(tellGarage(booking.id, "new", phone));
       return {
         error: "Couldn't start the payment session. Your appointment is requested but not yet paid — please contact the garage.",
       };
@@ -488,14 +490,8 @@ export async function submitWidgetBooking(
   // No payment path — fire confirmation comms as before. Self-serve manage link
   // (reschedule/cancel in the portal) replaces "reply to this email".
   const manageUrl = tenantPortalUrl(slug);
-  const confirmText = `Hi ${firstName},\n\nYour ${typeLabel} appointment${registration ? ` for ${registration}` : ""} ${at} ${where} is confirmed for ${dateStr}.\n\nLocation:\n${garageLocationBlock(identity)}\n\nNeed to reschedule or cancel? Manage your booking online below.${garagePhone ? `\nOr call us on ${garagePhone}.` : ""}${visit ? `\n\n${visitFeeNote(visit.visit_fee)}` : ""}${forBuyer ? `\n\n${buyerTermsNote(!!visit)}` : ""}\n\nSee you then!\n${garageName}`;
-
-  await sendEmail({
-    to: email,
-    subject: `Booking confirmed — ${typeLabel} ${at} ${where}`,
-    text: confirmText,
-    cta: { url: manageUrl, label: "Manage booking" },
-  });
+  after(tellCustomer(booking.id, "confirmed"));
+  after(tellGarage(booking.id, "new", phone));
   if (phone) {
     // The number is unverified, so cap confirmations per destination across
     // all IPs (AI Scan alert #37). Over the cap the booking and email still
@@ -511,23 +507,6 @@ export async function submitWidgetBooking(
       });
     } else {
       console.warn("[book] confirmation SMS skipped: per-number limit reached or no valid number", { bookingId: booking.id });
-    }
-  }
-
-  // Notify staff (org owners/admins)
-  const { data: orgUsers } = await admin
-    .from("org_users")
-    .select("user_id")
-    .eq("organization_id", location.organization.id);
-
-  for (const { user_id } of orgUsers ?? []) {
-    const { data } = await admin.auth.admin.getUserById(user_id);
-    if (data.user?.email) {
-      await sendEmail({
-        to: data.user.email,
-        subject: `New booking — ${typeLabel} from ${fullName}`,
-        text: `New booking via the widget:\n\nCustomer: ${fullName} (${email}${phone ? `, ${phone}` : ""})\nType: ${typeLabel}\nPreferred: ${dateStr}${registration ? `\nVehicle: ${registration}${forBuyer ? " (they want to buy it)" : ""}` : ""}${visit ? `\nVisit to: ${visitAddressLine(visit)}\n${visit.visit_fee === null ? "The call-out fee couldn't be worked out. Set it on the booking." : visitFeeNote(visit.visit_fee)}` : ""}${notes ? `\nNotes: ${notes}` : ""}\n\nLog in to view the booking in the staff portal.`,
-      });
     }
   }
 

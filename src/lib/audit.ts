@@ -98,6 +98,8 @@ export type AuditAction =
   // Scheduling / labour (Phase 3)
   | "booking.assign"
   | "booking.move"
+  | "booking.cancel"
+  | "booking.delete"
   | "job.assign"
   | "job.clock_in"
   | "job.clock_out"

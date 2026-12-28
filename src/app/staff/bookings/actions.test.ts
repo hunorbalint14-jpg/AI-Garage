@@ -46,7 +46,7 @@ describe("createBooking permission gate", () => {
 
 describe.each([
   ["startBooking", startBooking],
-  ["cancelBooking", cancelBooking],
+  ["cancelBooking", (id: string) => cancelBooking(id, false)],
   ["markNoShow", markNoShow],
   ["deleteBooking", deleteBooking],
 ])("%s permission gate", (_name, fn) => {

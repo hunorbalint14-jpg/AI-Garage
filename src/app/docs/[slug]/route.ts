@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { verifyShareAccess, recordView, type VerifyReason } from "@/lib/doc-shares";
@@ -43,7 +43,7 @@ export async function GET(
   }
 
   // Fire-and-forget — no need to block the response on the view stamp.
-  void recordView(result.share.id);
+  after(recordView(result.share.id));
 
   return new NextResponse(html, {
     status: 200,
