@@ -71,4 +71,17 @@ describe("receivePurchaseOrder", () => {
     expect(db.tables.products[0].stock_qty).toBe(1);
     expect(db.tables.purchase_orders[0].status).toBe("ordered");
   });
+
+  it("adds the parts once when two people press Receive together", async () => {
+    const db = setup(tables());
+    const results = await Promise.all([receivePurchaseOrder("po"), receivePurchaseOrder("po")]);
+    expect(results.filter((r) => "success" in r)).toHaveLength(1);
+    expect(db.tables.products[0].stock_qty).toBe(3);
+  });
+
+  it("says so when the stock couldn't be updated", async () => {
+    const db = setup({ ...tables(), products: [] });
+    expect(await receivePurchaseOrder("po")).toEqual({ error: expect.stringContaining("stock of 1 part") });
+    expect(db.tables.purchase_orders[0].status).toBe("received");
+  });
 });

@@ -16,6 +16,24 @@ export function holdsBayFilter(): string {
   return `and(visit_postcode.is.null,or(${holdsSlotFilter()}))`;
 }
 
+/**
+ * Save an online booking if there's still room, checked and saved in one step
+ * so two people can't take the last bay. `atOnce` is how many visits the branch
+ * can be out on. Staff bookings don't use this: staff may overbook.
+ */
+export async function bookSlot(
+  admin: ReturnType<typeof createAdminClient>,
+  booking: Record<string, unknown>,
+  atOnce = 1,
+): Promise<{ id: string; error?: never; full?: never } | { id?: never; error: string; full?: true }> {
+  const { data, error } = await admin.rpc("book_slot", { p_booking: booking, p_at_once: atOnce });
+  if (error) return { error: error.message };
+  if (!data) return { error: SLOT_TAKEN, full: true };
+  return { id: data as string };
+}
+
+export const SLOT_TAKEN = "Someone has just taken that time. Please pick another time.";
+
 type OverlapRow = {
   id: string;
   bay_id: string | null;
@@ -61,7 +79,9 @@ async function fetchOverlappingBookings(args: {
     query = query.neq("id", args.excludeBookingId);
   }
 
-  const { data } = await query;
+  const { data, error } = await query;
+  // Not "no bookings": that would make every bay look free.
+  if (error) throw new Error(`bookings lookup failed: ${error.message}`);
   const rows = (data ?? []) as OverlapRow[];
 
   return rows.filter((r) => {

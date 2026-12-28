@@ -17,7 +17,9 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/sms", () => ({ sendSms: vi.fn() }));
 vi.mock("@/lib/stripe", () => ({ stripe: {}, platformFeePence: vi.fn(), tenantOrigin: vi.fn() }));
-vi.mock("@/lib/bay-availability", () => ({
+vi.mock("@/lib/bay-availability", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/bay-availability")>()),
+ 
   bayCapacityAt: vi.fn().mockResolvedValue({ available: true, occupiedBays: 0, totalBays: 1 }),
 }));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn().mockResolvedValue({ message: null }) }));

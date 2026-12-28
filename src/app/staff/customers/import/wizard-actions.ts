@@ -414,11 +414,30 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
     .single();
   if (batchErr || !batch) return { error: batchErr?.message ?? "Could not open an import batch." };
   const batchId = batch.id as string;
+  // What a customer import added, so a failure can take it out again.
+  const added = { customers: [] as string[], vehicles: [] as string[], claimed: [] as string[] };
   const fail = async (message: string): Promise<CommitResult> => {
-    // All-or-nothing: remove anything the batch wrote, then the batch itself.
-    await admin.from("vehicle_history_entries").delete().eq("import_batch_id", batchId);
-    await admin.from("imported_invoices").delete().eq("import_batch_id", batchId);
+    const undo: PromiseLike<{ error: unknown }>[] = [
+      admin.from("vehicle_history_entries").delete().eq("import_batch_id", batchId),
+      admin.from("imported_invoices").delete().eq("import_batch_id", batchId),
+    ];
+    const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) => ids.slice(i * 200, i * 200 + 200));
+    for (const ids of chunks(added.vehicles)) undo.push(admin.from("vehicles").delete().in("id", ids));
+    // Cars that were here before the import. Deleting their new owner would delete them too.
+    for (const ids of chunks(added.claimed)) undo.push(admin.from("vehicles").update({ customer_id: null }).in("id", ids));
+    let failed = (await Promise.all(undo)).some((r) => r.error);
+    if (!failed) {
+      const removed = await Promise.all(chunks(added.customers).map((ids) => admin.from("customers").delete().in("id", ids)));
+      failed = removed.some((r) => r.error);
+    }
+    if (failed) {
+      console.error("[import] cleanup failed", { batchId, message });
+      return { error: `Import failed part-way, and some rows may have been saved. Check your customer list before you try again: ${message}` };
+    }
     await admin.from("import_batches").delete().eq("id", batchId);
+    if (prep.kind === "reminders" && imported > 0) {
+      return { error: `Import stopped after ${imported} ${imported === 1 ? "vehicle was" : "vehicles were"} updated. You can import the same file again: ${message}` };
+    }
     return { error: `Import failed, nothing was saved: ${message}` };
   };
 
@@ -493,6 +512,7 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
             .single();
           if (error || !data) return fail(error?.message ?? "customer insert failed");
           customerId = data.id as string;
+          added.customers.push(customerId);
           imported++;
         }
         emailToId.set(c.email, customerId);
@@ -507,15 +527,24 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
         mot_expiry: parseDateFlexible(c.raw.mot_expiry),
         service_due: parseDateFlexible(c.raw.service_due),
       };
-      const { error: vErr } = await admin
+      const { data: vehicle, error: vErr } = await admin
         .from("vehicles")
-        .insert({ location_id: ctx.location.id, customer_id: customerId, registration, ...details });
+        .insert({ location_id: ctx.location.id, customer_id: customerId, registration, ...details })
+        .select("id")
+        .single();
       // Duplicate reg = already imported, or a car with no owner yet; anything
       // else is a real failure.
       if (vErr?.code === "23505") {
-        await claimOwnerlessVehicle(admin, { organizationId: ctx.organization.id, registration, customerId, details });
-      } else if (vErr) {
-        return fail(vErr.message);
+        try {
+          const claimed = await claimOwnerlessVehicle(admin, { organizationId: ctx.organization.id, registration, customerId, details });
+          if (claimed) added.claimed.push(claimed);
+        } catch (err) {
+          return fail(err instanceof Error ? err.message : "vehicle claim failed");
+        }
+      } else if (vErr || !vehicle) {
+        return fail(vErr?.message ?? "vehicle insert failed");
+      } else {
+        added.vehicles.push(vehicle.id as string);
       }
     }
   }
