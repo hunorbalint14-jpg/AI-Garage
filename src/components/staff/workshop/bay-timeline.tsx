@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useConfirm } from "@/components/confirm-provider";
 import { moveBooking } from "@/app/staff/bookings/actions";
 import type { BayRow, BookingSlot } from "@/lib/dashboard";
 import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
@@ -28,6 +29,7 @@ const DRAG_THRESHOLD_PX = 5;
 const VISITS_ROW = "visits";
 
 type Override = { scheduledAt: string; bayId: string | null; durationMinutes: number };
+type Undo = Override & { id: string; notifyCustomer: boolean };
 
 type DragState = {
   id: string;
@@ -73,6 +75,7 @@ export function BayTimeline({
   interactive?: boolean;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const dateObj = useMemo(() => new Date(date), [date]);
   const nowObj = useMemo(() => new Date(now), [now]);
 
@@ -99,11 +102,11 @@ export function BayTimeline({
   }
   const [drag, setDrag] = useState<DragState | null>(null);
   const [, startSaving] = useTransition();
-  const [snack, setSnack] = useState<{ text: string; undo?: Override & { id: string } } | null>(null);
+  const [snack, setSnack] = useState<{ text: string; undo?: Undo } | null>(null);
   const snackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rowsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  function showSnack(next: { text: string; undo?: Override & { id: string } }) {
+  function showSnack(next: { text: string; undo?: Undo }) {
     if (snackTimer.current) clearTimeout(snackTimer.current);
     setSnack(next);
     snackTimer.current = setTimeout(() => setSnack(null), 6000);
@@ -153,13 +156,14 @@ export function BayTimeline({
   ];
 
   // ── drag machinery ───────────────────────────────────────────────────────
-  function applyDrop(b: BookingSlot, d: DragState) {
+  async function applyDrop(b: BookingSlot, d: DragState) {
     const steps = Math.round(d.dx / SNAP_PX);
-    const prev: Override & { id: string } = {
+    const prev: Undo = {
       id: b.id,
       scheduledAt: b.scheduledAt,
       bayId: b.bayId ?? null,
       durationMinutes: b.durationMinutes,
+      notifyCustomer: false,
     };
 
     let next: Override;
@@ -189,8 +193,23 @@ export function BayTimeline({
     }
 
     setOverrides((o) => ({ ...o, [b.id]: next }));
+    if (payload.scheduledAt && b.customerName) {
+      prev.notifyCustomer = true;
+      const ok = await confirm({
+        title: `Move ${b.customerName}'s booking to ${fmtTime(new Date(next.scheduledAt))}?`,
+        confirmLabel: "Move booking",
+        checkbox: {
+          label: "Send the customer the new time",
+          onChange: (checked) => (prev.notifyCustomer = checked),
+        },
+      });
+      if (!ok) {
+        setOverrides((o) => ({ ...o, [b.id]: prev }));
+        return;
+      }
+    }
     startSaving(async () => {
-      const result = await moveBooking(payload);
+      const result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer });
       if ("error" in result) {
         setOverrides((o) => ({ ...o, [b.id]: prev }));
         showSnack({ text: result.error });
@@ -201,7 +220,7 @@ export function BayTimeline({
     });
   }
 
-  function undoMove(prev: Override & { id: string }) {
+  function undoMove(prev: Undo) {
     setSnack(null);
     setOverrides((o) => ({ ...o, [prev.id]: prev }));
     startSaving(async () => {
@@ -210,6 +229,7 @@ export function BayTimeline({
         scheduledAt: ukDateTime(new Date(prev.scheduledAt)),
         bayId: prev.bayId,
         durationMinutes: prev.durationMinutes,
+        notifyCustomer: prev.notifyCustomer,
       });
       if ("error" in result) showSnack({ text: result.error });
       else router.refresh();

@@ -15,12 +15,10 @@ vi.mock("@/lib/stripe", () => ({
 }));
 vi.mock("@/lib/tenant-plans", () => ({ effectiveFeePercent: vi.fn() }));
 vi.mock("@/lib/quote-service", () => ({ getQuoteVatRate: vi.fn(async () => 20) }));
-vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(async () => ({ appliedIds: [] })), notifyStaffOfStandaloneDecision: vi.fn() }));
+vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(async () => ({ appliedIds: [] })), notifyQuoteDecision: vi.fn(), whyNotAdded: vi.fn() }));
 vi.mock("@/lib/deferred-work", () => ({ bankQuoteLines: vi.fn() }));
 vi.mock("@/lib/work-auth", () => ({ recordQuoteAuthorisation: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
-vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");

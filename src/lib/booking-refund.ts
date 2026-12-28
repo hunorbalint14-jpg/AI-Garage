@@ -23,18 +23,18 @@ export async function onlinePaymentToRefund(
 /**
  * Save a Stripe payment on its booking, and confirm the booking if it was
  * waiting for it. One cancelled, started or closed while the payment page was
- * open stays as it is, and the garage is told. False if nothing matched. Throws
+ * open stays as it is, and the garage is told. Null if nothing matched. Throws
  * if the save fails, so Stripe sends the payment again.
  */
 export async function recordBookingPayment(
   admin: Admin,
   bookingId: string,
   payment: { paid_at: string; paid_amount_pence: number | null; stripe_payment_intent_id: string | null; stripe_checkout_session_id: string; buyer_agreed_at?: string },
-): Promise<boolean> {
+): Promise<"confirmed" | "paid" | null> {
   const { data, error } = await admin.from("bookings").update(payment).eq("id", bookingId).select("id, status, location_id");
   if (error) throw new Error(`booking payment not saved: ${error.message}`);
   const booking = (data as { id: string; status: string; location_id: string }[] | null)?.[0];
-  if (!booking) return false;
+  if (!booking) return null;
 
   if (booking.status !== "scheduled" && booking.status !== "payment_pending") {
     const cancelled = booking.status === "cancelled";
@@ -51,13 +51,14 @@ export async function recordBookingPayment(
       entityType: "booking",
       entityId: bookingId,
     });
-    return true;
+    return "paid";
   }
-  const { error: statusError } = await admin
+  const { data: confirmed, error: statusError } = await admin
     .from("bookings")
     .update({ status: "scheduled" })
     .eq("id", bookingId)
-    .eq("status", "payment_pending");
+    .eq("status", "payment_pending")
+    .select("id");
   if (statusError) throw new Error(`booking not confirmed: ${statusError.message}`);
-  return true;
+  return confirmed.length ? "confirmed" : "paid";
 }

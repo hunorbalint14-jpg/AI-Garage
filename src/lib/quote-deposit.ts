@@ -1,8 +1,7 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
-import { sendEmail } from "@/lib/email";
-import { createStaffNotification } from "@/lib/staff-notifications";
-import { applyApprovedItems } from "@/lib/quote-apply";
+import { applyApprovedItems, notifyQuoteDecision, whyNotAdded } from "@/lib/quote-apply";
 
 // Called from /api/webhooks/stripe when a deposit Checkout session completes.
 // Idempotent: checks deposit_paid_at + applied_job_item_ids before doing work,
@@ -81,40 +80,18 @@ export async function applyQuoteDeposit(args: {
     },
   });
 
-  // Notify the mechanic.
-  const recipients = new Set<string>();
-  if (quote.created_by) {
-    const { data: actor } = await admin.auth.admin.getUserById(quote.created_by);
-    if (actor?.user?.email) recipients.add(actor.user.email);
-  }
-  const { data: locMembers } = await admin
-    .from("location_users")
-    .select("user_id")
-    .eq("location_id", quote.location_id);
-  for (const m of locMembers ?? []) {
-    const { data: u } = await admin.auth.admin.getUserById((m as { user_id: string }).user_id);
-    if (u?.user?.email) recipients.add(u.user.email);
-  }
-
-  const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(args.amountPence / 100);
-  const who = quote.job?.customer?.full_name ?? "Customer";
-  const reg = quote.job?.vehicle?.registration ?? "the vehicle";
-  const subject = `✓ Deposit paid by ${who} (${reg})`;
-  const text = `${who} paid the deposit (${totalFmt}) for the additional-work quote on ${reg}. The items have been added to the job — continue the work.`;
-
-  for (const email of recipients) {
-    await sendEmail({ to: email, subject, text });
-  }
-
-  void createStaffNotification({
-    userId: quote.created_by,
-    locationId: quote.location_id,
-    organizationId: quote.job?.location?.organization_id ?? null,
-    kind: "quote.deposit_paid",
-    title: subject.replace(/^[^A-Za-z]+/, ""),
-    body: `${reg} · ${totalFmt} deposit captured`,
-    href: `/staff/jobs/${quote.job_id}`,
-    entityType: "job_quote",
-    entityId: quote.id,
-  });
+  after(
+    notifyQuoteDecision({
+      quoteId: quote.id,
+      jobId: quote.job_id,
+      locationId: quote.location_id,
+      organizationId: quote.job?.location?.organization_id ?? null,
+      decision: "deposit_paid",
+      total: args.amountPence / 100,
+      vehicleReg: quote.job?.vehicle?.registration ?? null,
+      customerName: quote.job?.customer?.full_name ?? null,
+      createdBy: quote.created_by,
+      notAdded: whyNotAdded(result),
+    }),
+  );
 }

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pushAllocationToAccounting } from "@/lib/accounting/sync";
 
@@ -57,9 +58,9 @@ export async function applyAccountPayment(
   // its invoice (a re-keyed account payment breaks the MTD digital
   // link). The backfill cron sweeps any that fail here.
   for (const id of args.invoiceId ? [] : allocationIds) {
-    pushAllocationToAccounting(id).catch((err) =>
+    after(pushAllocationToAccounting(id).catch((err) =>
       console.error("[account-payments] accounting allocation push failed", err),
-    );
+    ));
   }
 
   return {

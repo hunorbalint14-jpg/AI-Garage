@@ -1,9 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { generateInvoiceForPaidBooking } from "@/lib/booking-invoice";
 import { recordBookingPayment } from "@/lib/booking-refund";
+import { tellCustomer, tellGarage } from "@/lib/booking-messages";
 import { pushCreditNoteToAccounting, pushPaymentToAccounting, pushPayoutToAccounting } from "@/lib/accounting/sync";
 import { applyQuoteDeposit } from "@/lib/quote-deposit";
 import { applyStandaloneQuoteDeposit } from "@/lib/quote-apply";
@@ -426,6 +427,12 @@ async function handleStripeEvent(
           ...(session.metadata?.buyer_agreed ? { buyer_agreed_at: new Date().toISOString() } : {}),
         });
         console.log("[stripe-webhook] checkout.session.completed booking", { bookingId, recorded });
+
+        // Booked and paid by the customer online: nobody has been told yet.
+        if (recorded === "confirmed") {
+          after(tellCustomer(bookingId, "confirmed"));
+          after(tellGarage(bookingId, "new"));
+        }
 
         // Generate + email the branded paid invoice for the booking.
         if (recorded) {

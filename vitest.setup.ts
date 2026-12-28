@@ -26,3 +26,9 @@ if (!process.env.TEST_VERBOSE) {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 }
+
+// after() needs a request; in tests just run what it is given.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: unknown) => (typeof task === "function" ? task() : task),
+}));

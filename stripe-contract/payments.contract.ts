@@ -13,6 +13,12 @@ import { closeTestGarage, createTestGarage, findChargeableTestGarage } from "./t
 const portal = vi.hoisted(() => ({ context: {} as Record<string, unknown>, quote: {} as Record<string, unknown> }));
 const requestHeaders = vi.hoisted(() => new Headers({ "x-tenant-slug": "contract-check" }));
 
+// after() needs a request; here just run what it is given.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: unknown) => (typeof task === "function" ? task() : task),
+}));
+vi.mock("@/lib/booking-messages", () => ({ tellCustomer: vi.fn(), tellGarage: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -50,7 +56,7 @@ vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: vi.fn(async () => ({ ok: 
 vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn(async () => ({ available: true })) }));
 vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn(async () => ({ message: null })) }));
 vi.mock("@/lib/quote-service", () => ({ getQuoteVatRate: vi.fn(async () => 20) }));
-vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(), notifyStaffOfStandaloneDecision: vi.fn() }));
+vi.mock("@/lib/quote-apply", () => ({ applyApprovedItems: vi.fn(), notifyQuoteDecision: vi.fn(), whyNotAdded: vi.fn() }));
 vi.mock("@/lib/work-auth", () => ({ recordQuoteAuthorisation: vi.fn() }));
 vi.mock("@/lib/deferred-work", () => ({ bankQuoteLines: vi.fn() }));
 vi.mock("@/lib/document-numbers", () => ({ nextDocumentNumber: vi.fn(async () => ({ number: "CN-0001" })) }));
@@ -68,6 +74,8 @@ const { PLATFORM_FEE_PERCENT, recordSubscriptionFromStripe } = await import("@/l
 
 const EMAIL = "customer@example.com";
 const HOUR = 3_600_000;
+// New each run: Stripe remembers the refund keys made from it for a day.
+const INVOICE = `i_${Date.now()}`;
 // Midday on a weekday: always inside the default opening hours.
 const weekday = new Date(Date.now() + 48 * HOUR);
 while (weekday.getUTCDay() === 0 || weekday.getUTCDay() === 6) weekday.setUTCDate(weekday.getUTCDate() + 1);
@@ -117,7 +125,7 @@ function setup(accountId: string) {
     ],
     invoices: [
       {
-        id: "i_1",
+        id: INVOICE,
         invoice_number: "INV-0001",
         location_id: "l_1",
         customer_id: "c_1",
@@ -201,14 +209,14 @@ describe("Checkout pages open", () => {
 
   it("invoice pay link", async () => {
     const { GET } = await import("@/app/pay/[id]/route");
-    const res = await GET(new Request("https://example.com/pay/i_1") as never, { params: Promise.resolve({ id: "i_1" }) });
+    const res = await GET(new Request(`https://example.com/pay/${INVOICE}`) as never, { params: Promise.resolve({ id: INVOICE }) });
     expect(res.headers.get("location")).toMatch(CHECKOUT_URL);
     expect(await storedSession("invoices")).toMatchObject({
       mode: "payment",
       amount_total: 12000,
       currency: "gbp",
       payment_status: "unpaid",
-      metadata: { invoice_id: "i_1" },
+      metadata: { invoice_id: INVOICE },
     });
   });
 
@@ -292,15 +300,15 @@ describe("money moves", () => {
   beforeEach(() => setup(accountId));
 
   it("takes an invoice payment with our fee, then refunds it in two parts", async () => {
-    const intent = await payByCard(12000, { invoice_id: "i_1" });
-    expect(intent).toMatchObject({ status: "succeeded", application_fee_amount: 240, metadata: { invoice_id: "i_1" } });
+    const intent = await payByCard(12000, { invoice_id: INVOICE });
+    expect(intent).toMatchObject({ status: "succeeded", application_fee_amount: 240, metadata: { invoice_id: INVOICE } });
     const invoice = db.tables.invoices[0];
     Object.assign(invoice, { status: "paid", stripe_payment_intent_id: intent.id, stripe_paid_amount_pence: 12000 });
 
     const { refundInvoice } = await import("@/app/staff/invoices/actions");
-    expect(await refundInvoice("i_1", { amountPence: 5000 })).toEqual({ success: true });
+    expect(await refundInvoice(INVOICE, { amountPence: 5000 })).toEqual({ success: true });
     expect(invoice.status).toBe("part_refunded");
-    expect(await refundInvoice("i_1", {})).toEqual({ success: true });
+    expect(await refundInvoice(INVOICE, {})).toEqual({ success: true });
     expect(invoice.status).toBe("refunded");
 
     // What the charge.refunded webhook reads back.

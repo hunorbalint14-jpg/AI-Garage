@@ -10,6 +10,8 @@ type Props = {
   bookingId: string;
   status: string;
   hasJob: boolean;
+  /** The booking is still to come, and we have the customer's email or phone. */
+  canTellCustomer?: boolean;
   /** Set when a mechanic goes to the car. paidPence is null when nothing was paid online. */
   visit?: { feePence: number; paidPence: number | null } | null;
   jobId?: string;
@@ -27,6 +29,7 @@ export function BookingActions({
   bookingId,
   status,
   hasJob,
+  canTellCustomer = false,
   visit = null,
   jobId,
   cardOnFile = false,
@@ -74,17 +77,21 @@ export function BookingActions({
   }
 
   async function handleCancel() {
+    let tell = canTellCustomer;
     const ok = await confirm({
       title: "Cancel this booking?",
       description: "The slot is freed and the customer will need to rebook.",
       confirmLabel: "Cancel booking",
       cancelLabel: "Keep booking",
       destructive: true,
+      ...(canTellCustomer && {
+        checkbox: { label: "Tell the customer it's cancelled", onChange: (checked: boolean) => (tell = checked) },
+      }),
     });
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await cancelBooking(bookingId);
+      const result = await cancelBooking(bookingId, tell);
       if ("error" in result) setError(result.error);
     });
   }

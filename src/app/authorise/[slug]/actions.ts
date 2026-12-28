@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReauthAccess } from "@/lib/work-auth";
@@ -71,7 +72,7 @@ export async function respondToReauth(
   });
 
   const fmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(auth.authorised_total);
-  void createStaffNotification({
+  after(createStaffNotification({
     userId: null,
     locationId: auth.location_id,
     organizationId: auth.organization_id,
@@ -85,7 +86,7 @@ export async function respondToReauth(
     href: auth.job_id ? `/staff/jobs/${auth.job_id}` : "/staff/jobs",
     entityType: "work_authorisation",
     entityId: auth.id,
-  });
+  }));
 
   return { success: true, approved: approving };
 }

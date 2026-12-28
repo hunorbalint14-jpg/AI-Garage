@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReviewAccess } from "@/lib/review-links";
 import { createStaffNotification } from "@/lib/staff-notifications";
@@ -68,7 +69,7 @@ export async function submitReview(
     const href = review.customer_id
       ? `/staff/customers/${review.customer_id}?tab=comms&draft=${encodeURIComponent(recoveryTopic)}`
       : `/staff/jobs/${review.job_id}`;
-    void createStaffNotification({
+    after(createStaffNotification({
       userId: null,
       locationId: review.location_id,
       organizationId: review.organization_id,
@@ -78,7 +79,7 @@ export async function submitReview(
       href,
       entityType: "review_request",
       entityId: review.id,
-    });
+    }));
     return { ok: true, lowScore: true };
   }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
@@ -13,6 +14,8 @@ import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/ga
 import { isBayFreeAt, visitSlotFree } from "@/lib/bay-availability";
 import { loadVisitBranch, quoteVisit } from "@/lib/visit-fee";
 import { callOutLabel, normalizePostcode, poundsText, readVisitDetails, visitAddressLine, visitFeeNote, type VisitDetails, type VisitQuote } from "@/lib/visits";
+import { onlinePaymentToRefund } from "@/lib/booking-refund";
+import { tellCustomer } from "@/lib/booking-messages";
 import { inspectionToPay } from "@/lib/booking-pay";
 import { refundInvoice } from "@/app/staff/invoices/actions";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
@@ -629,19 +632,30 @@ export async function startBooking(bookingId: string): Promise<UpdateBookingStat
   return { success: true, jobId: job.id };
 }
 
-export async function cancelBooking(bookingId: string): Promise<UpdateBookingStatusResult> {
+export async function cancelBooking(bookingId: string, notifyCustomer: boolean): Promise<UpdateBookingStatusResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const { error } = await admin
+  const { data, error } = await admin
     .from("bookings")
     .update({ status: "cancelled" })
     .eq("id", bookingId)
-    .eq("location_id", ctx.location.id);
+    .eq("location_id", ctx.location.id)
+    .in("status", ["scheduled", "payment_pending", "in_progress"])
+    .select("id, scheduled_at");
 
   if (error) return { error: error.message };
+  if (!data.length) return { error: "This booking is already closed. Refresh the page." };
   await releaseCoverage(admin, bookingId);
+  await logAudit({
+    organizationId: ctx.organization.id,
+    action: "booking.cancel",
+    entityType: "booking",
+    entityId: bookingId,
+    metadata: { scheduled_at: data[0].scheduled_at, customer_told: notifyCustomer },
+  });
+  if (notifyCustomer) after(tellCustomer(bookingId, "cancelled"));
 
   revalidatePath("/staff/bookings");
   revalidatePath(`/staff/bookings/${bookingId}`);
@@ -1034,6 +1048,17 @@ export async function deleteBooking(bookingId: string): Promise<UpdateBookingSta
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("status, scheduled_at, customer_id, vehicle_id")
+    .eq("id", bookingId)
+    .eq("location_id", ctx.location.id)
+    .maybeSingle();
+  if (!booking) return { error: "Booking not found." };
+  // The booking is the only record of a payment that has no invoice.
+  const refund = await onlinePaymentToRefund(admin, bookingId);
+  if (refund) return { error: `The customer paid ${refund.amount} online for this booking. Refund it before you delete it.` };
+
   const { error } = await admin
     .from("bookings")
     .delete()
@@ -1041,6 +1066,13 @@ export async function deleteBooking(bookingId: string): Promise<UpdateBookingSta
     .eq("location_id", ctx.location.id);
 
   if (error) return { error: error.message };
+  await logAudit({
+    organizationId: ctx.organization.id,
+    action: "booking.delete",
+    entityType: "booking",
+    entityId: bookingId,
+    metadata: booking,
+  });
 
   revalidatePath("/staff/bookings");
   redirect("/staff/bookings");
@@ -1059,6 +1091,8 @@ export async function moveBooking(args: {
   /** undefined = keep current bay; null = move to unassigned. */
   bayId?: string | null;
   durationMinutes?: number;
+  /** Tell the customer, if the time changes. */
+  notifyCustomer?: boolean;
 }): Promise<MoveBookingResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
@@ -1137,12 +1171,14 @@ export async function moveBooking(args: {
     if (!free) return { error: "That bay is already booked for an overlapping time." };
   }
 
+  const timeChanged = +new Date(scheduledIso) !== +new Date(booking.scheduled_at);
   const { error } = await admin
     .from("bookings")
     .update({ scheduled_at: scheduledIso, bay_id: targetBay, duration_minutes: duration })
     .eq("id", booking.id)
     .eq("location_id", ctx.location.id);
   if (error) return { error: error.message };
+  if (args.notifyCustomer && timeChanged) after(tellCustomer(booking.id, "moved"));
 
   await logAudit({
     organizationId: ctx.organization.id,

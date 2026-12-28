@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCheckAccess, type CheckVerifyReason } from "@/lib/inspection-links";
 import { createInspectionReadUrls } from "@/lib/inspection-media";
@@ -101,20 +102,20 @@ export default async function CheckPage({
 
   const org = inspection.location?.organization ?? null;
 
-  // Fire-and-forget view counter + audit. NB: supabase-js builders are lazy —
-  // they only execute once .then() is called, so a bare `void rpc(...)` would
+  // View counter + audit. NB: supabase-js builders are lazy —
+  // they only execute once .then() is called, so a bare `rpc(...)` would
   // silently never run.
-  void admin.rpc("inspections_increment_view", { p_id: inspection.id }).then(
+  after(Promise.resolve(admin.rpc("inspections_increment_view", { p_id: inspection.id })).then(
     () => undefined,
     (err) => console.error("[check] view counter failed", err),
-  );
-  void logAudit({
+  ));
+  after(logAudit({
     organizationId: org?.id ?? null,
     action: "inspection.view",
     entityType: "inspection",
     entityId: inspection.id,
     metadata: {},
-  });
+  }));
 
   // Linked findings-quote (pending → interactive approval; anything else →
   // static banner). quote_items carry the inspection_item_id backlink.
