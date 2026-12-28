@@ -22,7 +22,7 @@ type InvoiceRow = {
 };
 
 // Shape returned by the revenue_stats SQL function (see migration
-// 20261228170000_revenue_owed.sql). Aggregates are computed in the database
+// 20261228180000_takings.sql). Aggregates are computed in the database
 // so they stay exact at any invoice volume.
 type RevenueStats = {
   revenue_this_month: number;
@@ -148,8 +148,8 @@ export default async function RevenuePage({
       {!!ctx.orgRole && ctx.accessibleLocations.length > 1 && <FinanceScopeToggle locations={ctx.accessibleLocations} />}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <StatCard label="This month" value={fmt(revenueThisMonth)} accent="green" />
-        <StatCard label="Year to date" value={fmt(revenueYtd)} />
+        <StatCard label="This month" value={fmt(revenueThisMonth)} sub="paid, after refunds" accent="green" />
+        <StatCard label="Year to date" value={fmt(revenueYtd)} sub="paid, after refunds" />
         <StatCard label="Outstanding" value={fmt(outstanding)} sub="sent, awaiting payment" accent={outstanding > 0 ? "amber" : undefined} />
         <StatCard label="Overdue" value={fmt(overdue)} accent={overdue > 0 ? "red" : undefined} />
         <StatCard label="Avg invoice" value={fmt(avgInvoice)} sub={`${paidCount} paid`} />

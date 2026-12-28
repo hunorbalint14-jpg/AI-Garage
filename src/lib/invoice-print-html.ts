@@ -91,7 +91,7 @@ export function buildInvoicePrintHtml(args: {
     ? `<img src="${esc(org.logo_url)}" alt="${esc(garageName)}" style="max-height:60px;max-width:180px;object-fit:contain">`
     : `<span style="font-size:22px;font-weight:700;color:${brandTextOnWhite(brandColor)}">${esc(garageName)}</span>`;
 
-  const overdue = invoice.status !== "paid" && new Date(invoice.due_at) < new Date();
+  const overdue = invoice.status === "sent" && new Date(invoice.due_at) < new Date();
   const partPaid = ["draft", "sent"].includes(invoice.status) && Number(invoice.amount_paid ?? 0) > 0;
   const contactLine = args.contactLine ? esc(args.contactLine) : "";
 

@@ -17,6 +17,8 @@ type InvoiceRow = { id: string; invoice_number: string; total: number; status: s
 type DviRow = { id: string; title: string | null; created_at: string; job_id: string };
 type VehicleRow = { id: string; registration: string; make: string | null; model: string | null; year: number | null };
 
+const INVOICE_STATUS: Record<string, string> = { paid: "Paid", part_refunded: "Part refunded", refunded: "Refunded" };
+
 function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
@@ -55,6 +57,7 @@ export default async function DocumentsPage() {
       .from("invoices")
       .select("id, invoice_number, total, status, issued_at")
       .eq("customer_id", customer.id)
+      .neq("status", "draft")
       .order("issued_at", { ascending: false, nullsFirst: false }),
     jobIds.length
       ? admin.from("quotes").select("id, title, created_at, job_id").in("job_id", jobIds).order("created_at", { ascending: false })
@@ -89,7 +92,7 @@ export default async function DocumentsPage() {
                   orgColor={org.primary_color}
                   icon={<Receipt className="h-5 w-5" />}
                   title={inv.invoice_number}
-                  meta={`${fmtDate(inv.issued_at)} · ${fmt(inv.total)} · ${inv.status === "paid" ? "Paid" : "Unpaid"}`}
+                  meta={`${fmtDate(inv.issued_at)} · ${fmt(inv.total)} · ${INVOICE_STATUS[inv.status] ?? "Unpaid"}`}
                 />
               ))}
             </Section>

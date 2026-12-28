@@ -87,7 +87,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const admin = createAdminClient();
 
-  const [unpaidRes, paidRes, entriesRes, staffArrays, hoursRes, ratingsRes] = await Promise.all([
+  const [unpaidRes, takingsRes, entriesRes, staffArrays, hoursRes, ratingsRes] = await Promise.all([
     admin
       .from("invoices")
       .select("id, invoice_number, total, amount_paid, due_at, customer:customers(full_name)")
@@ -95,12 +95,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .eq("status", "sent")
       .order("due_at", { ascending: true }),
     admin
-      .from("invoices")
+      .from("takings")
       .select("subtotal, vat_amount, total, job_id")
       .eq(scopeColumn, scopeValue)
-      .eq("status", "paid")
-      .gte("paid_at", fromIso)
-      .lt("paid_at", toIso),
+      .gte("taken_at", fromIso)
+      .lt("taken_at", toIso),
     admin
       .from("job_time_entries")
       .select("user_id, job_id, duration_minutes, location_id")
@@ -135,10 +134,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     toIso,
     labourCostRate: labourRate,
   });
-  const aiv = paidRes.data && paidRes.data.length > 0
-    ? (paidRes.data as { total: number }[]).reduce((s, r) => s + Number(r.total), 0) / paidRes.data.length
-    : null;
-
   // --- Aged debtors ---
   // Aging is on OUTSTANDING (total − allocated payments, #504) — a
   // part-paid invoice ages only for what's actually left.
@@ -150,8 +145,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   // --- VAT ---
   type PaidRow = { subtotal: number; vat_amount: number; total: number; job_id: string | null };
-  const paidRows = (paidRes.data ?? []) as PaidRow[];
-  const vat = vatSummary(paidRows);
+  // Invoices paid in the period, plus a negative row for each refund given in it.
+  const takings = (takingsRes.data ?? []) as PaidRow[];
+  const vat = vatSummary(takings);
+  const paidRows = takings.filter((r) => r.total > 0);
+  const aiv = paidRows.length > 0 ? paidRows.reduce((s, r) => s + Number(r.total), 0) / paidRows.length : null;
 
   // --- Workshop utilisation ---
   // Hours sold = labour-line hours on jobs whose invoice was paid this period.

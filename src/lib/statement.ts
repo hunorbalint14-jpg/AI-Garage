@@ -1,3 +1,5 @@
+import { PAID_STATUSES } from "./allocation";
+
 // Account statement builder (#504 PR 4). Pure: opening balance, the
 // period's invoices and payments in date order with a running balance, the
 // closing balance, and aging buckets computed on OUTSTANDING amounts
@@ -76,7 +78,7 @@ export function buildStatement(args: {
   // the ledger allocator, so `total − amount_paid` is exactly the share the
   // ledger did NOT record.
   const settlementEvents = args.invoices
-    .filter((i) => i.status === "paid" && Number(i.total) - Number(i.amount_paid ?? 0) > 0)
+    .filter((i) => PAID_STATUSES.includes(i.status) && Number(i.total) - Number(i.amount_paid ?? 0) > 0)
     .map((i) => ({
       date: i.paid_at ?? i.issued_at ?? i.due_at,
       kind: "payment" as const,

@@ -48,7 +48,7 @@ export default async function CustomerInvoicePage({
 
   const org = location.organization;
   const due = invoice.status === "sent" ? outstandingOf(invoice) : 0;
-  const overdue = invoice.status !== "paid" && new Date(invoice.due_at) < new Date();
+  const overdue = invoice.status === "sent" && new Date(invoice.due_at) < new Date();
   const computedStatus = overdue ? "overdue" : invoice.status;
 
   // "Spread the cost" (Bumper) — only on a payable invoice above the garage's
@@ -95,6 +95,8 @@ export default async function CustomerInvoicePage({
     sent: "bg-blue-500/20 text-blue-400",
     paid: "bg-green-500/20 text-green-400",
     overdue: "bg-red-500/20 text-red-400",
+    part_refunded: "bg-purple-500/20 text-purple-300",
+    refunded: "bg-purple-500/20 text-purple-300",
   };
 
   return (
@@ -138,7 +140,7 @@ export default async function CustomerInvoicePage({
             <p className="text-sm text-gray-400 mt-1">{org.name}</p>
           </div>
           <span className={`shrink-0 mt-1 rounded-full px-3 py-1 text-xs font-medium capitalize ${statusStyle[computedStatus] ?? ""}`}>
-            {computedStatus}
+            {computedStatus.replace(/_/g, " ")}
           </span>
         </div>
 

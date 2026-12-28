@@ -202,7 +202,7 @@ async function DashboardContent() {
     widgets.revenue && {
       label: stats.finance ? "Revenue this month" : "Revenue this week",
       value: fmtGBP(stats.finance ? Number(stats.finance.revenue_month) : weekRevenue),
-      note: "from paid invoices",
+      note: "paid, after refunds",
       href: "/staff/revenue",
     },
     widgets.invoices && {

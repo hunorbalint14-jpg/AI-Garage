@@ -20,6 +20,7 @@ import { deferredFindingsForVehicles, type DeferredFinding } from "@/lib/deferre
 import { DeferredWorkPanel } from "@/components/staff/deferred-work-panel";
 import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
 import { accountBalance } from "@/lib/account";
+import { PAID_STATUSES } from "@/lib/allocation";
 import { AccountSection } from "./account-section";
 import { ServiceHistorySection, type HistoryEntryRow } from "./service-history-section";
 import { ImportedInvoicesSection, type ImportedInvoiceRow } from "./imported-invoices-section";
@@ -178,7 +179,7 @@ export default async function CustomerDetailPage({
       .limit(100),
     admin
       .from("invoices")
-      .select("id, invoice_number, total, amount_paid, status, paid_at, issued_at, created_at")
+      .select("id, invoice_number, total, amount_paid, status, paid_at, issued_at, created_at, credit_notes(total)")
       .eq("customer_id", id)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -221,6 +222,7 @@ export default async function CustomerDetailPage({
     paid_at: string | null;
     issued_at: string | null;
     created_at: string;
+    credit_notes: { total: number }[];
   }[];
   const bookings = (bookingsRes.data ?? []) as {
     id: string;
@@ -274,8 +276,8 @@ export default async function CustomerDetailPage({
         .reduce((sum, i) => sum + Math.max(0, Number(i.total) - Number(i.amount_paid ?? 0)), 0) * 100,
     ) / 100;
   const lifetimeValue = invoices
-    .filter((i) => i.status === "paid")
-    .reduce((sum, i) => sum + Number(i.total), 0);
+    .filter((i) => PAID_STATUSES.includes(i.status))
+    .reduce((sum, i) => sum + Number(i.total) - i.credit_notes.reduce((s, c) => s + Number(c.total), 0), 0);
   const completedJobs = jobs.filter((j) => j.status === "complete");
   const lastJobAt = completedJobs.map((j) => j.completed_at).filter(Boolean).sort().at(-1) ?? null;
   const lastPaidAt = invoices.filter((i) => i.paid_at).map((i) => i.paid_at as string).sort().at(-1) ?? null;
@@ -389,7 +391,7 @@ export default async function CustomerDetailPage({
   }
 
   for (const inv of invoices) {
-    if (inv.status === "paid" && inv.paid_at) {
+    if (PAID_STATUSES.includes(inv.status) && inv.paid_at) {
       activity.push({
         key: `inv-${inv.id}`,
         at: inv.paid_at,
