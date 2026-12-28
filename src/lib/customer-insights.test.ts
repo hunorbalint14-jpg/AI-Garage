@@ -87,13 +87,12 @@ describe("nextDueFor", () => {
 });
 
 describe("dueUrgency", () => {
-  it("bands at 30 and 60 days, overdue included in red", () => {
+  it("is red only when overdue, amber up to 30 days, grey after that", () => {
     expect(dueUrgency(null)).toBe("none");
     expect(dueUrgency(-1)).toBe("red");
-    expect(dueUrgency(30)).toBe("red");
-    expect(dueUrgency(31)).toBe("amber");
-    expect(dueUrgency(60)).toBe("amber");
-    expect(dueUrgency(61)).toBe("green");
+    expect(dueUrgency(0)).toBe("amber");
+    expect(dueUrgency(30)).toBe("amber");
+    expect(dueUrgency(31)).toBe("none");
   });
 });
 

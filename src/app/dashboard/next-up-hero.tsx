@@ -6,6 +6,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { requestBooking } from "./book/actions";
 import type { SlotDay } from "@/lib/slots";
 import { onBrandColor } from "@/lib/brand-color";
+import { dueUrgency } from "@/lib/customer-insights";
 
 // "Next up" hero (UX review §1g): the single most urgent item across all
 // vehicles ∪ pending quotes leads the page, with real bookable slots inline.
@@ -140,7 +141,11 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
 
   return (
     <div className="rounded-2xl p-5" style={surface}>
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-red-300">
+      <p
+        className={`font-mono text-[10px] font-semibold uppercase tracking-[0.1em] ${
+          dueUrgency(action.dueDays) === "red" ? "text-red-300" : "text-amber-300"
+        }`}
+      >
         Next up · due {fmtDue(action.dueDate)}
       </p>
       <h2 className="mt-1.5 text-xl font-bold leading-snug">

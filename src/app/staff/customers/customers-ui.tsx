@@ -159,13 +159,6 @@ const TONE_CLASS: Record<"green" | "red" | "amber" | "purple" | "none", string> 
   none: "border-ws-border text-ws-text-3",
 };
 
-const URGENCY_TONE: Record<Urgency, "green" | "red" | "amber" | "none"> = {
-  red: "red",
-  amber: "amber",
-  green: "green",
-  none: "none",
-};
-
 /** The AI SIGNAL cell — a chip, or a plain em dash when there's nothing to say. */
 export function SignalChip({ signal }: { signal: AiSignal }) {
   if (!signal) return <span className="text-xs text-ws-text-3">—</span>;
@@ -180,33 +173,16 @@ export function SignalChip({ signal }: { signal: AiSignal }) {
 
 /** "MOT · 17D" / "SERVICE · OVERDUE 12D" pill on the record's vehicle cards. */
 export function DuePill({ label, days }: { label: string; days: number | null }) {
-  const tone = URGENCY_TONE[dueUrgency(days)];
   const text =
     days === null ? "—" : days < 0 ? `OVERDUE ${-days}D` : `${days}D`;
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[dueUrgency(days)]}`}
     >
       {label} · {text}
     </span>
   );
 }
-
-/** NEXT DUE cell: urgency carries in colour AND weight, never colour alone. */
-export const DUE_TEXT_CLASS: Record<Urgency, string> = {
-  red: "text-ws-red font-semibold",
-  amber: "text-ws-amber font-medium",
-  green: "text-ws-text-2",
-  none: "text-ws-text-3",
-};
-
-/** Same bands, colour only — the mono due labels beside a plate. */
-export const URGENCY_TEXT_CLASS: Record<Urgency, string> = {
-  red: "text-ws-red",
-  amber: "text-ws-amber",
-  green: "text-ws-green",
-  none: "text-ws-text-3",
-};
 
 /** Small label above a part of the customer record. */
 export function SectionLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {

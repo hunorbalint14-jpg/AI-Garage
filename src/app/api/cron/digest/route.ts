@@ -6,6 +6,7 @@ import { recordCronRun } from "@/lib/platform/cron-runs";
 import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
 import { draftMarginNote } from "@/lib/ai-margin";
 import { getOrgAiBrief } from "@/lib/ai-profile";
+import { dueUrgency } from "@/lib/customer-insights";
 
 // Runs every Monday at 08:00 UTC via Vercel Cron.
 // Sends a weekly MOT/service due report to org owners and admins.
@@ -51,12 +52,6 @@ function daysUntil(dateStr: string): number {
   return Math.ceil((new Date(dateStr).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
-function rowColor(days: number): string {
-  if (days <= 7) return "#dc2626";
-  if (days <= 14) return "#d97706";
-  return "#374151";
-}
-
 function marginSection(note: string | null, headline: string | null): string {
   if (!note && !headline) return "";
   return `
@@ -74,12 +69,12 @@ function buildDigestHtml(orgName: string, rows: { customerName: string; vehicle:
     .sort((a, b) => a.days - b.days)
     .map((r) => `
       <tr style="border-top:1px solid #e5e7eb">
-        <td data-label="Customer" style="padding:8px 12px;color:${rowColor(r.days)};font-weight:${r.days <= 7 ? "600" : "400"}">${r.days <= 7 ? "⚠️ " : ""}${r.customerName}</td>
+        <td data-label="Customer" style="padding:8px 12px;font-weight:${r.days <= 7 ? "600" : "400"}">${r.days <= 7 ? "⚠️ " : ""}${r.customerName}</td>
         <td data-label="Vehicle" style="padding:8px 12px;color:#6b7280">${r.vehicle}</td>
         <td data-label="Reg" style="padding:8px 12px;font-family:monospace">${r.registration}</td>
         <td data-label="Type" style="padding:8px 12px;text-transform:uppercase;font-size:12px;font-weight:600">${r.type}</td>
         <td data-label="Due" style="padding:8px 12px">${r.dueDate}</td>
-        <td data-label="Days" style="padding:8px 12px;color:${rowColor(r.days)};font-weight:600;text-align:right">${r.days}d</td>
+        <td data-label="Days" style="padding:8px 12px;color:${dueUrgency(r.days) === "amber" ? "#b45309" : "#374151"};font-weight:600;text-align:right">${r.days}d</td>
       </tr>`).join("");
 
   return `<!DOCTYPE html><html><head>
