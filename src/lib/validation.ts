@@ -27,6 +27,17 @@ export const phoneSchema = z
   .optional()
   .transform((v) => (v ? v : undefined));
 
+// An empty box on a form counts as no email.
+export const optionalEmailSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined)
+  .pipe(emailSchema.optional());
+
+/** Staff can save a customer they can reach either way (#804). */
+export const CONTACT_NEEDED = "Add an email address or a phone number.";
+
 export const passwordSchema = z
   .string()
   .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);

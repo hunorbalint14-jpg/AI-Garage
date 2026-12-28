@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import {
   searchCustomersForPicker,
   type PickerCustomer,
 } from "@/app/staff/customer-picker-actions";
+import { NewCustomerFields } from "@/components/staff/new-customer-fields";
 
 // Typeahead replacement for the old "ship every customer + vehicle to the
 // client and filter in a <select>" pattern. Searches server-side per debounced
@@ -27,6 +28,7 @@ export function CustomerVehiclePicker({
   vehicleLabel = "Vehicle",
   hideVehicleUntilCustomer = false,
   hideVehicle = false,
+  branchId,
   onCustomerChange,
   onVehicleChange,
 }: {
@@ -37,6 +39,8 @@ export function CustomerVehiclePicker({
   vehicleLabel?: string;
   hideVehicleUntilCustomer?: boolean;
   hideVehicle?: boolean;
+  /** The active branch: home branch of a customer added here. */
+  branchId?: string;
   onCustomerChange?: (customer: PickerCustomer | null) => void;
   onVehicleChange?: (vehicleId: string) => void;
 }) {
@@ -45,6 +49,8 @@ export function CustomerVehiclePicker({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickerCustomer[]>([]);
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqRef = useRef(0);
@@ -90,14 +96,23 @@ export function CustomerVehiclePicker({
   function pickCustomer(customer: PickerCustomer) {
     setSelected(customer);
     setVehicleId("");
+    setNote(null);
     setQuery("");
     setOpen(false);
     onCustomerChange?.(customer);
     onVehicleChange?.("");
   }
 
+  function pickAdded(customer: PickerCustomer, newVehicleId: string, problem: string | null) {
+    pickCustomer(customer);
+    if (newVehicleId) pickVehicle(newVehicleId);
+    setNote(problem);
+    setAdding(false);
+  }
+
   function clearCustomer() {
     setSelected(null);
+    setNote(null);
     setVehicleId("");
     onCustomerChange?.(null);
     onVehicleChange?.("");
@@ -133,6 +148,15 @@ export function CustomerVehiclePicker({
               <X className="h-3 w-3" /> Change
             </button>
           </div>
+        ) : adding ? (
+          <NewCustomerFields
+            // A number or a plate isn't a name.
+            initialName={/\d/.test(query) ? "" : query.trim()}
+            branchId={branchId}
+            withVehicle={!hideVehicle}
+            onAdded={pickAdded}
+            onCancel={() => setAdding(false)}
+          />
         ) : (
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -189,9 +213,26 @@ export function CustomerVehiclePicker({
                     </button>
                   </li>
                 ))}
+                <li className="border-t">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setAdding(true);
+                    }}
+                    className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-sm font-medium hover:bg-muted"
+                  >
+                    <Plus className="h-4 w-4" /> Add a new customer
+                  </button>
+                </li>
               </ul>
             )}
           </div>
+        )}
+        {note && (
+          <p role="alert" className="text-sm text-ws-amber">
+            {note}
+          </p>
         )}
       </div>
 

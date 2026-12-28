@@ -59,6 +59,7 @@ export function StaffShell({
   currentLocationId,
   role,
   hiddenNavKeys,
+  garageSince,
   children,
 }: {
   brandColor: string;
@@ -75,6 +76,8 @@ export function StaffShell({
   role: string;
   /** Nav items to hide — surfaces whose feature flag is off for this account. */
   hiddenNavKeys?: string[];
+  /** When this garage joined. */
+  garageSince?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/staff";
@@ -314,7 +317,7 @@ export function StaffShell({
         />
       )}
       <CommandPalette allowedNavKeys={allowedNavKeys} />
-      <WhatsNewPopup />
+      <WhatsNewPopup garageSince={garageSince} />
       <NavProgressOverlay />
     </div>
     </NavProgressProvider>

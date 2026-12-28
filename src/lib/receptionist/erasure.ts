@@ -1,13 +1,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { e164 } from "@/lib/phone";
 
 type Admin = ReturnType<typeof createAdminClient>;
-
-// Chats store the caller's number as Twilio sends it (+447…); staff type it
-// however they like (07…, +44 (0)7…).
-function twilioNumber(phone: string): string | null {
-  const digits = phone.replace(/\D/g, "").replace(/^00/, "").replace(/^(440|0)/, "44");
-  return digits ? `+${digits}` : null;
-}
 
 // Deletes a customer's AI receptionist chats, and the staff alerts that quote
 // their number, at every branch. Call it before the customer row is cleared or
@@ -25,7 +19,7 @@ export async function removeReceptionistChats(
   const locationIds = (locations ?? []).map((l) => l.id as string);
 
   const chats = () => admin.from("receptionist_conversations").select("id").in("location_id", locationIds);
-  const number = customer.phone ? twilioNumber(customer.phone) : null;
+  const number = e164(customer.phone);
   const found = await Promise.all([
     chats().eq("customer_id", customer.id),
     // A chat already linked to someone else on the same number is theirs.

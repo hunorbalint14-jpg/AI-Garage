@@ -36,7 +36,7 @@ export function CustomerForm() {
       <CardHeader>
         <CardTitle>New customer</CardTitle>
         <CardDescription>
-          Email is required so you can send reminders. Phone is optional.
+          Add an email address, a phone number, or both.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -52,13 +52,12 @@ export function CustomerForm() {
               id="email"
               name="email"
               type="email"
-              required
               autoComplete="email"
             />
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="phone">Phone (optional)</Label>
+            <Label htmlFor="phone">Phone</Label>
             <Input
               id="phone"
               name="phone"

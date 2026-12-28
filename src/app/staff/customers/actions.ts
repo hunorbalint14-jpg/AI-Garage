@@ -9,7 +9,7 @@ import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { removeJobDocuments } from "@/lib/job-documents";
 import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
-import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
+import { CONTACT_NEEDED, optionalEmailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { z } from "zod";
 import { lookupVehicle, type DvsaVehicle } from "@/lib/dvla";
@@ -19,6 +19,7 @@ import { sendEmail, tenantBookingUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { logAudit } from "@/lib/audit";
+import { e164 } from "@/lib/phone";
 import { parseChannel } from "@/lib/preferred-channel";
 import {
   draftReminderMessage,
@@ -32,7 +33,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const addCustomerSchema = z.object({
   fullName: nameSchema,
-  email: emailSchema,
+  email: optionalEmailSchema,
   phone: phoneSchema,
 });
 
@@ -44,22 +45,39 @@ export async function addCustomer(formData: FormData): Promise<AddCustomerResult
 
   const parsed = parseOrError(addCustomerSchema, {
     fullName: formData.get("fullName"),
-    email: formData.get("email"),
+    email: formData.get("email") ?? undefined,
     phone: formData.get("phone") ?? undefined,
   });
   if ("error" in parsed) return parsed;
   const { fullName, email, phone } = parsed.data;
+  const admin = createAdminClient();
+  if (!email) {
+    const number = e164(phone);
+    if (!number) return { error: CONTACT_NEEDED };
+    // Without an email the number is all that tells two people apart.
+    const { data: sameNumber } = await admin
+      .from("customers")
+      .select("full_name")
+      .eq("organization_id", ctx.organization.id)
+      .eq("phone_e164", number)
+      .limit(1);
+    if (sameNumber?.[0]) {
+      return {
+        error: `${sameNumber[0].full_name ?? "A customer"} already has this phone number. Add an email address if this is someone else.`,
+      };
+    }
+  }
 
   // Service-role write after the permission check above: the API roles have
   // read-only RLS on customers (migration 20261205120000), so every write goes
   // through a server action that has done its own authorisation.
-  const { data, error } = await createAdminClient()
+  const { data, error } = await admin
     .from("customers")
     .insert({
       organization_id: ctx.organization.id,
       preferred_location_id: ctx.location.id,
       full_name: fullName,
-      email,
+      email: email ?? null,
       phone: phone ?? null,
     })
     .select("id")
@@ -604,13 +622,22 @@ export async function updateCustomer(customerId: string, formData: FormData): Pr
   const preferredChannel = parseChannel(formData.get("preferredChannel"));
 
   if (!fullName) return { error: "Name is required." };
-  if (!email) return { error: "Email is required." };
-  if (!EMAIL_RE.test(email)) return { error: "Email looks invalid." };
+  if (email && !EMAIL_RE.test(email)) return { error: "Email looks invalid." };
+  if (!email && !e164(phone)) return { error: CONTACT_NEEDED };
 
   const admin = createAdminClient();
+  if (!email) {
+    const { data: login } = await admin
+      .from("customers")
+      .select("user_id")
+      .eq("id", customerId)
+      .eq("organization_id", ctx.organization.id)
+      .maybeSingle();
+    if (login?.user_id) return { error: "This customer signs in with their email address, so it can't be removed." };
+  }
   const { error } = await admin
     .from("customers")
-    .update({ full_name: fullName, email, phone: phone || null, preferred_channel: preferredChannel })
+    .update({ full_name: fullName, email: email || null, phone: phone || null, preferred_channel: preferredChannel })
     .eq("id", customerId)
     .eq("organization_id", ctx.organization.id);
 

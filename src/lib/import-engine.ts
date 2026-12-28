@@ -18,7 +18,7 @@ export type TargetField = {
 export const TARGET_FIELDS: Record<ImportKind, TargetField[]> = {
   customers: [
     { key: "full_name", label: "Full name", required: true, aliases: ["full_name", "name", "customer", "customer_name", "contact"] },
-    { key: "email", label: "Email", required: true, aliases: ["email", "email_address", "e_mail"] },
+    { key: "email", label: "Email", required: false, aliases: ["email", "email_address", "e_mail"] },
     { key: "phone", label: "Phone", required: false, aliases: ["phone", "mobile", "telephone", "tel", "phone_number", "mobile_number"] },
     { key: "registration", label: "Vehicle registration", required: false, aliases: ["registration", "reg", "reg_no", "vrm", "number_plate", "plate"] },
     { key: "make", label: "Make", required: false, aliases: ["make", "manufacturer"] },

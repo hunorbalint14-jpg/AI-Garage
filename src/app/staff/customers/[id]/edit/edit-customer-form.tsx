@@ -63,13 +63,12 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               id="email"
               name="email"
               type="email"
-              required
               defaultValue={customer.email ?? ""}
               autoComplete="email"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="phone">Phone (optional)</Label>
+            <Label htmlFor="phone">Phone</Label>
             <Input
               id="phone"
               name="phone"

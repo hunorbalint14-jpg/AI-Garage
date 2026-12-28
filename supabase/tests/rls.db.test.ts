@@ -20,6 +20,7 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bankInspectionFindings } from "@/lib/deferred-work";
+import { e164 } from "@/lib/phone";
 import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 
 function loadEnv() {
@@ -595,6 +596,18 @@ describe("bookings and stock at the same moment (migration 20261228140000)", () 
     } finally {
       await admin.from("products").delete().eq("id", made.data.id);
     }
+  });
+
+  // Issue #791: the column and the code must read a number the same way.
+  it("saves a phone number in the format the app looks for", async () => {
+    const typed = ["07700 900123", "7700900123", "+44 (0)7700 900123", "00447700900123", "0161 496 0000", "+1 555 010 9999", "n/a", ""];
+    const { data, error } = await admin
+      .from("customers")
+      .insert(typed.map((phone) => ({ organization_id: smithOrg, full_name: "Phone format", phone })))
+      .select("id, phone, phone_e164");
+    if (error) throw error;
+    await admin.from("customers").delete().in("id", data.map((c) => c.id));
+    expect(data.map((c) => c.phone_e164)).toEqual(data.map((c) => e164(c.phone)));
   });
 });
 

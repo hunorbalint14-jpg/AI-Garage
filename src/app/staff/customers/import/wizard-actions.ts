@@ -7,7 +7,8 @@ import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { logAudit } from "@/lib/audit";
-import { emailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
+import { e164 } from "@/lib/phone";
+import { CONTACT_NEEDED, optionalEmailSchema, nameSchema, phoneSchema, parseOrError } from "@/lib/validation";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { z } from "zod";
 import {
@@ -123,7 +124,10 @@ async function resolveVehicles(
   return map;
 }
 
-const customersRowSchema = z.object({ full_name: nameSchema, email: emailSchema, phone: phoneSchema });
+const customersRowSchema = z.object({ full_name: nameSchema, email: optionalEmailSchema, phone: phoneSchema });
+
+// Rows with the same email are one customer; without an email, the same number.
+const sameCustomerKey = (c: { email: string | null; phone: string | null }) => c.email ?? e164(c.phone)!;
 
 type Prepared =
   | { error: string }
@@ -140,7 +144,7 @@ type Prepared =
       // Kind payloads, ready to write.
       history: { vehicle_id: string; happened_on: string; mileage: number | null; description: string; total: number | null }[];
       reminders: { vehicle_id: string; mot_expiry: string | null; service_due: string | null; tax_due_date: string | null }[];
-      customers: { full_name: string; email: string; phone: string | null; raw: Record<string, string> }[];
+      customers: { full_name: string; email: string | null; phone: string | null; raw: Record<string, string> }[];
       invoices: {
         customer_id: string;
         vehicle_id: string | null;
@@ -286,7 +290,7 @@ async function prepare(formData: FormData, ctx: Awaited<ReturnType<typeof requir
 
   // customers
   const rejects: RowReject[] = [];
-  const customers: { full_name: string; email: string; phone: string | null; raw: Record<string, string> }[] = [];
+  const customers: { full_name: string; email: string | null; phone: string | null; raw: Record<string, string> }[] = [];
   rows.forEach((row, i) => {
     const rowNum = i + 2;
     const get = (key: string) => {
@@ -295,11 +299,15 @@ async function prepare(formData: FormData, ctx: Awaited<ReturnType<typeof requir
     };
     const parsed = parseOrError(customersRowSchema, {
       full_name: get("full_name"),
-      email: get("email"),
+      email: get("email") || undefined,
       phone: get("phone") || undefined,
     });
     if ("error" in parsed) {
       rejects.push({ row: rowNum, reason: parsed.error });
+      return;
+    }
+    if (!parsed.data.email && !e164(parsed.data.phone)) {
+      rejects.push({ row: rowNum, reason: CONTACT_NEEDED });
       return;
     }
     const regRaw = get("registration");
@@ -312,7 +320,7 @@ async function prepare(formData: FormData, ctx: Awaited<ReturnType<typeof requir
     }
     customers.push({
       full_name: parsed.data.full_name,
-      email: parsed.data.email,
+      email: parsed.data.email ?? null,
       phone: parsed.data.phone ?? null,
       raw: {
         registration: regRaw,
@@ -327,7 +335,7 @@ async function prepare(formData: FormData, ctx: Awaited<ReturnType<typeof requir
   return {
     ...base,
     rejects,
-    counts: { customers: new Set(customers.map((c) => c.email)).size, vehicles: customers.filter((c) => c.raw.registration).length },
+    counts: { customers: new Set(customers.map(sameCustomerKey)).size, vehicles: customers.filter((c) => c.raw.registration).length },
     history: [],
     reminders: [],
     customers,
@@ -486,18 +494,20 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
     }
   } else {
     // customers — same row semantics as the original importer, engine-mapped.
-    const emailToId = new Map<string, string>();
+    const idByKey = new Map<string, string>();
     for (const c of prep.customers) {
-      let customerId = emailToId.get(c.email);
+      const key = sameCustomerKey(c);
+      let customerId = idByKey.get(key);
       if (!customerId) {
         const { data: existing } = await admin
           .from("customers")
           .select("id")
           .eq("organization_id", ctx.organization.id)
-          .eq("email", c.email)
-          .maybeSingle();
-        if (existing) {
-          customerId = existing.id as string;
+          .eq(c.email ? "email" : "phone_e164", key)
+          .order("created_at")
+          .limit(1);
+        if (existing?.[0]) {
+          customerId = existing[0].id as string;
         } else {
           const { data, error } = await admin
             .from("customers")
@@ -515,7 +525,7 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
           added.customers.push(customerId);
           imported++;
         }
-        emailToId.set(c.email, customerId);
+        idByKey.set(key, customerId);
       }
       if (!c.raw.registration) continue;
       const year = c.raw.year ? parseInt(c.raw.year, 10) : NaN;

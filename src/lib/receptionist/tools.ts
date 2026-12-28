@@ -1,3 +1,4 @@
+import { e164 } from "@/lib/phone";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bayCapacityAt, bookSlot, holdsBayFilter } from "@/lib/bay-availability";
@@ -230,13 +231,20 @@ async function createBooking(
   }
 
   // Find-or-create the customer by phone (the one identity we trust here).
-  const { data: existing } = await admin
+  const { data: onNumber } = await admin
     .from("customers")
-    .select("id")
+    .select("id, full_name")
     .eq("organization_id", ctx.organizationId)
-    .eq("phone", ctx.customerPhone)
-    .maybeSingle();
-  let customerId = (existing as { id: string } | null)?.id ?? null;
+    .eq("phone_e164", e164(ctx.customerPhone))
+    .order("created_at")
+    .limit(10);
+  const sharers = (onNumber ?? []) as { id: string; full_name: string | null }[];
+  const named = sharers.find((c) => c.full_name?.trim().toLowerCase() === fullName.trim().toLowerCase());
+  const sharedNumberNote =
+    sharers.length > 1 && !named
+      ? `\n${fullName} booked, but this number is on file for ${sharers.map((c) => c.full_name ?? "a customer with no name").join(" and ")}: check whose booking it is.`
+      : "";
+  let customerId = (named ?? sharers[0])?.id ?? null;
   if (!customerId) {
     const { data: created, error } = await admin
       .from("customers")
@@ -274,7 +282,7 @@ async function createBooking(
     duration_minutes: duration,
     type: (service as { category: string }).category || "service",
     status: "scheduled",
-    notes: bookingNotes,
+    notes: bookingNotes + sharedNumberNote,
   });
   if (booking.full) return { result: SLOT_FILLED };
   if (booking.error !== undefined) return { result: "Booking insert failed — apologise and hand off to the garage." };

@@ -1,16 +1,9 @@
 import twilio from "twilio";
+import { e164 } from "@/lib/phone";
 
 export type SendSmsResult =
   | { success: true; messageSid: string }
   | { success: false; error: string };
-
-function toE164(phone: string): string {
-  const digits = phone.replace(/\s+/g, "");
-  if (digits.startsWith("+")) return digits;
-  if (digits.startsWith("07")) return "+44" + digits.slice(1);
-  if (digits.startsWith("44")) return "+" + digits;
-  return digits;
-}
 
 export async function sendSms({
   to,
@@ -35,7 +28,7 @@ export async function sendSms({
     const message = await client.messages.create({
       body,
       from,
-      to: toE164(to),
+      to: e164(to) ?? to,
     });
     return { success: true, messageSid: message.sid };
   } catch (err) {

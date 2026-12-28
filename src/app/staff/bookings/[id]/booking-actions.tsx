@@ -2,14 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { startBooking, cancelBooking, markNoShow, markVisitWasted, deleteBooking, chargeNoShowFee } from "../actions";
+import { startBooking, cancelBooking, markNoShow, markVisitWasted, deleteBooking, chargeNoShowFee, moveBooking } from "../actions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
 
 type Props = {
   bookingId: string;
   status: string;
   hasJob: boolean;
+  /** UK date and time, "YYYY-MM-DDTHH:mm". */
+  scheduledAt: string;
+  /** We have the customer's email or phone. */
+  hasContact: boolean;
   /** The booking is still to come, and we have the customer's email or phone. */
   canTellCustomer?: boolean;
   /** Set when a mechanic goes to the car. paidPence is null when nothing was paid online. */
@@ -29,6 +35,8 @@ export function BookingActions({
   bookingId,
   status,
   hasJob,
+  scheduledAt,
+  hasContact,
   canTellCustomer = false,
   visit = null,
   jobId,
@@ -42,6 +50,7 @@ export function BookingActions({
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [changingTime, setChangingTime] = useState(false);
   const [chargeInfo, setChargeInfo] = useState<string | null>(null);
 
   const isFinal = status === "complete" || status === "cancelled" || status === "no_show";
@@ -73,6 +82,21 @@ export function BookingActions({
       } else if (result.jobId) {
         router.push(`/staff/jobs/${result.jobId}`);
       }
+    });
+  }
+
+  function handleChangeTime(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setError(null);
+    startTransition(async () => {
+      const result = await moveBooking({
+        bookingId,
+        scheduledAt: String(form.get("scheduledAt")),
+        notifyCustomer: form.get("tell") === "on",
+      });
+      if ("error" in result) setError(result.error);
+      else setChangingTime(false);
     });
   }
 
@@ -165,6 +189,16 @@ export function BookingActions({
             Open job card
           </Button>
         )}
+        {status === "scheduled" && (
+          <Button
+            variant="outline"
+            onClick={() => setChangingTime((open) => !open)}
+            aria-expanded={changingTime}
+            disabled={pending}
+          >
+            Change time
+          </Button>
+        )}
         {!isFinal && (
           <>
             <Button variant="outline" onClick={handleCancel} disabled={pending}>
@@ -186,6 +220,22 @@ export function BookingActions({
           Delete
         </Button>
       </div>
+      {changingTime && status === "scheduled" && (
+        <form onSubmit={handleChangeTime} className="flex flex-col items-start gap-3 rounded-md border p-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="newTime">New date and time</Label>
+            <Input id="newTime" name="scheduledAt" type="datetime-local" defaultValue={scheduledAt} required autoFocus />
+          </div>
+          {hasContact && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="tell" defaultChecked /> Tell the customer the new time
+            </label>
+          )}
+          <Button type="submit" size="sm" loading={pending}>
+            Save new time
+          </Button>
+        </form>
+      )}
       {noShowChargedAt && !noShowChargeError && noShowChargeAmountPence != null && (
         <p className="text-sm text-ws-green">
           No-show fee of {fmtGBP(noShowChargeAmountPence)} charged on{" "}

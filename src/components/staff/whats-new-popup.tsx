@@ -18,12 +18,14 @@ const KIND_STYLE: Record<ReleaseEntryKind, string> = {
   fixed: "border-[#5a4218] bg-[#3a2c14] text-[#ffb020]",
 };
 
-export function WhatsNewPopup() {
+export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
   const [open, setOpen] = useState(false);
   const release = latestRelease();
 
   useEffect(() => {
     if (!release) return;
+    // Nothing in it is new to a garage that joined after it.
+    if (garageSince && release.date <= garageSince.slice(0, 10)) return;
     let seen: string | null = null;
     try {
       seen = localStorage.getItem(SEEN_KEY);
@@ -34,7 +36,7 @@ export function WhatsNewPopup() {
     // Small delay so the popup never competes with the page paint.
     const t = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(t);
-  }, [release]);
+  }, [release, garageSince]);
 
   function dismiss() {
     try {
