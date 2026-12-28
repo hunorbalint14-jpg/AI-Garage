@@ -27,6 +27,7 @@ export const ENV_VARS: EnvVar[] = [
   // ── Payments (Stripe) ─────────────────────────────────────────────────────
   { name: "STRIPE_SECRET_KEY", level: "feature", group: "Payments (Stripe)", ifMissing: "Checkout, deposits and refunds all fail." },
   { name: "STRIPE_WEBHOOK_SECRET", level: "feature", group: "Payments (Stripe)", ifMissing: "Webhook handler returns 500 → payments are never confirmed (invoices stay unpaid)." },
+  { name: "STRIPE_PLATFORM_WEBHOOK_SECRET", level: "feature", group: "Payments (Stripe)", ifMissing: "Stripe's messages about our own account are refused → AI top-ups and plan changes only land when the owner opens Billing." },
   { name: "STRIPE_TENANT_PRICE_PRO_MONTHLY", level: "feature", group: "Payments (Stripe)", ifMissing: "Tenant Pro monthly checkout can't price (must be the Stripe Price for £49/mo)." },
   { name: "STRIPE_TENANT_PRICE_PRO_ANNUAL", level: "feature", group: "Payments (Stripe)", ifMissing: "Tenant Pro annual checkout can't price (must be the Stripe Price for £490/yr)." },
   { name: "STRIPE_TENANT_PRICE_GROWTH_MONTHLY", level: "feature", group: "Payments (Stripe)", ifMissing: "Tenant Growth monthly checkout can't price (must be the Stripe Price for £149/mo)." },

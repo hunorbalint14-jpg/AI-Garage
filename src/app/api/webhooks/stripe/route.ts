@@ -33,8 +33,20 @@ function must<R extends { error: { message: string } | null }>(what: string, res
   return result;
 }
 
+/** Garages' accounts and our own account are two Stripe endpoints, each signing with its own secret. */
+function verifiedEvent(body: string, sig: string, connectSecret: string): Stripe.Event {
+  const platformSecret = process.env.STRIPE_PLATFORM_WEBHOOK_SECRET;
+  try {
+    return stripe.webhooks.constructEvent(body, sig, connectSecret);
+  } catch (err) {
+    if (!platformSecret) throw err;
+    return stripe.webhooks.constructEvent(body, sig, platformSecret);
+  }
+}
+
 // Stripe Connect + invoice pay webhook handler. Verifies the signature
-// against STRIPE_WEBHOOK_SECRET, then routes the event:
+// against STRIPE_WEBHOOK_SECRET (garages' accounts) or
+// STRIPE_PLATFORM_WEBHOOK_SECRET (our own account), then routes the event:
 //
 // - account.updated → keep our charges/payouts/details flags in sync
 // - checkout.session.completed → mark the invoice paid (Checkout success)
@@ -56,7 +68,7 @@ export async function POST(request: NextRequest) {
   const body = await request.text();
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, sig, secret);
+    event = verifiedEvent(body, sig, secret);
   } catch (err) {
     console.error("[stripe-webhook] signature verification failed", {
       message: err instanceof Error ? err.message : String(err),
