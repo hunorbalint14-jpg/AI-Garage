@@ -44,6 +44,11 @@ function NavChips({ item }: { item: NavItem }) {
 
 type Location = { id: string; slug: string; name: string; live_at: string | null };
 
+// Runs when a tab becomes the selected one, so it isn't left off the screen's edge.
+function scrollIntoStrip(tab: HTMLAnchorElement | null) {
+  tab?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
 export function StaffShell({
   brandColor,
   orgRole,
@@ -210,15 +215,15 @@ export function StaffShell({
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1 truncate font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
-                <span className="truncate">{orgName}</span>
-                {multiBranch && currentBranchName && (
+                {multiBranch && currentBranchName ? (
                   <>
-                    <span aria-hidden>·</span>
                     <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: brandColor }} />
                     <span className="truncate font-semibold text-[#e6e8eb]">
                       {currentBranchName}
                     </span>
                   </>
+                ) : (
+                  <span className="truncate">{orgName}</span>
                 )}
               </div>
               <div className="flex items-center gap-1 truncate text-[15px] font-bold leading-tight">
@@ -246,6 +251,7 @@ export function StaffShell({
             return (
               <Link
                 key={s.key}
+                ref={isActive ? scrollIntoStrip : undefined}
                 href={s.href}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap"
                 style={
