@@ -20,7 +20,7 @@ function serverActionExports(relPath: string): string[] {
 describe("server action surface", () => {
   it("the public quote page exposes only the token-checked actions", () => {
     expect(serverActionExports("src/app/quote/[slug]/actions.ts")).toEqual(
-      ["approveQuote", "declineAndRebook", "declineQuote"],
+      ["approveQuote", "askQuoteQuestion", "declineAndRebook", "declineQuote"],
     );
   });
 

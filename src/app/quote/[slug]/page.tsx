@@ -6,6 +6,8 @@ import { getActiveFinanceConfig } from "@/lib/finance";
 import { logAudit } from "@/lib/audit";
 import { readDepositMinTotal } from "@/lib/settings-writes";
 import { noVatLabel } from "@/lib/quote-service-shared";
+import { QuoteQuestion } from "@/components/quote-question";
+import { askQuoteQuestion } from "./actions";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
@@ -262,8 +264,10 @@ export default async function QuotePage({
           depositPct={Number(org?.quote_deposit_pct ?? 0)}
           depositMinTotal={depositMinTotal}
           vatRate={Number(quote.vat_rate)}
-          showRebookCta={true}
+          beforeWork={isStandalone}
         />
+
+        <QuoteQuestion garageName={garageName} phone={org?.phone ?? null} send={askQuoteQuestion.bind(null, slug, token ?? "")} />
 
         <p className="text-center text-xs text-slate-500">
           Quote expires {new Date(quote.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.{" "}

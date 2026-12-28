@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { applyApprovedItems, notifyQuoteDecision, whyNotAdded } from "@/lib/quote-apply";
+import { sendQuoteQuestion, type AskResult } from "@/lib/quote-question";
 import { getQuoteVatRate } from "@/lib/quote-service";
 import { computeTotals } from "@/lib/quote-service-shared";
 import { bankQuoteLines } from "@/lib/deferred-work";
@@ -61,6 +62,13 @@ async function vehicleRegForQuote(source: "job" | "standalone", quoteId: string,
   if (!jobId) return null;
   const { data } = await admin.from("jobs").select("vehicle:vehicles(registration)").eq("id", jobId).maybeSingle();
   return (data as { vehicle: { registration: string | null } | null } | null)?.vehicle?.registration ?? null;
+}
+
+export async function askQuoteQuestionAsOwner(quoteId: string, question: string): Promise<AskResult> {
+  const { customer } = await getPortalContext();
+  if (!customer) return { error: "We couldn't find your account." };
+  const quote = await requireOwnedQuote(customer.id, quoteId);
+  return sendQuoteQuestion(quote.id, question);
 }
 
 export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApproveResult> {
