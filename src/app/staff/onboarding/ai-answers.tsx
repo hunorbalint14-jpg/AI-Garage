@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Sparkles } from "lucide-react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
-import { saveOnboarding } from "./actions";
+import { onBrand } from "@/components/staff/setup-copilot/proposal-card";
+import { loadAiAnswers, saveOnboarding } from "./actions";
 import {
   type AiProfileAnswers,
   SPECIALISM_OPTIONS,
@@ -13,70 +13,96 @@ import {
   DIAGNOSTIC_OPTIONS,
   BOOKING_PREFERENCE_OPTIONS,
 } from "@/lib/ai-profile-shared";
-import { onBrandColor } from "@/lib/brand-color";
 
 const inputCls =
   "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
 
-export function OnboardingForm({
-  orgName,
-  brandColor,
-  initial,
-  brief,
-  isEdit,
-}: {
-  orgName: string;
-  brandColor: string;
-  initial: AiProfileAnswers;
-  /** The current Claude-generated brief (read-only preview); null until first save. */
-  brief: string | null;
-  isEdit: boolean;
-}) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [a, setA] = useState<AiProfileAnswers>(initial);
+/** The keys whose value differs, so a save never overwrites what the chat has recorded since. */
+function changedAnswers(before: AiProfileAnswers, after: AiProfileAnswers): Partial<AiProfileAnswers> {
+  return Object.fromEntries(
+    Object.entries(after).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k as keyof AiProfileAnswers])),
+  );
+}
 
-  const set = <K extends keyof AiProfileAnswers>(k: K, v: AiProfileAnswers[K]) =>
-    setA((p) => ({ ...p, [k]: v }));
+// "Your answers" in the setup copilot: everything the AI has been told about the
+// garage on one page, to change one thing quickly or when the chat isn't available.
+export function AiAnswers({
+  brandColor,
+  visible,
+  saveLabel = "Save",
+  savedText = "Saved.",
+  onSaved,
+}: {
+  brandColor: string;
+  /** Kept mounted while the chat shows, so half-typed answers survive. */
+  visible: boolean;
+  saveLabel?: string;
+  savedText?: string;
+  onSaved?: () => void;
+}) {
+  const [saving, startSave] = useTransition();
+  const [loading, startLoad] = useTransition();
+  const pending = saving || loading;
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ answers: AiProfileAnswers; brief: string | null } | null>(null);
+  const [draft, setDraft] = useState<AiProfileAnswers | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+
+  const load = useEffectEvent(() => {
+    // Unsaved edits stay; otherwise pick up what the chat has recorded.
+    if (saved && draft && Object.keys(changedAnswers(saved.answers, draft)).length > 0) return;
+    startLoad(async () => {
+      const res = await loadAiAnswers();
+      if ("error" in res) return setError(res.error);
+      setError(null);
+      setSaved(res);
+      setDraft(res.answers);
+    });
+  });
+  useEffect(() => {
+    if (visible) load();
+  }, [visible]);
+
+  if (!visible) return null;
+  if (!saved || !draft) {
+    return error ? (
+      <p role="alert" className="mt-6 text-sm text-red-400">{error}</p>
+    ) : (
+      <div className="mt-6 flex items-center gap-2 text-xs text-ws-text-3">
+        <AigSpinner className="h-3.5 w-3.5" /> Loading your answers…
+      </div>
+    );
+  }
+
+  const a = draft;
+  const brief = saved.brief;
+  const set = <K extends keyof AiProfileAnswers>(k: K, v: AiProfileAnswers[K]) => {
+    setJustSaved(false);
+    setDraft((p) => p && { ...p, [k]: v });
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!saved || !draft) return;
     setError(null);
-    startTransition(async () => {
-      const res = await saveOnboarding(a);
-      if ("error" in res) setError(res.error);
-      else {
-        // Hard navigation so the dashboard shell loads cleanly from a fresh
-        // document (this page is shell-bypassed; RSC nav out of it can glitch).
-        window.location.assign("/staff");
-      }
+    startSave(async () => {
+      const res = await saveOnboarding(changedAnswers(saved.answers, draft));
+      if ("error" in res) return setError(res.error);
+      setSaved(res);
+      setDraft(res.answers);
+      setJustSaved(true);
+      onSaved?.();
     });
   }
 
   return (
-    <div className="min-h-screen bg-[#0e1014] text-[#e6e8eb] dark">
-      <div className="mx-auto max-w-2xl px-5 py-10">
-        <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
-          <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
-          {orgName}
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {isEdit ? "Edit your AI setup" : "Let's set up your AI assistant"}
-        </h1>
-        <p className="mt-1.5 text-sm text-[#9aa1ad]">
-          Four questions about {orgName}, so messages written by AI sound like you and only offer what you
-          actually do. You can change your answers later in Settings.
-        </p>
-
+    <>
         {brief && brief.trim() && (
           <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <div className="mb-2 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
-              <Sparkles className="h-3 w-3" style={{ color: brandColor }} />
-              Current AI brief
-            </div>
+            <p className="mb-2 text-sm font-medium">How your AI describes you</p>
             <p className="whitespace-pre-line text-sm leading-relaxed text-[#c2c7cf]">{brief.trim()}</p>
             <p className="mt-3 text-xs text-ws-text-3">
-              Auto-generated from your answers below and used by every AI feature. Save to regenerate it.
+              Written from your answers below and used by every AI feature. It&apos;s rewritten when you save.
             </p>
           </div>
         )}
@@ -101,7 +127,7 @@ export function OnboardingForm({
 
           <Field label="Tone of voice for customer messages">
             <select className={inputCls} value={a.tone} disabled={pending} onChange={(e) => set("tone", e.target.value)}>
-              {TONE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+              {withCurrent(TONE_OPTIONS, a.tone).map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </Field>
 
@@ -132,7 +158,7 @@ export function OnboardingForm({
               </Field>
               <Field label="How should customers book?">
                 <select className={inputCls} value={a.bookingPreference} disabled={pending} onChange={(e) => set("bookingPreference", e.target.value)}>
-                  {BOOKING_PREFERENCE_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
+                  {withCurrent(BOOKING_PREFERENCE_OPTIONS, a.bookingPreference).map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
               </Field>
               <Field label="What do you like to promote? (optional)">
@@ -158,24 +184,27 @@ export function OnboardingForm({
             </div>
           </details>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+          {justSaved && <p role="status" className="text-sm text-[#c2c7cf]">{savedText}</p>}
 
           <div className="sticky bottom-0 -mx-5 border-t border-[#2a2f37] bg-[#0e1014]/95 px-5 py-4 backdrop-blur">
             <button
               type="submit"
               disabled={pending}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-              style={{ backgroundColor: brandColor, color: onBrandColor(brandColor) }}
+              style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
             >
-              {pending && <AigSpinner />}
-              {pending ? "Generating your AI assistant…" : isEdit ? "Save & regenerate" : "Finish setup & enter dashboard"}
+              {saving && <AigSpinner />}
+              {saving ? "Saving…" : saveLabel}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </>
   );
 }
+
+// The chat can record an answer in the owner's own words, which isn't in the list.
+const withCurrent = (options: string[], value: string) => (options.includes(value) ? options : [value, ...options]);
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

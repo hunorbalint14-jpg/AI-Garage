@@ -379,9 +379,9 @@ export const ASSIST_KB: KbEntry[] = [
       "For a limited company or LLP it can look the company up on Companies House. The owner picks their company from the matches, and its registered name and office go on a card to apply.",
       "While the garage isn't live, opening hours, bays, the MOT arrangement and the AI profile save straight away with an Undo button. Business and VAT details, prices, quote rules and new branches always wait for the owner to press Apply. Once any branch is live, every change waits for Apply.",
       "Team invites are drafted on a card and each one is only emailed when the owner presses its Send. Stripe, accounting, the logo upload and the customer import are buttons the owner presses when ready, and the chat picks up again when they come back.",
-      "'Use the forms instead' opens the step-by-step forms, and 'Skip to dashboard' leaves the setup for later. To open the chat again, the owner goes to Settings → Business and presses 'Edit AI setup' under AI assistant. An unfinished chat carries on where it stopped; a finished one starts again.",
+      "'Your answers' at the top of the page shows the AI questions as one form, for changing one thing quickly, and 'Skip to dashboard' leaves the setup for later. After the first setup, the owner goes to Settings → Business and presses 'Edit AI setup' under AI assistant. That opens 'Your answers', and 'Guided chat' beside it opens the chat. An unfinished chat carries on where it stopped; a finished one starts again.",
       "A branch added later has its own short setup chat: Settings → Locations → Guided setup.",
-      "If the chat shows 'Sorry, I couldn't answer', try again, use the forms, or ask this assistant: the owner can ask it for any step that was skipped or didn't work.",
+      "If the chat shows 'Sorry, I couldn't answer', try again, or ask this assistant: the owner can ask it for any step that was skipped or didn't work.",
     ].join("\n"),
   },
   {

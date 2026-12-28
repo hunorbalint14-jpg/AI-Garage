@@ -75,7 +75,7 @@ export const FEATURE_FLAGS = {
   setup_copilot: {
     label: "Setup copilot",
     description:
-      "First-login setup as a chat (Phase 1): the copilot asks plain questions and turns answers into settings changes. Hours, bays, MOT arrangement and the AI profile save straight away with Undo while the branch is prelive; VAT and business structure always wait for the owner's Apply. Also lets the owner ask the support assistant to change settings, and guides them through setting up a branch added later; once any branch is live, every change waits for Apply. Off = owners get the existing AI setup survey.",
+      "First-login setup as a chat (Phase 1): the copilot asks plain questions and turns answers into settings changes. Hours, bays, MOT arrangement and the AI profile save straight away with Undo while the branch is prelive; VAT and business structure always wait for the owner's Apply. Also lets the owner ask the support assistant to change settings, and guides them through setting up a branch added later; once any branch is live, every change waits for Apply. Off = the same page shows only the AI questions, as a form.",
     default: false,
   },
 } as const satisfies Record<string, FeatureFlagDef>;

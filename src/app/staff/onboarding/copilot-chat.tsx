@@ -17,11 +17,12 @@ import {
   skipCopilotInvite,
   type CopilotActionResult,
 } from "./copilot-actions";
+import { AiAnswers } from "./ai-answers";
 
 // First-run setup as a chat (setup_copilot flag). The copilot asks questions;
 // each answer becomes a card. Auto-tier cards arrive already saved with Undo;
-// confirm-tier cards wait for Apply. The forms stay one link away. With `branch`
-// it is the shorter chat that sets up a branch added later.
+// confirm-tier cards wait for Apply. "Your answers" is the AI questions as one
+// form. With `branch` it is the shorter chat that sets up a branch added later.
 
 export function CopilotChat({
   orgName,
@@ -31,6 +32,9 @@ export function CopilotChat({
   initialProposals,
   resumeOnLoad = false,
   branch,
+  onboarded = false,
+  chatAvailable = true,
+  openChat = true,
 }: {
   orgName: string;
   brandColor: string;
@@ -41,7 +45,14 @@ export function CopilotChat({
   resumeOnLoad?: boolean;
   /** Setting up this later branch rather than the whole garage. */
   branch?: { id: string; name: string };
+  /** Been through setup before, so the chat doesn't start by itself. */
+  onboarded?: boolean;
+  /** False = setup_copilot is off, so only the answers show. */
+  chatAvailable?: boolean;
+  /** Open on the chat rather than the answers. */
+  openChat?: boolean;
 }) {
+  const [view, setView] = useState<"chat" | "answers">(chatAvailable && openChat ? "chat" : "answers");
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>(initialTranscript);
   const [proposals, setProposals] = useState<Proposal[]>(initialProposals);
@@ -94,7 +105,7 @@ export function CopilotChat({
 
   // The copilot speaks first in a brand-new chat, and again when the owner is
   // back from a hand-off (Stripe, accounting, the import).
-  const kickoff = initialTranscript.length === 0 ? "start" : resumeOnLoad ? "resume" : null;
+  const kickoff = !chatAvailable ? null : resumeOnLoad ? "resume" : initialTranscript.length === 0 && !onboarded ? "start" : null;
   useEffect(() => {
     // Drop ?handoff=… so a reload doesn't look like another return.
     // A branch's chat keeps its ?branch= so a reload comes back to it.
@@ -107,7 +118,7 @@ export function CopilotChat({
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [transcript, proposals, busy]);
+  }, [transcript, proposals, busy, view]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -160,12 +171,13 @@ export function CopilotChat({
     startCard(async () => {
       const res = await skipCopilotSetup();
       if ("error" in res) setError(res.error);
-      // Hard navigation, as in the survey form: this page is shell-bypassed and
+      // Hard navigation: this page is shell-bypassed and
       // RSC navigation out of it can glitch.
       else window.location.assign("/staff");
     });
   }
 
+  const notStarted = onboarded && transcript.length === 0 && !busy;
   const byId = new Map(proposals.map((p) => [p.id, p]));
 
   return (
@@ -175,7 +187,9 @@ export function CopilotChat({
           <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
           {orgName}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">Let&apos;s set up {branch?.name ?? orgName}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {onboarded ? "Edit your AI setup" : <>Let&apos;s set up {branch?.name ?? orgName}</>}
+        </h1>
         {branch ? (
           <p className="mt-1.5 text-sm text-[#9aa1ad]">
             A few questions about this branch only. Your other branches don&apos;t change, and automatic messages to its
@@ -190,17 +204,64 @@ export function CopilotChat({
           </p>
         ) : (
           <p className="mt-1.5 text-sm text-[#9aa1ad]">
-            Answer a few questions and I&apos;ll fill in your settings as we go. Nothing is sent to customers until you go
-            live.{" "}
-            <a href="/staff/onboarding?mode=forms" className="underline hover:text-[#e6e8eb]">
-              Use the forms instead
-            </a>
-            {" · "}
-            <button type="button" onClick={skip} disabled={cardPending} className="underline hover:text-[#e6e8eb]">
-              Skip to dashboard
-            </button>
+            {view === "answers" ? (
+              <>
+                These answers make messages written by AI sound like you and only offer what you actually do.
+              </>
+            ) : onboarded ? (
+              <>Answer questions and I&apos;ll fill in your settings as we go.</>
+            ) : (
+              <>
+                Answer a few questions and I&apos;ll fill in your settings as we go. Nothing is sent to customers until
+                you go live.
+              </>
+            )}{" "}
+            {onboarded ? (
+              <a href="/staff/settings" className="underline hover:text-[#e6e8eb]">
+                Back to Settings
+              </a>
+            ) : chatAvailable ? (
+              <button type="button" onClick={skip} disabled={cardPending} className="underline hover:text-[#e6e8eb]">
+                Skip to dashboard
+              </button>
+            ) : null}
           </p>
         )}
+
+        {chatAvailable && !branch && (
+          <div className="mt-5 flex gap-2" role="group" aria-label="How to set up">
+            {(["chat", "answers"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                disabled={busy || cardPending}
+                onClick={() => setView(v)}
+                className={
+                  "rounded-full border px-3 py-1.5 text-sm disabled:opacity-50 " +
+                  (view === v ? "border-white/70 bg-white/[0.14] text-white" : "border-white/15 text-[#e6e8eb] hover:border-white/40")
+                }
+              >
+                {v === "chat" ? "Guided chat" : "Your answers"}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!branch && (
+          <AiAnswers
+            brandColor={brandColor}
+            visible={view === "answers"}
+            {...(onboarded
+              ? {}
+              : chatAvailable
+                ? { savedText: "Saved. Carry on in the guided chat, or skip to your dashboard." }
+                : { saveLabel: "Finish setup and open dashboard", onSaved: () => window.location.assign("/staff") })}
+          />
+        )}
+
+        {/* Hidden rather than removed, so prices typed on a card aren't lost. */}
+        <div className={view === "chat" ? "flex flex-1 flex-col" : "hidden"}>
 
         <div className="mt-6 flex flex-1 flex-col gap-3" aria-live="polite">
           {transcript.map((t, i) => (
@@ -249,12 +310,28 @@ export function CopilotChat({
               <AigSpinner className="h-3.5 w-3.5" /> Thinking…
             </div>
           )}
+          {notStarted && (
+            <div className="rounded-xl border border-white/12 bg-white/[0.02] p-4">
+              <p className="text-sm text-[#c2c7cf]">
+                The chat goes through setup with you, from VAT and opening hours to prices, team and card payments. It
+                skips what&apos;s already set.
+              </p>
+              <button
+                type="button"
+                onClick={() => void send("")}
+                className="mt-3 rounded-lg px-4 py-2.5 text-sm font-semibold"
+                style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
+              >
+                Start guided chat
+              </button>
+            </div>
+          )}
           <div ref={bottom} />
         </div>
 
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
-        {finished ? (
+        {notStarted ? null : finished ? (
           <button
             type="button"
             onClick={() => window.location.assign("/staff")}
@@ -288,6 +365,7 @@ export function CopilotChat({
             </button>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

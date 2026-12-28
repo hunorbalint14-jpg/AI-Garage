@@ -83,7 +83,7 @@ export const SETUP_COPILOT_MODEL = "claude-opus-5-5";
 // couple of proposals before the reply.
 const MAX_TOOL_ROUNDS = 5;
 // Keep a runaway conversation bounded: past this many stored messages the
-// owner is pointed at the forms instead.
+// owner is pointed at Settings instead.
 const MAX_STORED_MESSAGES = 160;
 
 const SYSTEM = `You are the setup copilot for AI Garage, software for UK garages. You are talking to the owner of a garage that has just signed up, in their first session. Your job is to set up their account by asking specific questions and recording the answers with your tools, the way an onboarding specialist would on a call.
@@ -575,7 +575,7 @@ export async function saveSession(
 // State the model reads
 // ---------------------------------------------------------------------------
 
-async function readAiProfile(admin: Admin, organizationId: string): Promise<{ profile: AiProfileAnswers | null; brief: string | null }> {
+export async function readAiProfile(admin: Admin, organizationId: string): Promise<{ profile: AiProfileAnswers | null; brief: string | null }> {
   const { data } = await admin.from("organizations").select("ai_profile, ai_brief").eq("id", organizationId).maybeSingle();
   const row = data as { ai_profile: AiProfileAnswers | null; ai_brief: string | null } | null;
   return { profile: row?.ai_profile ?? null, brief: row?.ai_brief ?? null };
@@ -1008,7 +1008,7 @@ const FINISHED_FALLBACK =
   "That's the essentials done. Still to do on your setup checklist: any services and prices you haven't added, inviting your team, card payments through Stripe, your logo and importing customers, plus connecting Xero, QuickBooks or Sage if you use them. The dashboard checklist links to each one.";
 const BRANCH_FINISHED_FALLBACK =
   "That's this branch ready to use. You can change anything in Settings while you're switched to it. Automatic messages to its customers stay off until you press Go live for it.";
-const CANNED_ERROR = "Sorry, I couldn't answer just then. Try again, or use the forms instead.";
+const CANNED_ERROR = "Sorry, I couldn't answer just then. Try again, or leave it for now and finish setup later.";
 
 /**
  * The conversation with a prompt-cache breakpoint on its last block, so each
@@ -1038,7 +1038,7 @@ export async function runCopilotTurn(
 ): Promise<TurnResult> {
   if (session.completed_at) return { error: "Setup is already finished." };
   if (session.messages.length >= MAX_STORED_MESSAGES) {
-    return { error: "This chat is getting long. Use the forms instead to finish setup." };
+    return { error: "This chat is getting long. You can finish the rest in Settings." };
   }
   try {
     await assertAiAllowance({ organizationId: ctx.organization.id, feature: "setup_copilot" });
@@ -1517,7 +1517,7 @@ This staff member is the garage's owner, so when they ask you to change a settin
 - Team: to invite people, ask for each person's name, email address and job, then call draft_team_invites with a role for each (mechanic or technician: mechanic; front desk: receptionist; workshop or site manager: manager; partner who runs things with them: admin; their outside accountant or bookkeeper: accountant). Only use email addresses exactly as they typed them. Say the invites are drafted and nothing is emailed until they press Send on each one; never say it's done.
 - Card payments, accounting, logo and customer import: when they ask to connect, set up or add one, call offer_handoff with target stripe, accounting (with the provider they use: xero, quickbooks or sage), logo or import, instead of pointing them to Settings. It puts a button on the card; say what the button does. For Stripe, say Stripe will ask for their ID and bank details. The help notes say these live in Settings → Integrations; that's still true, but give the owner the button rather than only the directions. For example, "I want to take card payments" or "Can you connect Xero?" means call offer_handoff.
 - If a step failed before, look at get_current_settings, then offer the card again. If it still fails, say what went wrong and suggest raising a ticket.
-- To go through the whole guided setup again, they press "Edit AI setup" in Settings → Business, under AI assistant.
+- To go through the whole guided setup again, they press "Edit AI setup" in Settings → Business, under AI assistant, then "Guided chat".
 - You can't change anything else (one-off closed days, an existing team member's role, going live). Say plainly you can't set it from here, and say where in the app they do it: a closed day or special hours for one date is a special day in Settings → Business. Don't ask for details of a change you can't make.
 - Notes in square brackets such as [Card, waiting for Apply: ...] in earlier messages were added by the app to show what happened to a card. Never write one yourself.
 A reply with a card still ends with the SOURCES line.`;

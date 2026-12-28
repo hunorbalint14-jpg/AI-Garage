@@ -22,7 +22,7 @@ type InvoiceRow = {
 };
 
 // Shape returned by the revenue_stats SQL function (see migration
-// 20260610100000_revenue_stats.sql). Aggregates are computed in the database
+// 20261228170000_revenue_owed.sql). Aggregates are computed in the database
 // so they stay exact at any invoice volume.
 type RevenueStats = {
   revenue_this_month: number;
@@ -135,6 +135,8 @@ export default async function RevenuePage({
     sent: "blue",
     paid: "green",
     overdue: "red",
+    part_refunded: "amber",
+    refunded: "purple",
   };
 
   return (
@@ -183,7 +185,7 @@ export default async function RevenuePage({
                 <tbody>
                   {recentInvoices.map((inv) => {
                     const computedStatus =
-                      inv.status !== "paid" && new Date(inv.due_at) < now ? "overdue" : inv.status;
+                      inv.status === "sent" && new Date(inv.due_at) < now ? "overdue" : inv.status;
                     return (
                       <tr key={inv.id} className="border-t">
                         <td className="px-3 py-2">
@@ -194,7 +196,7 @@ export default async function RevenuePage({
                         <td className="px-3 py-2 text-right tabular-nums font-medium">{fmt(inv.total)}</td>
                         <td className="px-3 py-2">
                           <WorkshopBadge tone={STATUS_TONE[computedStatus] ?? "neutral"}>
-                            {computedStatus}
+                            {computedStatus.replace(/_/g, " ")}
                           </WorkshopBadge>
                         </td>
                       </tr>
