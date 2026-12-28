@@ -74,6 +74,8 @@ const LIMITERS = {
   // (scope "global"), so the widget can't be used to text one number
   // repeatedly at the platform's expense.
   bookingSms: makeLimiter("bookingSms", 3, "86400 s"),
+  // Questions about a quote (per quote): each one emails the whole branch.
+  quoteQuestion: makeLimiter("quoteQuestion", 5, "3600 s"),
   // Account creation (per IP). Garage sign-up makes an auth user, an org, a
   // branch and a Stripe-ready tenant, and both forms send a confirmation
   // email, so a script mustn't be able to loop them (AI Scan #73).

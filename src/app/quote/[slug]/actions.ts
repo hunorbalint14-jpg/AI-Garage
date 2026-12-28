@@ -16,6 +16,7 @@ import { recordQuoteAuthorisation } from "@/lib/work-auth";
 // Post-authorisation steps live in a plain lib module: every export of this
 // public "use server" file is callable by anyone (AI Scan alert #4).
 import { applyApprovedItems, notifyQuoteDecision, whyNotAdded } from "@/lib/quote-apply";
+import { sendQuoteQuestion, type AskResult } from "@/lib/quote-question";
 
 // Requester identity for the authorisation artefact (#503): first hop of
 // x-forwarded-for (Vercel) + the user agent. Best-effort.
@@ -40,6 +41,12 @@ async function depositPctForApproval(
 ): Promise<number> {
   if (!org || !(Number(org.quote_deposit_pct ?? 0) > 0)) return 0;
   return depositPctForTotal(org.quote_deposit_pct, await readDepositMinTotal(admin, org.id), approvedTotal);
+}
+
+export async function askQuoteQuestion(slug: string, token: string, question: string): Promise<AskResult> {
+  const verify = await verifyQuoteAccess(slug, token, ["pending"]);
+  if (!verify.ok) return { error: "This quote is no longer open. Please call the garage." };
+  return sendQuoteQuestion(verify.quote.id, question);
 }
 
 // ---------------------------------------------------------------------------

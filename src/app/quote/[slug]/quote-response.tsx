@@ -31,7 +31,7 @@ export function QuoteResponse({
   depositPct: orgDepositPct,
   depositMinTotal = null,
   vatRate = DEFAULT_VAT_RATE,
-  showRebookCta = true,
+  beforeWork,
 }: {
   slug: string;
   token: string;
@@ -42,7 +42,8 @@ export function QuoteResponse({
   depositMinTotal?: number | null;
   /** The quote row's vat_rate (percent) — keeps the partial-approval preview on the same rate the server will charge. */
   vatRate?: number;
-  showRebookCta?: boolean;
+  /** The quote came before any work, so there is no job to carry on with. */
+  beforeWork: boolean;
 }) {
   const [stage, setStage] = useState<Stage>("idle");
   const confirm = useConfirm();
@@ -57,7 +58,7 @@ export function QuoteResponse({
   // All items selected by default — partial approval is opt-out, not opt-in.
   const [selectedIds, setSelectedIds] = useState<string[]>(() => items.map((it) => it.id));
 
-  const { total: selectedTotal } = useMemo(() => {
+  const { subtotal, vat, total: selectedTotal } = useMemo(() => {
     const set = new Set(selectedIds);
     return computeTotals(items.filter((it) => set.has(it.id)), vatRate);
   }, [items, selectedIds, vatRate]);
@@ -91,7 +92,9 @@ export function QuoteResponse({
       description:
         depositPct > 0
           ? `A ${depositPct}% deposit (${formatGBP(depositAmount)}) is payable now — you'll be taken to the payment page.`
-          : "The work will be added to your job and invoiced when complete.",
+          : beforeWork
+            ? "The garage will get in touch to arrange a time. You pay when the work is done."
+            : "The work will be added to your job and invoiced when complete.",
       confirmLabel: partial ? "Approve items" : "Approve quote",
     });
     if (!ok) return;
@@ -132,10 +135,11 @@ export function QuoteResponse({
 
   async function handleRebook() {
     const ok = await confirm({
-      title: "Book this work separately?",
-      description:
-        "Skips it for now — you'll be taken to the booking page to pick a time that suits you.",
-      confirmLabel: "Book separately",
+      title: beforeWork ? "Book a time for this work?" : "Book this work separately?",
+      description: beforeWork
+        ? "You'll be taken to the booking page to pick a time that suits you."
+        : "Skips it for now — you'll be taken to the booking page to pick a time that suits you.",
+      confirmLabel: beforeWork ? "Pick a time" : "Book separately",
     });
     if (!ok) return;
     setError(null);
@@ -157,7 +161,9 @@ export function QuoteResponse({
         <Check className="h-10 w-10 mx-auto text-green-600 mb-2" />
         <h2 className="text-lg font-semibold">Quote approved</h2>
         <p className="text-sm text-slate-600 mt-1">
-          We&rsquo;ll continue with the work and let you know when it&rsquo;s ready. Payment will be requested when the job is complete.
+          {beforeWork
+            ? "Thank you. We’ll get in touch to arrange a time for the work. You pay when it’s done."
+            : "We’ll continue with the work and let you know when it’s ready. Payment will be requested when the job is complete."}
         </p>
       </section>
     );
@@ -169,7 +175,9 @@ export function QuoteResponse({
         <X className="h-10 w-10 mx-auto text-slate-600 mb-2" />
         <h2 className="text-lg font-semibold">Quote declined</h2>
         <p className="text-sm text-slate-600 mt-1">
-          Thanks for letting us know. We won&rsquo;t do the extra work — your job will be completed as originally booked.
+          {beforeWork
+            ? "Thanks for letting us know. Get in touch if you change your mind."
+            : "Thanks for letting us know. We won’t do the extra work — your job will be completed as originally booked."}
         </p>
       </section>
     );
@@ -262,10 +270,18 @@ export function QuoteResponse({
               );
             })}
           </ul>
-          <div className="mt-3 pt-3 border-t text-sm flex justify-between font-semibold">
-            <span>Selected total (inc. VAT)</span>
-            <span className="tabular-nums" style={{ color: primaryColor }}>{formatGBP(selectedTotal)}</span>
-          </div>
+          <dl className="mt-3 pt-3 border-t text-sm grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
+            {vat > 0 && (
+              <>
+                <dt className="text-slate-500">Subtotal</dt>
+                <dd className="text-right">{formatGBP(subtotal)}</dd>
+                <dt className="text-slate-500">VAT ({vatRate}%)</dt>
+                <dd className="text-right">{formatGBP(vat)}</dd>
+              </>
+            )}
+            <dt className="font-semibold">{allSelected ? "Total" : "Total for ticked items"}</dt>
+            <dd className="text-right font-semibold" style={{ color: primaryColor }}>{formatGBP(selectedTotal)}</dd>
+          </dl>
         </div>
       )}
 
@@ -306,19 +322,19 @@ export function QuoteResponse({
             ? `✓ Approve & pay ${depositPct}% deposit (${formatGBP(depositAmount)})`
             : items.length > 1 && !allSelected
               ? `✓ Approve ${selectedIds.length} item${selectedIds.length === 1 ? "" : "s"}`
-              : "✓ Approve & continue work"}
+              : beforeWork
+                ? "✓ Approve quote"
+                : "✓ Approve & continue work"}
       </button>
 
-      {showRebookCta && (
-        <button
-          type="button"
-          onClick={handleRebook}
-          disabled={pending}
-          className="w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-700 disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          <Calendar className="h-4 w-4" /> Skip for now — book a separate appointment
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={handleRebook}
+        disabled={pending}
+        className="w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-700 disabled:opacity-50 flex items-center justify-center gap-2"
+      >
+        <Calendar className="h-4 w-4" /> {beforeWork ? "Book a time online instead" : "Skip for now — book a separate appointment"}
+      </button>
 
       <button
         type="button"
@@ -326,7 +342,7 @@ export function QuoteResponse({
         disabled={pending}
         className="w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-500 disabled:opacity-50"
       >
-        Decline — don&rsquo;t do the extra work
+        {beforeWork ? "Decline this quote" : "Decline — don’t do the extra work"}
       </button>
 
       {error && <p className="text-sm text-red-600 text-center">{error}</p>}

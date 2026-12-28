@@ -6,6 +6,7 @@ import { getPortalContext, requireOwnedInvoice } from "@/lib/portal-auth";
 import { getActiveFinanceConfig } from "@/lib/finance";
 import { outstandingOf } from "@/lib/allocation";
 import { AnimatedBackground } from "@/components/animated-background";
+import { PhoneLink } from "@/components/phone-link";
 import { SpreadTheCostCard } from "@/components/finance/spread-the-cost-card";
 import { CustomerSignOutButton } from "../../dashboard/sign-out-button";
 import { startInvoiceFinance } from "./finance-actions";
@@ -155,23 +156,23 @@ export default async function CustomerInvoicePage({
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden backdrop-blur-sm">
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-sm">
+          <table className="w-full text-sm">
             <thead className="border-b border-white/10">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Description</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Type</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Qty</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Total</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
-                <tr><td colSpan={4} className="px-4 py-4 text-center text-gray-500 text-sm">No line items</td></tr>
+                <tr><td colSpan={3} className="px-4 py-4 text-center text-gray-500 text-sm">No line items</td></tr>
               ) : items.map((it) => (
                 <tr key={it.id} className="border-t border-white/5">
-                  <td className="px-4 py-3">{it.description}</td>
-                  <td className="px-4 py-3 capitalize text-gray-400">{it.type}</td>
+                  <td className="px-4 py-3">
+                    {it.description}
+                    <span className="block text-xs capitalize text-gray-400">{it.type}</span>
+                  </td>
                   <td className="px-4 py-3 text-right tabular-nums">{it.quantity}</td>
                   <td className="px-4 py-3 text-right tabular-nums font-medium">{fmt(it.quantity * it.unit_price)}</td>
                 </tr>
@@ -179,12 +180,12 @@ export default async function CustomerInvoicePage({
             </tbody>
             <tfoot className="border-t-2 border-white/10">
               <tr>
-                <td colSpan={3} className="px-4 py-2 text-right text-gray-400">Subtotal</td>
+                <td colSpan={2} className="px-4 py-2 text-right text-gray-400">Subtotal</td>
                 <td className="px-4 py-2 text-right tabular-nums">{fmt(invoice.subtotal)}</td>
               </tr>
               {invoice.membership_credit_amount > 0 && (
                 <tr>
-                  <td colSpan={3} className="px-4 py-2 text-right text-gray-400">
+                  <td colSpan={2} className="px-4 py-2 text-right text-gray-400">
                     {invoice.membership_credit_description ?? "Included in membership"}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-green-400">− {fmt(invoice.membership_credit_amount)}</td>
@@ -192,35 +193,34 @@ export default async function CustomerInvoicePage({
               )}
               {invoice.discount_amount > 0 && (
                 <tr>
-                  <td colSpan={3} className="px-4 py-2 text-right text-gray-400">
+                  <td colSpan={2} className="px-4 py-2 text-right text-gray-400">
                     {invoice.discount_description ?? "Member discount"}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-green-400">− {fmt(invoice.discount_amount)}</td>
                 </tr>
               )}
               <tr>
-                <td colSpan={3} className="px-4 py-2 text-right text-gray-400">VAT ({invoice.vat_rate}%)</td>
+                <td colSpan={2} className="px-4 py-2 text-right text-gray-400">VAT ({invoice.vat_rate}%)</td>
                 <td className="px-4 py-2 text-right tabular-nums">{fmt(invoice.vat_amount)}</td>
               </tr>
               <tr>
-                <td colSpan={3} className="px-4 py-3 text-right font-bold text-base">Total</td>
+                <td colSpan={2} className="px-4 py-3 text-right font-bold text-base">Total</td>
                 <td className="px-4 py-3 text-right tabular-nums font-bold text-base">{fmt(invoice.total)}</td>
               </tr>
               {due > 0 && Number(invoice.amount_paid) > 0 && (
                 <>
                   <tr>
-                    <td colSpan={3} className="px-4 py-2 text-right text-gray-400">Already paid</td>
+                    <td colSpan={2} className="px-4 py-2 text-right text-gray-400">Already paid</td>
                     <td className="px-4 py-2 text-right tabular-nums text-green-400">− {fmt(invoice.amount_paid)}</td>
                   </tr>
                   <tr>
-                    <td colSpan={3} className="px-4 py-2 text-right font-semibold">Still to pay</td>
+                    <td colSpan={2} className="px-4 py-2 text-right font-semibold">Still to pay</td>
                     <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmt(due)}</td>
                   </tr>
                 </>
               )}
             </tfoot>
           </table>
-          </div>
         </div>
 
         {invoice.notes && (
@@ -265,6 +265,12 @@ export default async function CustomerInvoicePage({
             Your finance application is being processed. We&apos;ll update this invoice once Bumper
             confirms it.
           </div>
+        )}
+
+        {org.phone && (
+          <p className="text-sm text-gray-400">
+            Question about this invoice? Call {org.name} on <PhoneLink phone={org.phone} className="whitespace-nowrap underline" />.
+          </p>
         )}
       </main>
     </div>

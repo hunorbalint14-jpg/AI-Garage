@@ -6,6 +6,10 @@ import { MarketingLandingPage } from "@/components/marketing/landing-page";
 import { loadMiniSite } from "@/lib/minisite-data";
 import { MiniSitePage } from "@/components/minisite/mini-site";
 import { siteTitle, siteDescription, tenantBaseUrl } from "@/lib/minisite-seo";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { cachedActiveServices } from "@/lib/location-cache";
+import { formatWeeklySummary, hasSavedHours, parseWeeklyHours } from "@/lib/business-hours";
+import { PhoneLink } from "@/components/phone-link";
 import type { Metadata } from "next";
 
 // Tenant metadata (#507 PR 3): published orgs get real local-business
@@ -28,15 +32,40 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+type Branch = { id: string; name: string; address: string | null; business_hours: unknown };
+
+/** What a visitor needs before they have an account: how to book, call and find the garage. */
+async function loadVisitorInfo(organizationId: string) {
+  const { data } = await createAdminClient()
+    .from("organizations")
+    .select("phone, locations:locations!organization_id(id, name, address, business_hours)")
+    .eq("id", organizationId)
+    .maybeSingle();
+  const org = data as { phone: string | null; locations: Branch[] } | null;
+  const branches = (org?.locations ?? []).sort((a, b) => a.name.localeCompare(b.name));
+  const services = await Promise.all(branches.map((b) => cachedActiveServices(b.id)));
+  return { phone: org?.phone ?? null, branches, takesBookings: services.some((s) => s.length > 0) };
+}
+
 function TenantPage({
   orgName,
   primaryColor,
   logoUrl,
+  phone,
+  branches,
+  takesBookings,
 }: {
   orgName: string;
   primaryColor: string;
   logoUrl: string | null;
-}) {
+} & Awaited<ReturnType<typeof loadVisitorInfo>>) {
+  const main = {
+    className: "rounded-xl px-8 py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 shadow-lg",
+    style: { backgroundColor: primaryColor, boxShadow: `0 12px 24px -8px ${primaryColor}60` },
+  };
+  const other = {
+    className: "rounded-xl border border-white/10 bg-white/5 px-8 py-3.5 text-base font-semibold hover:bg-white/10 transition-colors backdrop-blur-sm",
+  };
   return (
     <div className="min-h-screen bg-[#0b0d11] text-white overflow-x-hidden">
       <AnimatedBackground brandColor={primaryColor} />
@@ -92,26 +121,41 @@ function TenantPage({
           className="animate-fade-in-up mt-6 max-w-xl text-lg text-gray-400"
           style={{ animationDelay: "0.2s", animationFillMode: "both" }}
         >
-          View your vehicles, MOT history, and service schedule. Get reminders automatically when something is due.
+          {takesBookings
+            ? "Book online in a few minutes. Sign in to see your vehicles, MOT history and reminders."
+            : "View your vehicles, MOT history, and service schedule. Get reminders automatically when something is due."}
         </p>
 
         <div
           className="animate-fade-in-up mt-10 flex flex-wrap justify-center gap-4"
           style={{ animationDelay: "0.3s", animationFillMode: "both" }}
         >
-          <Link
-            href="/login"
-            className="rounded-xl px-8 py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 shadow-lg"
-            style={{ backgroundColor: primaryColor, boxShadow: `0 12px 24px -8px ${primaryColor}60` }}
-          >
+          {takesBookings && (
+            <Link href="/book" {...main}>
+              Book now
+            </Link>
+          )}
+          <Link href="/login" {...(takesBookings ? other : main)}>
             Sign in
           </Link>
-          <Link
-            href="/register"
-            className="rounded-xl border border-white/10 bg-white/5 px-8 py-3.5 text-base font-semibold hover:bg-white/10 transition-colors backdrop-blur-sm"
-          >
+          <Link href="/register" {...other}>
             Create account
           </Link>
+        </div>
+
+        <div className="mt-10 flex flex-col gap-4 text-sm text-gray-300">
+          {phone && (
+            <p>
+              Call us on <PhoneLink phone={phone} className="font-semibold text-white underline" />
+            </p>
+          )}
+          {branches.filter((b) => b.address || hasSavedHours(b.business_hours)).map((b) => (
+            <div key={b.id}>
+              {branches.length > 1 && <p className="font-semibold text-white">{b.name}</p>}
+              {b.address && <p>{b.address}</p>}
+              {hasSavedHours(b.business_hours) && <p>Open {formatWeeklySummary(parseWeeklyHours(b.business_hours))}</p>}
+            </div>
+          ))}
         </div>
 
         <div
@@ -151,6 +195,7 @@ export default async function Home() {
       orgName={tenant.organization.name}
       primaryColor={tenant.organization.primary_color}
       logoUrl={tenant.organization.logo_url}
+      {...(await loadVisitorInfo(tenant.organization.id))}
     />
   );
 }

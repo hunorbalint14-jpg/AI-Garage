@@ -7,6 +7,8 @@ import { createSignedReadUrl } from "@/lib/quote-storage";
 import { unpaidDeposit } from "@/lib/quote-deposit-pay";
 import { noVatLabel } from "@/lib/quote-service-shared";
 import { PortalShell } from "../../portal-shell";
+import { QuoteQuestion } from "@/components/quote-question";
+import { askQuoteQuestionAsOwner } from "../actions";
 import { QuoteResponseOwner } from "./quote-response-owner";
 
 type QuoteDetail = {
@@ -163,6 +165,7 @@ export default async function PortalQuoteDetailPage({
       )}
 
       {isPending && <QuoteResponseOwner quoteId={quote.id} orgColor={org.primary_color} />}
+      {isPending && <QuoteQuestion garageName={org.name} phone={org.phone} send={askQuoteQuestionAsOwner.bind(null, quote.id)} />}
     </PortalShell>
   );
 }
