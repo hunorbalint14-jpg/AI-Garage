@@ -235,12 +235,13 @@ export default async function SettingsPage({
                 diagnostics talk about your garage and what they offer. Update them anytime.
               </p>
               <div>
-                <Link
+                {/* Plain link: a soft navigation keeps the staff menu around the full-screen setup page. */}
+                <a
                   href="/staff/onboarding"
                   className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm hover:bg-muted/40"
                 >
                   Edit AI setup →
-                </Link>
+                </a>
               </div>
             </section>
           )}

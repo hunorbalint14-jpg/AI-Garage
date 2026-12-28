@@ -4,19 +4,30 @@ import { revalidatePath } from "next/cache";
 import { requireStaffContext, invalidateStaffLocationCacheForOrg } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
-import { generateAiBrief, coerceAiProfileAnswers } from "@/lib/ai-profile";
+import { generateAiBrief, coerceAiProfileAnswers, emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
+import { loadOpenSession, readAiProfile, saveSession } from "@/lib/setup-copilot";
+import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 
-export type OnboardingResult = { error: string } | { success: true };
+export type AiAnswersResult = { error: string } | { answers: AiProfileAnswers; brief: string | null };
 
-// Owner-only. Stores the survey, generates the AI brief, and stamps
-// ai_onboarded_at (which lifts the dashboard gate). Used for both first-run and
-// later edits from Settings.
-export async function saveOnboarding(raw: unknown): Promise<OnboardingResult> {
+export async function loadAiAnswers(): Promise<AiAnswersResult> {
+  const ctx = await requireStaffContext();
+  if (ctx.orgRole !== "owner") return { error: "Only the owner can see the AI setup." };
+  const { profile, brief } = await readAiProfile(createAdminClient(), ctx.organization.id);
+  return { answers: { ...emptyAnswers(), ...(profile ?? {}) }, brief };
+}
+
+// Owner-only. Merges the answers that changed into the saved ones and rewrites
+// the AI brief. Without the copilot chat these questions are the whole first
+// setup, so saving them lifts the dashboard gate (ai_onboarded_at); with it, the
+// chat's own finish or skip does.
+export async function saveOnboarding(changes: unknown): Promise<AiAnswersResult> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner") return { error: "Only the owner can complete AI setup." };
 
-  const answers = coerceAiProfileAnswers(raw);
   const admin = createAdminClient();
+  const current = await readAiProfile(admin, ctx.organization.id);
+  const answers = coerceAiProfileAnswers({ ...emptyAnswers(), ...(current.profile ?? {}), ...(changes as object) });
 
   // Generate the brief; never block setup on an AI hiccup — store answers
   // regardless and keep any previous brief if generation fails.
@@ -34,8 +45,9 @@ export async function saveOnboarding(raw: unknown): Promise<OnboardingResult> {
 
   const update: Record<string, unknown> = {
     ai_profile: answers as unknown as Record<string, unknown>,
-    ai_onboarded_at: new Date().toISOString(),
   };
+  const chatAvailable = (await setupCopilotRefusal(ctx)) === null;
+  if (!chatAvailable) update.ai_onboarded_at = new Date().toISOString();
   if (brief) update.ai_brief = brief;
 
   const { error } = await admin.from("organizations").update(update).eq("id", ctx.organization.id);
@@ -53,7 +65,20 @@ export async function saveOnboarding(raw: unknown): Promise<OnboardingResult> {
     metadata: { brief_generated: !!brief },
   });
 
+  // A chat that's under way reads this before its next question.
+  if (chatAvailable) {
+    const session = await loadOpenSession(admin, ctx.organization.id);
+    if (session && session.messages.length > 0) {
+      await saveSession(admin, session, {
+        pending_notes: [
+          ...session.pending_notes,
+          "filled in the AI profile questions on the form instead. Call get_setup_state and don't ask the ones answered there.",
+        ],
+      });
+    }
+  }
+
   revalidatePath("/staff");
   revalidatePath("/staff/settings");
-  return { success: true };
+  return { answers, brief: brief ?? current.brief };
 }
