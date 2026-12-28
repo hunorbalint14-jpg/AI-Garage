@@ -11,7 +11,7 @@ vi.mock("@/lib/stripe", () => ({ stripe: { customers: { retrieve: vi.fn() } } })
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
 const { sendEmail } = await import("@/lib/email");
-const { sendServicePlanReceipt } = await import("./subscription-receipts");
+const { sendAiTopupReceipt, sendServicePlanReceipt } = await import("./subscription-receipts");
 
 // Minimal admin double: returns canned rows keyed by table name. Supports the
 // chained select/eq/maybeSingle calls the receipt code makes.
@@ -73,6 +73,28 @@ describe("sendServicePlanReceipt", () => {
     await sendServicePlanReceipt(fakeAdmin({ ...rows, customers: { full_name: "No Email", email: null } }), servicePlanSub());
 
     expect(sendEmail).not.toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
+});
+
+describe("sendAiTopupReceipt", () => {
+  const topup = { organizationId: "o_1", name: "1,000 AI uses", pricePence: 500, email: "owner@example.com" };
+  const org = { organizations: { name: "Smith Motors", slug: "smith-motors" } };
+
+  it("tells the owner what they bought and what they paid", async () => {
+    await sendAiTopupReceipt(fakeAdmin(org), topup);
+
+    const email = vi.mocked(sendEmail).mock.calls[0][0];
+    expect(email.to).toBe("owner@example.com");
+    expect(email.text).toContain("Smith Motors");
+    expect(email.text).toContain("1,000 AI uses");
+    expect(email.text).toContain("£5.00");
+  });
+
+  it("never throws, so a failed email can't undo a paid top-up", async () => {
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Resend is down"));
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(sendAiTopupReceipt(fakeAdmin(org), topup)).resolves.toBeUndefined();
     errSpy.mockRestore();
   });
 });
