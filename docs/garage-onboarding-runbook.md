@@ -34,7 +34,8 @@ Sign in on the tenant subdomain. The portal walks the owner through:
 
 1. **Select branch** — single-branch orgs click straight through.
 2. **DPA acceptance** — tick + accept (legal gate; nothing else loads first).
-3. **AI setup survey** — specialisms, tone, promotions. This writes the
+3. **Setup copilot** — a guided chat, or *Your answers* for the AI questions as
+   one form (the form alone when the `setup_copilot` flag is off). This writes the
    per-org AI brief that every AI feature injects; honest answers matter.
    Editable later: Settings → Business → *Edit AI setup*.
 

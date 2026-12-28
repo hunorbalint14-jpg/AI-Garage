@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireStaffContext, type StaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { emptyAnswers, type AiProfileAnswers } from "@/lib/ai-profile";
-import { OnboardingForm } from "./onboarding-form";
 import { CopilotChat } from "./copilot-chat";
 import { setupCopilotRefusal } from "@/lib/setup-copilot-access";
 import { contextForBranch } from "@/lib/setup-copilot-shared";
@@ -12,64 +10,52 @@ export const metadata = { title: "Set up your garage" };
 
 export const dynamic = "force-dynamic";
 
-// Owner-only AI setup survey. Gates the dashboard on first login (staff/layout
-// redirects a not-yet-onboarded owner here) and is also reachable from Settings
-// to edit later. Non-owners never see it. With the setup_copilot flag on, the
-// first visit is the setup chat instead; ?mode=forms keeps the survey.
+// Owner-only setup copilot. Gates the dashboard on first login (staff/layout
+// redirects a not-yet-onboarded owner here), when it opens on the chat, and is
+// reachable from Settings, when it opens on "Your answers": the AI questions as
+// one form. With the setup_copilot flag off, only the answers show.
 // ?branch=<location id> is the shorter chat for a branch added after setup.
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; result?: string; branch?: string }>;
+  searchParams: Promise<{ handoff?: string; result?: string; branch?: string }>;
 }) {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner") redirect("/staff");
 
   const admin = createAdminClient();
-  const { mode, result, branch } = await searchParams;
+  const { handoff, result, branch } = await searchParams;
 
   if (branch) return <BranchSetup ctx={ctx} branchId={branch} />;
 
-  if (mode !== "forms" && (await setupCopilotRefusal(ctx)) === null) {
-    let session = await loadOpenSession(admin, ctx.organization.id);
-    // Back from Stripe, an accounting sign-in or the import? Check what really
-    // changed (the URL only says which flow it was) and let the chat pick up.
-    let resume = false;
-    if (session) {
-      const settled = await settleReturnedHandoffs(admin, session, typeof result === "string" && /^[a-z-]{1,30}$/.test(result) ? result : null);
-      session = settled.session;
-      resume = settled.resume;
-    }
-    return (
-      <CopilotChat
-        orgName={ctx.organization.name}
-        brandColor={ctx.branding.primaryColor ?? "#22c55e"}
-        initialSessionId={session?.id ?? null}
-        initialTranscript={session?.transcript ?? []}
-        initialProposals={session?.proposals ?? []}
-        resumeOnLoad={resume}
-      />
-    );
+  const { data } = await admin.from("organizations").select("ai_onboarded_at").eq("id", ctx.organization.id).maybeSingle();
+  const common = {
+    orgName: ctx.organization.name,
+    brandColor: ctx.branding.primaryColor ?? "#22c55e",
+    onboarded: !!(data as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at,
+  };
+
+  if ((await setupCopilotRefusal(ctx)) !== null) {
+    return <CopilotChat {...common} chatAvailable={false} initialSessionId={null} initialTranscript={[]} initialProposals={[]} />;
   }
 
-  const { data } = await admin
-    .from("organizations")
-    .select("ai_profile, ai_brief, ai_onboarded_at")
-    .eq("id", ctx.organization.id)
-    .maybeSingle();
-
-  const row = data as
-    | { ai_profile: AiProfileAnswers | null; ai_brief: string | null; ai_onboarded_at: string | null }
-    | null;
-  const initial: AiProfileAnswers = { ...emptyAnswers(), ...(row?.ai_profile ?? {}) };
-
+  let session = await loadOpenSession(admin, ctx.organization.id);
+  // Back from Stripe, an accounting sign-in or the import? Check what really
+  // changed (the URL only says which flow it was) and let the chat pick up.
+  let resume = false;
+  if (session) {
+    const settled = await settleReturnedHandoffs(admin, session, typeof result === "string" && /^[a-z-]{1,30}$/.test(result) ? result : null);
+    session = settled.session;
+    resume = settled.resume;
+  }
   return (
-    <OnboardingForm
-      orgName={ctx.organization.name}
-      brandColor={ctx.branding.primaryColor ?? "#22c55e"}
-      initial={initial}
-      brief={row?.ai_brief ?? null}
-      isEdit={!!row?.ai_onboarded_at}
+    <CopilotChat
+      {...common}
+      initialSessionId={session?.id ?? null}
+      initialTranscript={session?.transcript ?? []}
+      initialProposals={session?.proposals ?? []}
+      resumeOnLoad={resume}
+      openChat={!common.onboarded || resume || !!handoff}
     />
   );
 }
