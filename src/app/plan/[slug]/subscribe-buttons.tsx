@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { acceptPlanInvite } from "./actions";
 import type { PlanInterval } from "@/lib/service-plans";
+import { onBrandColor } from "@/lib/brand-color";
 
 export function SubscribeButtons({
   slug,
@@ -37,8 +38,8 @@ export function SubscribeButtons({
           <button
             onClick={() => go("month")}
             disabled={pending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
-            style={{ backgroundColor: orgColor, boxShadow: `0 12px 24px -8px ${orgColor}60` }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor), boxShadow: `0 12px 24px -8px ${orgColor}60` }}
           >
             {pending && <AigSpinner />}
             {`Subscribe ${monthly}/mo`}

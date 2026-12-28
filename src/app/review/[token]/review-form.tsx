@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { submitReview } from "./actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 export function ReviewForm({ token, accent }: { token: string; accent: string }) {
   const [score, setScore] = useState(0);
@@ -64,7 +65,7 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
             onMouseLeave={() => setHover(0)}
             onClick={() => setScore(n)}
             className="text-4xl leading-none transition-transform hover:scale-110"
-            style={{ color: n <= active ? accent : "#d1d5db" }}
+            style={{ color: n <= active ? "#d97706" : "#d1d5db" }}
           >
             ★
           </button>
@@ -87,8 +88,8 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
         type="button"
         onClick={handleSubmit}
         disabled={pending}
-        className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-60"
-        style={{ backgroundColor: accent }}
+        className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
+        style={{ backgroundColor: accent, color: onBrandColor(accent) }}
       >
         {pending && <AigSpinner />}
         Submit feedback

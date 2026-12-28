@@ -7,6 +7,7 @@ import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { depositPctForTotal } from "@/lib/deposit-policy";
 import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
+import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
 
 type QuoteItem = {
   no_vat?: boolean;
@@ -280,7 +281,7 @@ export function QuoteResponse({
               </>
             )}
             <dt className="font-semibold">{allSelected ? "Total" : "Total for ticked items"}</dt>
-            <dd className="text-right font-semibold" style={{ color: primaryColor }}>{formatGBP(selectedTotal)}</dd>
+            <dd className="text-right font-semibold" style={{ color: brandTextOnWhite(primaryColor) }}>{formatGBP(selectedTotal)}</dd>
           </dl>
         </div>
       )}
@@ -313,8 +314,8 @@ export function QuoteResponse({
         type="button"
         onClick={handleApprove}
         disabled={pending || noneSelected || !signedName.trim() || !authTicked}
-        className="w-full rounded-md text-white px-4 py-4 text-base font-semibold disabled:opacity-50"
-        style={{ background: primaryColor }}
+        className="w-full rounded-md px-4 py-4 text-base font-semibold disabled:opacity-50"
+        style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
       >
         {pending && stage === "submitting"
           ? "Sending…"

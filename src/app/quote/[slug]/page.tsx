@@ -11,6 +11,7 @@ import { askQuoteQuestion } from "./actions";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
+import { brandTextOnWhite } from "@/lib/brand-color";
 
 export const metadata = { title: "Your quote" };
 
@@ -242,7 +243,7 @@ export default async function QuotePage({
                 </tr>
                 <tr className="border-t-2 font-bold">
                   <td colSpan={2} className="px-4 py-2 text-right">Total</td>
-                  <td className="px-4 py-2 text-right tabular-nums" style={{ color: primary }}>{formatGBP(quote.total)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums" style={{ color: brandTextOnWhite(primary) }}>{formatGBP(quote.total)}</td>
                 </tr>
               </tfoot>
             </table>

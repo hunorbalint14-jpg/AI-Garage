@@ -87,7 +87,7 @@ export default async function DocumentsPage() {
                   key={inv.id}
                   href={`/invoice/${inv.id}`}
                   orgColor={org.primary_color}
-                  icon={<Receipt className="h-5 w-5" style={{ color: org.primary_color }} />}
+                  icon={<Receipt className="h-5 w-5" />}
                   title={inv.invoice_number}
                   meta={`${fmtDate(inv.issued_at)} · ${fmt(inv.total)} · ${inv.status === "paid" ? "Paid" : "Unpaid"}`}
                 />
@@ -102,7 +102,7 @@ export default async function DocumentsPage() {
                   key={d.id}
                   href={`/dashboard/quotes/${d.id}`}
                   orgColor={org.primary_color}
-                  icon={<Video className="h-5 w-5" style={{ color: org.primary_color }} />}
+                  icon={<Video className="h-5 w-5" />}
                   title={d.title || "Vehicle inspection"}
                   meta={fmtDate(d.created_at)}
                 />
@@ -117,7 +117,7 @@ export default async function DocumentsPage() {
                   key={j.id}
                   href={`/dashboard/history/${j.id}`}
                   orgColor={org.primary_color}
-                  icon={<Wrench className="h-5 w-5" style={{ color: org.primary_color }} />}
+                  icon={<Wrench className="h-5 w-5" />}
                   title={j.description || "Service"}
                   meta={`${fmtDate(j.completed_at)}${j.vehicle ? ` · ${j.vehicle.registration}` : ""}`}
                 />
@@ -137,7 +137,7 @@ export default async function DocumentsPage() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${org.primary_color}25` }}>
-                      <FileCheck className="h-5 w-5" style={{ color: org.primary_color }} />
+                      <FileCheck className="h-5 w-5" />
                     </div>
                     <div>
                       <p className="font-mono font-semibold tracking-widest">{v.registration}</p>

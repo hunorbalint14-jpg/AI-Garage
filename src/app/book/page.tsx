@@ -11,6 +11,7 @@ import { parseWeeklyHours, formatWeeklySummary, APP_TZ, type WeeklyHours, type S
 import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache";
 import { parseVisitSettings } from "@/lib/visits";
 import { httpUrlOrNull } from "@/lib/safe-url";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Book online" };
 
@@ -258,8 +259,8 @@ export default async function BookingWidgetPage({
             <img src={org.logo_url} alt={org.name} className="h-9 max-w-[120px] object-contain" />
           ) : (
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
-              style={{ backgroundColor: org.primary_color }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold shrink-0"
+              style={{ backgroundColor: org.primary_color, color: onBrandColor(org.primary_color) }}
             >
               {org.name.split(/\s+/).map((w: string) => w[0]).join("").toUpperCase().slice(0, 2)}
             </div>

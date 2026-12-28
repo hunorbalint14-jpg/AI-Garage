@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { useRouter } from "next/navigation";
 import { approveQuoteAsOwner, declineQuoteAsOwner } from "../actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Owner-authenticated approve / decline for a pending quote in the portal.
 // Calls the isolated owner actions (no token). On a deposit-required approval
@@ -53,8 +54,8 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
             type="button"
             onClick={approve}
             disabled={pending}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:opacity-50"
-            style={{ backgroundColor: orgColor }}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-opacity disabled:opacity-50"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
             Approve quote

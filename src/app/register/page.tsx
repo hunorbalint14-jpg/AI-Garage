@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { RegisterForm } from "./register-form";
 import { AnimatedBackground } from "@/components/animated-background";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Create an account" };
 
@@ -28,8 +29,8 @@ export default async function RegisterPage() {
             <img src={logoUrl} alt={orgName} className="h-8 w-auto object-contain" />
           ) : (
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white"
-              style={{ backgroundColor: primaryColor }}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold"
+              style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor) }}
             >
               {orgName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
             </div>

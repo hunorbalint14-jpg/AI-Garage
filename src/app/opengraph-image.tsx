@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { loadMiniSite } from "@/lib/minisite-data";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Dynamic OG card (#507 PR 3): branded per tenant (accent + name +
 // strapline); the apex and unpublished tenants get the platform card.
@@ -42,7 +43,7 @@ export default async function OgImage() {
             marginTop: 48,
             fontSize: 26,
             fontWeight: 600,
-            color: "#fff",
+            color: onBrandColor(accent),
             background: accent,
             padding: "14px 36px",
             borderRadius: 10,

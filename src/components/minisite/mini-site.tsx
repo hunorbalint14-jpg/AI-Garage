@@ -3,6 +3,7 @@ import { resolveHoursForDate, APP_TZ, type WeeklyHours, type SpecialHours } from
 import type { MiniSite as MiniSiteData, MiniSiteBranch } from "@/lib/minisite-data";
 import { autoRepairJsonLd, tenantBaseUrl } from "@/lib/minisite-seo";
 import { jsonForScript } from "@/lib/json-script";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Public garage mini-site (#507 PR 2). RSC-only, no client JS beyond anchor
 // links — performance is architecture: one accent colour, system stack, no
@@ -117,8 +118,8 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
             <img src={site.org.logoUrl} alt={site.org.name} className="h-9 w-auto object-contain" loading="eager" />
           ) : (
             <span
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white"
-              style={{ backgroundColor: accent }}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold"
+              style={{ backgroundColor: accent, color: onBrandColor(accent) }}
             >
               {site.org.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
             </span>
@@ -141,8 +142,8 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/book"
-            className="rounded-lg px-6 py-3 text-base font-semibold text-white"
-            style={{ backgroundColor: accent }}
+            className="rounded-lg px-6 py-3 text-base font-semibold"
+            style={{ backgroundColor: accent, color: onBrandColor(accent) }}
           >
             Book now
           </Link>
@@ -172,7 +173,7 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
             ))}
           </ul>
           <div className="mt-4">
-            <Link href="/book" className="text-sm font-semibold underline underline-offset-4" style={{ color: accent }}>
+            <Link href="/book" className="text-sm font-semibold underline underline-offset-4">
               See live availability →
             </Link>
           </div>
@@ -205,7 +206,7 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
                 {b.address && <p className="mt-1 text-neutral-400">{b.address}</p>}
                 <div className="mt-3 flex flex-wrap gap-3">
                   {b.address && (
-                    <a href={mapsHref(site.org.name, b.address)} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4" style={{ color: accent }}>
+                    <a href={mapsHref(site.org.name, b.address)} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4">
                       Directions
                     </a>
                   )}
@@ -263,7 +264,6 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
               target="_blank"
               rel="noopener"
               className="mt-2 inline-block text-sm font-semibold underline underline-offset-4"
-              style={{ color: accent }}
             >
               Read our Google reviews →
             </a>
@@ -275,8 +275,8 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
       <section className="mx-auto max-w-4xl px-5 pb-16 text-center">
         <Link
           href="/book"
-          className="inline-block rounded-lg px-6 py-3 text-base font-semibold text-white"
-          style={{ backgroundColor: accent }}
+          className="inline-block rounded-lg px-6 py-3 text-base font-semibold"
+          style={{ backgroundColor: accent, color: onBrandColor(accent) }}
         >
           Book your visit online
         </Link>

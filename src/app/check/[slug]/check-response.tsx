@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 
 import { computeTotals } from "@/lib/quote-service-shared";
 import { respondToCheck } from "./actions";
+import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
 
 export type PricedFinding = {
   inspectionItemId: string;
@@ -141,8 +142,8 @@ export function CheckResponse({
                   checked={selected.has(f.quoteItemId)}
                   onChange={() => toggle(f.quoteItemId)}
                   disabled={busy}
-                  className="h-5 w-5 accent-current"
-                  style={{ color: primaryColor }}
+                  className="h-5 w-5"
+                  style={{ accentColor: primaryColor }}
                 />
                 <span>
                   {f.label}
@@ -167,7 +168,7 @@ export function CheckResponse({
         </div>
         <div className="flex justify-between font-bold mt-1">
           <span>Total if approved</span>
-          <span className="tabular-nums" style={{ color: primaryColor }}>{formatGBP(totals.total)}</span>
+          <span className="tabular-nums" style={{ color: brandTextOnWhite(primaryColor) }}>{formatGBP(totals.total)}</span>
         </div>
       </div>
 
@@ -201,8 +202,8 @@ export function CheckResponse({
               type="button"
               onClick={submitApprove}
               disabled={busy || selected.size === 0 || !signedName.trim() || !authTicked}
-              className="w-full rounded-lg px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
-              style={{ background: primaryColor }}
+              className="w-full rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50"
+              style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
             >
               {busy ? "Sending…" : `Approve ${selected.size} of ${findings.length} item${findings.length === 1 ? "" : "s"} — ${formatGBP(totals.total)}`}
             </button>

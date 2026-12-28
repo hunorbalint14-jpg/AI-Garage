@@ -13,6 +13,7 @@ import {
   DIAGNOSTIC_OPTIONS,
   BOOKING_PREFERENCE_OPTIONS,
 } from "@/lib/ai-profile-shared";
+import { onBrandColor } from "@/lib/brand-color";
 
 const inputCls =
   "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
@@ -163,8 +164,8 @@ export function OnboardingForm({
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-              style={{ backgroundColor: brandColor }}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+              style={{ backgroundColor: brandColor, color: onBrandColor(brandColor) }}
             >
               {pending && <AigSpinner />}
               {pending ? "Generating your AI assistant…" : isEdit ? "Save & regenerate" : "Finish setup & enter dashboard"}

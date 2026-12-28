@@ -166,7 +166,7 @@ export default async function PlansPage({
           {totalSaved > 0 && (
             <p className="mb-3 text-sm text-gray-400">
               You&rsquo;ve saved{" "}
-              <span className="font-semibold" style={{ color: org.primary_color }}>{fmtGbp(totalSaved)}</span>{" "}
+              <span className="font-semibold text-white">{fmtGbp(totalSaved)}</span>{" "}
               so far with your membership.
             </p>
           )}
@@ -241,13 +241,13 @@ export default async function PlansPage({
                         className="flex h-9 w-9 items-center justify-center rounded-xl"
                         style={{ backgroundColor: `${org.primary_color}25` }}
                       >
-                        <Repeat className="h-4 w-4" style={{ color: org.primary_color }} />
+                        <Repeat className="h-4 w-4" />
                       </div>
                       <h3 className="font-semibold">{p.name}</h3>
                     </div>
                     {p.description && <p className="mt-2 text-sm text-gray-400">{p.description}</p>}
                     {discountLabel(p) && (
-                      <p className="mt-2 text-sm font-medium" style={{ color: org.primary_color }}>
+                      <p className="mt-2 text-sm font-medium">
                         {discountLabel(p)}
                       </p>
                     )}
@@ -258,7 +258,7 @@ export default async function PlansPage({
                     )}
                   </div>
                   {live ? (
-                    <p className="text-sm font-medium" style={{ color: org.primary_color }}>
+                    <p className="text-sm font-medium">
                       Current plan
                     </p>
                   ) : (

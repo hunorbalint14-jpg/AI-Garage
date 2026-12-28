@@ -7,6 +7,7 @@ import { cancelCustomerBooking, rescheduleCustomerBooking } from "./booking-acti
 import { useConfirm } from "@/components/confirm-provider";
 import { visitAddressLine } from "@/lib/visits";
 import { ukInstant } from "@/lib/business-hours";
+import { onBrandColor } from "@/lib/brand-color";
 
 type Booking = {
   id: string;
@@ -115,10 +116,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
             Unpaid
           </span>
         ) : (
-          <span
-            className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
-            style={{ backgroundColor: `${orgColor}25`, color: orgColor }}
-          >
+          <span className="shrink-0 rounded-full bg-green-500/20 px-2.5 py-0.5 text-xs font-medium text-green-400">
             {booking.status === "in_progress" ? "In progress" : "Confirmed"}
           </span>
         )}
@@ -131,8 +129,8 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <a
             href={`/book/${booking.id}/pay`}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: orgColor }}
+            className="rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Complete payment →
           </a>
@@ -158,8 +156,8 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
               type="button"
               onClick={handleReschedule}
               disabled={pending || !newDateTime}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-              style={{ backgroundColor: orgColor }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
             >
               {pending && <AigSpinner />}
               {newDateTime

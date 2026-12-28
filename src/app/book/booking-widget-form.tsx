@@ -8,6 +8,7 @@ import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import type { WeeklyHours, SpecialHours } from "@/lib/business-hours";
+import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
 // that matter — what service, when — each get a step, and step 3 only offers
@@ -194,8 +195,8 @@ export function BookingWidgetForm({
     return (
       <div className="flex flex-col items-center gap-4 py-10 text-center">
         <div
-          className="flex h-14 w-14 items-center justify-center rounded-full text-white text-2xl"
-          style={{ backgroundColor: orgColor }}
+          className="flex h-14 w-14 items-center justify-center rounded-full text-2xl"
+          style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
           ✓
         </div>
@@ -212,7 +213,7 @@ export function BookingWidgetForm({
           <a
             href="/register"
             className="text-sm font-semibold underline"
-            style={{ color: orgColor }}
+            style={{ color: brandTextOnWhite(orgColor) }}
           >
             Create an account to track this booking →
           </a>
@@ -349,8 +350,8 @@ export function BookingWidgetForm({
           <button
             type="button"
             onClick={() => setStep(forBuyer && hasReg ? 2 : 1)}
-            className="mt-1 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: orgColor }}
+            className="mt-1 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Continue →
           </button>
@@ -506,7 +507,7 @@ export function BookingWidgetForm({
               className="rounded-lg border px-3 py-2 text-sm"
               style={{ borderColor: `${orgColor}40`, backgroundColor: `${orgColor}10` }}
             >
-              <p className="font-semibold" style={{ color: orgColor }}>
+              <p className="font-semibold" style={{ color: brandTextOnWhite(orgColor) }}>
                 Pay {fmtGbp(total)} now to confirm
               </p>
               {visit.feePence > 0 && (
@@ -566,8 +567,8 @@ export function BookingWidgetForm({
           <button
             type="submit"
             disabled={pending || !scheduledAt || !serviceId || (forBuyer && !hasReg) || !visit.ready}
-            className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ backgroundColor: orgColor }}
+            className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
             {pending

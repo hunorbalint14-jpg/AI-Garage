@@ -10,6 +10,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { SpreadTheCostCard } from "@/components/finance/spread-the-cost-card";
 import { CustomerSignOutButton } from "../../dashboard/sign-out-button";
 import { startInvoiceFinance } from "./finance-actions";
+import { onBrandColor } from "@/lib/brand-color";
 
 export const metadata = { title: "Invoice" };
 
@@ -107,7 +108,7 @@ export default async function CustomerInvoicePage({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={org.logo_url} alt={org.name} className="h-8 w-auto object-contain" />
             ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ backgroundColor: org.primary_color }}>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold" style={{ backgroundColor: org.primary_color, color: onBrandColor(org.primary_color) }}>
                 {org.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
               </div>
             )}
@@ -236,8 +237,8 @@ export default async function CustomerInvoicePage({
           {due > 0 && (
             <a
               href={`/pay/${invoice.id}`}
-              className="rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-lg transition-opacity hover:opacity-90"
-              style={{ backgroundColor: org.primary_color }}
+              className="rounded-xl px-5 py-2 text-sm font-semibold shadow-lg transition-opacity hover:opacity-90"
+              style={{ backgroundColor: org.primary_color, color: onBrandColor(org.primary_color) }}
             >
               Pay now · {fmt(due)}
             </a>

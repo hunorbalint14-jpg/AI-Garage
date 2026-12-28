@@ -9,6 +9,7 @@ import { PrePurchaseReport } from "./pre-purchase-report";
 import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 import { loadBuyersCar } from "@/lib/pre-purchase-server";
 import { BoughtCar } from "./bought-car";
+import { brandTextOnWhite } from "@/lib/brand-color";
 
 export const metadata = { title: "Your vehicle check" };
 
@@ -308,7 +309,7 @@ export default async function CheckPage({
                     </div>
                   )}
                   {priced && (
-                    <p className="mt-3 text-sm font-semibold tabular-nums" style={{ color: primary }}>
+                    <p className="mt-3 text-sm font-semibold tabular-nums" style={{ color: brandTextOnWhite(primary) }}>
                       {formatGBP(priced.price)} <span className="font-normal text-slate-500">ex VAT — approve or decline below</span>
                     </p>
                   )}
