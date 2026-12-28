@@ -21,7 +21,7 @@ export default async function NewQuotePage() {
     cachedActiveProducts(ctx.location.id),
     admin
       .from("organizations")
-      .select("quote_validity_days")
+      .select("quote_validity_days, vat_registered")
       .eq("id", ctx.organization.id)
       .maybeSingle(),
     readLabourChargeRate(admin, ctx.organization.id),
@@ -50,6 +50,7 @@ export default async function NewQuotePage() {
         defaultValidityDays={validityDays}
         canSend={hasPermission(ctx, "quotes_send")}
         labourRate={labourRate}
+        vatRegistered={orgRes.data?.vat_registered !== false}
       />
     </div>
   );

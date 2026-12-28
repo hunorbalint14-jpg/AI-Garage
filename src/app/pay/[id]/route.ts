@@ -21,7 +21,7 @@ export async function GET(
   const { data: invoice } = await admin
     .from("invoices")
     .select(
-      "id, invoice_number, status, total, amount_paid, location_id, customer:customers(full_name, email), location:locations(slug, organization:organizations!organization_id(name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
+      "id, invoice_number, status, total, amount_paid, location_id, stripe_checkout_session_id, customer:customers(full_name, email), location:locations(slug, organization:organizations!organization_id(name, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -33,6 +33,7 @@ export async function GET(
     total: number;
     amount_paid: number | null;
     location_id: string;
+    stripe_checkout_session_id: string | null;
     customer: { full_name: string | null; email: string | null } | null;
     location: {
       slug: string;
@@ -75,7 +76,21 @@ export async function GET(
   const successUrl = `${publicOrigin()}/pay/${inv.id}/done?session_id={CHECKOUT_SESSION_ID}`;
   const cancelUrl = `${publicOrigin()}/pay/${inv.id}/cancelled`;
 
+  const account = { stripeAccount: org.stripe_account_id };
   try {
+    // One open payment page per invoice, so two tabs can't both take the money.
+    // An id Stripe no longer knows must not stop the customer paying.
+    const earlier = inv.stripe_checkout_session_id
+      ? await stripe.checkout.sessions.retrieve(inv.stripe_checkout_session_id, {}, account).catch(() => null)
+      : null;
+    if (earlier?.payment_status === "paid") {
+      return NextResponse.redirect(new URL(`/pay/${id}/done`, request.url));
+    }
+    if (earlier?.status === "open") {
+      if (earlier.url && earlier.amount_total === amountPence) return NextResponse.redirect(earlier.url);
+      await stripe.checkout.sessions.expire(earlier.id, {}, account);
+    }
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -102,7 +117,8 @@ export async function GET(
         success_url: successUrl,
         cancel_url: cancelUrl,
       },
-      { stripeAccount: org.stripe_account_id },
+      // Two clicks at the same moment get the same page.
+      { ...account, idempotencyKey: `pay-${inv.id}-${amountPence}-${inv.stripe_checkout_session_id ?? "first"}` },
     );
 
     await admin

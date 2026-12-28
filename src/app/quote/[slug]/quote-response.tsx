@@ -6,9 +6,10 @@ import { Check, X, Calendar } from "lucide-react";
 import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { depositPctForTotal } from "@/lib/deposit-policy";
-import { DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
+import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
 
 type QuoteItem = {
+  no_vat?: boolean;
   id: string;
   description: string;
   type: string;
@@ -56,14 +57,10 @@ export function QuoteResponse({
   // All items selected by default — partial approval is opt-out, not opt-in.
   const [selectedIds, setSelectedIds] = useState<string[]>(() => items.map((it) => it.id));
 
-  const selectedSubtotal = useMemo(() => {
+  const { total: selectedTotal } = useMemo(() => {
     const set = new Set(selectedIds);
-    return items
-      .filter((it) => set.has(it.id))
-      .reduce((sum, it) => sum + it.quantity * it.unit_price, 0);
-  }, [items, selectedIds]);
-  const selectedVat = Math.round(selectedSubtotal * vatRate) / 100;
-  const selectedTotal = Math.round((selectedSubtotal + selectedVat) * 100) / 100;
+    return computeTotals(items.filter((it) => set.has(it.id)), vatRate);
+  }, [items, selectedIds, vatRate]);
   // Unticking items can take the total under the garage's minimum, so work it out from what's ticked.
   const depositPct = depositPctForTotal(orgDepositPct, depositMinTotal, selectedTotal);
   const depositAmount = depositPct > 0 ? Math.round(selectedTotal * (depositPct / 100) * 100) / 100 : 0;
@@ -252,7 +249,7 @@ export function QuoteResponse({
                       className="mt-1 h-4 w-4"
                     />
                     <div className="flex-1 text-sm">
-                      <div className={checked ? "" : "line-through text-slate-400"}>{it.description}</div>
+                      <div className={checked ? "" : "line-through text-slate-400"}>{it.description}{noVatLabel(it)}</div>
                       <div className="text-xs text-slate-500 capitalize">
                         {it.type} · {it.quantity} × {formatGBP(it.unit_price)}
                       </div>

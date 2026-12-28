@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { applyApprovedItems } from "@/lib/quote-apply";
 import { getQuoteVatRate } from "@/lib/quote-service";
+import { computeTotals } from "@/lib/quote-service-shared";
 import { bankQuoteLines } from "@/lib/deferred-work";
 import { logAudit } from "@/lib/audit";
 import { sendEmail } from "@/lib/email";
@@ -38,14 +39,6 @@ type OrgRow = {
   tenant_current_period_end: string | null;
   tenant_trial_end: string | null;
 };
-
-function approvedTotals(items: { quantity: number; unit_price: number }[], vatRate: number) {
-  const subtotal = items.reduce((sum, it) => sum + it.quantity * it.unit_price, 0);
-  const approvedSubtotal = Math.round(subtotal * 100) / 100;
-  const approvedVat = Math.round(approvedSubtotal * vatRate) / 100;
-  const approvedTotal = Math.round((approvedSubtotal + approvedVat) * 100) / 100;
-  return { approvedTotal };
-}
 
 async function loadOrg(locationId: string): Promise<OrgRow | null> {
   const admin = createAdminClient();
@@ -134,13 +127,12 @@ export async function approveQuoteAsOwner(quoteId: string): Promise<OwnerApprove
   const itemsTable = quote.source === "job" ? "quote_items" : "quote_items";
   const { data: itemRows } = await admin
     .from(itemsTable)
-    .select("id, quantity, unit_price")
+    .select("id, quantity, unit_price, no_vat")
     .eq("quote_id", quote.id);
-  const items = (itemRows ?? []) as { id: string; quantity: number; unit_price: number }[];
+  const items = (itemRows ?? []) as { id: string; quantity: number; unit_price: number; no_vat: boolean }[];
   if (items.length === 0) return { error: "This quote has no items to approve." };
 
-  const vatRate = await getQuoteVatRate(admin, quote.id);
-  const { approvedTotal } = approvedTotals(items, vatRate);
+  const { total: approvedTotal } = computeTotals(items, await getQuoteVatRate(admin, quote.id));
   const minTotal = org && Number(org.quote_deposit_pct ?? 0) > 0 ? await readDepositMinTotal(admin, org.id) : null;
   const depositPct = depositPctForTotal(org?.quote_deposit_pct, minTotal, approvedTotal);
   const depositRequired = depositPct > 0 && !!org?.stripe_account_id && !!org.stripe_charges_enabled;

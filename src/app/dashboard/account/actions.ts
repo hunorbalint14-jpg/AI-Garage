@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getPortalContext } from "@/lib/portal-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { stripe, platformFeePence, publicOrigin } from "@/lib/stripe";
+import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { accountProfile } from "@/lib/account";
 
@@ -102,8 +102,8 @@ export async function payBalanceCheckout(): Promise<{ error: string } | never> {
           organization_id: organization.id,
           location_id: locationId,
         },
-        success_url: `${publicOrigin()}/dashboard/account?paid=1`,
-        cancel_url: `${publicOrigin()}/dashboard/account`,
+        success_url: `${tenantOrigin(organization.slug)}/dashboard/account?paid=1`,
+        cancel_url: `${tenantOrigin(organization.slug)}/dashboard/account`,
       },
       { stripeAccount: org.stripe_account_id },
     );

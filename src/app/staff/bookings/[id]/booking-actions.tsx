@@ -179,14 +179,17 @@ export function BookingActions({
           Delete
         </Button>
       </div>
-      {noShowChargedAt && noShowChargeAmountPence != null && (
+      {noShowChargedAt && !noShowChargeError && noShowChargeAmountPence != null && (
         <p className="text-sm text-ws-green">
           No-show fee of {fmtGBP(noShowChargeAmountPence)} charged on{" "}
           {new Date(noShowChargedAt).toLocaleDateString("en-GB")}.
         </p>
       )}
-      {noShowChargeError && !noShowChargedAt && (
-        <p className="text-sm text-ws-amber">Last charge attempt failed: {noShowChargeError}</p>
+      {noShowChargeError && (
+        <p className="text-sm text-ws-amber">
+          {noShowChargedAt ? "" : "Last charge attempt failed: "}
+          {noShowChargeError}
+        </p>
       )}
       {status === "no_show" && !visit && !cardOnFile && noShowFeePence > 0 && (
         <p className="text-xs text-muted-foreground">

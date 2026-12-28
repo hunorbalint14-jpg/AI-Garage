@@ -74,7 +74,7 @@ export async function recordQuoteAuthorisation(args: {
         .maybeSingle(),
       admin
         .from("quote_items")
-        .select("id, description, type, quantity, unit_price")
+        .select("id, description, type, quantity, unit_price, no_vat")
         .eq("quote_id", args.quoteId)
         .order("sort_order"),
     ]);
@@ -88,16 +88,14 @@ export async function recordQuoteAuthorisation(args: {
     if (!quote) return;
 
     const approved = new Set(args.approvedItemIds);
-    const lines = ((lineRows ?? []) as { id: string; description: string; type: string; quantity: number; unit_price: number }[])
+    const lines = ((lineRows ?? []) as { id: string; description: string; type: string; quantity: number; unit_price: number; no_vat: boolean }[])
       .filter((l) => approved.size === 0 || approved.has(l.id));
     const items: AuthItemSnapshot[] = lines.map((l) => ({
       description: l.description,
       type: l.type,
       quantity: l.quantity,
       unit_price: l.unit_price,
-      // Quotes are single-rate; snapshot it per line so the record reads the
-      // same as counter artefacts.
-      vat_rate: Number(quote.vat_rate) || 0,
+      vat_rate: l.no_vat ? 0 : Number(quote.vat_rate) || 0,
     }));
 
     let terms: string | null = null;

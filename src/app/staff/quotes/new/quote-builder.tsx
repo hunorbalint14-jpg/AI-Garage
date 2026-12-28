@@ -18,6 +18,7 @@ import {
 import { suggestLabourTime } from "../../jobs/actions";
 import { seedQuoteFromDiagnostic, type SeedFromDiagnosticResult } from "../ai-actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
+import { NoVatCheckbox } from "@/components/staff/no-vat-checkbox";
 import { labourPrefillPrice } from "@/lib/labour-rate";
 import type { LabourSource } from "@/lib/labour-history";
 import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
@@ -30,6 +31,7 @@ type DraftItem = {
   quantity: string;
   unit_price: string;
   product_id: string;
+  no_vat?: boolean;
   // Set by "Estimate hours" and shown under the row, cleared on edit.
   times?: LabourTimes;
   /** Which suggestion the hours came from, null once they are typed in. */
@@ -58,6 +60,7 @@ export function QuoteBuilder({
   defaultValidityDays,
   canSend,
   labourRate,
+  vatRegistered,
 }: {
   products: Product[];
   defaultValidityDays: number;
@@ -65,7 +68,9 @@ export function QuoteBuilder({
   labourRate?: number | null;
   /** quotes_send: without it only "Save as draft" is offered (the action refuses a send). */
   canSend: boolean;
+  vatRegistered: boolean;
 }) {
+  const vatRate = vatRegistered ? DEFAULT_VAT_RATE : 0;
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -168,8 +173,9 @@ export function QuoteBuilder({
     items.map((it) => ({
       quantity: parseFloat(it.quantity) || 0,
       unit_price: parseFloat(it.unit_price) || 0,
+      no_vat: it.no_vat,
     })),
-    DEFAULT_VAT_RATE,
+    vatRate,
   );
 
   function updateItem(idx: number, patch: Partial<DraftItem>) {
@@ -243,6 +249,7 @@ export function QuoteBuilder({
       quantity: parseFloat(it.quantity),
       unit_price: parseFloat(it.unit_price),
       product_id: it.product_id || null,
+      no_vat: it.no_vat,
       labour_source: it.labour_source,
     }));
     if (parsed.some((it) => !it.description || !Number.isFinite(it.quantity) || it.quantity <= 0)) {
@@ -570,6 +577,9 @@ export function QuoteBuilder({
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
+            {vatRegistered && (
+              <NoVatCheckbox checked={!!it.no_vat} onChange={(no_vat) => updateItem(idx, { no_vat })} disabled={pending} />
+            )}
             {it.type === "labour" && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -600,7 +610,7 @@ export function QuoteBuilder({
 
         <div className="rounded-md border bg-muted/20 p-3 text-sm mt-2">
           <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{formatGBP(subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">VAT (20%)</span><span className="tabular-nums">{formatGBP(vat)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">VAT ({vatRate}%)</span><span className="tabular-nums">{formatGBP(vat)}</span></div>
           <div className="flex justify-between font-semibold mt-1 pt-1 border-t"><span>Total</span><span className="tabular-nums">{formatGBP(total)}</span></div>
         </div>
       </div>

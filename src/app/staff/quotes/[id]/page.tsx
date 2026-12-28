@@ -4,6 +4,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { listLocationStaff } from "@/lib/staff-directory";
+import { noVatLabel } from "@/lib/quote-service-shared";
 import { QuoteDetailActions } from "./quote-detail-actions";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { canViewQuotes } from "@/lib/staff-access";
@@ -65,6 +66,7 @@ type QuoteItem = {
   type: string;
   quantity: number;
   unit_price: number;
+  no_vat: boolean;
 };
 
 const STATUS_TONE: Record<string, WorkshopTone> = {
@@ -112,7 +114,7 @@ export default async function QuoteDetailPage({
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price")
+    .select("id, description, type, quantity, unit_price, no_vat")
     .eq("quote_id", id)
     .order("sort_order");
   const items = (itemRows ?? []) as QuoteItem[];
@@ -253,7 +255,7 @@ export default async function QuoteDetailPage({
           <tbody>
             {items.map((it) => (
               <tr key={it.id} className="border-t">
-                <td className="px-4 py-2">{it.description}</td>
+                <td className="px-4 py-2">{it.description}{noVatLabel(it)}</td>
                 <td className="px-4 py-2 capitalize">{it.type}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{fmt(Number(it.unit_price))}</td>

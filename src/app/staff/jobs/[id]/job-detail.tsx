@@ -344,6 +344,7 @@ export function JobDetail({
           products={products}
           canSend={canSendQuotes}
           labourRate={labourRate}
+          vatRegistered={vatRegistered}
           vehicle={job.vehicle}
         />
       )}

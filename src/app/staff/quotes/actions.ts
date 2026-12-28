@@ -25,7 +25,8 @@ import {
   standaloneVideoPath,
   removeVideoObject,
 } from "@/lib/quote-storage";
-import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service";
+import { computeTotals } from "@/lib/quote-service";
+import { invoicedVatRate } from "@/lib/vat";
 import { decrypt } from "@/lib/encryption";
 import { dispatchQuoteReminder, encryptLinkToken } from "@/lib/quote-reminders";
 import { checkQuoteLineRefs } from "@/lib/quote-line-refs";
@@ -43,6 +44,8 @@ export type StandaloneQuoteItemInput = {
   product_id?: string | null;
   /** Where a labour line's hours came from; null when typed in. */
   labour_source?: LabourSource | null;
+  /** This line carries no VAT, such as an MOT test fee. */
+  no_vat?: boolean;
 };
 
 
@@ -153,7 +156,8 @@ export async function createStandaloneQuote(args: {
     if (!exists) return { error: "Video upload not found — please retry." };
   }
 
-  const { subtotal, vat, total } = computeTotals(args.items);
+  const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
+  const { subtotal, vat, total } = computeTotals(args.items, vatRate);
 
   // Look up the org-level default validity if the caller didn't override.
   let validityDays = args.expiresInDays;
@@ -185,7 +189,7 @@ export async function createStandaloneQuote(args: {
     video_mime: args.videoMime ?? null,
     video_size_bytes: args.videoSizeBytes ?? null,
     subtotal,
-    vat_rate: DEFAULT_VAT_RATE,
+    vat_rate: vatRate,
     vat_amount: vat,
     total,
     status: sendNow ? "pending" : "draft",
@@ -217,6 +221,7 @@ export async function createStandaloneQuote(args: {
     type: it.type,
     quantity: it.quantity,
     unit_price: it.unit_price,
+    no_vat: !!it.no_vat,
     product_id: it.product_id ?? null,
     labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     sort_order: idx,
@@ -625,7 +630,7 @@ export async function reviseQuote(args: {
   const { data } = await admin
     .from("quotes")
     .select(
-      "id, quote_type, location_id, status, vat_rate, revision_number, title, customer:customers(full_name, email, phone), vehicle:vehicles(registration), job:jobs(customer:customers(full_name, email, phone), vehicle:vehicles(registration))",
+      "id, quote_type, location_id, status, revision_number, title, customer:customers(full_name, email, phone), vehicle:vehicles(registration), job:jobs(customer:customers(full_name, email, phone), vehicle:vehicles(registration))",
     )
     .eq("id", args.quoteId)
     .maybeSingle();
@@ -634,7 +639,6 @@ export async function reviseQuote(args: {
     quote_type: "job" | "standalone";
     location_id: string;
     status: string;
-    vat_rate: number;
     revision_number: number;
     title: string | null;
     customer: PersonRef;
@@ -658,7 +662,7 @@ export async function reviseQuote(args: {
   // NEW version number + the note explaining what changed going into it.
   const { data: oldItems } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price, product_id, sort_order")
+    .select("id, description, type, quantity, unit_price, no_vat, product_id, sort_order")
     .eq("quote_id", args.quoteId)
     .order("sort_order");
   const newRevision = (q.revision_number ?? 1) + 1;
@@ -679,7 +683,9 @@ export async function reviseQuote(args: {
   if (!Number.isFinite(validityDays) || validityDays < 1 || validityDays > 365) validityDays = 30;
   const locationAddress = (locRow as { address: string | null } | null)?.address ?? null;
 
-  const vatRate = Number.isFinite(Number(q.vat_rate)) && Number(q.vat_rate) > 0 ? Number(q.vat_rate) : DEFAULT_VAT_RATE;
+  // A new version is priced like a new quote, so a garage that has since
+  // registered (or left) for VAT gets the right rate.
+  const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
   const { subtotal, vat, total } = computeTotals(args.items, vatRate);
 
   // New token + slug: the old customer link stops resolving immediately.
@@ -694,6 +700,7 @@ export async function reviseQuote(args: {
       description: args.description !== undefined ? args.description.trim() || null : undefined,
       customer_message: args.customerMessage !== undefined ? args.customerMessage.trim() || null : undefined,
       subtotal,
+      vat_rate: vatRate,
       vat_amount: vat,
       total,
       status: "pending",
@@ -724,6 +731,7 @@ export async function reviseQuote(args: {
     type: it.type,
     quantity: it.quantity,
     unit_price: it.unit_price,
+    no_vat: !!it.no_vat,
     product_id: it.product_id ?? null,
     labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     sort_order: idx,
@@ -994,8 +1002,10 @@ export async function updateStandaloneQuoteDraft(args: {
     }
     const refErr = await checkQuoteLineRefs(admin, productRefs(args.items), { locationId: ctx.location.id });
     if (refErr) return { error: refErr };
-    const { subtotal, vat, total } = computeTotals(args.items);
+    const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
+    const { subtotal, vat, total } = computeTotals(args.items, vatRate);
     updates.subtotal = subtotal;
+    updates.vat_rate = vatRate;
     updates.vat_amount = vat;
     updates.total = total;
 
@@ -1006,6 +1016,7 @@ export async function updateStandaloneQuoteDraft(args: {
       type: it.type,
       quantity: it.quantity,
       unit_price: it.unit_price,
+      no_vat: !!it.no_vat,
       product_id: it.product_id ?? null,
       labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
       sort_order: idx,

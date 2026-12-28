@@ -4,6 +4,7 @@ import { createSignedReadUrl } from "@/lib/quote-storage";
 import { getActiveFinanceConfig } from "@/lib/finance";
 import { logAudit } from "@/lib/audit";
 import { readDepositMinTotal } from "@/lib/settings-writes";
+import { noVatLabel } from "@/lib/quote-service-shared";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
@@ -42,6 +43,7 @@ type NormalisedQuote = {
     type: string;
     quantity: number;
     unit_price: number;
+    no_vat: boolean;
   }[];
 };
 
@@ -216,7 +218,7 @@ export default async function QuotePage({
                 {quote.items.map((it) => (
                   <tr key={it.id} className="border-t">
                     <td className="px-4 py-2">
-                      <div>{it.description}</div>
+                      <div>{it.description}{noVatLabel(it)}</div>
                       <div className="text-xs text-slate-500 capitalize">{it.type}</div>
                     </td>
                     <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
@@ -316,7 +318,7 @@ async function loadJobQuote(admin: ReturnType<typeof createAdminClient>, id: str
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price")
+    .select("id, description, type, quantity, unit_price, no_vat")
     .eq("quote_id", id)
     .order("sort_order");
 
@@ -379,7 +381,7 @@ async function loadStandalone(admin: ReturnType<typeof createAdminClient>, id: s
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price")
+    .select("id, description, type, quantity, unit_price, no_vat")
     .eq("quote_id", id)
     .order("sort_order");
 

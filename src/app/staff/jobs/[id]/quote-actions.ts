@@ -23,7 +23,8 @@ import {
   videoPath,
   removeVideoObject,
 } from "@/lib/quote-storage";
-import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service";
+import { computeTotals } from "@/lib/quote-service";
+import { invoicedVatRate } from "@/lib/vat";
 import { encryptLinkToken } from "@/lib/quote-reminders";
 import { checkQuoteLineRefs } from "@/lib/quote-line-refs";
 
@@ -38,6 +39,8 @@ export type QuoteItemInput = {
   // eVHC (#497): the finding this line prices. Feeds per-item outcomes and
   // the deferred-work bank (#498).
   inspection_item_id?: string | null;
+  /** This line carries no VAT, such as an MOT test fee. */
+  no_vat?: boolean;
 };
 
 
@@ -152,7 +155,8 @@ export async function createQuote(args: {
     if (!exists) return { error: "Video upload not found — please retry." };
   }
 
-  const { subtotal, vat, total } = computeTotals(args.items);
+  const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
+  const { subtotal, vat, total } = computeTotals(args.items, vatRate);
   const quoteId = args.quoteId ?? crypto.randomUUID();
   const asDraft = !!args.asDraft;
 
@@ -170,7 +174,7 @@ export async function createQuote(args: {
     video_size_bytes: args.videoSizeBytes ?? null,
     video_duration_seconds: args.videoDurationSeconds ?? null,
     subtotal,
-    vat_rate: DEFAULT_VAT_RATE,
+    vat_rate: vatRate,
     vat_amount: vat,
     total,
     status: asDraft ? "draft" : "pending",
@@ -202,6 +206,7 @@ export async function createQuote(args: {
     type: it.type,
     quantity: it.quantity,
     unit_price: it.unit_price,
+    no_vat: !!it.no_vat,
     product_id: it.product_id ?? null,
     labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
     inspection_item_id: it.inspection_item_id ?? null,

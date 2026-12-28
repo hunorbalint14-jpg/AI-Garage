@@ -31,6 +31,12 @@ export async function invoicedVatRate(admin: SupabaseClient, organizationId: str
   return org?.vat_registered === false ? 0 : vatRateFor(treatment);
 }
 
+// How a quote line's VAT is stored on the job line it becomes.
+export function quoteLineVat(line: { no_vat?: boolean | null }): { vat_treatment: VatTreatment; vat_rate: number } {
+  const vat_treatment = line.no_vat ? "outside_scope" : "standard";
+  return { vat_treatment, vat_rate: vatRateFor(vat_treatment) };
+}
+
 // Treatment of a stored line. Lines written since the vat_treatment snapshot
 // carry it explicitly; legacy lines only have the numeric rate, where 0% is
 // unknowable (zero-rated vs exempt vs outside-scope) — those fall back to

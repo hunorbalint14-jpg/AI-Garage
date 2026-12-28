@@ -7,11 +7,13 @@ import { useMemo, useState } from "react";
 // priced findings start approved — the customer unticks what they don't
 // want, exactly like the quote page's per-item flow.
 
+import { computeTotals } from "@/lib/quote-service-shared";
 import { respondToCheck } from "./actions";
 
 export type PricedFinding = {
   inspectionItemId: string;
   quoteItemId: string;
+  noVat: boolean;
   label: string;
   price: number;
   rag: "red" | "amber";
@@ -61,10 +63,11 @@ export function CheckResponse({
   const [authTicked, setAuthTicked] = useState(false);
 
   const totals = useMemo(() => {
-    const subtotal = findings.filter((f) => selected.has(f.quoteItemId)).reduce((s, f) => s + f.price, 0);
-    const sub = Math.round(subtotal * 100) / 100;
-    const vat = Math.round(sub * vatRate) / 100;
-    return { sub, vat, total: Math.round((sub + vat) * 100) / 100 };
+    const { subtotal: sub, vat, total } = computeTotals(
+      findings.filter((f) => selected.has(f.quoteItemId)).map((f) => ({ quantity: 1, unit_price: f.price, no_vat: f.noVat })),
+      vatRate,
+    );
+    return { sub, vat, total };
   }, [findings, selected, vatRate]);
 
   if (quoteStatus !== "pending" || done) {

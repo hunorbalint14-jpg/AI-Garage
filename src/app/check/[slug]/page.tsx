@@ -124,7 +124,7 @@ export default async function CheckPage({
     vat_rate: number;
     expires_at: string | null;
     responded_at: string | null;
-    items: { id: string; inspection_item_id: string | null; unit_price: number; quantity: number }[];
+    items: { id: string; inspection_item_id: string | null; unit_price: number; quantity: number; no_vat: boolean }[];
   } | null;
   let quote: QuoteInfo = null;
   if (verify.inspection.quote_id) {
@@ -136,7 +136,7 @@ export default async function CheckPage({
     if (q) {
       const { data: qItems } = await admin
         .from("quote_items")
-        .select("id, inspection_item_id, unit_price, quantity")
+        .select("id, inspection_item_id, unit_price, quantity, no_vat")
         .eq("quote_id", (q as { id: string }).id);
       quote = {
         ...(q as { id: string; status: string; vat_rate: number; expires_at: string | null; responded_at: string | null }),
@@ -157,7 +157,7 @@ export default async function CheckPage({
   const priceByInspectionItem = new Map(
     (quote?.items ?? [])
       .filter((qi) => qi.inspection_item_id)
-      .map((qi) => [qi.inspection_item_id!, { quoteItemId: qi.id, price: qi.quantity * qi.unit_price }]),
+      .map((qi) => [qi.inspection_item_id!, { quoteItemId: qi.id, price: qi.quantity * qi.unit_price, noVat: qi.no_vat }]),
   );
 
   const garageName = org?.name ?? inspection.location?.name ?? "Your garage";
@@ -224,6 +224,7 @@ export default async function CheckPage({
     .map((it) => ({
       inspectionItemId: it.id,
       quoteItemId: priceByInspectionItem.get(it.id)!.quoteItemId,
+      noVat: priceByInspectionItem.get(it.id)!.noVat,
       label: it.label,
       price: priceByInspectionItem.get(it.id)!.price,
       rag: it.rag as "red" | "amber",

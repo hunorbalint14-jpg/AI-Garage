@@ -135,6 +135,7 @@ export type AuditAction =
   | "invoice.delete"
   | "invoice.dunning_sent"
   | "invoice.refund"
+  | "invoice.paid_twice"
   | "credit_note.create"
   // Reviews
   | "review.requested"

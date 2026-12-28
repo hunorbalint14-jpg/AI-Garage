@@ -11,6 +11,7 @@ import { readDepositMinTotal } from "@/lib/settings-writes";
 import { createStaffNotification } from "@/lib/staff-notifications";
 import { headers } from "next/headers";
 import { getQuoteVatRate } from "@/lib/quote-service";
+import { computeTotals } from "@/lib/quote-service-shared";
 import { bankQuoteLines } from "@/lib/deferred-work";
 import { recordQuoteAuthorisation } from "@/lib/work-auth";
 // Post-authorisation steps live in a plain lib module: every export of this
@@ -164,9 +165,9 @@ export async function approveQuote(
   // compute the approved total and decide whether a Checkout step is needed.
   const { data: allItems } = await admin
     .from("quote_items")
-    .select("id, quantity, unit_price")
+    .select("id, quantity, unit_price, no_vat")
     .eq("quote_id", verify.quote.id);
-  type ItemRow = { id: string; quantity: number; unit_price: number };
+  type ItemRow = { id: string; quantity: number; unit_price: number; no_vat: boolean };
   const items = (allItems ?? []) as ItemRow[];
 
   const validSelectedIds = selectedItemIds.filter((id) => items.some((it) => it.id === id));
@@ -175,11 +176,7 @@ export async function approveQuote(
     : items;
   if (effectiveSelected.length === 0) return { error: "Select at least one item to approve." };
 
-  const subtotal = effectiveSelected.reduce((sum, it) => sum + it.quantity * it.unit_price, 0);
-  const VAT = await getQuoteVatRate(admin, verify.quote.id);
-  const approvedSubtotal = Math.round(subtotal * 100) / 100;
-  const approvedVat = Math.round(approvedSubtotal * VAT) / 100;
-  const approvedTotal = Math.round((approvedSubtotal + approvedVat) * 100) / 100;
+  const { total: approvedTotal } = computeTotals(effectiveSelected, await getQuoteVatRate(admin, verify.quote.id));
 
   // Look up the org-level deposit policy + Stripe Connect details.
   // quote_deposit_pct is a v2 column; retry without it if the migration
@@ -590,9 +587,9 @@ async function approveStandaloneQuote(
 
   const { data: allItems } = await admin
     .from("quote_items")
-    .select("id, quantity, unit_price")
+    .select("id, quantity, unit_price, no_vat")
     .eq("quote_id", verifyQuote.id);
-  type ItemRow = { id: string; quantity: number; unit_price: number };
+  type ItemRow = { id: string; quantity: number; unit_price: number; no_vat: boolean };
   const items = (allItems ?? []) as ItemRow[];
 
   const validSelectedIds = selectedItemIds.filter((id) => items.some((it) => it.id === id));
@@ -601,11 +598,7 @@ async function approveStandaloneQuote(
     : items;
   if (effectiveSelected.length === 0) return { error: "Select at least one item to approve." };
 
-  const subtotal = effectiveSelected.reduce((sum, it) => sum + it.quantity * it.unit_price, 0);
-  const VAT = await getQuoteVatRate(admin, verifyQuote.id);
-  const approvedSubtotal = Math.round(subtotal * 100) / 100;
-  const approvedVat = Math.round(approvedSubtotal * VAT) / 100;
-  const approvedTotal = Math.round((approvedSubtotal + approvedVat) * 100) / 100;
+  const { total: approvedTotal } = computeTotals(effectiveSelected, await getQuoteVatRate(admin, verifyQuote.id));
 
   // Org-level deposit policy + Stripe Connect.
   const { data: locRow } = await admin
