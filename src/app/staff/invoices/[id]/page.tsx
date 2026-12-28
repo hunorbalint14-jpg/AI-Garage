@@ -241,7 +241,8 @@ export default async function InvoiceDetailPage({
       <InvoiceActions
         invoiceId={invoice.id}
         status={computedStatus}
-        hasCustomerEmail={!!invoice.customer?.email}
+        customerEmail={invoice.customer?.email ?? null}
+        amountDue={outstandingOf(invoice)}
         refundablePence={refundablePence}
       />
     </div>

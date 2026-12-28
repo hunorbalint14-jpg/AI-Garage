@@ -267,7 +267,8 @@ export function StaffShell({
         </nav>
 
         {/* Page body */}
-        <main className="flex-1 overflow-auto p-6 pb-24 sm:pb-6 lg:p-8">
+        {/* The top padding keeps page headers and banners clear of the fixed help + bell buttons. */}
+        <main className="flex-1 overflow-auto p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14">
           {children}
         </main>
 

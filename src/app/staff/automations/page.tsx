@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FeatureGateBanner } from "@/components/staff/feature-gate-banner";
-import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
+import { entitledTo } from "@/lib/tenant-plans";
 import { isPrelive } from "@/lib/prelive";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { type TaskType } from "./actions";
@@ -33,6 +33,8 @@ export default async function AutomationsPage() {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
   const canEdit = ctx.orgRole === "owner" || ctx.orgRole === "admin";
+
+  const canConfigure = entitledTo(ctx.tenantBilling, "automations");
 
   await ensureDefaultTasks(ctx.location.id);
 
@@ -74,11 +76,13 @@ export default async function AutomationsPage() {
       <div>
         <h1 className="text-2xl font-bold">Automations</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Scheduled tasks that run automatically. Toggle, configure, or trigger manually.
+          Messages and checks that run by themselves.
         </p>
       </div>
 
-      {!entitledTo(ctx.tenantBilling, "automations") && <FeatureGateBanner message={UPGRADE_MESSAGE.automations} />}
+      {!canConfigure && (
+        <FeatureGateBanner message="These messages go out on a standard schedule. You can switch any of them on or off. Changing the times and channels needs Pro." />
+      )}
 
       {/* Prelive (#585) overrides every toggle below — say so here rather than
           letting an owner switch things on and wonder why nothing sends. */}
@@ -109,7 +113,7 @@ export default async function AutomationsPage() {
           Customer communications
         </h2>
         {customerTasks.map((t) => (
-          <TaskCard key={t.id} task={t} canEdit={canEdit} followupDays={t.task_type === "deferred_followups" ? followupDays : undefined} />
+          <TaskCard key={t.id} task={t} canEdit={canEdit} canConfigure={canConfigure} followupDays={t.task_type === "deferred_followups" ? followupDays : undefined} />
         ))}
       </section>
 
@@ -122,15 +126,11 @@ export default async function AutomationsPage() {
             key={t.id}
             task={t}
             canEdit={canEdit}
+            canConfigure={canConfigure}
             tyreThresholds={t.task_type === "tyre_care" ? tyreThresholds : undefined}
           />
         ))}
       </section>
-
-      <p className="text-xs text-muted-foreground border-t pt-4">
-        Schedules are fixed by Vercel Cron (vercel.json) and cannot be changed from the UI.
-        Contact your developer to adjust timing.
-      </p>
     </div>
   );
 }

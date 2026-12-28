@@ -9,13 +9,15 @@ import { useConfirm } from "@/components/confirm-provider";
 type Props = {
   invoiceId: string;
   status: string;
-  hasCustomerEmail: boolean;
+  customerEmail: string | null;
+  /** What the customer still has to pay. */
+  amountDue: number;
   refundablePence: number;
 };
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 
-export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundablePence }: Props) {
+export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, refundablePence }: Props) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -76,15 +78,25 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
     });
   }
 
-  const isUnpaid = status === "draft" || status === "sent";
+  const isUnpaid = status === "draft" || status === "sent" || status === "overdue";
+  const alreadySent = isUnpaid && status !== "draft";
+
+  async function handleSend() {
+    const ok = await confirm({
+      title: alreadySent ? "Send this invoice again?" : "Send this invoice?",
+      description: `It goes to ${customerEmail} now, with ${fmt(amountDue)} to pay.`,
+      confirmLabel: alreadySent ? "Send again" : "Send invoice",
+    });
+    if (ok) handle(() => sendInvoice(invoiceId), "Invoice sent.");
+  }
 
   return (
     <div className="rounded-lg border p-4 flex flex-col gap-3">
       <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ws-text-3">Actions</h2>
       <div className="flex flex-wrap gap-2">
-        {isUnpaid && hasCustomerEmail && (
-          <Button onClick={() => handle(() => sendInvoice(invoiceId), "Invoice sent.")} loading={pending}>
-            Send to customer
+        {isUnpaid && customerEmail && (
+          <Button variant={alreadySent ? "outline" : "default"} onClick={handleSend} loading={pending}>
+            {alreadySent ? "Send again" : "Send to customer"}
           </Button>
         )}
         {isUnpaid && (
@@ -131,7 +143,7 @@ export function InvoiceActions({ invoiceId, status, hasCustomerEmail, refundable
 
       {success && <p className="text-sm text-ws-green">{success}</p>}
       {error && <p className="text-sm text-ws-red">{error}</p>}
-      {!hasCustomerEmail && isUnpaid && (
+      {!customerEmail && isUnpaid && (
         <p className="text-xs text-muted-foreground">Customer has no email — cannot send electronically.</p>
       )}
     </div>

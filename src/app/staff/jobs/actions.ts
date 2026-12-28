@@ -680,25 +680,28 @@ export async function updateJobItem(
 
 export type UpdateJobResult = { error: string } | { success: true };
 
+function jobDetails(formData: FormData) {
+  const text = (key: string) => (formData.get(key) as string | null)?.trim() || null;
+  return { description: text("description"), notes: text("notes") };
+}
+
 export async function updateJob(jobId: string, formData: FormData): Promise<UpdateJobResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const description = (formData.get("description") as string | null)?.trim() || null;
-  const notes = (formData.get("notes") as string | null)?.trim() || null;
-
   const { data: job } = await admin.from("jobs").select("location_id, status").eq("id", jobId).maybeSingle();
   if (!job || job.location_id !== ctx.location.id) return { error: "Job not found." };
 
-  const { error } = await admin.from("jobs").update({ description, notes }).eq("id", jobId);
+  const { error } = await admin.from("jobs").update(jobDetails(formData)).eq("id", jobId);
   if (error) return { error: error.message };
 
   revalidatePath(`/staff/jobs/${jobId}`);
   return { success: true };
 }
 
-export async function completeJob(jobId: string): Promise<UpdateJobResult> {
+// `details` carries the description and notes as typed, so unsaved text isn't lost.
+export async function completeJob(jobId: string, details?: FormData): Promise<UpdateJobResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
   const admin = createAdminClient();
@@ -717,7 +720,7 @@ export async function completeJob(jobId: string): Promise<UpdateJobResult> {
   // Only an open job moves, so two clicks can't take the parts out of stock twice.
   const { data: completed, error } = await admin
     .from("jobs")
-    .update({ status: "complete", completed_at: completedAt })
+    .update({ status: "complete", completed_at: completedAt, ...(details && jobDetails(details)) })
     .eq("id", jobId)
     .eq("status", "open")
     .select("id");

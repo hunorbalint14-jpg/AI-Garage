@@ -17,7 +17,7 @@ import { setCustomerHomeGarage } from "../actions";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { deferredFindingsForVehicles, type DeferredFinding } from "@/lib/deferred-work";
 import { DeferredWorkPanel } from "@/components/staff/deferred-work-panel";
-import { hasPermission } from "@/lib/permissions";
+import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
 import { accountBalance } from "@/lib/account";
 import { AccountSection } from "./account-section";
 import { ServiceHistorySection, type HistoryEntryRow } from "./service-history-section";
@@ -420,7 +420,7 @@ export default async function CustomerDetailPage({
 
   return (
     <div className="animate-cd-fade-up flex flex-col gap-5">
-      <RecordTopBar customerId={customer.id} />
+      <RecordTopBar customerId={customer.id} canDelete={canDeleteCustomer(ctx)} />
 
       {/* Hero */}
       <section className={`${SECTION_CLASS} flex flex-wrap items-center gap-5 p-5`}>

@@ -43,6 +43,11 @@ describe.each([
   });
 });
 
+it("won't let everyday roles delete a customer", async () => {
+  vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ customers: true }));
+  expect(await deleteCustomer("c_1")).toEqual({ error: "Permission denied." });
+});
+
 describe.each([
   ["sendReminder", () => sendReminder("v_1", "mot")],
   ["draftMessagePreview", () => draftMessagePreview("c_1", "topic", ["email"])],
