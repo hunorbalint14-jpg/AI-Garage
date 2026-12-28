@@ -41,6 +41,14 @@ function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
+function InvoiceStatus({ status }: { status: string }) {
+  return (
+    <WorkshopBadge tone={STATUS_TONE[status] ?? "neutral"} className="shrink-0">
+      {status.replace(/_/g, " ")}
+    </WorkshopBadge>
+  );
+}
+
 export default async function InvoicesPage({
   searchParams,
 }: {
@@ -163,13 +171,38 @@ export default async function InvoicesPage({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="sm:overflow-x-auto sm:rounded-lg sm:border">
           {query && (
-            <div className="border-b bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+            <div className="pb-2 text-xs text-muted-foreground sm:border-b sm:bg-muted/30 sm:px-4 sm:py-2">
               {rows.length} result{rows.length !== 1 ? "s" : ""} for &ldquo;{query}&rdquo;
             </div>
           )}
-          <table className="w-full min-w-[700px] text-sm">
+
+          {/* Phone: one card per invoice, so the total and status are always on screen */}
+          <ul className="flex flex-col gap-2 sm:hidden">
+            {rows.map((inv) => (
+              <li key={inv.id}>
+                <Link
+                  href={`/staff/invoices/${inv.id}`}
+                  className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm transition-colors active:bg-muted/40"
+                >
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 truncate font-medium">{inv.customer?.full_name ?? "Unknown"}</span>
+                    <span className="font-semibold tabular-nums">{fmt(inv.total)}</span>
+                  </span>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 text-xs text-muted-foreground">
+                      <span className="font-mono">{inv.invoice_number}</span> {inv.is_demo && <DemoChip />}
+                      <span className="block">Due {new Date(inv.due_at).toLocaleDateString("en-GB")}</span>
+                    </span>
+                    <InvoiceStatus status={inv.computedStatus} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <table className="hidden w-full min-w-[700px] text-sm sm:table">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-4 py-2 font-medium">Number</th>
@@ -204,9 +237,7 @@ export default async function InvoicesPage({
                     {fmt(inv.total)}
                   </td>
                   <td className="px-4 py-2">
-                    <WorkshopBadge tone={STATUS_TONE[inv.computedStatus] ?? "neutral"}>
-                      {inv.computedStatus.replace(/_/g, " ")}
-                    </WorkshopBadge>
+                    <InvoiceStatus status={inv.computedStatus} />
                   </td>
                   <td className="px-4 py-2 text-right">
                     <Link href={`/staff/invoices/${inv.id}`} className="underline text-sm">
