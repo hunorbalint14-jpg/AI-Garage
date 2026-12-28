@@ -525,6 +525,35 @@ describe("customer_totals and user_id_by_email", () => {
     }
   });
 
+  it("counts only what is still to pay on sent invoices as owed", async () => {
+    const inv = (n: number, status: string, amount_paid: number, due_at: string) => ({
+      location_id: greenLocation, customer_id: greenCustomerId, invoice_number: `OWE-${n}-${Date.now()}`, status,
+      subtotal: 100, vat_rate: 0, vat_amount: 0, total: 100, amount_paid, issued_at: "2026-01-01", due_at,
+    });
+    const past = "2026-02-01";
+    const future = "2099-01-01";
+    const stats = () =>
+      Promise.all([
+        admin.rpc("revenue_stats", { p_location_id: greenLocation }).single<{ outstanding: number; overdue: number }>(),
+        admin.rpc("revenue_stats_org", { p_organization_id: greenOrg }).single<{ outstanding: number; overdue: number }>(),
+      ]).then((rs) => rs.map((r) => [r.data!.outstanding, r.data!.overdue]));
+    const before = await stats();
+    const made = await admin
+      .from("invoices")
+      .insert([
+        inv(1, "sent", 30, past), inv(2, "sent", 60, future),
+        inv(3, "refunded", 0, past), inv(4, "part_refunded", 0, future), inv(5, "draft", 0, future),
+      ])
+      .select("id");
+    if (made.error) throw made.error;
+    try {
+      const after = await stats();
+      expect(after.map((r, i) => r.map((n, j) => n - before[i][j]))).toEqual([[110, 70], [110, 70]]);
+    } finally {
+      await admin.from("invoices").delete().in("id", made.data.map((i) => i.id));
+    }
+  });
+
   it("finds an account whatever case the email is typed in", async () => {
     const { data } = await admin.auth.admin.listUsers({ perPage: 1 });
     const user = data.users[0];
