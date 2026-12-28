@@ -11,7 +11,7 @@ const BOOKING_ACCENT: Record<string, string> = {
   in_progress: "#ffb020",
   complete: "#5fdd9d",
   cancelled: "#ff5b5b",
-  no_show: "#9a4a9a",
+  no_show: "var(--color-ws-purple)",
 };
 
 function timeLabel(iso: string): string {
@@ -48,9 +48,9 @@ export function MyDay({
     <div className="mb-5 rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
             My day
-          </div>
+          </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
             {data.bookings.length} booking{data.bookings.length !== 1 ? "s" : ""} ·{" "}
             {data.jobs.length} open job{data.jobs.length !== 1 ? "s" : ""}
@@ -125,7 +125,7 @@ export function MyDay({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-t border-border pb-1 first:border-t-0">
-      <div className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</div>
+      <h3 className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</h3>
       {children}
     </div>
   );

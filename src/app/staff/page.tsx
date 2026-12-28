@@ -343,9 +343,9 @@ async function DashboardContent() {
           <PriorityActions items={priorityItems} />
           {widgets.revenue && (
             <div className="rounded-md border border-border bg-card p-[22px]">
-              <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+              <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 Revenue · this week
-              </div>
+              </h2>
               <div className="mt-1 mb-5 text-lg font-semibold text-foreground">
                 {fmtGBP(weekRevenue)}
                 <span className="ml-2 text-sm font-normal text-muted-foreground">

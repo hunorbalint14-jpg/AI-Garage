@@ -4,9 +4,9 @@ import type { PriorityItem } from "@/lib/dashboard";
 export function PriorityActions({ items }: { items: PriorityItem[] }) {
   return (
     <div className="rounded-md border border-border bg-card p-[22px]">
-      <div className="mb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+      <h2 className="mb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
         Priority actions
-      </div>
+      </h2>
       <div className="mb-4 text-base font-semibold text-foreground">
         Where to focus now
       </div>
