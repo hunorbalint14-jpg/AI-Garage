@@ -88,27 +88,31 @@ export async function GET(request: NextRequest) {
 
   const results = { ran: 0, failed: 0, passes: 0, errors: [] as string[] };
 
-  await mapPool(tasks, DISPATCH_CONCURRENCY, async (task) => {
-    const path = TASK_ROUTE[task.task_type];
-    if (!path) return;
-
-    const params = new URLSearchParams({
-      location_id: task.location_id,
-      task_type: task.task_type,
-    });
-    const r = await dispatch(`${path}?${params}`);
+  // MOT, service and road tax reminders due at the same time go in one request,
+  // so a customer with more than one gets one message.
+  const groups = Map.groupBy(
+    tasks.filter((t) => TASK_ROUTE[t.task_type]),
+    (t) => `${TASK_ROUTE[t.task_type]}|${t.location_id}`,
+  );
+  await mapPool([...groups.values()], DISPATCH_CONCURRENCY, async (group) => {
+    const [{ location_id, task_type }] = group;
+    const taskTypes = group.map((t) => t.task_type).join(",");
+    const params = new URLSearchParams({ location_id, task_type: taskTypes });
+    const r = await dispatch(`${TASK_ROUTE[task_type]}?${params}`);
     if (r.ok) {
       results.ran++;
     } else {
       results.failed++;
-      results.errors.push(`${task.task_type} @ ${task.location_id}: ${r.error}`);
+      results.errors.push(`${taskTypes} @ ${location_id}: ${r.error}`);
     }
 
-    const nextRunAt = computeNextRunAt(task.frequency, task.hour, task.day_of_week, now);
-    await admin
-      .from("scheduled_tasks")
-      .update({ last_run_at: nowIso, next_run_at: nextRunAt.toISOString() })
-      .eq("id", task.id);
+    for (const task of group) {
+      const nextRunAt = computeNextRunAt(task.frequency, task.hour, task.day_of_week, now);
+      await admin
+        .from("scheduled_tasks")
+        .update({ last_run_at: nowIso, next_run_at: nextRunAt.toISOString() })
+        .eq("id", task.id);
+    }
   });
 
   // Hourly maintenance for the reliability store (rollup + raw-sample retention).

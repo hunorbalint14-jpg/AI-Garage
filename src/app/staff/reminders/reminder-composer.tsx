@@ -21,6 +21,10 @@ export type QueueVehicle = {
   svcDays: number | null;
   primaryReminderType: "mot" | "service";
   lastReminderAt: string | null;
+  /** The next time the car is in, for any work. */
+  bookedAt: string | null;
+  /** It's booked in for everything that's due. */
+  allBooked: boolean;
 };
 
 export type SentReminder = {
@@ -391,6 +395,18 @@ export function ReminderComposer({
                           {label} {dayLabel}
                         </span>
                       </div>
+                      {v.bookedAt && (
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: v.allBooked ? "var(--color-ws-green)" : "var(--color-ws-amber)",
+                            marginTop: 4,
+                          }}
+                        >
+                          {v.allBooked ? "Booked" : "Coming in for other work"}{" "}
+                          {new Date(v.bookedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" })}
+                        </div>
+                      )}
                       {lastSentDays !== null && (
                         <div
                           style={{ fontFamily: mono, fontSize: 10, color: "var(--muted-foreground)", marginTop: 4 }}

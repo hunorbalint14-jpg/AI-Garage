@@ -34,7 +34,7 @@ const car = (id: string, over: object) => ({
   ...over,
 });
 
-async function run(vehicles: object[], reminded: string[] = []) {
+async function run(vehicles: object[], reminded: string[] = [], bookings: object[] = []) {
   const db = createTableFake({
     locations: [
       {
@@ -49,6 +49,7 @@ async function run(vehicles: object[], reminded: string[] = []) {
     ],
     scheduled_tasks: [],
     vehicles: vehicles as Record<string, unknown>[],
+    bookings: bookings as Record<string, unknown>[],
     reminders: reminded.map((id) => ({ vehicle_id: id, type: "mot", channel: "email", status: "sent", sent_at: new Date().toISOString() })),
   });
   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
@@ -92,20 +93,58 @@ describe("reminders cron", () => {
     const sam = { id: "c", full_name: "Sam", email: "a@example.test", phone: "07700900000", preferred_channel: "sms" };
     const cars = [car("a", { mot_expiry: day(5), tax_due_date: day(5), customer: sam })];
 
-    it("gets one text per reminder, and no email", async () => {
+    it("gets one text for everything due, and no email", async () => {
       vi.mocked(sendSms).mockResolvedValue({ success: true, messageSid: "s" } as never);
       expect(await run(cars)).toEqual([]);
-      expect(sendSms).toHaveBeenCalledTimes(2);
+      expect(sendSms).toHaveBeenCalledTimes(1);
     });
 
     it("gets the email instead when the text fails", async () => {
       vi.mocked(sendSms).mockResolvedValue({ success: false, error: "no" } as never);
-      expect(await run(cars)).toHaveLength(2);
+      expect(await run(cars)).toHaveLength(1);
     });
 
     it("gets nothing more once a reminder went out another way", async () => {
       await run([car("a", { mot_expiry: day(5), customer: sam })], ["a"]);
       expect(sendSms).not.toHaveBeenCalled();
     });
+  });
+
+  // Issue #820
+  describe("a car that's booked in", () => {
+    const due = car("AB12 CDE", { mot_expiry: day(10), service_due: day(20) });
+    const booked = (over: object) => ({ vehicle_id: "AB12 CDE", status: "scheduled", scheduled_at: `${day(3)}T10:00:00Z`, type: "x", service: null, ...over });
+
+    it("gets no reminder for the work it's booked for", async () => {
+      expect(await run([due], [], [booked({ service: { name: "MOT and full service", category: "mot" } })])).toEqual([]);
+    });
+
+    it("is offered the rest while it's in, with no button to book again", async () => {
+      const [mail, ...others] = await run([due], [], [booked({ type: "MOT Test" })]);
+      expect(others).toEqual([]);
+      expect(mail.subject).toBe("Service due soon — AB12 CDE");
+      expect(mail.text).toContain("Shall we do the service while it's here?");
+      expect(mail.cta).toBeUndefined();
+    });
+
+    it.each([
+      ["cancelled", { status: "cancelled", type: "MOT Test" }],
+      ["missed days ago", { scheduled_at: `${day(-5)}T10:00:00Z`, type: "MOT Test" }],
+      ["left open for a month", { status: "in_progress", scheduled_at: `${day(-30)}T10:00:00Z`, type: "MOT Test" }],
+    ])("is reminded when the booking was %s", async (_label, over) => {
+      const [mail] = await run([due], [], [booked(over)]);
+      expect(mail.subject).toBe("MOT and service due soon — AB12 CDE");
+    });
+  });
+
+  it("sends one message for all of a customer's cars, and remembers each reminder in it", async () => {
+    const sam = { id: "c", full_name: "Sam", email: "a@example.test", phone: null };
+    const cars = [car("A1", { mot_expiry: day(5), customer: sam }), car("B2", { service_due: day(6), tax_due_date: day(7), customer: sam })];
+    const [mail, ...others] = await run(cars);
+    expect(others).toEqual([]);
+    expect(mail.text).toMatch(/MOT for A1[\s\S]*Service for B2[\s\S]*Road tax for B2/);
+    vi.clearAllMocks();
+    const [left] = await run(cars, ["A1"]);
+    expect(left.text).not.toContain("A1");
   });
 });

@@ -1,5 +1,6 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
 import { ReminderComposer, type QueueVehicle, type SentReminder } from "./reminder-composer";
 
 function dueDays(d: string): number {
@@ -70,11 +71,17 @@ export default async function RemindersPage() {
     }
   }
 
+  const bookings = await fetchVehicleBookings(admin, rawVehicles.map((v) => v.id));
+
   const queue: QueueVehicle[] = rawVehicles
     .filter((v) => v.customer)
     .map((v) => {
-      const motDays = v.mot_expiry ? dueDays(v.mot_expiry) : null;
-      const svcDays = v.service_due ? dueDays(v.service_due) : null;
+      const visits = bookings.get(v.id) ?? [];
+      const booked = bookedWork(visits);
+      const allBooked = (!v.mot_expiry || !!booked.mot) && (!v.service_due || !!booked.service);
+      // What's left to remind them about, or everything when it's all booked.
+      const motDays = v.mot_expiry && (allBooked || !booked.mot) ? dueDays(v.mot_expiry) : null;
+      const svcDays = v.service_due && (allBooked || !booked.service) ? dueDays(v.service_due) : null;
       let primaryReminderType: "mot" | "service" = "mot";
       if (motDays === null && svcDays !== null) primaryReminderType = "service";
       else if (svcDays !== null && motDays !== null && svcDays < motDays)
@@ -95,8 +102,12 @@ export default async function RemindersPage() {
         svcDays,
         primaryReminderType,
         lastReminderAt: lastReminderByVehicle.get(v.id) ?? null,
+        bookedAt: visits[0]?.at ?? null,
+        allBooked,
       };
-    });
+    })
+    // Nobody needs a nudge about work that's already in the diary.
+    .sort((a, b) => Number(a.allBooked) - Number(b.allBooked));
 
   // Group reminders into sent history
   const groupMap = new Map<string, SentReminder>();

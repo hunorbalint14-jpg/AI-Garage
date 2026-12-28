@@ -1,5 +1,5 @@
 import http from "node:http";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DEMO_TENANT_SLUG } from "../../scripts/demo-constants";
 import { claimSummary, removeJobDocuments } from "../../src/lib/job-documents";
@@ -129,8 +129,17 @@ test.beforeEach(async ({ context }) => {
   await context.addInitScript((version) => localStorage.setItem("whats-new-seen", version), latestRelease().version);
 });
 
-test("staff add, open and delete a PDF on a job", async ({ page }) => {
+// The load event can fire before React attaches to the file box, and a file
+// chosen before that is ignored, so wait for React first.
+async function openJob(page: Page) {
   await page.goto(`/staff/jobs/${jobId}`);
+  await expect
+    .poll(() => page.getByLabel("Choose a PDF").evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
+test("staff add, open and delete a PDF on a job", async ({ page }) => {
+  await openJob(page);
   const input = page.getByLabel("Choose a PDF");
 
   await input.setInputFiles({ ...pdfFile("fake.pdf"), buffer: Buffer.from("<html>not a pdf</html>") });
@@ -158,7 +167,7 @@ test("staff add, open and delete a PDF on a job", async ({ page }) => {
 test("staff ask for a summary, and it is kept", async ({ page }) => {
   await setSummaries(true);
   try {
-    await page.goto(`/staff/jobs/${jobId}`);
+    await openJob(page);
     await page.getByLabel("Choose a PDF").setInputFiles(pdfFile("Inspection.pdf"));
     // Uploading alone costs nothing.
     const summarise = page.getByRole("button", { name: "Summarise Inspection.pdf" });
@@ -194,7 +203,7 @@ test("staff ask for a summary, and it is kept", async ({ page }) => {
 });
 
 test("erasing a customer removes the files on their jobs", async ({ page }) => {
-  await page.goto(`/staff/jobs/${jobId}`);
+  await openJob(page);
   await page.getByLabel("Choose a PDF").setInputFiles(pdfFile("Old invoice.pdf"));
   await expect(page.getByRole("link", { name: "Old invoice.pdf" })).toBeVisible();
 

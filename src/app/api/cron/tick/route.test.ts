@@ -67,6 +67,26 @@ describe("cron/tick dispatch", () => {
     expect(secret).toBe(SECRET);
   });
 
+  // Issue #820: two requests meant two messages to one customer.
+  it("sends a branch's reminder tasks in one request", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));
+    const task = (id: string, location_id: string, task_type: string) => ({ id, location_id, task_type, frequency: "daily", hour: 9, day_of_week: null, next_run_at: null });
+    dueTasks.data = [
+      task("t1", "loc-1", "mot_reminders"),
+      task("t2", "loc-1", "service_reminders"),
+      task("t3", "loc-1", "invoice_dunning"),
+      task("t4", "loc-2", "mot_reminders"),
+    ];
+    dispatchCron.mockResolvedValue({ ok: true, status: 200 });
+    await GET(tickRequest());
+    expect(dispatchCron.mock.calls.map(([url]) => new URL(url).searchParams.get("task_type"))).toEqual([
+      "mot_reminders,service_reminders",
+      "invoice_dunning",
+      "mot_reminders",
+    ]);
+  });
+
   it("runs the five daily passes at 09:00 UTC and records a failed pass as a failed tick", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-29T09:00:04Z"));

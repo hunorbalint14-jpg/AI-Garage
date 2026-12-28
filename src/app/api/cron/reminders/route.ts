@@ -12,31 +12,42 @@ import {
   isUsableReminderTemplate,
   fallbackReminderEmailTemplate,
   fallbackSmsReminderTemplate,
+  combinedReminder,
 } from "@/lib/reminder-templates";
 import { garageLabel, addressOneLine } from "@/lib/garage-identity";
 import { isPrelive } from "@/lib/prelive";
 import { recordHeld, type HeldRow } from "@/lib/held-comms";
 import { firstRunCap } from "@/lib/first-run";
-import { reminderChannels, type Channel } from "@/lib/preferred-channel";
+import { CHANNELS, reminderChannels, type Channel } from "@/lib/preferred-channel";
+import { bookedWork, fetchVehicleBookings, type VehicleBooking } from "@/lib/booked-work";
 
 // Runs daily at 09:00 UTC via Vercel Cron (configured in vercel.json).
-// Finds all vehicles with MOT or service due within REMIND_DAYS_BEFORE days,
-// skips channels that already sent the same reminder type within DEDUP_DAYS,
-// then renders a Claude-drafted template (one per location/type/channel kind,
-// not per customer) and sends via email/SMS/WhatsApp.
+// Finds the vehicles with an MOT, service or road tax due within
+// REMIND_DAYS_BEFORE days, skips what the car is already booked in for and the
+// channels that sent the same reminder type within DEDUP_DAYS, then sends each
+// customer one message by email/SMS/WhatsApp. One thing due gets a
+// Claude-drafted template (one per location/type/channel kind, not per
+// customer); several things, or a car already coming in, get combinedReminder.
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const REMIND_DAYS_BEFORE_DEFAULT = 30;
 const DEDUP_DAYS = 30;
-// Vehicles processed in parallel per location. Drafting moved to per-location
-// templates, so a vehicle only costs its channel sends now — but stay modest
+// Customers processed in parallel per location. Drafting moved to per-location
+// templates, so a customer only costs their channel sends now — but stay modest
 // enough not to hammer Resend/Twilio.
-const VEHICLE_CONCURRENCY = 8;
+const CUSTOMER_CONCURRENCY = 8;
 // Stop starting new work this far into the run and report `truncated` instead
 // of dying silently at maxDuration mid-loop. Dedup lets the next hourly tick
 // resume exactly where this run stopped.
 const DEADLINE_MS = 50_000;
+
+const REMINDERS = {
+  mot: { task: "mot_reminders", column: "mot_expiry", label: "MOT", held: "mot_reminder" },
+  service: { task: "service_reminders", column: "service_due", label: "service", held: "service_reminder" },
+  tax: { task: "tax_reminders", column: "tax_due_date", label: "road tax", held: "tax_reminder" },
+} as const;
+type ReminderType = keyof typeof REMINDERS;
 
 type TaskRow = { enabled: boolean; settings: Record<string, unknown> };
 
@@ -70,6 +81,18 @@ type VehicleRow = {
     phone: string | null;
     preferred_channel: string | null;
   } | null;
+};
+
+type Customer = NonNullable<VehicleRow["customer"]>;
+
+type DueReminder = {
+  vehicle: VehicleRow;
+  type: ReminderType;
+  dueDate: string;
+  formattedDate: string;
+  /** Coming in for something else before this is due. */
+  booking: VehicleBooking | null;
+  todo: Channel[];
 };
 
 type LocationRow = {
@@ -118,7 +141,7 @@ async function fetchSentSet(
 
 // The channels still to use for one reminder. A customer with a preferred
 // channel needs nothing more once any of them has gone out.
-function channelsToSend(customer: NonNullable<VehicleRow["customer"]>, allowed: string[], alreadySent: (c: Channel) => boolean) {
+function channelsToSend(customer: Customer, allowed: string[], alreadySent: (c: Channel) => boolean) {
   const { channels, onlyOne } = reminderChannels(customer, allowed);
   const done = channels.filter(alreadySent).length;
   return { onlyOne, done, todo: onlyOne && done > 0 ? [] : channels.filter((c) => !alreadySent(c)) };
@@ -166,7 +189,8 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const filterLocationId = searchParams.get("location_id");
-  const filterTaskType = searchParams.get("task_type");
+  // One or more, comma separated: the tick asks for all that are due at once.
+  const filterTaskTypes = searchParams.get("task_type")?.split(",");
 
   const admin = createAdminClient();
 
@@ -175,9 +199,9 @@ export async function GET(request: NextRequest) {
   dedupCutoff.setDate(dedupCutoff.getDate() - DEDUP_DAYS);
   const todayStr = now.toISOString().split("T")[0];
 
-  const wantMotService =
-    !filterTaskType || filterTaskType === "mot_reminders" || filterTaskType === "service_reminders";
-  const wantTax = !filterTaskType || filterTaskType === "tax_reminders";
+  const wanted = (Object.keys(REMINDERS) as ReminderType[]).filter(
+    (t) => !filterTaskTypes || filterTaskTypes.includes(REMINDERS[t].task),
+  );
 
   let locationsQuery = admin
     .from("locations")
@@ -187,7 +211,7 @@ export async function GET(request: NextRequest) {
   const { data: locations } = (await locationsQuery) as { data: LocationRow[] | null };
 
   const __t0 = Date.now();
-  const results = { sent: 0, skipped: 0, prelive: 0, held: 0, deferred: 0, failed: 0, truncated: false, errors: [] as string[] };
+  const results = { sent: 0, skipped: 0, booked: 0, prelive: 0, held: 0, deferred: 0, failed: 0, truncated: false, errors: [] as string[] };
   const outOfTime = () => Date.now() - __t0 > DEADLINE_MS;
   // Holds for prelive branches, flushed once at the end of the run (#586).
   const held: HeldRow[] = [];
@@ -229,7 +253,7 @@ export async function GET(request: NextRequest) {
 
     // One Claude template per (channel kind, type) for this location, with
     // customer details substituted per vehicle below. Cached as promises so
-    // concurrent vehicle workers don't race N identical draft calls. Never
+    // concurrent workers don't race N identical draft calls. Never
     // rejects — an unusable or failed draft falls back to the static template.
     const templateCache = new Map<string, Promise<string>>();
     const getTemplate = (kind: "email" | "short", reminderType: "mot" | "service"): Promise<string> => {
@@ -254,258 +278,203 @@ export async function GET(request: NextRequest) {
       return promise;
     };
 
-    // Fetched once per location and shared by the MOT/service AND tax passes
-    // below (the tax pass used to refetch its config in a second loop).
-    const [motConfig, serviceConfig, taxConfig] = await Promise.all([
-      getTaskConfig(admin, location.id, "mot_reminders"),
-      getTaskConfig(admin, location.id, "service_reminders"),
-      getTaskConfig(admin, location.id, "tax_reminders"),
-    ]);
-
-    // ---- MOT + service reminders (AI-drafted) ----
-    const motEnabled = motConfig.enabled;
-    const serviceEnabled = serviceConfig.enabled;
-    if (wantMotService && (motEnabled || serviceEnabled)) {
-      const motDays = (motConfig.settings.remind_days_before as number) ?? REMIND_DAYS_BEFORE_DEFAULT;
-      const serviceDays = (serviceConfig.settings.remind_days_before as number) ?? REMIND_DAYS_BEFORE_DEFAULT;
-      const motChannels = (motConfig.settings.channels as string[]) ?? ["email", "sms", "whatsapp"];
-      const serviceChannels = (serviceConfig.settings.channels as string[]) ?? ["email", "sms", "whatsapp"];
-
-      const maxDays = Math.max(
-        motEnabled ? motDays : 0,
-        serviceEnabled ? serviceDays : 0,
-      );
-      const windowEndDyn = new Date(now);
-      windowEndDyn.setDate(windowEndDyn.getDate() + maxDays);
-      const windowEndDynStr = windowEndDyn.toISOString().split("T")[0];
-
-      // Route by the customer's HOME branch (preferred_location_id), not the
-      // vehicle's servicing branch (location_id). A customer with vehicles
-      // serviced at several branches would otherwise get one reminder per
-      // branch; this guarantees a single reminder, sent from (and branded as)
-      // their home branch. !inner so the home-branch filter excludes the parent.
-      const dueSoon = (column: string) => `and(${column}.gte.${todayStr},${column}.lte.${windowEndDynStr})`;
-      const vehicleRows = await allRows<VehicleRow>((from, to) =>
-        admin
-          .from("vehicles")
-          .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone, preferred_channel)")
-          .eq("customer.preferred_location_id", location.id)
-          // Sandbox rows never trigger comms (belt over the @demo.invalid braces).
-          .eq("is_demo", false)
-          .or(`${dueSoon("mot_expiry")},${dueSoon("service_due")}`)
-          .order("mot_expiry")
-          .order("service_due")
-          .order("id")
-          .range(from, to),
-      );
-      const sentSet = await fetchSentSet(admin, vehicleRows.map((v) => v.id), dedupCutoff);
-
-      await mapPool(vehicleRows, VEHICLE_CONCURRENCY, async (vehicle) => {
-        if (outOfTime()) {
-          results.truncated = true;
-          return;
-        }
-        const customer = vehicle.customer;
-        if (!customer) return;
-
-        for (const reminderType of ["mot", "service"] as const) {
-          const taskTypeName = reminderType === "mot" ? "mot_reminders" : "service_reminders";
-          if (filterTaskType && filterTaskType !== taskTypeName) continue;
-          const taskEnabled = reminderType === "mot" ? motEnabled : serviceEnabled;
-          if (!taskEnabled) continue;
-          const remindDays = reminderType === "mot" ? motDays : serviceDays;
-          const allowedChannels = reminderType === "mot" ? motChannels : serviceChannels;
-          const dueDate = reminderType === "mot" ? vehicle.mot_expiry : vehicle.service_due;
-          if (!dueDate) continue;
-
-          const daysUntilDue = Math.ceil(
-            (new Date(dueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
-          );
-          if (daysUntilDue < 0 || daysUntilDue > remindDays) continue;
-
-          const firstName = customer.full_name?.split(" ")[0] ?? "there";
-          const vehicleDescription = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ");
-          const formattedDate = new Date(dueDate).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          });
-          const label = reminderType === "mot" ? "MOT" : "service";
-          const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
-
-          const templateVars = {
-            firstName,
-            vehicle: vehicleDescription || vehicle.registration,
-            registration: vehicle.registration,
-            dueDate: formattedDate,
-          };
-
-          const { todo, done, onlyOne } = channelsToSend(customer, allowedChannels, (channel) =>
-            sentSet.has(`${vehicle.id}:${reminderType}:${channel}`),
-          );
-          results.skipped += done;
-
-          // First-run cap reached: leave this one for the next run. Counted so
-          // the run reports what it deferred rather than looking idle.
-          if (!prelive && todo.length > 0 && capReached()) {
-            results.deferred++;
-            continue;
-          }
-
-          // Held: record what this vehicle WOULD get and move on — before any
-          // template drafting, so a prelive branch costs no AI spend.
-          if (prelive) {
-            if (todo.length > 0) {
-              held.push({
-                locationId: location.id,
-                kind: reminderType === "mot" ? "mot_reminder" : "service_reminder",
-                customerId: customer.id,
-                refTable: "vehicles",
-                refId: vehicle.id,
-                summary: `${vehicle.registration} — ${label} due ${formattedDate}${customer.full_name ? ` (${customer.full_name})` : ""}`,
-              });
-              results.prelive++;
-            }
-            continue;
-          }
-
-          // Past the gates — this vehicle is getting a message this run.
-          if (todo.length > 0) capUsed++;
-
-          for (const channel of todo) {
-            const isEmail = channel === "email";
-            const text = renderReminderTemplate(await getTemplate(isEmail ? "email" : "short", reminderType), templateVars);
-            const messageText = isEmail ? text + locationFooter : text;
-            const result = isEmail
-              ? await sendEmail({ to: customer.email!, subject, text: messageText, cta: bookingCta })
-              : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: smsWithLink(text) });
-
-            await insertReminder(admin, {
-              location_id: location.id,
-              customer_id: customer.id,
-              vehicle_id: vehicle.id,
-              type: reminderType,
-              channel,
-              recipient_email: isEmail ? customer.email : null,
-              recipient_phone: isEmail ? null : customer.phone,
-              subject,
-              message_text: messageText,
-              status: result.success ? "sent" : "failed",
-              error_message: result.success ? null : result.error,
-              resend_email_id: "messageId" in result ? result.messageId : null,
-            });
-
-            if (result.success) {
-              results.sent++;
-              if (onlyOne) break;
-            } else {
-              results.failed++;
-              results.errors.push(`${vehicle.registration} (${reminderType}/${channel}): ${result.error}`);
-            }
-          }
-        }
+    const settings = new Map<ReminderType, { days: number; channels: string[] }>();
+    const configs = await Promise.all(wanted.map((type) => getTaskConfig(admin, location.id, REMINDERS[type].task)));
+    for (const [i, type] of wanted.entries()) {
+      const { enabled, settings: chosen } = configs[i];
+      if (!enabled) continue;
+      const channels = (chosen.channels as string[]) ?? CHANNELS;
+      settings.set(type, {
+        days: (chosen.remind_days_before as number) ?? REMIND_DAYS_BEFORE_DEFAULT,
+        // No road tax message is written for WhatsApp.
+        channels: type === "tax" ? channels.filter((c) => c !== "whatsapp") : channels,
       });
     }
+    if (settings.size === 0) continue;
 
-    // ---- VED (road tax) reminders — simple template, no AI draft needed ----
-    if (wantTax && taxConfig.enabled) {
-      const taxDays = (taxConfig.settings.remind_days_before as number) ?? REMIND_DAYS_BEFORE_DEFAULT;
-      const taxChannels = (taxConfig.settings.channels as string[]) ?? ["email", "sms"];
-      const taxWindowEnd = new Date(now);
-      taxWindowEnd.setDate(taxWindowEnd.getDate() + taxDays);
-      const taxWindowEndStr = taxWindowEnd.toISOString().split("T")[0];
+    // Route by the customer's HOME branch (preferred_location_id), not the
+    // vehicle's servicing branch (location_id). A customer with vehicles
+    // serviced at several branches would otherwise get one reminder per
+    // branch; this guarantees a single reminder, sent from (and branded as)
+    // their home branch. !inner so the home-branch filter excludes the parent.
+    const dueSoon = [...settings].map(([type, { days }]) => {
+      const windowEnd = new Date(now);
+      windowEnd.setDate(windowEnd.getDate() + days);
+      const { column } = REMINDERS[type];
+      return `and(${column}.gte.${todayStr},${column}.lte.${windowEnd.toISOString().split("T")[0]})`;
+    });
+    const vehicles = await allRows<VehicleRow>((from, to) =>
+      admin
+        .from("vehicles")
+        .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date, customer:customers!inner(id, full_name, email, phone, preferred_channel)")
+        .eq("customer.preferred_location_id", location.id)
+        // Sandbox rows never trigger comms (belt over the @demo.invalid braces).
+        .eq("is_demo", false)
+        .or(dueSoon.join(","))
+        .order("mot_expiry")
+        .order("service_due")
+        .order("id")
+        .range(from, to),
+    );
+    const vehicleIds = vehicles.map((v) => v.id);
+    const [sentSet, bookings] = await Promise.all([
+      fetchSentSet(admin, vehicleIds, dedupCutoff),
+      fetchVehicleBookings(admin, vehicleIds, now),
+    ]);
 
-      // Same home-branch routing as the MOT/service pass above.
-      const vedRows = await allRows<VehicleRow & { tax_due_date: string }>((from, to) =>
-        admin
-          .from("vehicles")
-          .select("id, registration, tax_due_date, customer:customers!inner(id, full_name, email, phone, preferred_channel)")
-          .eq("customer.preferred_location_id", location.id)
-          .eq("is_demo", false)
-          .lte("tax_due_date", taxWindowEndStr)
-          .gte("tax_due_date", todayStr)
-          .order("tax_due_date")
-          .order("id")
-          .range(from, to),
-      );
-      const taxSentSet = await fetchSentSet(admin, vedRows.map((v) => v.id), dedupCutoff);
+    const byCustomer = new Map<string, { customer: Customer; onlyOne: boolean; due: DueReminder[] }>();
+    for (const vehicle of vehicles) {
+      const customer = vehicle.customer;
+      if (!customer) continue;
+      const visits = bookings.get(vehicle.id) ?? [];
+      const booked = bookedWork(visits);
 
-      await mapPool(vedRows, VEHICLE_CONCURRENCY, async (v) => {
-        if (outOfTime()) {
-          results.truncated = true;
-          return;
+      for (const [type, { days, channels }] of settings) {
+        const dueDate = vehicle[REMINDERS[type].column];
+        if (!dueDate) continue;
+        const daysUntilDue = Math.ceil((new Date(dueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysUntilDue < 0 || daysUntilDue > days) continue;
+        if (type !== "tax" && booked[type]) {
+          results.booked++;
+          continue;
         }
-        const customer = v.customer;
-        if (!customer) return;
 
-        const daysUntil = Math.ceil((new Date(v.tax_due_date).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-        if (daysUntil < 0 || daysUntil > taxDays) return;
-
-        const firstName = customer.full_name?.split(" ")[0] ?? "there";
-        const formattedDate = new Date(v.tax_due_date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-        const subject = `Road tax reminder — ${v.registration} due ${formattedDate}`;
-        const body = `Hi ${firstName},\n\nThis is a friendly reminder that the road tax for your vehicle ${v.registration} is due on ${formattedDate}.\n\nYou can renew online at gov.uk/renew-vehicle-tax or at your local Post Office.\n\nThank you,\n${garageName}${locationFooter}`;
-
-        // No road tax message is written for WhatsApp.
-        const { todo, onlyOne } = channelsToSend(
-          customer,
-          taxChannels.filter((c) => c !== "whatsapp"),
-          (channel) => taxSentSet.has(`${v.id}:tax:${channel}`),
+        const { todo, done, onlyOne } = channelsToSend(customer, channels, (channel) =>
+          sentSet.has(`${vehicle.id}:${type}:${channel}`),
         );
-        const wouldSend = todo.length > 0;
+        results.skipped += done;
+        if (todo.length === 0) continue;
 
-        // Same first-run cap as the MOT/service pass — the two share one
-        // allowance, since to the customer they're the same day's post.
-        if (!prelive && wouldSend && capReached()) {
-          results.deferred++;
-          return;
+        const entry = byCustomer.get(customer.id) ?? { customer, onlyOne, due: [] };
+        entry.due.push({
+          vehicle,
+          type,
+          dueDate,
+          formattedDate: new Date(dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+          booking: type === "tax" ? null : (visits.find((b) => b.here || b.at.slice(0, 10) <= dueDate) ?? null),
+          todo,
+        });
+        byCustomer.set(customer.id, entry);
+      }
+    }
+
+    // What one channel says about everything it still has to cover.
+    const compose = async (customer: Customer, due: DueReminder[], isEmail: boolean) => {
+      const firstName = customer.full_name?.split(" ")[0] ?? "there";
+      const describe = (v: VehicleRow) => [v.year, v.make, v.model].filter(Boolean).join(" ") || v.registration;
+      const [{ vehicle, type, formattedDate, booking }] = due;
+
+      if (due.length > 1 || booking) {
+        const message = combinedReminder({
+          firstName,
+          garageName,
+          garagePhone: org?.phone ?? null,
+          items: due.map((d) => ({
+            label: REMINDERS[d.type].label,
+            registration: d.vehicle.registration,
+            vehicle: describe(d.vehicle),
+            dueDate: d.dueDate,
+            booking: d.booking,
+          })),
+        });
+        const text = isEmail
+          ? message.email + locationFooter
+          : message.toBook
+            ? smsWithLink(message.short)
+            : `${message.short}${addrLine ? `\n📍 ${addrLine}` : ""}`;
+        return { subject: message.subject, text, cta: message.toBook ? bookingCta : undefined };
+      }
+
+      if (type === "tax") {
+        const text = isEmail
+          ? `Hi ${firstName},\n\nThis is a friendly reminder that the road tax for your vehicle ${vehicle.registration} is due on ${formattedDate}.\n\nYou can renew online at gov.uk/renew-vehicle-tax or at your local Post Office.\n\nThank you,\n${garageName}${locationFooter}`
+          : `Hi ${firstName}, your road tax for ${vehicle.registration} is due ${formattedDate}. Renew at gov.uk/renew-vehicle-tax.${addrLine ? `\n${garageName}, ${addrLine}` : ""}\nGarage: ${bookingUrl}`;
+        return { subject: `Road tax reminder — ${vehicle.registration} due ${formattedDate}`, text, cta: bookingCta };
+      }
+
+      const text = renderReminderTemplate(await getTemplate(isEmail ? "email" : "short", type), {
+        firstName,
+        vehicle: describe(vehicle),
+        registration: vehicle.registration,
+        dueDate: formattedDate,
+      });
+      return {
+        subject: `${REMINDERS[type].label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`,
+        text: isEmail ? text + locationFooter : smsWithLink(text),
+        cta: bookingCta,
+      };
+    };
+
+    await mapPool([...byCustomer.values()], CUSTOMER_CONCURRENCY, async ({ customer, onlyOne, due }) => {
+      if (outOfTime()) {
+        results.truncated = true;
+        return;
+      }
+
+      // Held: record what this customer WOULD get and move on — before any
+      // template drafting, so a prelive branch costs no AI spend.
+      if (prelive) {
+        for (const { vehicle, type, formattedDate } of due) {
+          held.push({
+            locationId: location.id,
+            kind: REMINDERS[type].held,
+            customerId: customer.id,
+            refTable: "vehicles",
+            refId: vehicle.id,
+            summary: `${vehicle.registration} — ${REMINDERS[type].label} due ${formattedDate}${customer.full_name ? ` (${customer.full_name})` : ""}`,
+          });
+          results.prelive++;
         }
+        return;
+      }
 
-        if (prelive) {
-          if (wouldSend) {
-            held.push({
-              locationId: location.id,
-              kind: "tax_reminder",
-              customerId: customer.id,
-              refTable: "vehicles",
-              refId: v.id,
-              summary: `${v.registration} — road tax due ${formattedDate}${customer.full_name ? ` (${customer.full_name})` : ""}`,
-            });
-            results.prelive++;
-          }
-          return;
-        }
+      // First-run cap reached: leave this one for the next run. Counted so
+      // the run reports what it deferred rather than looking idle.
+      if (capReached()) {
+        results.deferred++;
+        return;
+      }
+      // Past the gates — this customer is getting a message this run.
+      capUsed++;
 
-        if (wouldSend) capUsed++;
+      let left = due;
+      for (const channel of reminderChannels(customer, [...CHANNELS]).channels) {
+        const batch = left.filter((d) => d.todo.includes(channel));
+        if (batch.length === 0) continue;
 
-        const smsBody = `Hi ${firstName}, your road tax for ${v.registration} is due ${formattedDate}. Renew at gov.uk/renew-vehicle-tax.${addrLine ? `\n${garageName}, ${addrLine}` : ""}\nGarage: ${bookingUrl}`;
-        for (const channel of todo) {
-          const isEmail = channel === "email";
-          const result = isEmail
-            ? await sendEmail({ to: customer.email!, subject, text: body, cta: bookingCta })
-            : await sendSms({ to: customer.phone!, body: smsBody });
+        const isEmail = channel === "email";
+        const { subject, text, cta } = await compose(customer, batch, isEmail);
+        const result = isEmail
+          ? await sendEmail({ to: customer.email!, subject, text, cta })
+          : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: text });
+
+        // A row for each reminder in the message: that's what stops a repeat.
+        for (const { vehicle, type } of batch) {
           await insertReminder(admin, {
             location_id: location.id,
             customer_id: customer.id,
-            vehicle_id: v.id,
-            type: "tax",
+            vehicle_id: vehicle.id,
+            type,
             channel,
             recipient_email: isEmail ? customer.email : null,
             recipient_phone: isEmail ? null : customer.phone,
             subject,
-            message_text: isEmail ? body : smsBody,
+            message_text: text,
             status: result.success ? "sent" : "failed",
             error_message: result.success ? null : result.error,
+            resend_email_id: "messageId" in result ? result.messageId : null,
           });
-          if (result.success) {
-            results.sent++;
-            if (onlyOne) break;
-          } else {
-            results.failed++;
-          }
         }
-      });
-    }
+
+        if (result.success) {
+          results.sent++;
+          if (onlyOne) left = left.filter((d) => !batch.includes(d));
+        } else {
+          results.failed++;
+          results.errors.push(`${batch.map((d) => `${d.vehicle.registration} (${d.type}/${channel})`).join(", ")}: ${result.error}`);
+        }
+      }
+    });
   }
 
   results.held = await recordHeld(admin, held);

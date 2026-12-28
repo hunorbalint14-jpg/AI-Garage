@@ -83,6 +83,11 @@ describe("classifyAttention", () => {
     expect(urgent).toEqual([urgentService]);
   });
 
+  it("leaves out work the car is booked in for", () => {
+    const booked = { ...overdueBoth, booked: { mot: "2026-07-06T09:00:00Z", service: null } };
+    expect(classifyAttention([booked], NOW)).toEqual({ overdue: [], urgent: [booked] });
+  });
+
   it("returns empty groups for empty input", () => {
     expect(classifyAttention([], NOW)).toEqual({ overdue: [], urgent: [] });
   });

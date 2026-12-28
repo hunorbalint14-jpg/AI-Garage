@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { dueDays, type AttentionVehicle } from "@/lib/dashboard";
+import { daysToArrange, type AttentionVehicle } from "@/lib/dashboard";
+import { APP_TZ } from "@/lib/business-hours";
 import { Plate } from "@/components/staff/workshop";
 
 const STATUS_BADGE = {
   overdue: { className: "border-[#5a2424] bg-[#3a1a1a] text-[#ff5b5b]", label: "OVERDUE" },
   urgent: { className: "border-[#5a4218] bg-[#3a2c14] text-[#ffb020]", label: "URGENT" },
   soon: { className: "border-[#2c4458] bg-[#1f2a35] text-[#7ec8ff]", label: "SOON" },
+  booked: { className: "border-ws-green-border bg-ws-green-bg text-ws-green", label: "BOOKED" },
 } as const;
 
-function StatusBadge({ status }: { status: "overdue" | "urgent" | "soon" }) {
+function StatusBadge({ status }: { status: keyof typeof STATUS_BADGE }) {
   const s = STATUS_BADGE[status];
   return (
     <span className={`rounded-[2px] border px-1.5 py-[3px] font-mono text-[10px] tracking-[0.12em] ${s.className}`}>
@@ -16,6 +18,9 @@ function StatusBadge({ status }: { status: "overdue" | "urgent" | "soon" }) {
     </span>
   );
 }
+
+const bookedLabel = (at: string) =>
+  `In ${new Date(at).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "numeric", month: "short" })}`;
 
 export function AttentionQueue({
   vehicles,
@@ -35,7 +40,7 @@ export function AttentionQueue({
           </div>
           <div className="mt-1 text-base font-semibold text-foreground">
             {overdueCount} overdue · {urgentCount} within 14d ·{" "}
-            {vehicles.length - overdueCount - urgentCount} upcoming
+            {vehicles.length - overdueCount - urgentCount} upcoming or booked
           </div>
         </div>
         <Link
@@ -58,22 +63,18 @@ export function AttentionQueue({
             ))}
           </div>
           {vehicles.map((v, i) => {
-            const motDays = v.mot_expiry ? dueDays(v.mot_expiry) : null;
-            const svcDays = v.service_due ? dueDays(v.service_due) : null;
+            const { mot: motDays, service: svcDays } = daysToArrange(v);
             const isOverdue =
               (motDays !== null && motDays < 0) || (svcDays !== null && svcDays < 0);
             const isUrgent =
               !isOverdue &&
               ((motDays !== null && motDays <= 14) || (svcDays !== null && svcDays <= 14));
-            const status: "overdue" | "urgent" | "soon" = isOverdue
-              ? "overdue"
-              : isUrgent
-              ? "urgent"
-              : "soon";
-            const motLabel =
-              motDays === null ? "—" : motDays < 0 ? `${Math.abs(motDays)}d ago` : `+${motDays}d`;
-            const svcLabel =
-              svcDays === null ? "—" : svcDays < 0 ? `${Math.abs(svcDays)}d ago` : `+${svcDays}d`;
+            const isBooked = (v.booked?.mot || v.booked?.service) && (motDays ?? 61) > 60 && (svcDays ?? 61) > 60;
+            const status = isOverdue ? "overdue" : isUrgent ? "urgent" : isBooked ? "booked" : "soon";
+            const label = (days: number | null, booked?: string | null) =>
+              booked ? bookedLabel(booked) : days === null ? "—" : days < 0 ? `${Math.abs(days)}d ago` : `+${days}d`;
+            const motLabel = label(motDays, v.booked?.mot);
+            const svcLabel = label(svcDays, v.booked?.service);
             const dueClass = (days: number | null) =>
               days !== null && days < 0
                 ? "text-[#ff5b5b]"
