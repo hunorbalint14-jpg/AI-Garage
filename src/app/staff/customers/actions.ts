@@ -19,6 +19,7 @@ import { sendEmail, tenantBookingUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { logAudit } from "@/lib/audit";
+import { parseChannel } from "@/lib/preferred-channel";
 import {
   draftReminderMessage,
   draftSmsReminderMessage,
@@ -600,6 +601,8 @@ export async function updateCustomer(customerId: string, formData: FormData): Pr
   const email = (formData.get("email") as string | null)?.trim().toLowerCase();
   const phone = (formData.get("phone") as string | null)?.trim();
 
+  const preferredChannel = parseChannel(formData.get("preferredChannel"));
+
   if (!fullName) return { error: "Name is required." };
   if (!email) return { error: "Email is required." };
   if (!EMAIL_RE.test(email)) return { error: "Email looks invalid." };
@@ -607,7 +610,7 @@ export async function updateCustomer(customerId: string, formData: FormData): Pr
   const admin = createAdminClient();
   const { error } = await admin
     .from("customers")
-    .update({ full_name: fullName, email, phone: phone || null })
+    .update({ full_name: fullName, email, phone: phone || null, preferred_channel: preferredChannel })
     .eq("id", customerId)
     .eq("organization_id", ctx.organization.id);
 
@@ -623,7 +626,7 @@ export async function updateCustomer(customerId: string, formData: FormData): Pr
     action: "customer.update",
     entityType: "customer",
     entityId: customerId,
-    metadata: { full_name: fullName, email, phone },
+    metadata: { full_name: fullName, email, phone, preferred_channel: preferredChannel },
   });
 
   revalidatePath(`/staff/customers/${customerId}`);

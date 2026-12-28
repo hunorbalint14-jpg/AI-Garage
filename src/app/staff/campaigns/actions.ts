@@ -9,11 +9,39 @@ import { sendEmailBatch, tenantBookingUrl, type BatchEmailItemResult } from "@/l
 import { logAudit } from "@/lib/audit";
 import { sendSms, type SendSmsResult } from "@/lib/sms";
 import { sendWhatsApp, type SendWhatsAppResult } from "@/lib/whatsapp";
+import { mintUnsubscribeLinks } from "@/lib/unsubscribe";
+import { allRows } from "@/lib/all-rows";
 import { garageLabel, addressOneLine } from "@/lib/garage-identity";
 import { mapWithConcurrency, chunk } from "@/lib/concurrency";
 import { draftBroadcastMessage } from "@/lib/ai-messages";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
+
+type Customer = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  marketing_email_consent: boolean;
+  marketing_sms_consent: boolean;
+};
+
+const canEmail = (c: Customer) => !!c.email && c.marketing_email_consent;
+const canText = (c: Customer) => !!c.phone && c.marketing_sms_consent;
+
+// Only customers whose HOME branch is the one sending, so each is reached
+// once, by their home branch, never twice across branches.
+function loadCustomers(admin: ReturnType<typeof createAdminClient>, organizationId: string, locationId: string) {
+  return allRows<Customer>((from, to) =>
+    admin
+      .from("customers")
+      .select("id, email, phone, marketing_email_consent, marketing_sms_consent")
+      .eq("organization_id", organizationId)
+      .eq("preferred_location_id", locationId)
+      .is("anonymized_at", null)
+      .order("id")
+      .range(from, to),
+  );
+}
 
 export type DraftBroadcastPreviewResult =
   | { error: string }
@@ -32,24 +60,17 @@ export async function draftBroadcastPreview(
 
   const admin = createAdminClient();
 
-  // Target only customers whose HOME branch is the one sending — so a customer
-  // is reached once, by their home branch, never twice across branches.
-  const [customersRes, orgRes] = await Promise.all([
-    admin
-      .from("customers")
-      .select("email, phone")
-      .eq("organization_id", ctx.organization.id)
-      .eq("preferred_location_id", ctx.location.id),
+  const [customers, orgRes] = await Promise.all([
+    loadCustomers(admin, ctx.organization.id, ctx.location.id),
     admin.from("organizations").select("name, phone, ai_brief").eq("id", ctx.organization.id).maybeSingle(),
   ]);
 
-  const customers = customersRes.data ?? [];
-  const emailCount = channels.includes("email") ? customers.filter((c) => c.email).length : 0;
-  const smsCount = channels.includes("sms") ? customers.filter((c) => c.phone).length : 0;
-  const whatsappCount = channels.includes("whatsapp") ? customers.filter((c) => c.phone).length : 0;
+  const emailCount = channels.includes("email") ? customers.filter(canEmail).length : 0;
+  const smsCount = channels.includes("sms") ? customers.filter(canText).length : 0;
+  const whatsappCount = channels.includes("whatsapp") ? customers.filter(canText).length : 0;
 
   if (emailCount + smsCount + whatsappCount === 0) {
-    return { error: "No customers with matching contact details at this location." };
+    return { error: "No customers at this branch have agreed to marketing by these channels." };
   }
 
   const garageName = orgRes.data?.name ?? ctx.organization.name;
@@ -98,7 +119,11 @@ export type SendBroadcastResult =
       failureSamples: { recipient: string; channel: string; reason: string }[];
     };
 
-const MAX_CUSTOMERS = 500;
+// Sent and logged this many customers at a time, so a run that is cut short
+// still has a record of who got the message.
+// shortcut: one request sends everyone, and the page allows 300 seconds: about
+// 8,000 texts. Past that, move the sending to a background queue.
+const CUSTOMERS_PER_ROUND = 500;
 
 export async function sendBroadcast(
   subjectInput: string,
@@ -112,21 +137,12 @@ export async function sendBroadcast(
 
   const admin = createAdminClient();
 
-  const [{ data: customersData }, { data: orgRow }, { data: locRow }] = await Promise.all([
-    // Home-branch recipients only (preferred_location_id = sending branch), so a
-    // campaign reaches each customer once, from their home branch.
-    admin
-      .from("customers")
-      .select("id, email, phone, marketing_email_consent, marketing_sms_consent, anonymized_at")
-      .eq("organization_id", ctx.organization.id)
-      .eq("preferred_location_id", ctx.location.id)
-      .is("anonymized_at", null)
-      .limit(MAX_CUSTOMERS),
+  const [customers, { data: orgRow }, { data: locRow }] = await Promise.all([
+    loadCustomers(admin, ctx.organization.id, ctx.location.id),
     admin.from("organizations").select("name").eq("id", ctx.organization.id).maybeSingle(),
     admin.from("locations").select("address").eq("id", ctx.location.id).maybeSingle(),
   ]);
 
-  const customers = customersData ?? [];
   if (!customers.length) return { error: "No customers found." };
 
   const cleanSubject = subjectInput.trim().slice(0, 120);
@@ -142,7 +158,22 @@ export async function sendBroadcast(
 
   const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Visit our garage" };
-  const smsWithLink = (body: string) => `${body}\n${signature}\n${bookingUrl}`;
+
+  let unsubscribeLinks: Awaited<ReturnType<typeof mintUnsubscribeLinks>>;
+  try {
+    unsubscribeLinks = await mintUnsubscribeLinks(admin, {
+      customerIds: customers
+        .filter((c) => (emailText && canEmail(c)) || ((smsText || whatsappText) && canText(c)))
+        .map((c) => c.id),
+      organization: ctx.organization,
+      source: "campaign",
+    });
+  } catch (err) {
+    console.error("[campaigns]", err);
+    return { error: "Couldn't create the unsubscribe links, so nothing was sent. Please try again." };
+  }
+  const smsWithLink = (body: string, customerId: string) =>
+    `${body}\n${signature}\n${bookingUrl}\nOpt out: ${unsubscribeLinks.get(customerId)!.pageUrl}`;
   const emailWithSignature = (body: string) => `${body}\n\n${signature}`;
 
   let emailSent = 0, emailFailed = 0, smsSent = 0, smsFailed = 0, whatsappSent = 0, whatsappFailed = 0;
@@ -154,48 +185,53 @@ export async function sendBroadcast(
 
   // Partition recipients per channel up front (counting skips), then send each
   // channel in bulk: Resend's batch endpoint for email, a bounded concurrency
-  // pool for Twilio. The previous one-await-per-customer loop took minutes at
-  // 500 customers and timed out the action mid-send.
-  type Customer = (typeof customers)[number];
-  const emailRecipients: Customer[] = [];
-  const smsRecipients: Customer[] = [];
-  const whatsappRecipients: Customer[] = [];
+  // pool for Twilio.
+  for (const round of chunk(customers, CUSTOMERS_PER_ROUND)) {
+    const emailRecipients: Customer[] = [];
+    const smsRecipients: Customer[] = [];
+    const whatsappRecipients: Customer[] = [];
 
-  for (const customer of customers) {
-    if (emailText) {
-      if (!customer.email) skippedNoEmail++;
-      else if (!customer.marketing_email_consent) skippedNoEmailConsent++;
-      else emailRecipients.push(customer);
-    }
-    if (smsText) {
-      if (!customer.phone) skippedNoPhone++;
-      else if (!customer.marketing_sms_consent) skippedNoSmsConsent++;
-      else smsRecipients.push(customer);
-    }
-    if (whatsappText) {
-      if (!customer.phone) {
-        // already counted under skippedNoPhone if smsText also empty; only add when not double-counted
-        if (!smsText) skippedNoPhone++;
-      } else if (!customer.marketing_sms_consent) {
-        if (!smsText) skippedNoSmsConsent++;
-      } else {
-        whatsappRecipients.push(customer);
+    for (const customer of round) {
+      if (emailText) {
+        if (!customer.email) skippedNoEmail++;
+        else if (!customer.marketing_email_consent) skippedNoEmailConsent++;
+        else emailRecipients.push(customer);
       }
-    }
+      if (smsText) {
+        if (!customer.phone) skippedNoPhone++;
+        else if (!customer.marketing_sms_consent) skippedNoSmsConsent++;
+        else smsRecipients.push(customer);
+      }
+      if (whatsappText) {
+        if (!customer.phone) {
+          // already counted under skippedNoPhone if smsText also empty; only add when not double-counted
+          if (!smsText) skippedNoPhone++;
+        } else if (!customer.marketing_sms_consent) {
+          if (!smsText) skippedNoSmsConsent++;
+        } else {
+          whatsappRecipients.push(customer);
+        }
+      }
   }
 
   const TWILIO_CONCURRENCY = 8;
   const [emailResults, smsResults, whatsappResults] = await Promise.all([
     emailText
       ? sendEmailBatch(
-          emailRecipients.map((c) => ({ to: c.email!, subject, text: emailWithSignature(emailText), cta: bookingCta })),
+          emailRecipients.map((c) => ({
+            to: c.email!,
+            subject,
+            text: emailWithSignature(emailText),
+            cta: bookingCta,
+            unsubscribe: unsubscribeLinks.get(c.id),
+          })),
         )
       : Promise.resolve([] as BatchEmailItemResult[]),
     mapWithConcurrency(smsRecipients, TWILIO_CONCURRENCY, (c) =>
-      sendSms({ to: c.phone!, body: smsWithLink(smsText ?? "") }),
+      sendSms({ to: c.phone!, body: smsWithLink(smsText ?? "", c.id) }),
     ),
     mapWithConcurrency(whatsappRecipients, TWILIO_CONCURRENCY, (c) =>
-      sendWhatsApp({ to: c.phone!, body: smsWithLink(whatsappText ?? "") }),
+      sendWhatsApp({ to: c.phone!, body: smsWithLink(whatsappText ?? "", c.id) }),
     ),
   ]);
 
@@ -292,6 +328,7 @@ export async function sendBroadcast(
   for (const insertChunk of chunk(rows, 500)) {
     const { error: insertError } = await admin.from("reminders").insert(insertChunk);
     if (insertError) console.error("[campaigns] reminders insert failed:", insertError.message);
+  }
   }
 
   await logAudit({

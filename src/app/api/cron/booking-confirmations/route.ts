@@ -14,6 +14,7 @@ import { garageLabel, garageLocationBlock, garageLocationInline } from "@/lib/ga
 import { visitAddressLine } from "@/lib/visits";
 import { isPrelive, PRELIVE_SKIP } from "@/lib/prelive";
 import { recordHeld } from "@/lib/held-comms";
+import { reminderChannels } from "@/lib/preferred-channel";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -36,7 +37,13 @@ type BookingRow = {
   type: string;
   visit_postcode: string | null;
   visit_address: string | null;
-  customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
+  customer: {
+    id: string;
+    full_name: string | null;
+    email: string | null;
+    phone: string | null;
+    preferred_channel: string | null;
+  } | null;
   vehicle: { registration: string } | null;
 };
 
@@ -96,7 +103,7 @@ export async function GET(request: NextRequest) {
   const { data: bookingsData } = await admin
     .from("bookings")
     .select(
-      "id, scheduled_at, type, visit_postcode, visit_address, customer:customers(id, full_name, email, phone), vehicle:vehicles(registration)",
+      "id, scheduled_at, type, visit_postcode, visit_address, customer:customers(id, full_name, email, phone, preferred_channel), vehicle:vehicles(registration)",
     )
     .eq("location_id", locationId)
     .eq("status", "scheduled")
@@ -189,48 +196,35 @@ ${visit ? "Thank you!" : "See you soon!"}`,
     const logged = message(booking.visit_postcode);
     const subject = `Please confirm your booking — ${when}`;
 
-    if (channels.includes("email") && customer.email) {
-      const result = await sendEmail({
-        to: customer.email,
-        subject,
-        text: emailText,
-        cta: { url: confirmUrl, label: "Confirm booking" },
-      });
-      await admin.from("reminders").insert({
-        location_id: locationId,
-        customer_id: customer.id,
-        vehicle_id: null,
-        type: "custom",
-        channel: "email",
-        recipient_email: customer.email,
-        recipient_phone: null,
-        subject,
-        message_text: logged.emailText,
-        status: result.success ? "sent" : "failed",
-        error_message: result.success ? null : result.error,
-        resend_email_id: result.success ? result.messageId : null,
-      });
-      if (result.success) sent++;
-    }
-
-    for (const channel of ["sms", "whatsapp"] as const) {
-      if (!channels.includes(channel) || !customer.phone) continue;
-      const send = channel === "sms" ? sendSms : sendWhatsApp;
-      const result = await send({ to: customer.phone, body: smsText });
+    const { channels: toTry, onlyOne } = reminderChannels(customer, channels);
+    for (const channel of toTry) {
+      const isEmail = channel === "email";
+      const result = isEmail
+        ? await sendEmail({
+            to: customer.email!,
+            subject,
+            text: emailText,
+            cta: { url: confirmUrl, label: "Confirm booking" },
+          })
+        : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: smsText });
       await admin.from("reminders").insert({
         location_id: locationId,
         customer_id: customer.id,
         vehicle_id: null,
         type: "custom",
         channel,
-        recipient_email: null,
-        recipient_phone: customer.phone,
+        recipient_email: isEmail ? customer.email : null,
+        recipient_phone: isEmail ? null : customer.phone,
         subject,
-        message_text: logged.smsText,
+        message_text: isEmail ? logged.emailText : logged.smsText,
         status: result.success ? "sent" : "failed",
         error_message: result.success ? null : result.error,
+        resend_email_id: "messageId" in result ? result.messageId : null,
       });
-      if (result.success) sent++;
+      if (result.success) {
+        sent++;
+        if (onlyOne) break;
+      }
     }
   }
 

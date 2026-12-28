@@ -1,15 +1,16 @@
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { PageHeader } from "@/components/staff/page-header";
 import { FeatureGateBanner } from "@/components/staff/feature-gate-banner";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
 import { BroadcastForm } from "./broadcast-form";
 import { CampaignHistory, type CampaignDetail } from "./campaign-history";
 
-// Applies to the page's server actions too: a full three-channel broadcast to
-// 500 customers takes ~30s even batched, past the platform's default timeout.
-export const maxDuration = 120;
+// Applies to the page's server actions too: a full three-channel broadcast
+// takes ~30s per 500 customers.
+export const maxDuration = 300;
 
 type CampaignRow = {
   subject: string;
@@ -54,21 +55,26 @@ export default async function CampaignsPage() {
 
   const admin = createAdminClient();
 
-  const [customersRes, campaignsRes] = await Promise.all([
+  const [customersRes, rows] = await Promise.all([
     admin.from("customers").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organization.id),
-    admin
-      .from("reminders")
-      .select(
-        "subject, channel, status, sent_at, delivered_at, opened_at, clicked_at, message_text, error_message, recipient_email, recipient_phone",
-      )
-      .eq("organization_id", ctx.organization.id)
-      .eq("type", "campaign")
-      .order("sent_at", { ascending: false })
-      .limit(500),
+    // shortcut: counts cover the latest 5,000 messages; count in SQL when garages send more.
+    allRows<CampaignRow>(
+      (from, to) =>
+        admin
+          .from("reminders")
+          .select(
+            "subject, channel, status, sent_at, delivered_at, opened_at, clicked_at, message_text, error_message, recipient_email, recipient_phone",
+          )
+          .eq("organization_id", ctx.organization.id)
+          .eq("type", "campaign")
+          .order("sent_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      5000,
+    ),
   ]);
 
   const hasCustomers = (customersRes.count ?? 0) > 0;
-  const rows = (campaignsRes.data ?? []) as CampaignRow[];
 
   const map = new Map<string, CampaignDetail>();
   for (const row of rows) {

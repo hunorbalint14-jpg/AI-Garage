@@ -15,7 +15,7 @@ export default async function EditCustomerPage({
 
   const { data: customer } = await admin
     .from("customers")
-    .select("id, full_name, email, phone")
+    .select("id, full_name, email, phone, preferred_channel")
     .eq("id", id)
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();

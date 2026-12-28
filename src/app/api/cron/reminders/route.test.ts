@@ -18,6 +18,7 @@ vi.mock("@/lib/ai-messages", () => ({
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { sendEmail } = await import("@/lib/email");
+const { sendSms } = await import("@/lib/sms");
 const { GET } = await import("./route");
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -84,5 +85,27 @@ describe("reminders cron", () => {
   it("links to the garage's web address, not the branch's", async () => {
     const [mail] = await run([car("a", { mot_expiry: day(5) })]);
     expect(mail.cta).toMatchObject({ url: "https://acme.test/book" });
+  });
+
+  // Issue #808
+  describe("a customer who prefers texts", () => {
+    const sam = { id: "c", full_name: "Sam", email: "a@example.test", phone: "07700900000", preferred_channel: "sms" };
+    const cars = [car("a", { mot_expiry: day(5), tax_due_date: day(5), customer: sam })];
+
+    it("gets one text per reminder, and no email", async () => {
+      vi.mocked(sendSms).mockResolvedValue({ success: true, messageSid: "s" } as never);
+      expect(await run(cars)).toEqual([]);
+      expect(sendSms).toHaveBeenCalledTimes(2);
+    });
+
+    it("gets the email instead when the text fails", async () => {
+      vi.mocked(sendSms).mockResolvedValue({ success: false, error: "no" } as never);
+      expect(await run(cars)).toHaveLength(2);
+    });
+
+    it("gets nothing more once a reminder went out another way", async () => {
+      await run([car("a", { mot_expiry: day(5), customer: sam })], ["a"]);
+      expect(sendSms).not.toHaveBeenCalled();
+    });
   });
 });

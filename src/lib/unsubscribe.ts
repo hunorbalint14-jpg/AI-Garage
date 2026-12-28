@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { tenantBookingUrl, type EmailUnsubscribe } from "@/lib/email";
+import { chunk } from "@/lib/concurrency";
 
 // Marketing opt-out links (#596 PR 5, platform infra). One token per message;
 // only the sha256 is stored, and rows are never overwritten, so every link in
@@ -9,7 +11,7 @@ import { logAudit } from "@/lib/audit";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-export type UnsubscribeSource = "tyre_care";
+export type UnsubscribeSource = "tyre_care" | "campaign" | "win_back";
 
 /**
  * 16 random bytes (128 bits) — unguessable, and short enough that an SMS
@@ -23,20 +25,33 @@ export function hashUnsubscribeToken(token: string): string {
   return crypto.createHash("sha256").update(token, "utf8").digest("hex");
 }
 
-/** Mint and store a token for one outgoing message. Throws if it can't be stored. */
-export async function mintUnsubscribeToken(
+/**
+ * Make and store the opt-out links for one message to each customer, by
+ * customer id. Throws if they can't be stored, so nothing goes out without one.
+ */
+export async function mintUnsubscribeLinks(
   admin: Admin,
-  args: { customerId: string; organizationId: string; source: UnsubscribeSource },
-): Promise<string> {
-  const token = generateUnsubscribeToken();
-  const { error } = await admin.from("unsubscribe_tokens").insert({
-    token_hash: hashUnsubscribeToken(token),
-    customer_id: args.customerId,
-    organization_id: args.organizationId,
-    source: args.source,
-  });
-  if (error) throw new Error(`unsubscribe token: ${error.message}`);
-  return token;
+  args: { customerIds: string[]; organization: { id: string; slug: string }; source: UnsubscribeSource },
+): Promise<Map<string, EmailUnsubscribe>> {
+  const links = new Map<string, EmailUnsubscribe>();
+  for (const customerIds of chunk(args.customerIds, 500)) {
+    const rows = customerIds.map((customerId) => {
+      const token = generateUnsubscribeToken();
+      links.set(customerId, {
+        pageUrl: tenantBookingUrl(args.organization.slug, `/unsubscribe?u=${token}`),
+        oneClickUrl: tenantBookingUrl(args.organization.slug, `/api/unsubscribe?u=${token}`),
+      });
+      return {
+        token_hash: hashUnsubscribeToken(token),
+        customer_id: customerId,
+        organization_id: args.organization.id,
+        source: args.source,
+      };
+    });
+    const { error } = await admin.from("unsubscribe_tokens").insert(rows);
+    if (error) throw new Error(`unsubscribe token: ${error.message}`);
+  }
+  return links;
 }
 
 export type UnsubscribeContext = {

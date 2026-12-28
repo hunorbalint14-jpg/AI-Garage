@@ -1,52 +1,34 @@
 import { describe, it, expect } from "vitest";
 import { computeNextRunAt, formatSchedule } from "./schedule";
 
-describe("computeNextRunAt (daily)", () => {
-  it("schedules today when current time is before the target hour", () => {
-    const from = new Date("2026-06-01T08:00:00Z");
-    // hour: local hours, not UTC — use the same hour as `from` interpreted locally
-    const next = computeNextRunAt("daily", from.getHours() + 1, null, from);
-    expect(next.getTime()).toBeGreaterThan(from.getTime());
-    expect(next.getHours()).toBe(from.getHours() + 1);
-    expect(next.getDate()).toBe(from.getDate());
+const next = (...args: Parameters<typeof computeNextRunAt>) => computeNextRunAt(...args).toISOString();
+
+describe("computeNextRunAt", () => {
+  it("runs a daily task at the UK hour, winter and summer", () => {
+    expect(next("daily", 9, null, new Date("2027-01-10T08:45:33Z"))).toBe("2027-01-10T09:00:00.000Z");
+    expect(next("daily", 9, null, new Date("2027-06-10T07:00:00Z"))).toBe("2027-06-10T08:00:00.000Z");
   });
 
-  it("rolls to tomorrow when target hour already passed today", () => {
-    const from = new Date("2026-06-01T15:00:00");
-    const next = computeNextRunAt("daily", from.getHours() - 1, null, from);
-    expect(next.getDate()).toBe(from.getDate() + 1);
+  it("moves to tomorrow once the hour has started", () => {
+    expect(next("daily", 9, null, new Date("2027-06-10T08:00:00Z"))).toBe("2027-06-11T08:00:00.000Z");
   });
 
-  it("normalises minutes + seconds to 0", () => {
-    const from = new Date("2026-06-01T08:45:33");
-    const next = computeNextRunAt("daily", 10, null, from);
-    expect(next.getMinutes()).toBe(0);
-    expect(next.getSeconds()).toBe(0);
-    expect(next.getMilliseconds()).toBe(0);
-  });
-});
-
-describe("computeNextRunAt (weekly)", () => {
-  it("schedules the next matching dayOfWeek", () => {
-    // 2026-06-01 is a Monday (day 1). Ask for Friday (day 5).
-    const from = new Date("2026-06-01T08:00:00");
-    const next = computeNextRunAt("weekly", 9, 5, from);
-    expect(next.getDay()).toBe(5);
-    expect(next.getDate()).toBe(5); // 1 + 4 days
+  it("keeps the same UK hour when the clocks change", () => {
+    expect(next("daily", 9, null, new Date("2027-03-27T09:00:00Z"))).toBe("2027-03-28T08:00:00.000Z");
+    expect(next("daily", 9, null, new Date("2027-10-30T08:00:00Z"))).toBe("2027-10-31T09:00:00.000Z");
   });
 
-  it("rolls forward 7 days when dayOfWeek matches today but hour passed", () => {
-    const from = new Date("2026-06-01T15:00:00"); // Monday afternoon
-    const next = computeNextRunAt("weekly", 9, 1, from);
-    expect(next.getDay()).toBe(1);
-    expect(next.getDate()).toBe(8); // next Monday
+  it("uses the UK date just after midnight in summer", () => {
+    // 23:30 UTC on Thursday 10 June is already Friday in the UK.
+    expect(next("daily", 0, null, new Date("2027-06-10T23:30:00Z"))).toBe("2027-06-11T23:00:00.000Z");
+    expect(next("weekly", 9, 5, new Date("2027-06-10T23:30:00Z"))).toBe("2027-06-11T08:00:00.000Z");
   });
 
-  it("schedules today when dayOfWeek matches and hour is in the future", () => {
-    const from = new Date("2026-06-01T08:00:00"); // Monday morning
-    const next = computeNextRunAt("weekly", 15, 1, from);
-    expect(next.getDay()).toBe(1);
-    expect(next.getDate()).toBe(1);
+  it("weekly: later today, or a week on when the hour has passed", () => {
+    // 2026-06-01 is a Monday.
+    expect(next("weekly", 15, 1, new Date("2026-06-01T07:00:00Z"))).toBe("2026-06-01T14:00:00.000Z");
+    expect(next("weekly", 9, 1, new Date("2026-06-01T14:00:00Z"))).toBe("2026-06-08T08:00:00.000Z");
+    expect(next("weekly", 9, 5, new Date("2026-06-01T07:00:00Z"))).toBe("2026-06-05T08:00:00.000Z");
   });
 });
 
