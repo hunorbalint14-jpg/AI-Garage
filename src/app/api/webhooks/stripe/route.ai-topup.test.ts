@@ -24,10 +24,12 @@ vi.mock("@/lib/tenant-plans", () => ({ recordTenantSubscription: vi.fn() }));
 vi.mock("@/lib/subscription-receipts", () => ({
   sendTenantSubscriptionReceipt: vi.fn(),
   sendServicePlanReceipt: vi.fn(),
+  sendAiTopupReceipt: vi.fn(),
 }));
 vi.mock("@/lib/plan-funding", () => ({ decidePlanFunding: vi.fn() }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
+const { sendAiTopupReceipt } = await import("@/lib/subscription-receipts");
 const { POST } = await import("./route");
 
 type Entry = { organization_id: string; kind: string; amount: number; stripe_ref: string };
@@ -73,23 +75,32 @@ const session = (over: Record<string, unknown> = {}) => ({
   payment_status: "paid",
   payment_intent: "pi_1",
   amount_total: 500,
+  customer_details: { email: "owner@example.com" },
   metadata: { kind: "ai_topup", organization_id: "o_1", topup: "ai" },
   ...over,
 });
 
 describe("stripe webhook: AI top-ups", () => {
-  it("adds a paid top-up once, however often Stripe says so", async () => {
+  it("adds a paid top-up and emails its receipt once, however often Stripe says so", async () => {
     expect(await deliver("checkout.session.completed", session())).toBe(200);
     expect(await deliver("checkout.session.completed", session())).toBe(200);
     expect(ledger).toEqual([
       { organization_id: "o_1", kind: "ai", amount: 200, price_pence: 500, stripe_ref: "pi_1" },
     ]);
+    expect(sendAiTopupReceipt).toHaveBeenCalledTimes(1);
+    expect(sendAiTopupReceipt).toHaveBeenCalledWith(expect.anything(), {
+      organizationId: "o_1",
+      name: "1,000 AI uses",
+      pricePence: 500,
+      email: "owner@example.com",
+    });
   });
 
   it("ignores an unpaid session, and one from a garage's own Stripe account", async () => {
     await deliver("checkout.session.completed", session({ payment_status: "unpaid" }));
     await deliver("checkout.session.completed", session(), "acct_garage");
     expect(ledger).toEqual([]);
+    expect(sendAiTopupReceipt).not.toHaveBeenCalled();
   });
 
   it("fails, so Stripe retries, when a paid top-up can't be matched", async () => {

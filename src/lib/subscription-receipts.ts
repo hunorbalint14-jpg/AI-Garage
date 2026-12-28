@@ -96,6 +96,40 @@ export async function sendTenantSubscriptionReceipt(sub: Stripe.Subscription): P
   }
 }
 
+// ── Owner receipt: a prepaid AI top-up ─────────────────────────────────────
+export async function sendAiTopupReceipt(
+  admin: Admin,
+  topup: { organizationId: string; name: string; pricePence: number; email: string | null | undefined },
+): Promise<void> {
+  try {
+    if (!topup.email) {
+      console.error("[receipts] AI top-up: no owner email", { organizationId: topup.organizationId });
+      return;
+    }
+    const { data: org } = await admin
+      .from("organizations")
+      .select("name, slug")
+      .eq("id", topup.organizationId)
+      .maybeSingle<{ name: string; slug: string }>();
+
+    const sent = await sendEmail({
+      to: topup.email,
+      subject: `Your AI Garage top-up: ${topup.name}`,
+      text: [
+        `Thanks for your payment. Your top-up${org ? ` for ${org.name}` : ""} is ready to use.`,
+        `Top-up: ${topup.name}\nPaid: ${gbp(topup.pricePence)}\nDate: ${longDate(new Date().toISOString())}`,
+        "Your plan's monthly AI allowance is used first, then your top-up. Top-ups don't expire, and this was a one-off payment that won't renew.",
+      ].join("\n\n"),
+      cta: org ? { url: tenantBookingUrl(org.slug, "/staff/settings/billing"), label: "See your balance" } : undefined,
+    });
+    if (!sent.success) {
+      console.error("[receipts] AI top-up: sendEmail failed", { organizationId: topup.organizationId, error: sent.error });
+    }
+  } catch (err) {
+    console.error("[receipts] sendAiTopupReceipt threw", err);
+  }
+}
+
 // ── Customer receipt: a garage's service plan ──────────────────────────────
 // Sent to the customer after they subscribe to a garage's service plan. Branded
 // in the garage's colours/logo (the customer is buying from the garage, not us).
