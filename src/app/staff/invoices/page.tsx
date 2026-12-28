@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
+import { outstandingOf } from "@/lib/allocation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/staff/page-header";
 import { InvoiceSearch } from "./invoice-search";
@@ -19,6 +20,7 @@ type InvoiceRow = {
   invoice_number: string;
   status: string;
   total: number;
+  amount_paid: number;
   issued_at: string;
   due_at: string;
   paid_at: string | null;
@@ -64,7 +66,7 @@ export default async function InvoicesPage({
     const [byNumberRes, custRes] = await Promise.all([
       admin
         .from("invoices")
-        .select("id, invoice_number, status, total, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
+        .select("id, invoice_number, status, total, amount_paid, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
         .eq(scopeColumn, scopeValue)
         .ilike("invoice_number", `%${query}%`)
         .order("created_at", { ascending: false })
@@ -84,7 +86,7 @@ export default async function InvoicesPage({
     if (customerIds.length > 0) {
       const { data } = await admin
         .from("invoices")
-        .select("id, invoice_number, status, total, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
+        .select("id, invoice_number, status, total, amount_paid, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
         .eq(scopeColumn, scopeValue)
         .in("customer_id", customerIds)
         .order("created_at", { ascending: false })
@@ -96,7 +98,7 @@ export default async function InvoicesPage({
   } else {
     const { data } = await admin
       .from("invoices")
-      .select("id, invoice_number, status, total, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
+      .select("id, invoice_number, status, total, amount_paid, issued_at, due_at, paid_at, is_demo, customer:customers(id, full_name)")
       .eq(scopeColumn, scopeValue)
       .order("created_at", { ascending: false })
       .limit(200);
@@ -109,8 +111,11 @@ export default async function InvoicesPage({
     return { ...inv, computedStatus: status };
   });
 
-  const totalOwed = rows.filter((r) => r.computedStatus === "sent" || r.computedStatus === "overdue").reduce((s, r) => s + r.total, 0);
-  const totalPaid = rows.filter((r) => r.computedStatus === "paid").reduce((s, r) => s + r.total, 0);
+  const owed = rows.filter((r) => r.computedStatus === "sent" || r.computedStatus === "overdue");
+  const totalOwed = owed.reduce((s, r) => s + outstandingOf(r), 0);
+  const totalPaid =
+    rows.filter((r) => r.computedStatus === "paid").reduce((s, r) => s + r.total, 0) +
+    owed.reduce((s, r) => s + Number(r.amount_paid), 0);
 
   return (
     <div className="flex flex-col gap-6">

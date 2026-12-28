@@ -4,7 +4,6 @@ import {
   buildPriorityItems,
   canFinance,
   classifyAttention,
-  cumulativeWeeklySeries,
   dashboardWidgets,
   dueDays,
   dueLabel,
@@ -48,16 +47,6 @@ describe("dueDays", () => {
   it("is positive for future dates and negative for past", () => {
     expect(dueDays("2026-07-10", NOW)).toBeGreaterThan(0);
     expect(dueDays("2026-07-01", NOW)).toBeLessThan(0);
-  });
-});
-
-describe("cumulativeWeeklySeries", () => {
-  it("walks back from the current total", () => {
-    expect(cumulativeWeeklySeries([1, 2, 3], 10)).toEqual([5, 7, 10]);
-  });
-
-  it("handles empty series", () => {
-    expect(cumulativeWeeklySeries([], 5)).toEqual([]);
   });
 });
 
@@ -111,18 +100,18 @@ describe("canFinance", () => {
 
 describe("dashboardWidgets", () => {
   // Expected visibility per role template (null orgRole unless stated).
-  // Keys: [bookingsOps, quotesPending, lowStock, reminders, revenue, invoices, growth, ownerRow, utilisation]
+  // Keys: [bookingsOps, quotesPending, lowStock, reminders, revenue, invoices, ownerRow]
   const matrix: Record<string, [OrgRole, string | null, Partial<ReturnType<typeof dashboardWidgets>>]> = {
-    owner: ["owner", null, { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: true, invoices: true, growth: true, ownerRow: true, utilisation: true }],
-    accountant: ["accountant", null, { bookingsOps: false, quotesPending: false, lowStock: false, reminders: false, revenue: true, invoices: true, growth: false, ownerRow: true, utilisation: false }],
-    manager: [null, "manager", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: true, invoices: true, growth: false, ownerRow: false, utilisation: false }],
-    service_advisor: [null, "service_advisor", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: false, invoices: true, growth: false, ownerRow: false, utilisation: false }],
-    mechanic: [null, "mechanic", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: false, revenue: false, invoices: false, growth: false, ownerRow: false, utilisation: false }],
-    apprentice: [null, "apprentice", { bookingsOps: true, quotesPending: false, lowStock: true, reminders: false, revenue: false, invoices: false, growth: false, ownerRow: false, utilisation: false }],
-    receptionist: [null, "receptionist", { bookingsOps: true, quotesPending: true, lowStock: false, reminders: true, revenue: false, invoices: true, growth: false, ownerRow: false, utilisation: false }],
-    parts: [null, "parts", { bookingsOps: false, quotesPending: false, lowStock: true, reminders: false, revenue: true, invoices: false, growth: false, ownerRow: false, utilisation: false }],
-    bookkeeper: [null, "bookkeeper", { bookingsOps: false, quotesPending: true, lowStock: false, reminders: false, revenue: true, invoices: true, growth: false, ownerRow: false, utilisation: false }],
-    staff: [null, "staff", { bookingsOps: true, quotesPending: false, lowStock: true, reminders: true, revenue: false, invoices: false, growth: false, ownerRow: false, utilisation: false }],
+    owner: ["owner", null, { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: true, invoices: true, ownerRow: true }],
+    accountant: ["accountant", null, { bookingsOps: false, quotesPending: false, lowStock: false, reminders: false, revenue: true, invoices: true, ownerRow: true }],
+    manager: [null, "manager", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: true, invoices: true, ownerRow: false }],
+    service_advisor: [null, "service_advisor", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: true, revenue: false, invoices: true, ownerRow: false }],
+    mechanic: [null, "mechanic", { bookingsOps: true, quotesPending: true, lowStock: true, reminders: false, revenue: false, invoices: false, ownerRow: false }],
+    apprentice: [null, "apprentice", { bookingsOps: true, quotesPending: false, lowStock: true, reminders: false, revenue: false, invoices: false, ownerRow: false }],
+    receptionist: [null, "receptionist", { bookingsOps: true, quotesPending: true, lowStock: false, reminders: true, revenue: false, invoices: true, ownerRow: false }],
+    parts: [null, "parts", { bookingsOps: false, quotesPending: false, lowStock: true, reminders: false, revenue: true, invoices: false, ownerRow: false }],
+    bookkeeper: [null, "bookkeeper", { bookingsOps: false, quotesPending: true, lowStock: false, reminders: false, revenue: true, invoices: true, ownerRow: false }],
+    staff: [null, "staff", { bookingsOps: true, quotesPending: false, lowStock: true, reminders: true, revenue: false, invoices: false, ownerRow: false }],
   };
 
   for (const [name, [orgRole, template, expected]] of Object.entries(matrix)) {
@@ -178,6 +167,12 @@ describe("buildPriorityItems", () => {
     expect(items[1].title).toBe("1 quote expiring within 3 days");
     expect(items[3].title).toBe("Send 3 draft invoices");
     expect(items[4].impact).toBe("£250");
+    // Counts of cars, not guesses at bookings or money.
+    expect([items[2].title, items[2].impact, items[5].impact]).toEqual([
+      "4 customers' cars overdue for an MOT or service",
+      "4 cars",
+      "5 cars",
+    ]);
   });
 
   it("uses singular forms", () => {
@@ -187,7 +182,7 @@ describe("buildPriorityItems", () => {
       overdueCount: 1,
     });
     expect(items[0].title).toBe("Invoice 1 finished job");
-    expect(items[1].title).toBe("Send reminders — 1 overdue vehicle");
+    expect(items[1].title).toBe("1 customer's car overdue for an MOT or service");
   });
 
   it("keeps numbering contiguous when only some actions fire", () => {

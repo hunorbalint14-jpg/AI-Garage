@@ -26,6 +26,7 @@ import {
   type SpecialHours,
 } from "@/lib/business-hours";
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
+import { csatSummary, type PulseRow } from "@/lib/csat";
 import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
 
 export const metadata = { title: "Reports" };
@@ -86,7 +87,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const admin = createAdminClient();
 
-  const [unpaidRes, paidRes, entriesRes, staffArrays, hoursRes] = await Promise.all([
+  const [unpaidRes, paidRes, entriesRes, staffArrays, hoursRes, ratingsRes] = await Promise.all([
     admin
       .from("invoices")
       .select("id, invoice_number, total, amount_paid, due_at, customer:customers(full_name)")
@@ -114,7 +115,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .from("locations")
       .select("id, business_hours")
       .in("id", locationIds),
+    admin
+      .from("review_requests")
+      .select("status, score")
+      .in("location_id", locationIds)
+      .gte("created_at", fromIso)
+      .lt("created_at", toIso),
   ]);
+
+  const ratings = csatSummary((ratingsRes.data ?? []) as PulseRow[]);
 
   // --- Profitability (#502) — same paid-in-period membership as the money
   // reports, so the numbers reconcile. ---
@@ -371,6 +380,17 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           cost rate show as — rather than a guess.
         </p>
       </section>
+
+      {ratings.delivered > 0 && (
+        <section className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">Customer ratings</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard label="Average rating" value={ratings.avgScore !== null ? `${ratings.avgScore}★` : "—"} sub="out of 5" />
+            <StatCard label="Replies" value={`${ratings.responseRatePct}%`} sub={`${ratings.responded} of ${ratings.delivered} asked`} />
+            <StatCard label="Unhappy" value={String(ratings.lowScores)} sub="scored 3 or less" accent={ratings.lowScores > 0 ? "text-ws-amber" : ""} />
+          </div>
+        </section>
+      )}
 
       {/* VAT */}
       <section className="flex flex-col gap-3">

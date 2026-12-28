@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { liveActiveMinutes, formatMinutes } from "@/lib/time-tracking";
 import type { DashboardStatsV2 } from "@/lib/dashboard";
@@ -68,63 +69,93 @@ export function MyDay({
         )}
       </div>
 
-      {data.bookings.length > 0 && (
-        <div>
-          {data.bookings.map((b, i) => (
-            <Link
-              key={b.id}
-              href={`/staff/bookings/${b.id}`}
-              className={`grid grid-cols-[auto_auto_1fr_auto] items-center gap-3 px-[22px] py-[11px] text-sm no-underline ${
-                i > 0 ? "border-t border-border" : ""
-              }`}
-            >
-              <span className="font-mono text-xs text-foreground">{timeLabel(b.scheduled_at)}</span>
-              <span
-                className="h-2.5 w-2.5 rounded-[1px]"
-                style={{ background: BOOKING_ACCENT[b.status] ?? BOOKING_ACCENT.scheduled }}
-              />
-              <span className="min-w-0">
-                {b.registration && <Plate reg={b.registration} className="mr-2" />}
-                <span className="text-foreground">{b.customer_name ?? b.type.replace(/_/g, " ")}</span>
-                {visits[b.id] && <span className="block text-xs text-muted-foreground">Visit to {visits[b.id]!.address}</span>}
-              </span>
-              <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
-                {b.status.replace(/_/g, " ")}
-              </span>
-            </Link>
-          ))}
-        </div>
+      {data.jobs.length === 0 && data.bookings.length === 0 && (
+        <p className="px-[22px] py-5 text-sm text-muted-foreground">
+          Nothing is assigned to you today.{" "}
+          <Link href="/staff/jobs" className="text-foreground underline underline-offset-2">
+            See all open jobs
+          </Link>
+        </p>
       )}
 
       {data.jobs.length > 0 && (
-        <div className="border-t border-border">
-          <div className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
-            Open jobs assigned to me
-          </div>
+        <Section title="Your open jobs">
           {data.jobs.map((j) => (
-            <Link
+            <Row
               key={j.id}
               href={`/staff/jobs/${j.id}`}
-              className="grid grid-cols-[1fr_auto] items-center gap-3 px-[22px] py-[9px] text-sm no-underline"
-            >
-              <span className="min-w-0 truncate">
-                {j.registration && (
-                  <span className="mr-2 font-mono text-xs font-bold tracking-[0.04em] text-[#f4d35e]">
-                    {j.registration}
-                  </span>
-                )}
-                <span className="text-foreground">{j.description ?? "Untitled job"}</span>
-                {j.customer_name && (
-                  <span className="ml-2 text-xs text-muted-foreground">{j.customer_name}</span>
-                )}
-              </span>
-              <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
-                {j.status}
-              </span>
-            </Link>
+              registration={j.registration}
+              title={j.description ?? "Untitled job"}
+              sub={j.customer_name}
+            />
           ))}
-        </div>
+        </Section>
+      )}
+
+      {data.bookings.length > 0 && (
+        <Section title="Booked in for you today">
+          {data.bookings.map((b) => (
+            <Row
+              key={b.id}
+              href={`/staff/bookings/${b.id}`}
+              registration={b.registration}
+              title={b.type.replace(/_/g, " ")}
+              sub={[b.customer_name, visits[b.id] && `Visit to ${visits[b.id]!.address}`].filter(Boolean).join(" · ")}
+              end={
+                <>
+                  <span className="block font-mono text-sm text-foreground">{timeLabel(b.scheduled_at)}</span>
+                  <span className="flex items-center justify-end gap-1.5 text-xs capitalize text-muted-foreground">
+                    <span
+                      className="h-2 w-2 rounded-[1px]"
+                      style={{ background: BOOKING_ACCENT[b.status] ?? BOOKING_ACCENT.scheduled }}
+                      aria-hidden
+                    />
+                    {b.status.replace(/_/g, " ")}
+                  </span>
+                </>
+              }
+            />
+          ))}
+        </Section>
       )}
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-border pb-1 first:border-t-0">
+      <div className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+// Registration first: it's what a mechanic matches against the car in front of them.
+function Row({
+  href,
+  registration,
+  title,
+  sub,
+  end,
+}: {
+  href: string;
+  registration: string | null;
+  title: string;
+  sub?: string | null;
+  end?: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="grid min-h-12 grid-cols-[84px_1fr_auto] items-center gap-3 px-[22px] py-2 text-sm no-underline hover:bg-accent"
+    >
+      <span>{registration ? <Plate reg={registration} /> : <span className="text-muted-foreground">No reg</span>}</span>
+      <span className="min-w-0">
+        <span className="line-clamp-2 text-foreground first-letter:capitalize">{title}</span>
+        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+      </span>
+      {end && <span className="text-right">{end}</span>}
+    </Link>
   );
 }

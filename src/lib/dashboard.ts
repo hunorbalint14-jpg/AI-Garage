@@ -160,24 +160,20 @@ export function canFinance(
 }
 
 export type DashboardWidgets = {
-  /** Bookings-today tile, TodaySchedule, active-jobs tile, no-shows tile, courtesy tile. */
+  /** Today's schedule, open-jobs tile, courtesy tile. */
   bookingsOps: boolean;
   /** Quotes-awaiting-approval tile. */
   quotesPending: boolean;
   /** Low-stock tile. */
   lowStock: boolean;
-  /** Overdue tile, attention queue, reminders tile, header overdue copy. */
+  /** Attention queue, header overdue copy. */
   reminders: boolean;
-  /** Revenue-week tile, weekly chart, WIP tile. */
+  /** Revenue tile, weekly chart, deferred-work tile. */
   revenue: boolean;
   /** Open-invoices tile. */
   invoices: boolean;
-  /** Customers + Vehicles cumulative tiles (growth vanity — owner/admin only). */
-  growth: boolean;
-  /** Month revenue / avg invoice / aged debtors row (any org role). */
+  /** This month's revenue instead of this week's (any org role). */
   ownerRow: boolean;
-  /** Utilisation tile — owner/admin only (ops metric, not part of the accountant's finance view). */
-  utilisation: boolean;
 };
 
 export function dashboardWidgets(
@@ -191,9 +187,7 @@ export function dashboardWidgets(
     reminders: hasPerm("reminders"),
     revenue: canFinance(orgRole, hasPerm, "revenue"),
     invoices: canFinance(orgRole, hasPerm, "invoices"),
-    growth: orgRole === "owner" || orgRole === "admin",
     ownerRow: orgRole !== null,
-    utilisation: orgRole === "owner" || orgRole === "admin",
   };
 }
 
@@ -211,19 +205,6 @@ export function dueLabel(days: number | null): string {
   if (days === 0) return "today";
   const n = `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
   return days < 0 ? `${n} ago` : `in ${n}`;
-}
-
-// Cumulative total at the end of each of the last N weeks, oldest first,
-// reconstructed by walking back from today's total using the per-week added
-// counts from dashboard_stats (oldest week first).
-export function cumulativeWeeklySeries(addedPerWeek: number[], total: number): number[] {
-  const series = new Array<number>(addedPerWeek.length).fill(0);
-  let running = total;
-  for (let i = addedPerWeek.length - 1; i >= 0; i--) {
-    series[i] = running;
-    running -= addedPerWeek[i];
-  }
-  return series;
 }
 
 export function fmtGBP(n: number): string {
@@ -263,6 +244,9 @@ export function classifyAttention(
   return { overdue, urgent };
 }
 
+export const overdueCarsLabel = (n: number) =>
+  `${n} customer${n === 1 ? "'s car" : "s' cars"} overdue for an MOT or service`;
+
 export type PriorityItem = {
   n: string;
   title: string;
@@ -301,6 +285,7 @@ export function buildPriorityItems(
 ): PriorityItem[] {
   const { uninvoicedJobs, expiringQuotes, invoicesOpen, overdueCount, urgentCount } = input;
   const items: PriorityItem[] = [];
+  const cars = (n: number) => `${n} car${n !== 1 ? "s" : ""}`;
 
   if (gates.invoices && uninvoicedJobs > 0) {
     items.push({
@@ -325,9 +310,9 @@ export function buildPriorityItems(
   if (gates.reminders && overdueCount > 0) {
     items.push({
       n: String(items.length + 1).padStart(2, "0"),
-      title: `Send reminders — ${overdueCount} overdue vehicle${overdueCount !== 1 ? "s" : ""}`,
-      body: "MOT or service past due. Draft reminders in one click.",
-      impact: `~${overdueCount * 2} bookings`,
+      title: overdueCarsLabel(overdueCount),
+      body: "Send them a reminder to book in.",
+      impact: cars(overdueCount),
       urgency: "now",
       href: "/staff/reminders",
     });
@@ -361,7 +346,7 @@ export function buildPriorityItems(
       n: String(items.length + 1).padStart(2, "0"),
       title: `Book ${urgentCount} vehicle${urgentCount !== 1 ? "s" : ""} due within 14 days`,
       body: "Contact before they book elsewhere.",
-      impact: `+${fmtGBP(urgentCount * 120)} est`,
+      impact: cars(urgentCount),
       urgency: "this week",
       href: "/staff/reminders",
     });
