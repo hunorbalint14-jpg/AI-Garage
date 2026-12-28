@@ -356,13 +356,15 @@ export default async function CustomerDashboard() {
             </h2>
             <div className="flex flex-col gap-2">
               {invoices.map((inv) => {
-                const overdue = inv.status !== "paid" && new Date(inv.due_at) < new Date();
+                const overdue = inv.status === "sent" && new Date(inv.due_at) < new Date();
                 const computedStatus = overdue ? "overdue" : inv.status;
                 const statusStyle: Record<string, string> = {
                   draft: "bg-gray-500/20 text-gray-400",
                   sent: "bg-blue-500/20 text-blue-400",
                   paid: "bg-green-500/20 text-green-400",
                   overdue: "bg-red-500/20 text-red-400",
+                  part_refunded: "bg-purple-500/20 text-purple-300",
+                  refunded: "bg-purple-500/20 text-purple-300",
                 };
                 return (
                   <Link
@@ -377,7 +379,7 @@ export default async function CustomerDashboard() {
                     <div className="flex items-center gap-3">
                       <span className="font-semibold tabular-nums">{fmt(inv.total)}</span>
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle[computedStatus] ?? ""}`}>
-                        {computedStatus}
+                        {computedStatus.replace(/_/g, " ")}
                       </span>
                     </div>
                   </Link>

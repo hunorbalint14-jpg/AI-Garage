@@ -20,6 +20,7 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bankInspectionFindings } from "@/lib/deferred-work";
+import { fetchPeriodMargin } from "@/lib/margin-data";
 import { e164 } from "@/lib/phone";
 import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 
@@ -551,6 +552,59 @@ describe("customer_totals and user_id_by_email", () => {
       expect(after.map((r, i) => r.map((n, j) => n - before[i][j]))).toEqual([[110, 70], [110, 70]]);
     } finally {
       await admin.from("invoices").delete().in("id", made.data.map((i) => i.id));
+    }
+  });
+
+  it("counts the part of a refunded invoice the garage keeps as revenue", async () => {
+    const now = new Date();
+    const inv = (n: number, status: string, paid_at: string) => ({
+      location_id: greenLocation, customer_id: greenCustomerId, invoice_number: `REF-${n}-${Date.now()}`, status,
+      subtotal: 100, vat_rate: 20, vat_amount: 20, total: 120, issued_at: paid_at, due_at: paid_at, paid_at,
+    });
+    type Stats = { revenue_this_month: number; total_paid: number; paid_count: number; monthly_revenue: { revenue: number }[] };
+    const read = async () => {
+      const [branch, org, dash, totals] = await Promise.all([
+        admin.rpc("revenue_stats", { p_location_id: greenLocation }).single<Stats>(),
+        admin.rpc("revenue_stats_org", { p_organization_id: greenOrg }).single<Stats>(),
+        admin.rpc("dashboard_stats_v2", {
+          p_location_id: greenLocation, p_now: now, p_today_start: now, p_today_end: now, p_week_start: new Date(+now - 3_600_000),
+          p_week_end: new Date(+now + 3_600_000), p_due_cutoff: now, p_quote_cutoff: now, p_month_start: now, p_eight_weeks_ago: now, p_include_owner: true,
+        }),
+        admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [greenLocation] }),
+      ]);
+      const month = (s: Stats) => [s.revenue_this_month, s.total_paid, s.paid_count, s.monthly_revenue.at(-2)!.revenue];
+      const week = Object.values(dash.data.week_revenue_by_day as Record<string, number>).reduce((a, b) => a + b, 0);
+      return [...month(branch.data!), ...month(org.data!), dash.data.finance.revenue_month, week, totals.data[greenCustomerId]?.spent ?? 0];
+    };
+    const before = await read();
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId, status: "invoiced" }).select("id").single();
+    if (job.error) throw job.error;
+    const made = await admin
+      .from("invoices")
+      .insert([{ ...inv(1, "part_refunded", now.toISOString()), job_id: job.data.id }, { ...inv(2, "refunded", lastMonth), job_id: null }])
+      .select("id");
+    if (made.error) throw made.error;
+    const credit = (i: number, total: number) => ({
+      location_id: greenLocation, invoice_id: made.data[i].id, subtotal: total / 1.2, vat_amount: total - total / 1.2, total,
+    });
+    const line = await admin.from("job_items").insert({ job_id: job.data.id, description: "Labour", type: "labour", quantity: 1, unit_price: 100 });
+    const credits = await admin.from("credit_notes").insert([credit(0, 12), credit(1, 120)]).select("id");
+    try {
+      expect(credits.error ?? line.error).toBeNull();
+      const margin = await fetchPeriodMargin(admin, {
+        scopeColumn: "location_id", scopeValue: greenLocation, labourCostRate: null,
+        fromIso: now.toISOString(), toIso: new Date(+now + 1).toISOString(),
+      });
+      expect(margin).toMatchObject({ jobs: 1, sell: 90 });
+      const after = await read();
+      // This month: £120 in, £12 back, and £120 back for last month's invoice, which stays in last month.
+      const revenue = [-12, 108, 1, 120];
+      expect(after.map((n, i) => n - before[i])).toEqual([...revenue, ...revenue, -12, -12, 108]);
+    } finally {
+      await admin.from("credit_notes").delete().in("invoice_id", made.data.map((i) => i.id));
+      await admin.from("invoices").delete().in("id", made.data.map((i) => i.id));
+      await admin.from("jobs").delete().eq("id", job.data.id);
     }
   });
 

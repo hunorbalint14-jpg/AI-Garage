@@ -72,12 +72,7 @@ export type DashboardStatsV2 = DashboardStats & {
   low_stock: number;
   no_show_today: number;
   wip: { job_count: number; total: number } | null;
-  finance: {
-    revenue_month: number;
-    total_paid: number;
-    paid_count: number;
-    aged_overdue: number;
-  } | null;
+  finance: { revenue_month: number } | null;
   week_worked: { minutes: number; techs: number } | null;
   my_day: {
     bookings: {

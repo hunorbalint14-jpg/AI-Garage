@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PAID_STATUSES } from "@/lib/allocation";
 
 // "Books health" (#501): the anti-silent-drift panel. Counts what SHOULD
 // be in the ledger but isn't, plus recent failures from the sync log.
@@ -24,8 +25,6 @@ export type BooksHealth = {
   /** Same window, only invoices whose payment reached the provider, GBP. */
   syncedPaidTotal30d: number;
 };
-
-const PAID_STATUSES = ["paid", "part_refunded", "refunded"];
 
 export async function getBooksHealth(
   orgId: string,

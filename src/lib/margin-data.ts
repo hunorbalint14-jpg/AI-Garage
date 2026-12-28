@@ -21,13 +21,14 @@ export async function fetchPeriodMargin(
 ): Promise<PeriodMargin> {
   const { data: paid } = await admin
     .from("invoices")
-    .select("job_id")
+    .select("job_id, credit_notes(subtotal)")
     .eq(args.scopeColumn, args.scopeValue)
-    .eq("status", "paid")
+    .in("status", ["paid", "part_refunded"])
     .gte("paid_at", args.fromIso)
     .lt("paid_at", args.toIso)
     .not("job_id", "is", null);
-  const jobIds = [...new Set(((paid ?? []) as { job_id: string }[]).map((r) => r.job_id))];
+  const paidRows = (paid ?? []) as { job_id: string; credit_notes: { subtotal: number }[] }[];
+  const jobIds = [...new Set(paidRows.map((r) => r.job_id))];
   if (jobIds.length === 0) return aggregateMargins([], args.labourCostRate);
 
   const [{ data: lineRows }, { data: timeRows }] = await Promise.all([
@@ -46,6 +47,12 @@ export async function fetchPeriodMargin(
   const linesByJob = new Map<string, LineRow[]>();
   for (const l of ((lineRows ?? []) as unknown as LineRow[])) {
     linesByJob.set(l.job_id, [...(linesByJob.get(l.job_id) ?? []), l]);
+  }
+  // Money given back comes off what the job sold for.
+  for (const r of paidRows) {
+    for (const c of r.credit_notes) {
+      linesByJob.get(r.job_id)?.push({ job_id: r.job_id, type: "other", quantity: 1, unit_price: -c.subtotal, unit_cost: null, service: null });
+    }
   }
   const minutesByJob = new Map<string, number>();
   for (const t of ((timeRows ?? []) as { job_id: string; duration_minutes: number }[])) {

@@ -735,6 +735,7 @@ const staff: Section[] = [
     purpose: "Cash-flow at a glance with a monthly trend.",
     steps: [
       "See this month's revenue, year-to-date, paid, outstanding and overdue.",
+      "Refunds come off in the month you give them, so earlier months don't change.",
       "The trend chart plots monthly revenue; org roles can view all branches or just one.",
     ],
   },

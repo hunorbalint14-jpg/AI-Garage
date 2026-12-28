@@ -71,6 +71,20 @@ describe("buildStatement", () => {
     expect(s.closing).toBe(0);
   });
 
+  it("a refunded invoice was paid, so it is not owed again", () => {
+    const s = buildStatement({
+      invoices: ["part_refunded", "refunded"].map((status) => ({
+        ...inv(status, "2026-06-05", "2026-07-05", 100, 0, status),
+        paid_at: "2026-06-20",
+      })),
+      payments: [],
+      fromIso: "2026-06-01T00:00:00Z",
+      toIso: "2026-07-01T00:00:00Z",
+      now: NOW,
+    });
+    expect(s.closing).toBe(0);
+  });
+
   it("null issued_at never NaNs into the opening balance", () => {
     // Regression: a paid invoice with no issued_at made every date comparison
     // NaN-false and its total leaked into opening, permanently.
