@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
+import { sendAiTopupReceipt } from "@/lib/subscription-receipts";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -16,7 +17,7 @@ export const AI_TOPUPS: Record<TopupKind, { name: string; amount: number; priceP
 const DUPLICATE = "23505";
 
 /**
- * Adds a paid top-up, once however often it's called. True when the credit is
+ * Adds a paid top-up and emails the receipt, once however often it's called. True when the credit is
  * there. Throws if it can't be saved, so Stripe sends the notice again. Only
  * pass a session from the platform account: a garage controls its own account's metadata.
  */
@@ -45,6 +46,12 @@ export async function recordAiTopup(admin: Admin, session: Stripe.Checkout.Sessi
     entityType: "organization",
     entityId: organizationId,
     metadata: { topup: pack.name, price_pence: session.amount_total },
+  });
+  await sendAiTopupReceipt(admin, {
+    organizationId,
+    name: pack.name,
+    pricePence: session.amount_total ?? pack.pricePence,
+    email: session.customer_details?.email,
   });
   return true;
 }
