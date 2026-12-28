@@ -15,6 +15,7 @@ import {
 import { ProposalCardView } from "@/components/staff/setup-copilot/proposal-card";
 import { openBranchSetup } from "@/components/staff/setup-copilot/open-branch-setup";
 import { cardAsText } from "@/lib/setup-copilot-shared";
+import { SUGGESTIONS } from "@/lib/support-suggestions";
 import type { ChatMsg } from "../support-panel";
 
 // What the assistant is told about its earlier answer: the text, and where any
@@ -24,13 +25,6 @@ function historyBody(m: ChatMsg): string {
   const cards = m.cards?.proposals.map((p) => `[Card, ${CARD_STATUS[p.status]}: ${cardAsText(p.card)}]`) ?? [];
   return [m.body, ...cards].join("\n");
 }
-
-// Route-contextual suggestion chips; key = first path segment after /staff.
-const SUGGESTIONS: Record<string, string[]> = {
-  "": ["Why is a vehicle in the attention queue?", "How does a booking become a paid invoice?", "Change Saturday opening hours"],
-  bookings: ["Why can't I book outside business hours?", "How do bays map to the calendar?"],
-  quotes: ["How do quote reminders send?", "Convert an approved quote to a booking"],
-};
 
 export function AssistChat({
   pathname,
