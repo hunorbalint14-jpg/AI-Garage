@@ -54,7 +54,7 @@ export async function updateSchedule(
   return { success: true };
 }
 
-// Open to every plan: the messages go out on every plan, so every garage must
+// Open to every plan: some messages go out on every plan, so every garage must
 // be able to stop them. Schedules, channels and "Run now" need Pro.
 export async function toggleTask(taskId: string, enabled: boolean): Promise<ActionResult> {
   const ctx = await requireStaffContext();

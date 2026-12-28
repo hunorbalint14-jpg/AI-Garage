@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { entitledTo } from "@/lib/tenant-plans";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasPermission } from "@/lib/permissions";
@@ -95,8 +96,9 @@ export default async function DeferredWorkPage({
             </span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Work customers declined or were advised of but never booked. The follow-up sequence chases it —
-            configure it under <Link href="/staff/automations" className="underline underline-offset-2">Automations</Link>.
+            Work customers declined or were advised of but never booked.{" "}
+            {entitledTo(ctx.tenantBilling, "automations") ? "Customers get automatic follow-ups about it. Change them in" : "Automatic follow-ups need Pro. See"}{" "}
+            <Link href="/staff/automations" className="underline underline-offset-2">Automations</Link>.
           </p>
         </div>
       </div>

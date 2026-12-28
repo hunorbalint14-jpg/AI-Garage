@@ -7,6 +7,7 @@ import { MicroLabel, WorkshopBadge } from "@/components/staff/workshop";
 import { loadSetupChecklist } from "@/lib/setup-checklist";
 import { fetchHeldSummary, STALE_AFTER_HOURS } from "@/lib/held-comms";
 import { isLocationLive } from "@/lib/prelive";
+import { entitledTo } from "@/lib/tenant-plans";
 import { GoLiveButton } from "./go-live-button";
 import { FirstRunForm } from "./first-run-form";
 
@@ -21,6 +22,9 @@ export default async function GoLivePage() {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
   const live = isLocationLive(ctx.activeLocation);
+  const planNote = entitledTo(ctx.tenantBilling, "automations")
+    ? ""
+    : " Your plan includes booking confirmations and quote reminders. MOT, service and tax reminders, invoice chasers, feedback requests and follow-ups need Pro.";
 
   const [checklist, held, policyRes, debtRes] = await Promise.all([
     loadSetupChecklist(admin, ctx),
@@ -65,7 +69,7 @@ export default async function GoLivePage() {
             <Link href="/staff/automations" className="underline">
               Automations
             </Link>
-            .
+            .{planNote}
           </p>
         </div>
       </div>
@@ -185,7 +189,7 @@ export default async function GoLivePage() {
         </p>
         <p className="text-sm text-ws-text-2">
           Going live starts automatic messages to your customers. It can&apos;t be undone from here — if you need to
-          pause afterwards, switch the individual automations off.
+          pause afterwards, switch the individual automations off.{planNote}
         </p>
         <GoLiveButton
           locationName={ctx.activeLocation.name}

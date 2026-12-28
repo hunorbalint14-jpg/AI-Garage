@@ -24,7 +24,7 @@ const LIVE_STATUSES = ["active", "trialing", "past_due"];
 const FEATURE_LABELS: Record<string, string> = {
   accounting: "Accounting sync (Xero / QuickBooks)",
   campaigns: "Marketing campaigns",
-  automations: "Automations",
+  automations: "Automatic reminders, invoice chasing & review requests",
 };
 
 // An everyday AI task costs us about 0.2p on average, so limits read as uses.
@@ -226,7 +226,7 @@ export default async function BillingPage({
                 {enabledFeatures.length > 0 ? (
                   enabledFeatures.map(([f]) => <li key={f}>{FEATURE_LABELS[f] ?? f}</li>)
                 ) : (
-                  <li>Core bookings, invoices &amp; reminders</li>
+                  <li>Core bookings, invoices &amp; reminders you send yourself</li>
                 )}
               </ul>
 

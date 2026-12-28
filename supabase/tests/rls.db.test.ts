@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DUE_TASK_COLUMNS } from "@/lib/cron/schedule";
 import { bankInspectionFindings } from "@/lib/deferred-work";
 import { fetchPeriodMargin } from "@/lib/margin-data";
 import { e164 } from "@/lib/phone";
@@ -606,6 +607,12 @@ describe("customer_totals and user_id_by_email", () => {
       await admin.from("invoices").delete().in("id", made.data.map((i) => i.id));
       await admin.from("jobs").delete().eq("id", job.data.id);
     }
+  });
+
+  it("reads each due task with its garage's plan", async () => {
+    const { data, error } = await admin.from("scheduled_tasks").select(DUE_TASK_COLUMNS).limit(1);
+    expect(error).toBeNull();
+    for (const t of data as unknown as { location: { organization: object } }[]) expect(t.location.organization).toHaveProperty("tenant_plan");
   });
 
   it("finds an account whatever case the email is typed in", async () => {
