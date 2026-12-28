@@ -7,6 +7,7 @@ import { createHash } from "crypto";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { invoicesBlockDeletion } from "@/lib/customer-invoices";
 import { removeJobDocuments } from "@/lib/job-documents";
 import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { logAudit } from "@/lib/audit";
@@ -216,15 +217,8 @@ export async function deleteCustomerHard(
     return { error: "Customer not found." };
   }
 
-  // Check for invoices — hard deletion blocked if any exist (tax records)
-  const { count: invoiceCount } = await admin
-    .from("invoices")
-    .select("id", { count: "exact", head: true })
-    .eq("customer_id", customerId);
-
-  if ((invoiceCount ?? 0) > 0) {
-    return { error: "Customer has invoices. Anonymize instead — invoices must be kept for tax compliance." };
-  }
+  const blocked = await invoicesBlockDeletion(admin, customerId);
+  if (blocked) return { error: blocked };
 
   const emailHash = customer.email
     ? createHash("sha256").update(customer.email.toLowerCase()).digest("hex").slice(0, 16)

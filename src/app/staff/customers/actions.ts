@@ -6,6 +6,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
+import { invoicesBlockDeletion } from "@/lib/customer-invoices";
 import { removeJobDocuments } from "@/lib/job-documents";
 import { removeReceptionistChats } from "@/lib/receptionist/erasure";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
@@ -676,6 +677,8 @@ export async function deleteCustomer(customerId: string): Promise<DeleteCustomer
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
   if (!owned) return { error: "Customer not found." };
+  const blocked = await invoicesBlockDeletion(admin, customerId);
+  if (blocked) return { error: blocked };
 
   // Jobs outlive the customer but lose the link to them, so their PDFs have to
   // go now, while they can still be traced.

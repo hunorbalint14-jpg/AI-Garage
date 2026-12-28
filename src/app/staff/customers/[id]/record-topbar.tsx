@@ -31,11 +31,11 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
   }, [router]);
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={back}
-        className="inline-flex items-center gap-1.5 text-sm text-ws-text-2 transition-colors hover:text-ws-text"
+        className="mr-auto inline-flex items-center gap-1.5 text-sm text-ws-text-2 transition-colors hover:text-ws-text"
       >
         <ChevronLeft className="h-[15px] w-[15px]" />
         Customers
@@ -43,15 +43,13 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
           ESC
         </span>
       </button>
-      <div className="flex items-center gap-2">
-        <Link
-          href={`/staff/customers/${customerId}/edit`}
-          className="inline-flex h-[30px] items-center rounded-[8px] border border-ws-border bg-ws-card px-3 text-sm font-medium text-ws-text transition-colors hover:bg-ws-hover"
-        >
-          Edit
-        </Link>
-        {canDelete && <CustomerMenu customerId={customerId} />}
-      </div>
+      <Link
+        href={`/staff/customers/${customerId}/edit`}
+        className="inline-flex h-[30px] items-center rounded-[8px] border border-ws-border bg-ws-card px-3 text-sm font-medium text-ws-text transition-colors hover:bg-ws-hover"
+      >
+        Edit
+      </Link>
+      {canDelete && <CustomerMenu customerId={customerId} />}
     </div>
   );
 }

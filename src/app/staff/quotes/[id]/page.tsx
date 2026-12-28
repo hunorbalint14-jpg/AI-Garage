@@ -245,8 +245,9 @@ export default async function QuoteDetailPage({
 
       <section className="rounded-lg border overflow-hidden">
         <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-4 py-2 bg-muted/40">Items</div>
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground">
+        {/* Phone: each item stacks, so the amounts are always on screen */}
+        <table className="block w-full text-sm sm:table">
+          <thead className="hidden text-left text-xs text-muted-foreground sm:table-header-group">
             <tr>
               <th className="px-4 py-2 font-medium">Description</th>
               <th className="px-4 py-2 font-medium">Type</th>
@@ -256,37 +257,38 @@ export default async function QuoteDetailPage({
               {partial && <th className="px-4 py-2 font-medium">Approved?</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {items.map((it) => (
-              <tr key={it.id} className="border-t">
-                <td className="px-4 py-2">{it.description}{noVatLabel(it)}</td>
-                <td className="px-4 py-2 capitalize">{it.type}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{fmt(Number(it.unit_price))}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{fmt(Number(it.quantity) * Number(it.unit_price))}</td>
+              <tr key={it.id} className="flex flex-wrap gap-x-1.5 border-t px-4 py-2 sm:table-row">
+                <td className="basis-full sm:px-4 sm:py-2">{it.description}{noVatLabel(it)}</td>
+                <td className="capitalize sm:px-4 sm:py-2">{it.type}</td>
+                <td className="text-right tabular-nums sm:px-4 sm:py-2">{it.quantity}<span className="sm:hidden"> ×</span></td>
+                <td className="text-right tabular-nums sm:px-4 sm:py-2">{fmt(Number(it.unit_price))}</td>
+                <td className="ml-auto text-right tabular-nums sm:px-4 sm:py-2">{fmt(Number(it.quantity) * Number(it.unit_price))}</td>
                 {partial && (
-                  <td className="px-4 py-2 text-center">
-                    {approvedSet.has(it.id) ? "✓" : "—"}
+                  <td className="basis-full sm:px-4 sm:py-2 sm:text-center">
+                    <span className="sm:hidden">{approvedSet.has(it.id) ? "✓ Approved" : "Not approved"}</span>
+                    <span className="hidden sm:inline">{approvedSet.has(it.id) ? "✓" : "—"}</span>
                   </td>
                 )}
               </tr>
             ))}
           </tbody>
-          <tfoot className="bg-muted/30 text-sm">
-            <tr className="border-t">
+          <tfoot className="block bg-muted/30 text-sm sm:table-footer-group">
+            <tr className="flex justify-between border-t sm:table-row">
               <td colSpan={4} className="px-4 py-1.5 text-right text-muted-foreground">Subtotal</td>
               <td className="px-4 py-1.5 text-right tabular-nums">{fmt(Number(quote.subtotal))}</td>
-              {partial && <td />}
+              {partial && <td className="hidden sm:table-cell" />}
             </tr>
-            <tr>
+            <tr className="flex justify-between sm:table-row">
               <td colSpan={4} className="px-4 py-1.5 text-right text-muted-foreground">VAT ({quote.vat_rate}%)</td>
               <td className="px-4 py-1.5 text-right tabular-nums">{fmt(Number(quote.vat_amount))}</td>
-              {partial && <td />}
+              {partial && <td className="hidden sm:table-cell" />}
             </tr>
-            <tr className="border-t-2 font-semibold">
+            <tr className="flex justify-between border-t-2 font-semibold sm:table-row">
               <td colSpan={4} className="px-4 py-2 text-right">Total</td>
               <td className="px-4 py-2 text-right tabular-nums">{fmt(Number(quote.total))}</td>
-              {partial && <td />}
+              {partial && <td className="hidden sm:table-cell" />}
             </tr>
           </tfoot>
         </table>
