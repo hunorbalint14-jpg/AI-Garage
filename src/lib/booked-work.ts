@@ -36,14 +36,16 @@ export async function fetchVehicleBookings(
 ): Promise<Map<string, VehicleBooking[]>> {
   const found = new Map<string, VehicleBooking[]>();
   // In batches: the ids go in the request's URL, which has a size limit.
-  for (let i = 0; i < vehicleIds.length; i += 100) {
-    const { data, error } = await admin
+  const batches = Array.from({ length: Math.ceil(vehicleIds.length / 100) }, (_, i) =>
+    admin
       .from("bookings")
       .select("vehicle_id, scheduled_at, status, type, service:services(name, category)")
-      .in("vehicle_id", vehicleIds.slice(i, i + 100))
+      .in("vehicle_id", vehicleIds.slice(i * 100, (i + 1) * 100))
       .in("status", ["scheduled", "in_progress"])
       .gte("scheduled_at", new Date(now.getTime() - 14 * DAY).toISOString())
-      .order("scheduled_at");
+      .order("scheduled_at"),
+  );
+  for (const { data, error } of await Promise.all(batches)) {
     if (error) throw new Error(`bookings: ${error.message}`);
     for (const b of (data ?? []) as unknown as BookingRow[]) {
       const here = b.status === "in_progress";

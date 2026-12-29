@@ -14,7 +14,7 @@ import { AttentionQueue } from "@/components/staff/dashboard/attention-queue";
 import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
 import { MyDay } from "@/components/staff/dashboard/my-day";
 import { visitSlot } from "./bookings/booking-display";
-import { loadSetupChecklist, type SetupChecklist } from "@/lib/setup-checklist";
+import { loadSetupChecklist } from "@/lib/setup-checklist";
 import { TileChooser } from "@/components/staff/dashboard/tile-chooser";
 import { SetupChecklistCard } from "@/components/staff/dashboard/setup-checklist";
 import {
@@ -66,16 +66,6 @@ async function DashboardContent() {
   const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(ctx, key);
   const widgets = dashboardWidgets(ctx.orgRole, can);
 
-  // Read on its own so the page still loads before migration 20261229113000
-  // runs. If it can't be read, every tile shows.
-  const { data: tileRow } = await admin
-    .from("organizations")
-    .select("dashboard_hidden_tiles")
-    .eq("id", ctx.organization.id)
-    .maybeSingle();
-  const hiddenTiles: string[] = tileRow?.dashboard_hidden_tiles ?? [];
-  const shown = (key: DashboardTileKey) => !hiddenTiles.includes(key);
-
   const now = new Date();
   const todayStr = ukDateTime(now).slice(0, 10);
 
@@ -91,66 +81,70 @@ async function DashboardContent() {
   const eightWeeksAgo = new Date(now);
   eightWeeksAgo.setDate(eightWeeksAgo.getDate() - 8 * 7);
 
-  const statsRes = await admin.rpc("dashboard_stats_v2", {
-    p_location_id: ctx.location.id,
-    p_now: now.toISOString(),
-    p_today_start: ukInstant(`${todayStr}T00:00`).toISOString(),
-    p_today_end: ukInstant(`${todayStr}T23:59:59`).toISOString(),
-    p_week_start: ukInstant(`${monday}T00:00`).toISOString(),
-    p_week_end: ukInstant(`${addDays(monday, 6)}T23:59:59`).toISOString(),
-    p_due_cutoff: in60.toISOString().split("T")[0],
-    p_quote_cutoff: in3Days.toISOString(),
-    p_month_start: monthStart,
-    p_eight_weeks_ago: eightWeeksAgo.toISOString(),
-    // Server-derived only — the RPC trusts these (service-role, no RLS).
-    p_user_id: ctx.user.id,
-    p_include_finance: widgets.revenue,
-    p_include_owner: widgets.ownerRow,
-  });
-  // Zeros here would look like an empty garage, so show the error page instead.
-  if (statsRes.error) throw new Error(`dashboard_stats_v2: ${statsRes.error.message}`);
-  const stats = statsRes.data as DashboardStatsV2;
-
-  let deferredOpen = 0;
-  if (widgets.revenue) {
-    const { data, error } = await admin
-      .from("deferred_work")
-      .select("price")
-      .eq("location_id", ctx.location.id)
-      .eq("status", "open");
-    if (error) throw new Error(`deferred_work: ${error.message}`);
-    deferredOpen = (data ?? []).reduce((sum, r) => sum + Number(r.price ?? 0), 0);
-  }
-
-  // The stats RPC adds up invoice totals, so take off what's already been paid
-  // towards them (deposits, part-payments). Reports shows the same balance.
-  if (stats.invoices_open.sent_count + stats.invoices_open.draft_count > 0) {
-    const { data, error } = await admin
+  const [statsRes, deferredRes, partPaidRes, checklist, tilesRes] = await Promise.all([
+    admin.rpc("dashboard_stats_v2", {
+      p_location_id: ctx.location.id,
+      p_now: now.toISOString(),
+      p_today_start: ukInstant(`${todayStr}T00:00`).toISOString(),
+      p_today_end: ukInstant(`${todayStr}T23:59:59`).toISOString(),
+      p_week_start: ukInstant(`${monday}T00:00`).toISOString(),
+      p_week_end: ukInstant(`${addDays(monday, 6)}T23:59:59`).toISOString(),
+      p_due_cutoff: in60.toISOString().split("T")[0],
+      p_quote_cutoff: in3Days.toISOString(),
+      p_month_start: monthStart,
+      p_eight_weeks_ago: eightWeeksAgo.toISOString(),
+      // Server-derived only — the RPC trusts these (service-role, no RLS).
+      p_user_id: ctx.user.id,
+      p_include_finance: widgets.revenue,
+      p_include_owner: widgets.ownerRow,
+    }),
+    widgets.revenue
+      ? admin.from("deferred_work").select("price").eq("location_id", ctx.location.id).eq("status", "open")
+      : null,
+    admin
       .from("invoices")
       .select("status, amount_paid")
       .eq("location_id", ctx.location.id)
       .in("status", ["draft", "sent"])
-      .gt("amount_paid", 0);
-    if (error) throw new Error(`invoices: ${error.message}`);
-    for (const i of data ?? []) {
-      stats.invoices_open[i.status === "draft" ? "draft_total" : "sent_total"] -= Number(i.amount_paid);
-    }
+      .gt("amount_paid", 0),
+    // Setup checklist (#506): owners/admins of not-yet-set-up orgs. Dismissal
+    // short-circuits inside the loader before any counting.
+    ctx.orgRole === "owner" || ctx.orgRole === "admin" ? loadSetupChecklist(admin, ctx) : null,
+    // Read on its own so the page still loads before migration 20261229113000
+    // runs. If it can't be read, every tile shows.
+    admin.from("organizations").select("dashboard_hidden_tiles").eq("id", ctx.organization.id).maybeSingle(),
+  ]);
+  const hiddenTiles: string[] = tilesRes.data?.dashboard_hidden_tiles ?? [];
+  const shown = (key: DashboardTileKey) => !hiddenTiles.includes(key);
+  // Zeros here would look like an empty garage, so show the error page instead.
+  if (statsRes.error) throw new Error(`dashboard_stats_v2: ${statsRes.error.message}`);
+  if (deferredRes?.error) throw new Error(`deferred_work: ${deferredRes.error.message}`);
+  if (partPaidRes.error) throw new Error(`invoices: ${partPaidRes.error.message}`);
+  const stats = statsRes.data as DashboardStatsV2;
+  const deferredOpen = (deferredRes?.data ?? []).reduce((sum, r) => sum + Number(r.price ?? 0), 0);
+
+  // The stats RPC adds up invoice totals, so take off what's already been paid
+  // towards them (deposits, part-payments). Reports shows the same balance.
+  for (const i of partPaidRes.data) {
+    stats.invoices_open[i.status === "draft" ? "draft_total" : "sent_total"] -= Number(i.amount_paid);
   }
 
-  // The stats RPC predates visits, so where today's are is one small query.
-  const visits: Record<string, ReturnType<typeof visitSlot>> = {};
   const dayIds = [...stats.today_bookings, ...(stats.my_day?.bookings ?? [])].map((b) => b.id);
-  if (dayIds.length > 0) {
-    const { data: visitRows, error } = await admin
-      .from("bookings")
-      .select("id, visit_postcode, visit_address, visit_travel_minutes")
-      .in("id", dayIds)
-      .not("visit_postcode", "is", null);
-    if (error) throw new Error(`bookings: ${error.message}`);
-    for (const v of visitRows ?? []) visits[v.id] = visitSlot(v);
-  }
+  const [visitsRes, vehicleBookings] = await Promise.all([
+    // The stats RPC predates visits, so where today's are is one small query.
+    dayIds.length > 0
+      ? admin
+          .from("bookings")
+          .select("id, visit_postcode, visit_address, visit_travel_minutes")
+          .in("id", dayIds)
+          .not("visit_postcode", "is", null)
+      : null,
+    fetchVehicleBookings(admin, stats.attention_vehicles.map((v) => v.id)),
+  ]);
+  if (visitsRes?.error) throw new Error(`bookings: ${visitsRes.error.message}`);
+  const visits: Record<string, ReturnType<typeof visitSlot>> = {};
+  for (const v of visitsRes?.data ?? []) visits[v.id] = visitSlot(v);
 
-  const vehicleBookings = await fetchVehicleBookings(admin, stats.attention_vehicles.map((v) => v.id));
   const attentionVehicles = mostUrgentFirst(
     stats.attention_vehicles.map((v) => ({ ...v, booked: bookedWork(vehicleBookings.get(v.id)) })),
   );
@@ -279,13 +273,6 @@ async function DashboardContent() {
   const showAttention = widgets.reminders && shown("attention");
   const showEmptyHint =
     !showMyDay && !showSchedule && !showPriority && !showRevenueWeek && !showAttention && tiles.length === 0;
-
-  // Setup checklist (#506): owners/admins of not-yet-set-up orgs. Dismissal
-  // short-circuits inside the loader before any counting.
-  let checklist: SetupChecklist | null = null;
-  if (ctx.orgRole === "owner" || ctx.orgRole === "admin") {
-    checklist = await loadSetupChecklist(admin, ctx);
-  }
 
   // A brand-new garage has nothing else to look at; a working one wants today first.
   const checklistCard = checklist && (
