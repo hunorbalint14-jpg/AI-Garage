@@ -8,11 +8,12 @@ import { resolveTyreCareBooking, type TyreCareBookingContext } from "@/lib/tyre-
 import { matchTyreService, SERVICE_LABEL } from "@/lib/tyre-care-messages";
 import { BookingWidgetForm } from "./booking-widget-form";
 import { AnimatedBackground } from "@/components/animated-background";
-import { parseWeeklyHours, formatWeeklySummary, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
+import { parseWeeklyHours, formatWeeklySummary, APP_TZ } from "@/lib/business-hours";
 import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache";
 import { parseVisitSettings } from "@/lib/visits";
 import { httpUrlOrNull } from "@/lib/safe-url";
 import { onBrandColor } from "@/lib/brand-color";
+import { addressOneLine } from "@/lib/garage-identity";
 
 export const metadata = { title: "Book online" };
 
@@ -30,7 +31,7 @@ export default async function BookingWidgetPage({
 
   const { data: location } = await admin
     .from("locations")
-    .select("id, name, organization:organizations!organization_id(id, name, primary_color, logo_url, privacy_policy_url, stripe_account_id, stripe_charges_enabled)")
+    .select("id, name, organization:organizations!organization_id(id, name, phone, primary_color, logo_url, privacy_policy_url, stripe_account_id, stripe_charges_enabled)")
     .eq("id", tenant.location.id)
     .maybeSingle() as {
     data: {
@@ -39,6 +40,7 @@ export default async function BookingWidgetPage({
       organization: {
         id: string;
         name: string;
+        phone: string | null;
         primary_color: string;
         logo_url: string | null;
         privacy_policy_url: string | null;
@@ -65,18 +67,17 @@ export default async function BookingWidgetPage({
   };
   const { data: branchData } = await admin
     .from("locations")
-    .select("id, name, inspection_visits")
+    .select("id, name, address, inspection_visits")
     .eq("organization_id", org.id)
     .order("name");
-  const locations = ((branchData ?? []) as { id: string; name: string; inspection_visits: unknown }[]).map((l) => ({
+  const locations = ((branchData ?? []) as { id: string; name: string; address: string | null; inspection_visits: unknown }[]).map((l) => ({
     id: l.id,
     name: l.name,
+    address: addressOneLine(l.address),
     inspectionPlace: parseVisitSettings(l.inspection_visits).place,
   }));
 
-  // Per-branch weekly hours + upcoming overrides (so the widget can show the
-  // resolved hours / "Closed" for the picked date; the server re-checks before
-  // creating any booking) and the bookable services — all from the per-location
+  // Per-branch weekly hours and the bookable services, from the per-location
   // cache, so anonymous widget traffic doesn't hit Postgres per page view.
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: APP_TZ });
   const perBranch = await Promise.all(
@@ -87,17 +88,10 @@ export default async function BookingWidgetPage({
     })),
   );
 
-  const weeklyByLocation: Record<string, WeeklyHours> = {};
-  const specialByLocation: Record<string, SpecialHours[]> = {};
+  const hoursByLocation: Record<string, string> = {};
   const servicesByLocation: Record<string, Service[]> = {};
   for (const b of perBranch) {
-    weeklyByLocation[b.id] = parseWeeklyHours(b.hours.weekly);
-    specialByLocation[b.id] = b.hours.special.map((s) => ({
-      date: s.date,
-      isClosed: s.is_closed,
-      openMinute: s.open_minute,
-      closeMinute: s.close_minute,
-    }));
+    hoursByLocation[b.id] = formatWeeklySummary(parseWeeklyHours(b.hours.weekly));
     servicesByLocation[b.id] = b.services.map((s) => ({ ...s, category: s.category ?? "" }));
   }
   // ?branch= comes from the widget code a garage puts on that branch's website.
@@ -253,7 +247,7 @@ export default async function BookingWidgetPage({
   return (
     <div className="dark relative min-h-screen overflow-x-hidden bg-[#050c1a] text-white flex items-start justify-center p-4 pt-8">
       <AnimatedBackground brandColor={org.primary_color} />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-white/10 bg-white/[0.03] p-7 backdrop-blur-sm">
+      <main className="relative z-10 w-full max-w-lg rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7 backdrop-blur-sm">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5 pb-5 border-b border-white/10">
           {org.logo_url ? (
@@ -269,16 +263,19 @@ export default async function BookingWidgetPage({
           )}
           <div className="flex-1">
             <p className="font-bold text-white leading-tight">{org.name}</p>
-            {/* Hours up front (UX review §1h) — landing branch's week. */}
-            <p className="text-xs text-gray-400">
-              Open {formatWeeklySummary(weeklyByLocation[defaultLocationId] ?? {})}
-            </p>
+            {/* With several branches, the form shows the chosen one's address and hours. */}
+            {locations.length === 1 && (
+              <>
+                {locations[0].address && <p className="text-xs text-gray-300">{locations[0].address}</p>}
+                <p className="text-xs text-gray-400">Open {hoursByLocation[locations[0].id]}</p>
+              </>
+            )}
           </div>
           {prefill ? (
             <a
               href="/dashboard"
               target="_top"
-              className="text-xs text-gray-400 underline hover:text-white"
+              className="inline-flex min-h-11 shrink-0 items-center text-sm text-gray-300 underline hover:text-white"
             >
               My account →
             </a>
@@ -286,12 +283,14 @@ export default async function BookingWidgetPage({
             <a
               href="/login?next=/book"
               target="_top"
-              className="text-xs text-gray-400 underline hover:text-white"
+              className="inline-flex min-h-11 shrink-0 items-center text-sm text-gray-300 underline hover:text-white"
             >
               Sign in →
             </a>
           )}
         </div>
+
+        <h1 className="mb-4 text-xl font-bold">Book an appointment</h1>
 
         {deferredContext && (
           <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
@@ -341,10 +340,9 @@ export default async function BookingWidgetPage({
         <BookingWidgetForm
           orgColor={org.primary_color}
           garageName={org.name}
-          locations={locations}
+          garagePhone={org.phone}
+          locations={locations.map((l) => ({ ...l, hours: hoursByLocation[l.id] }))}
           servicesByLocation={servicesByLocation}
-          weeklyByLocation={weeklyByLocation}
-          specialByLocation={specialByLocation}
           defaultLocationId={defaultLocationId}
           privacyPolicyUrl={httpUrlOrNull(org.privacy_policy_url)}
           prefill={prefill}
@@ -356,7 +354,7 @@ export default async function BookingWidgetPage({
           initialRegistration={initialRegistration}
           initialServiceId={initialServiceId}
         />
-      </div>
+      </main>
     </div>
   );
 }

@@ -78,7 +78,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
     setBuyersCarMot(null);
     if (registration.trim() === "") return;
     startLookup(async () => {
-      const car = await lookupRegistration(registration);
+      const car = await lookupRegistration(registration).catch(() => ({ found: false as const }));
       if (car.found) setBuyersCarMot(car.motExpiry);
     });
   }
@@ -92,14 +92,16 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
   const willPayNow = paymentsEnabled && visit.ready && totalPence > 0;
 
   const inputClass =
-    "w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-white/30 transition-colors [&>option]:bg-[#0d1525] [&>option]:text-white";
+    "min-h-11 w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2.5 text-base text-white sm:text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 transition-colors [&>option]:bg-[#0d1525] [&>option]:text-white";
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await requestBooking(formData);
+      const result = await requestBooking(formData).catch(() => ({
+        error: "The connection dropped, so your booking may not have gone through. Check your dashboard before you try again.",
+      }));
       if ("error" in result) {
         setError(result.error);
         // The fee may have changed since it was shown.
@@ -185,7 +187,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         >
           {services.length > 0 ? (
             [...new Set(services.map((s) => s.category))].map((cat) => (
-              <optgroup key={cat} label={cat.charAt(0).toUpperCase() + cat.slice(1)}>
+              <optgroup key={cat} label={cat === "mot" ? "MOT" : cat.charAt(0).toUpperCase() + cat.slice(1)}>
                 {services
                   .filter((s) => s.category === cat)
                   .map((s) => (
@@ -302,12 +304,12 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         </div>
       )}
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
       <button
         type="submit"
         disabled={pending || services.length === 0 || !visit.ready || !appointment}
-        className="mt-2 rounded-xl py-3 text-sm font-semibold transition-all disabled:opacity-50"
+        className="mt-2 min-h-11 rounded-xl py-3 text-sm font-semibold transition-all disabled:opacity-50"
         style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
       >
         {pending
