@@ -1,5 +1,8 @@
 import { fmtGBP } from "@/lib/dashboard";
 
+// "£1.2k": seven full amounts don't fit side by side.
+const shortGBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", notation: "compact" });
+
 export function WeeklyChart({
   days,
 }: {
@@ -14,7 +17,11 @@ export function WeeklyChart({
     <div className="flex items-end gap-2.5 text-xs tabular-nums text-muted-foreground">
       {days.map((day) => (
         <div key={day.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          {day.revenue > 0 && <span className="whitespace-nowrap">{fmtGBP(day.revenue)}</span>}
+          {day.revenue > 0 && (
+            <span className="whitespace-nowrap" title={fmtGBP(day.revenue)}>
+              {shortGBP.format(day.revenue).toLowerCase()}
+            </span>
+          )}
           <div
             className={`w-full rounded-[2px] ${day.isToday ? "bg-[#f4d35e]" : day.isFuture ? "bg-muted" : "bg-border"}`}
             style={{ height: Math.max((day.revenue / maxRev) * chartH, day.revenue > 0 ? 4 : 2) }}

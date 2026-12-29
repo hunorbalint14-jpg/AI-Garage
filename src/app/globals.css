@@ -281,10 +281,11 @@
   text-decoration: none;
   cursor: pointer;
   display: block;
-  transition: filter 0.1s;
+  transition: box-shadow 0.1s;
 }
+/* Not a filter: that would tie the tooltip's fixed position to the block. */
 .booking-block:hover {
-  filter: brightness(1.3);
+  box-shadow: inset 0 0 0 999px rgb(255 255 255 / 0.08);
 }
 .booking-block:hover,
 .booking-block:focus-visible {
@@ -307,6 +308,23 @@
 .booking-block:hover .booking-tooltip,
 .booking-block:focus-visible .booking-tooltip {
   display: block;
+}
+/* The schedule scrolls sideways, so it cuts off anything that hangs below it.
+   A fixed tooltip escapes that, and moves to stay on the screen. */
+@supports (anchor-scope: --booking) {
+  .booking-block {
+    anchor-name: --booking;
+    anchor-scope: --booking;
+  }
+  .booking-tooltip {
+    position: fixed;
+    inset: auto;
+    top: anchor(bottom);
+    justify-self: anchor-center;
+    margin: 5px;
+    position-anchor: --booking;
+    position-try-fallbacks: flip-block;
+  }
 }
 
 /* Staff lists on a phone. `phone-cards` on a <table> turns each row into a card:
