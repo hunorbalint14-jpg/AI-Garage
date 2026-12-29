@@ -7,6 +7,7 @@ import { resolveDeferredBooking, type DeferredBookingContext } from "@/lib/defer
 import { resolveTyreCareBooking, type TyreCareBookingContext } from "@/lib/tyre-care-links";
 import { matchTyreService, SERVICE_LABEL } from "@/lib/tyre-care-messages";
 import { BookingWidgetForm } from "./booking-widget-form";
+import { AnimatedBackground } from "@/components/animated-background";
 import { parseWeeklyHours, formatWeeklySummary, APP_TZ, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
 import { cachedActiveServices, cachedLocationHours } from "@/lib/location-cache";
 import { parseVisitSettings } from "@/lib/visits";
@@ -250,10 +251,11 @@ export default async function BookingWidgetPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-start justify-center p-4 pt-8">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-md border border-black/[0.06] p-7">
+    <div className="dark relative min-h-screen overflow-x-hidden bg-[#050c1a] text-white flex items-start justify-center p-4 pt-8">
+      <AnimatedBackground brandColor={org.primary_color} />
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-white/10 bg-white/[0.03] p-7 backdrop-blur-sm">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-5 pb-5 border-b border-gray-100">
+        <div className="flex items-center gap-3 mb-5 pb-5 border-b border-white/10">
           {org.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={org.logo_url} alt={org.name} className="h-9 max-w-[120px] object-contain" />
@@ -266,23 +268,23 @@ export default async function BookingWidgetPage({
             </div>
           )}
           <div className="flex-1">
-            <p className="font-bold text-gray-900 leading-tight">{org.name}</p>
+            <p className="font-bold text-white leading-tight">{org.name}</p>
             {/* Hours up front (UX review §1h) — landing branch's week. */}
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-400">
               Open {formatWeeklySummary(weeklyByLocation[defaultLocationId] ?? {})}
             </p>
           </div>
           {prefill ? (
             <a
               href="/dashboard"
-              className="text-xs text-gray-500 underline hover:text-gray-700"
+              className="text-xs text-gray-400 underline hover:text-white"
             >
               My account →
             </a>
           ) : (
             <a
               href="/login?next=/book"
-              className="text-xs text-gray-500 underline hover:text-gray-700"
+              className="text-xs text-gray-400 underline hover:text-white"
             >
               Sign in →
             </a>
@@ -290,17 +292,17 @@ export default async function BookingWidgetPage({
         </div>
 
         {deferredContext && (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-amber-700 mb-1">Advised work</div>
-            <p className="text-sm text-slate-700">
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-300 mb-1">Advised work</div>
+            <p className="text-sm text-gray-300">
               Booking in the work we advised
               {deferredContext.vehicle?.registration ? ` for ${deferredContext.vehicle.registration}` : ""}.
             </p>
-            <ul className="mt-2 text-xs text-slate-600 list-disc list-inside">
+            <ul className="mt-2 text-xs text-gray-300 list-disc list-inside">
               {deferredContext.items.map((it, i) => (
                 <li key={i}>
                   {it.description}
-                  {it.price !== null && <span className="text-slate-500"> · £{it.price.toFixed(2)}</span>}
+                  {it.price !== null && <span className="text-gray-400"> · £{it.price.toFixed(2)}</span>}
                 </li>
               ))}
             </ul>
@@ -308,26 +310,26 @@ export default async function BookingWidgetPage({
         )}
 
         {tyreContext && (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-amber-700 mb-1">Recommended</div>
-            <p className="text-sm text-slate-700">
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-300 mb-1">Recommended</div>
+            <p className="text-sm text-gray-300">
               Booking a {SERVICE_LABEL[tyreContext.serviceType]}
               {tyreContext.vehicle?.registration ? ` for ${tyreContext.vehicle.registration}` : ""}.
             </p>
-            {tyreContext.reason && <p className="mt-1 text-xs text-slate-600">{tyreContext.reason}</p>}
+            {tyreContext.reason && <p className="mt-1 text-xs text-gray-300">{tyreContext.reason}</p>}
           </div>
         )}
 
         {quoteContext && (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-amber-700 mb-1">From quote</div>
-            <p className="text-sm text-slate-700">
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-300 mb-1">From quote</div>
+            <p className="text-sm text-gray-300">
               Booking based on the additional-work quote you received{quoteContext.vehicle?.registration ? ` for ${quoteContext.vehicle.registration}` : ""}.
             </p>
-            <ul className="mt-2 text-xs text-slate-600 list-disc list-inside">
+            <ul className="mt-2 text-xs text-gray-300 list-disc list-inside">
               {quoteContext.items.map((it, i) => (
                 <li key={i}>
-                  {it.description} <span className="text-slate-500">· {it.type} · {it.quantity}×</span>
+                  {it.description} <span className="text-gray-400">· {it.type} · {it.quantity}×</span>
                 </li>
               ))}
             </ul>

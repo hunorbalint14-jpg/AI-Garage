@@ -11,8 +11,8 @@ type OrgBrand = { name: string; primary_color: string | null; logo_url: string |
 
 function Shell({ accent, children }: { accent: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+    <div className="dark min-h-screen bg-[#0b0d11] text-white flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8">
         <div className="mb-6 h-1 w-12 rounded-full" style={{ backgroundColor: accent }} />
         {children}
       </div>
@@ -28,10 +28,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
     const responded = verify.reason === "already_responded";
     return (
       <Shell accent="#22c55e">
-        <h1 className="text-lg font-semibold text-gray-900">
+        <h1 className="text-lg font-semibold text-white">
           {responded ? "Thanks — feedback already received" : "Link unavailable"}
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-sm text-gray-300">
           {responded
             ? "You've already left feedback for this visit. We appreciate it!"
             : "This feedback link is invalid or has expired. If you'd still like to get in touch, please contact the garage directly."}
@@ -65,11 +65,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
             {garageName.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2)}
           </div>
         )}
-        <span className="text-sm font-semibold text-gray-900">{garageName}</span>
+        <span className="text-sm font-semibold text-white">{garageName}</span>
       </div>
 
-      <h1 className="text-xl font-bold text-gray-900">How did we do?</h1>
-      <p className="mb-5 mt-1 text-sm text-gray-600">
+      <h1 className="text-xl font-bold text-white">How did we do?</h1>
+      <p className="mb-5 mt-1 text-sm text-gray-300">
         Your feedback helps {garageName} keep improving. It only takes a few seconds.
       </p>
 

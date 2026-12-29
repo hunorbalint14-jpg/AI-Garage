@@ -33,12 +33,12 @@ export function ReauthResponse({
 
   if (done) {
     return (
-      <section className="rounded-lg border bg-white p-6 text-center">
+      <section className="rounded-lg border border-white/10 bg-white/[0.03] p-6 text-center">
         <div className="mb-2 text-4xl">{done === "approved" ? "✓" : "🙏"}</div>
         <h2 className="text-lg font-semibold">
           {done === "approved" ? "Work authorised — thank you" : "No problem"}
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-gray-300">
           {done === "approved"
             ? "The garage has been notified and will continue with the work."
             : "The garage has been notified and won't carry out the extra work. They may call to talk options through."}
@@ -63,7 +63,7 @@ export function ReauthResponse({
   }
 
   return (
-    <section className="rounded-lg border bg-white p-4 flex flex-col gap-3">
+    <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3">
       {!declining ? (
         <>
           <input
@@ -71,10 +71,10 @@ export function ReauthResponse({
             onChange={(e) => setSignedName(e.target.value)}
             placeholder="Type your full name to authorise"
             autoComplete="name"
-            className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-slate-500"
+            className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-gray-400"
             disabled={busy}
           />
-          <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+          <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
             <input
               type="checkbox"
               checked={ticked}
@@ -87,7 +87,7 @@ export function ReauthResponse({
               details are recorded with this authorisation.
             </span>
           </label>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
           <button
             type="button"
             onClick={() => submit(true)}
@@ -101,7 +101,7 @@ export function ReauthResponse({
             type="button"
             onClick={() => setDeclining(true)}
             disabled={busy}
-            className="w-full rounded-lg border px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="w-full rounded-lg border px-4 py-2.5 text-sm text-gray-300 hover:bg-white/10"
           >
             Decline the increase
           </button>
@@ -113,16 +113,16 @@ export function ReauthResponse({
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             placeholder="Optional — tell the garage why (they'll call to talk it through)"
-            className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-slate-500"
+            className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400"
             disabled={busy}
           />
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => submit(false)}
               disabled={busy}
-              className="flex-1 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="flex-1 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black hover:bg-white/90 disabled:opacity-50"
             >
               {busy ? "Sending…" : "Confirm decline"}
             </button>
@@ -130,14 +130,14 @@ export function ReauthResponse({
               type="button"
               onClick={() => setDeclining(false)}
               disabled={busy}
-              className="rounded-lg border px-4 py-2.5 text-sm text-slate-600"
+              className="rounded-lg border px-4 py-2.5 text-sm text-gray-300"
             >
               Back
             </button>
           </div>
         </>
       )}
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-gray-400">
         Questions first? Call the garage
         {garagePhone ? (
           <>

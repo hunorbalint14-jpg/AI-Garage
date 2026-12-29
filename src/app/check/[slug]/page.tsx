@@ -9,7 +9,7 @@ import { PrePurchaseReport } from "./pre-purchase-report";
 import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 import { loadBuyersCar } from "@/lib/pre-purchase-server";
 import { BoughtCar } from "./bought-car";
-import { brandTextOnWhite } from "@/lib/brand-color";
+import { AnimatedBackground } from "@/components/animated-background";
 
 export const metadata = { title: "Your vehicle check" };
 
@@ -47,10 +47,10 @@ export default async function CheckPage({
   if (!verify.ok) {
     const { title, body } = REASON_COPY[verify.reason];
     return (
-      <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4">
-        <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
           <h1 className="text-2xl font-bold mb-2">{title}</h1>
-          <p className="text-sm text-slate-600">{body}</p>
+          <p className="text-sm text-gray-300">{body}</p>
         </div>
       </main>
     );
@@ -94,10 +94,10 @@ export default async function CheckPage({
   const inspection = data as unknown as Row | null;
   if (!inspection) {
     return (
-      <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4">
-        <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
           <h1 className="text-2xl font-bold mb-2">Report not found</h1>
-          <p className="text-sm text-slate-600">Contact the garage for a new link.</p>
+          <p className="text-sm text-gray-300">Contact the garage for a new link.</p>
         </div>
       </main>
     );
@@ -177,8 +177,8 @@ export default async function CheckPage({
 
   const ragChip = (rag: string) =>
     rag === "red"
-      ? { label: "Urgent", cls: "bg-red-100 text-red-700 border-red-200" }
-      : { label: "Advisory", cls: "bg-amber-100 text-amber-700 border-amber-200" };
+      ? { label: "Urgent", cls: "bg-red-500/15 text-red-400 border-red-500/30" }
+      : { label: "Advisory", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" };
 
   if (inspection.pre_purchase && inspection.verdict) {
     const { data: performer } = inspection.performed_by
@@ -235,8 +235,9 @@ export default async function CheckPage({
     }));
 
   return (
-    <main className="min-h-screen w-full text-slate-900" style={{ background: "#f8fafc" }}>
-      <header className="bg-white border-b">
+    <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:text-black">
+      <AnimatedBackground brandColor={primary} />
+      <header className="relative z-10 border-b border-white/10">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
           {org?.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -245,37 +246,37 @@ export default async function CheckPage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-slate-500">{org.phone}</a>
+              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
             )}
           </div>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-4 py-6 flex flex-col gap-6">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 py-6 flex flex-col gap-6">
         <section>
-          <div className="text-xs font-mono uppercase tracking-wide text-slate-500 mb-1">Vehicle health check</div>
+          <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Vehicle health check</div>
           <h1 className="text-2xl font-bold">
             {vehicleDesc}
-            {vehicle?.registration && <span className="ml-2 align-middle rounded bg-slate-900 px-2 py-0.5 text-base font-mono text-yellow-300">{vehicle.registration}</span>}
+            {vehicle?.registration && <span className="ml-2 inline-block whitespace-nowrap align-middle rounded-[3px] border border-[#c9a435] bg-[#f4d35e] px-2 py-0.5 text-base font-mono text-[#0e1014]">{vehicle.registration}</span>}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-gray-300 mt-1">
             Hi {customerName} — here&apos;s what our technician found{checkedDate ? ` on ${checkedDate}` : ""}. Every item was
             checked and graded; photos show anything that needs attention.
           </p>
         </section>
 
         <section className="grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-lg border bg-white p-3">
-            <div className="text-2xl font-bold tabular-nums text-red-600">{red.length}</div>
-            <div className="text-xs text-slate-500">Urgent</div>
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-2xl font-bold tabular-nums text-red-400">{red.length}</div>
+            <div className="text-xs text-gray-400">Urgent</div>
           </div>
-          <div className="rounded-lg border bg-white p-3">
-            <div className="text-2xl font-bold tabular-nums text-amber-600">{amber.length}</div>
-            <div className="text-xs text-slate-500">Advisory</div>
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-2xl font-bold tabular-nums text-amber-400">{amber.length}</div>
+            <div className="text-xs text-gray-400">Advisory</div>
           </div>
-          <div className="rounded-lg border bg-white p-3">
-            <div className="text-2xl font-bold tabular-nums text-green-600">{green.length}</div>
-            <div className="text-xs text-slate-500">Checked OK</div>
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-2xl font-bold tabular-nums text-green-400">{green.length}</div>
+            <div className="text-xs text-gray-400">Checked OK</div>
           </div>
         </section>
 
@@ -286,10 +287,10 @@ export default async function CheckPage({
               const chip = ragChip(it.rag);
               const priced = priceByInspectionItem.get(it.id);
               return (
-                <article key={it.id} className="rounded-lg border bg-white p-4">
+                <article key={it.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-xs text-slate-500">{it.section}</div>
+                      <div className="text-xs text-gray-400">{it.section}</div>
                       <h3 className="text-sm font-semibold">{it.label}</h3>
                     </div>
                     <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${chip.cls}`}>{chip.label}</span>
@@ -309,8 +310,8 @@ export default async function CheckPage({
                     </div>
                   )}
                   {priced && (
-                    <p className="mt-3 text-sm font-semibold tabular-nums" style={{ color: brandTextOnWhite(primary) }}>
-                      {formatGBP(priced.price)} <span className="font-normal text-slate-500">ex VAT — approve or decline below</span>
+                    <p className="mt-3 text-sm font-semibold tabular-nums">
+                      {formatGBP(priced.price)} <span className="font-normal text-gray-400">ex VAT — approve or decline below</span>
                     </p>
                   )}
                 </article>
@@ -333,8 +334,8 @@ export default async function CheckPage({
           />
         )}
 
-        <section className="rounded-lg border bg-white overflow-hidden">
-          <div className="px-4 py-2 bg-slate-50 border-b text-xs font-medium uppercase tracking-wide text-slate-500">
+        <section className="rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden">
+          <div className="px-4 py-2 bg-white/[0.03] border-b text-xs font-medium uppercase tracking-wide text-gray-400">
             Checked and OK ({green.length})
           </div>
           <ul className="divide-y">
@@ -343,11 +344,11 @@ export default async function CheckPage({
               if (greens.length === 0) return null;
               return (
                 <li key={section} className="px-4 py-2.5">
-                  <div className="text-xs text-slate-500 mb-1">{section}</div>
+                  <div className="text-xs text-gray-400 mb-1">{section}</div>
                   <ul className="flex flex-col gap-1">
                     {greens.map((i) => (
                       <li key={i.id} className="flex items-center gap-2 text-sm">
-                        <span className="text-green-600">✓</span> {i.label}
+                        <span className="text-green-400">✓</span> {i.label}
                       </li>
                     ))}
                   </ul>
@@ -357,7 +358,7 @@ export default async function CheckPage({
           </ul>
         </section>
 
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-gray-400">
           Questions about this report? Contact {garageName}
           {org?.phone ? (
             <>

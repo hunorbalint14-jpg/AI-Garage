@@ -7,7 +7,7 @@ import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { depositPctForTotal } from "@/lib/deposit-policy";
 import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
-import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
+import { onBrandColor } from "@/lib/brand-color";
 
 type QuoteItem = {
   no_vat?: boolean;
@@ -158,10 +158,10 @@ export function QuoteResponse({
 
   if (stage === "approved") {
     return (
-      <section className="rounded-lg border bg-green-50 p-6 text-center">
-        <Check className="h-10 w-10 mx-auto text-green-600 mb-2" />
+      <section className="rounded-lg border bg-green-500/10 p-6 text-center">
+        <Check className="h-10 w-10 mx-auto text-green-400 mb-2" />
         <h2 className="text-lg font-semibold">Quote approved</h2>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-gray-300 mt-1">
           {beforeWork
             ? "Thank you. We’ll get in touch to arrange a time for the work. You pay when it’s done."
             : "We’ll continue with the work and let you know when it’s ready. Payment will be requested when the job is complete."}
@@ -172,10 +172,10 @@ export function QuoteResponse({
 
   if (stage === "declined") {
     return (
-      <section className="rounded-lg border bg-slate-100 p-6 text-center">
-        <X className="h-10 w-10 mx-auto text-slate-600 mb-2" />
+      <section className="rounded-lg border bg-white/5 p-6 text-center">
+        <X className="h-10 w-10 mx-auto text-gray-300 mb-2" />
         <h2 className="text-lg font-semibold">Quote declined</h2>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-gray-300 mt-1">
           {beforeWork
             ? "Thanks for letting us know. Get in touch if you change your mind."
             : "Thanks for letting us know. We won’t do the extra work — your job will be completed as originally booked."}
@@ -186,8 +186,8 @@ export function QuoteResponse({
 
   if (stage === "rebooked") {
     return (
-      <section className="rounded-lg border bg-blue-50 p-6 text-center">
-        <Calendar className="h-10 w-10 mx-auto text-blue-600 mb-2" />
+      <section className="rounded-lg border bg-blue-500/10 p-6 text-center">
+        <Calendar className="h-10 w-10 mx-auto text-blue-400 mb-2" />
         <h2 className="text-lg font-semibold">Redirecting to booking…</h2>
       </section>
     );
@@ -195,7 +195,7 @@ export function QuoteResponse({
 
   if (stage === "decline-form") {
     return (
-      <section className="rounded-lg border bg-white p-4 flex flex-col gap-3">
+      <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3">
         <h2 className="text-sm font-medium">Why are you declining? (optional)</h2>
         <textarea
           value={reason}
@@ -203,14 +203,14 @@ export function QuoteResponse({
           placeholder="e.g. Too expensive right now, or I want a second opinion."
           rows={3}
           disabled={pending}
-          className="w-full rounded-md border px-3 py-2 text-sm placeholder:text-slate-500"
+          className="w-full rounded-md border px-3 py-2 text-sm placeholder:text-gray-400"
         />
         <div className="flex gap-2">
           <button
             type="button"
             onClick={handleDeclineSubmit}
             disabled={pending}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-slate-800 text-white px-4 py-3 text-sm font-medium disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-white text-black px-4 py-3 text-sm font-medium hover:bg-white/90 disabled:opacity-50"
           >
             {pending && <AigSpinner />}
             Confirm decline
@@ -224,7 +224,7 @@ export function QuoteResponse({
             Back
           </button>
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-400">{error}</p>}
       </section>
     );
   }
@@ -234,13 +234,13 @@ export function QuoteResponse({
       {/* Per-item checkboxes — only render when there are 2+ items (single-item
           quotes don't benefit from partial-approval UI). */}
       {items.length > 1 && (
-        <div className="rounded-lg border bg-white p-3">
-          <div className="text-xs font-medium text-slate-600 mb-2 flex items-center justify-between">
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+          <div className="text-xs font-medium text-gray-300 mb-2 flex items-center justify-between">
             <span>Tick the items you want to approve</span>
             <button
               type="button"
               onClick={() => setSelectedIds(allSelected ? [] : items.map((it) => it.id))}
-              className="text-xs underline text-slate-500"
+              className="text-xs underline text-gray-400"
             >
               {allSelected ? "Untick all" : "Tick all"}
             </button>
@@ -258,12 +258,12 @@ export function QuoteResponse({
                       className="mt-1 h-4 w-4"
                     />
                     <div className="flex-1 text-sm">
-                      <div className={checked ? "" : "line-through text-slate-500"}>{it.description}{noVatLabel(it)}</div>
-                      <div className="text-xs text-slate-500 capitalize">
+                      <div className={checked ? "" : "line-through text-gray-400"}>{it.description}{noVatLabel(it)}</div>
+                      <div className="text-xs text-gray-400 capitalize">
                         {it.type} · {it.quantity} × {formatGBP(it.unit_price)}
                       </div>
                     </div>
-                    <div className={`text-sm tabular-nums ${checked ? "" : "line-through text-slate-500"}`}>
+                    <div className={`text-sm tabular-nums ${checked ? "" : "line-through text-gray-400"}`}>
                       {formatGBP(it.quantity * it.unit_price)}
                     </div>
                   </label>
@@ -274,28 +274,28 @@ export function QuoteResponse({
           <dl className="mt-3 pt-3 border-t text-sm grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
             {vat > 0 && (
               <>
-                <dt className="text-slate-500">Subtotal</dt>
+                <dt className="text-gray-400">Subtotal</dt>
                 <dd className="text-right">{formatGBP(subtotal)}</dd>
-                <dt className="text-slate-500">VAT ({vatRate}%)</dt>
+                <dt className="text-gray-400">VAT ({vatRate}%)</dt>
                 <dd className="text-right">{formatGBP(vat)}</dd>
               </>
             )}
             <dt className="font-semibold">{allSelected ? "Total" : "Total for ticked items"}</dt>
-            <dd className="text-right font-semibold" style={{ color: brandTextOnWhite(primaryColor) }}>{formatGBP(selectedTotal)}</dd>
+            <dd className="text-right font-semibold">{formatGBP(selectedTotal)}</dd>
           </dl>
         </div>
       )}
 
-      <div className="rounded-lg border bg-white p-3 flex flex-col gap-2.5">
+      <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 flex flex-col gap-2.5">
         <input
           value={signedName}
           onChange={(e) => setSignedName(e.target.value)}
           placeholder="Type your full name to authorise"
           autoComplete="name"
-          className="w-full rounded-md border px-3 py-2.5 text-sm placeholder:text-slate-500"
+          className="w-full rounded-md border px-3 py-2.5 text-sm placeholder:text-gray-400"
           disabled={pending}
         />
-        <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+        <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
           <input
             type="checkbox"
             checked={authTicked}
@@ -332,7 +332,7 @@ export function QuoteResponse({
         type="button"
         onClick={handleRebook}
         disabled={pending}
-        className="w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-700 disabled:opacity-50 flex items-center justify-center gap-2"
+        className="w-full rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-gray-300 disabled:opacity-50 flex items-center justify-center gap-2"
       >
         <Calendar className="h-4 w-4" /> {beforeWork ? "Book a time online instead" : "Skip for now — book a separate appointment"}
       </button>
@@ -341,12 +341,12 @@ export function QuoteResponse({
         type="button"
         onClick={() => setStage("decline-form")}
         disabled={pending}
-        className="w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-500 disabled:opacity-50"
+        className="w-full rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-gray-400 disabled:opacity-50"
       >
         {beforeWork ? "Decline this quote" : "Decline — don’t do the extra work"}
       </button>
 
-      {error && <p className="text-sm text-red-600 text-center">{error}</p>}
+      {error && <p className="text-sm text-red-400 text-center">{error}</p>}
     </section>
   );
 }

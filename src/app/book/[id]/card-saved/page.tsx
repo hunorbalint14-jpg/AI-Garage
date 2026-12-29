@@ -44,21 +44,21 @@ export default async function CardSavedPage({
     : null;
 
   return (
-    <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4">
-      <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+    <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+      <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
         <h1 className="text-2xl font-bold mb-2">Booking confirmed</h1>
         {when && (
-          <p className="text-sm text-slate-600 mb-3">
+          <p className="text-sm text-gray-300 mb-3">
             See you at {garageName} on {when}.
           </p>
         )}
         {skipped ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gray-400">
             No card was saved — that&apos;s fine, your appointment still stands. A confirmation has
             been sent to your email.
           </p>
         ) : (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gray-400">
             Your card has been saved securely with Stripe. Nothing is charged unless you miss the
             appointment without letting the garage know. A confirmation has been sent to your email.
           </p>

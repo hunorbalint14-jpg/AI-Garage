@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 
 import { computeTotals } from "@/lib/quote-service-shared";
 import { respondToCheck } from "./actions";
-import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
+import { onBrandColor } from "@/lib/brand-color";
 
 export type PricedFinding = {
   inspectionItemId: string;
@@ -79,11 +79,11 @@ export function CheckResponse({
       : STATUS_BANNER[quoteStatus] ?? null;
     if (!text) return null;
     return (
-      <section className="rounded-lg border bg-white p-4">
+      <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
         <p className="text-sm">
           {text}
           {respondedAt && !done && (
-            <span className="text-slate-500">
+            <span className="text-gray-400">
               {" "}({new Date(respondedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })})
             </span>
           )}
@@ -128,8 +128,8 @@ export function CheckResponse({
   }
 
   return (
-    <section className="rounded-lg border bg-white overflow-hidden">
-      <div className="px-4 py-2 bg-slate-50 border-b text-xs font-medium uppercase tracking-wide text-slate-500">
+    <section className="rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden">
+      <div className="px-4 py-2 bg-white/[0.03] border-b text-xs font-medium uppercase tracking-wide text-gray-400">
         Approve the recommended work
       </div>
       <ul className="divide-y">
@@ -147,7 +147,7 @@ export function CheckResponse({
                 />
                 <span>
                   {f.label}
-                  <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${f.rag === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>
+                  <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${f.rag === "red" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-300"}`}>
                     {f.rag === "red" ? "Urgent" : "Advisory"}
                   </span>
                 </span>
@@ -157,22 +157,22 @@ export function CheckResponse({
           </li>
         ))}
       </ul>
-      <div className="border-t bg-slate-50 px-4 py-3 text-sm">
-        <div className="flex justify-between text-slate-500">
+      <div className="border-t bg-white/[0.03] px-4 py-3 text-sm">
+        <div className="flex justify-between text-gray-400">
           <span>Subtotal</span>
           <span className="tabular-nums">{formatGBP(totals.sub)}</span>
         </div>
-        <div className="flex justify-between text-slate-500">
+        <div className="flex justify-between text-gray-400">
           <span>VAT ({vatRate}%)</span>
           <span className="tabular-nums">{formatGBP(totals.vat)}</span>
         </div>
         <div className="flex justify-between font-bold mt-1">
           <span>Total if approved</span>
-          <span className="tabular-nums" style={{ color: brandTextOnWhite(primaryColor) }}>{formatGBP(totals.total)}</span>
+          <span className="tabular-nums">{formatGBP(totals.total)}</span>
         </div>
       </div>
 
-      {error && <p className="px-4 pt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="px-4 pt-3 text-sm text-red-400">{error}</p>}
 
       <div className="px-4 py-4 flex flex-col gap-3">
         {!declining ? (
@@ -182,10 +182,10 @@ export function CheckResponse({
               onChange={(e) => setSignedName(e.target.value)}
               placeholder="Type your full name to authorise"
               autoComplete="name"
-              className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-slate-500"
+              className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-gray-400"
               disabled={busy}
             />
-            <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+            <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={authTicked}
@@ -211,7 +211,7 @@ export function CheckResponse({
               type="button"
               onClick={() => setDeclining(true)}
               disabled={busy}
-              className="w-full rounded-lg border px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
+              className="w-full rounded-lg border px-4 py-2.5 text-sm text-gray-300 hover:bg-white/10"
             >
               Decline all
             </button>
@@ -223,7 +223,7 @@ export function CheckResponse({
               onChange={(e) => setReason(e.target.value)}
               rows={2}
               placeholder="Optional — tell the garage why (helps them help you next time)"
-              className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-slate-500"
+              className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400"
               disabled={busy}
             />
             <div className="flex gap-2">
@@ -231,7 +231,7 @@ export function CheckResponse({
                 type="button"
                 onClick={submitDecline}
                 disabled={busy}
-                className="flex-1 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="flex-1 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black hover:bg-white/90 disabled:opacity-50"
               >
                 {busy ? "Sending…" : "Confirm decline"}
               </button>
@@ -239,14 +239,14 @@ export function CheckResponse({
                 type="button"
                 onClick={() => setDeclining(false)}
                 disabled={busy}
-                className="rounded-lg border px-4 py-2.5 text-sm text-slate-600"
+                className="rounded-lg border px-4 py-2.5 text-sm text-gray-300"
               >
                 Back
               </button>
             </div>
           </>
         )}
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-gray-400">
           {expiresAt && (
             <>Respond by {new Date(expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. </>
           )}
