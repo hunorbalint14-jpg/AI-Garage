@@ -531,6 +531,7 @@ const staff: Section[] = [
       "The day schedule shows each bay's bookings on a timeline; use 'New booking' to add one.",
       "Priority actions list where to focus now (unpaid invoices, quotes waiting, vehicles due).",
       "The figures below, such as unpaid invoices, open jobs and quotes waiting for a reply, each open the list behind them. Profit, average invoice, utilisation and customer ratings are in Reports.",
+      "Owners and admins can press 'Choose tiles' to pick which tiles the dashboard shows. The choice applies to everyone at every branch.",
       "Switch your active branch from the top-bar selector — every figure re-scopes to it.",
     ],
     notes: ["What you see is role-aware: owners and accountants get the financial tiles; mechanics see their own work first."],

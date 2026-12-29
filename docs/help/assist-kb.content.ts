@@ -157,9 +157,18 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["attention queue", "needs attention", "overdue vehicle", "urgent", "soon", "due within 14 days"],
     body: [
       "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: '+12d' means due in 12 days, '5d ago' means 5 days overdue.",
-      "Status: OVERDUE means the MOT or service date has passed, URGENT means one is due within 14 days, SOON means within 60 days, and BOOKED means the car is already booked in for what's due. It shows up to 20 vehicles from the active branch, earliest MOT date first. Vehicles with no customer attached are left out, and the queue only shows to staff with the Reminders permission.",
+      "Status: OVERDUE means the MOT or service date has passed, URGENT means one is due within 14 days, SOON means within 60 days, and BOOKED means the car is already booked in for what's due. It lists the 20 most urgent vehicles from the active branch, and the counts above the list include every vehicle due. Vehicles with no customer attached are left out, and the queue only shows to staff with the Reminders permission.",
       "When a car is booked in for its MOT or service, that column shows the date it's coming in ('In 29 Dec') and it no longer counts as overdue or urgent. A vehicle leaves the queue when its dates move more than 60 days ahead, not when a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
       "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name to open their record and book the vehicle in.",
+    ].join("\n"),
+  },
+  {
+    id: "dashboard-tiles",
+    title: "Choosing which tiles the dashboard shows",
+    keywords: ["choose tiles", "hide tile", "customise dashboard", "dashboard tiles", "tile missing"],
+    body: [
+      "Owners and admins can press 'Choose tiles' at the top of the staff dashboard, untick the tiles they don't want and press Save. The choice applies to everyone at every branch, and a hidden tile can be ticked again at any time.",
+      "Staff still only see tiles their role allows. Deferred work, low stock and courtesy cars only appear when there is something to show, even when ticked. 'My day' and the setup checklist aren't in the list.",
     ].join("\n"),
   },
   {
