@@ -350,7 +350,7 @@ export function buildPriorityItems(
       n: "01",
       title: "All caught up",
       body: gates.revenue
-        ? "No urgent actions today. Review revenue or plan campaigns."
+        ? "No urgent actions today. A good time to look over your revenue."
         : "No urgent actions today.",
       impact: "—",
       urgency: "today",

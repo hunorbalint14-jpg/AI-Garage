@@ -136,7 +136,7 @@ export default async function StaffDashboard() {
     bayId: b.bay_id ?? null,
     visit: visits[b.id],
   }));
-  const todayBookings = todaySchedule.length;
+  const todayBookings = todaySchedule.filter((b) => b.status !== "cancelled").length;
   const locationBays = stats.bays;
   const businessHoursStart: number = stats.business_hours?.start ?? 8;
   const businessHoursEnd: number = stats.business_hours?.end ?? 18;
@@ -266,19 +266,15 @@ export default async function StaffDashboard() {
             {greeting}, {firstName}
           </h1>
           {widgets.bookingsOps && (
-            <p className="mt-1.5 mb-0 text-sm text-muted-foreground pointer-coarse:mt-0 pointer-coarse:-mb-2">
+            <p className="mt-1.5 mb-0 flex flex-wrap gap-x-4 text-sm text-muted-foreground pointer-coarse:mt-0 pointer-coarse:-mb-2">
               <Link href="/staff/bookings" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">{todayBookings} booked today</Link>
-              {" · "}
               <Link href="/staff/jobs" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
                 {activeJobs} open job{activeJobs !== 1 ? "s" : ""}
               </Link>
               {widgets.reminders && overdue.length > 0 && (
-                <>
-                  {" · "}
-                  <Link href="/staff/reminders" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
-                    {overdueCarsLabel(overdue.length)}
-                  </Link>
-                </>
+                <Link href="/staff/reminders" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
+                  {overdueCarsLabel(overdue.length)}
+                </Link>
               )}
             </p>
           )}

@@ -11,7 +11,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { assignBookingTechnician } from "../actions";
 import { BookingActions } from "./booking-actions";
 import { BaySelector } from "./bay-selector";
-import { STATUS_TONE } from "../booking-display";
+import { STATUS_TONE, statusLabel, typeLabel } from "../booking-display";
 import { WorkshopBadge } from "@/components/staff/workshop";
 import { VISIT_COLUMNS, VisitDetails, type VisitInfo } from "@/components/staff/visit-details";
 import { VisitFeeForm } from "./visit-fee-form";
@@ -50,17 +50,6 @@ type Booking = VisitInfo & {
 };
 
 type LinkedJob = { id: string; status: string; completed_at: string | null };
-
-function statusLabel(s: string) {
-  if (s === "in_progress") return "In progress";
-  if (s === "no_show") return "No show";
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function typeLabel(t: string) {
-  if (t === "mot") return "MOT";
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
 
 export default async function BookingDetailPage({
   params,

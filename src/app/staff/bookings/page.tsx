@@ -287,7 +287,12 @@ async function renderDaySurface({
   return (
     <div className="flex flex-col gap-4">
       <WeekStrip days={days} />
-      {resolvedDay.open ? (
+      {!resolvedDay.open && (
+        <div className="rounded-md border border-ws-border bg-ws-card px-[22px] py-4 text-center text-xs text-ws-text-2">
+          {dayRows.length > 0 ? "Closed this day, but there are bookings" : "Closed this day"}
+        </div>
+      )}
+      {(resolvedDay.open || dayRows.length > 0) && (
         <BayTimeline
           bookings={dayRows}
           bays={bays}
@@ -297,10 +302,6 @@ async function renderDaySurface({
           workStart={workStart}
           workEnd={workEnd}
         />
-      ) : (
-        <div className="rounded-md border border-ws-border bg-ws-card px-[22px] py-10 text-center text-xs text-ws-text-3">
-          Closed this day
-        </div>
       )}
     </div>
   );

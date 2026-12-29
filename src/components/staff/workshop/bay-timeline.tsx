@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Clock, UserX, Wrench, X } from "lucide-react";
+import { Check, Clock, CreditCard, UserX, Wrench, X } from "lucide-react";
 import { useConfirm } from "@/components/confirm-provider";
 import { moveBooking } from "@/app/staff/bookings/actions";
 import { statusLabel, typeLabel } from "@/app/staff/bookings/booking-display";
@@ -23,6 +23,7 @@ const BOOKING_STATUS = {
   complete:    { bg: "var(--color-ws-green-bg)", border: "var(--color-ws-green)", accent: "var(--color-ws-green)", icon: Check },
   cancelled:   { bg: "var(--color-ws-red-bg)", border: "var(--color-ws-red)", accent: "var(--color-ws-red)", icon: X },
   no_show:     { bg: "var(--color-ws-purple-bg)", border: "var(--color-ws-purple)", accent: "var(--color-ws-purple)", icon: UserX },
+  payment_pending: { bg: "var(--color-ws-blue-bg)", border: "var(--color-ws-blue-border)", accent: "var(--color-ws-blue)", icon: CreditCard },
 };
 
 const PX_PER_HOUR = 90;
@@ -54,11 +55,12 @@ function fmtTime(d: Date): string {
 // Hours since midnight on a UK clock.
 const ukHours = (d: Date) => instantMinuteOfDay(d.toISOString()) / 60;
 
-// Runs when the now line appears. On a phone it starts off the screen's edge,
-// so bring it in, with the hour before it. Leaves the page's own scroll alone.
+// Runs when the now line appears. If it, or the two hours after it, start off
+// the screen's edge, bring them in, with the hour before. Leaves the page's own
+// scroll alone.
 function scrollToNow(line: HTMLDivElement | null) {
   const box = line?.closest(".overflow-x-auto");
-  if (line && box && LABEL_W + line.offsetLeft > box.clientWidth) box.scrollLeft = line.offsetLeft - PX_PER_HOUR;
+  if (line && box && LABEL_W + line.offsetLeft + 2 * PX_PER_HOUR > box.clientWidth) box.scrollLeft = line.offsetLeft - PX_PER_HOUR;
 }
 
 export function BayTimeline({
@@ -89,18 +91,6 @@ export function BayTimeline({
   const confirm = useConfirm();
   const dateObj = useMemo(() => new Date(date), [date]);
   const nowObj = useMemo(() => new Date(now), [now]);
-
-  const DAY_START = Math.max(0, workStart - 1);
-  const DAY_END = Math.min(23, workEnd + 1);
-  const DAY_SPAN = DAY_END - DAY_START;
-  const TIMELINE_W = DAY_SPAN * PX_PER_HOUR;
-  const sameDay = ukDateTime(dateObj).slice(0, 10) === ukDateTime(nowObj).slice(0, 10);
-  const nowH = ukHours(nowObj);
-  const nowPx = (nowH - DAY_START) * PX_PER_HOUR;
-  const showNow = sameDay && nowH >= DAY_START && nowH <= DAY_START + DAY_SPAN;
-  const hours = Array.from({ length: DAY_SPAN + 1 }, (_, i) => i + DAY_START);
-  const padStart = `${String(DAY_START).padStart(2, "0")}:00`;
-  const padEnd = `${String(DAY_END).padStart(2, "0")}:00`;
 
   // Optimistic layer: server truth (props) + local overrides from drags.
   // Fresh props (post-refresh) clear the overrides — the adjust-state-during-
@@ -136,7 +126,23 @@ export function BayTimeline({
     [bookings, overrides],
   );
 
+  // Staff can book outside opening hours, so stretch the day to show those too.
+  const startHours = effective.map((b) => Math.floor(ukHours(new Date(b.scheduledAt))));
+  const DAY_START = Math.max(0, Math.min(workStart - 1, ...startHours));
+  const DAY_END = Math.min(24, Math.max(Math.min(23, workEnd + 1), ...startHours.map((h) => h + 1)));
+  const DAY_SPAN = DAY_END - DAY_START;
+  const TIMELINE_W = DAY_SPAN * PX_PER_HOUR;
+  const sameDay = ukDateTime(dateObj).slice(0, 10) === ukDateTime(nowObj).slice(0, 10);
+  const nowH = ukHours(nowObj);
+  const nowPx = (nowH - DAY_START) * PX_PER_HOUR;
+  const showNow = sameDay && nowH >= DAY_START && nowH <= DAY_START + DAY_SPAN;
+  const hours = Array.from({ length: DAY_SPAN + 1 }, (_, i) => i + DAY_START);
+  const padStart = `${String(DAY_START).padStart(2, "0")}:00`;
+  const padEnd = `${String(DAY_END).padStart(2, "0")}:00`;
+
   // Group bookings by bayId
+  const cancelled = effective.filter((b) => b.status === "cancelled").length;
+  const booked = effective.length - cancelled;
   const byBay = new Map<string | null, BookingSlot[]>();
   const visits = effective.filter((b) => b.visit);
   const inGarage = effective.filter((b) => !b.visit);
@@ -440,7 +446,7 @@ export function BayTimeline({
           <div className="mt-1 text-base font-semibold text-foreground">
             {effective.length === 0
               ? sameDay ? "No bookings today" : "No bookings this day"
-              : `${effective.length} booking${effective.length !== 1 ? "s" : ""} · ${rows.length} row${rows.length !== 1 ? "s" : ""}`}
+              : `${booked} booking${booked !== 1 ? "s" : ""}${cancelled > 0 ? ` · ${cancelled} cancelled` : ""}`}
           </div>
         </div>
         {headerActions && <div className="flex flex-wrap gap-2">{headerActions}</div>}

@@ -42,7 +42,12 @@ export function WeekStrip({ days }: { days: WeekDay[] }) {
             {d.weekdayShort} {d.dayNum}
           </span>
           <span className="text-[15px] font-semibold leading-none text-ws-text">
-            {d.open ? d.count : (
+            {d.open || d.count > 0 ? (
+              <>
+                {d.count}
+                {!d.open && <span className="sr-only text-xs font-normal text-ws-text-3 sm:not-sr-only"> closed</span>}
+              </>
+            ) : (
               <span className="text-xs font-normal text-ws-text-3">
                 <span className="sm:hidden" aria-hidden>–</span>
                 <span className="sr-only sm:not-sr-only">closed</span>
