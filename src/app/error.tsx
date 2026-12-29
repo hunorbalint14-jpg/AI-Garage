@@ -11,5 +11,5 @@ export default function Error({
   error: Error & { digest?: string };
   unstable_retry: () => void;
 }) {
-  return <ErrorScreen standalone error={error} retry={unstable_retry} />;
+  return <ErrorScreen standalone error={error} retry={unstable_retry} links={[{ href: "/", label: "Go to the home page" }]} />;
 }
