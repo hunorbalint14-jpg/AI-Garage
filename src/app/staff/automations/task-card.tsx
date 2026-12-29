@@ -189,6 +189,8 @@ export function TaskCard({
           {canEdit && canConfigure && (
             <button
               onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-label={`${expanded ? "Close" : "Configure"} ${meta.label}`}
               className="text-xs text-muted-foreground underline hover:text-foreground"
             >
               {expanded ? "Close" : "Configure"}
@@ -201,7 +203,7 @@ export function TaskCard({
               role="switch"
               aria-checked={enabled}
               aria-label={meta.label}
-              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
             >
               <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${enabled ? "translate-x-4" : "translate-x-0"}`} />
             </button>
@@ -360,10 +362,11 @@ export function TaskCard({
                     key={ch}
                     type="button"
                     disabled={!canEdit}
+                    aria-pressed={channels.includes(ch)}
                     onClick={() => toggleChannel(ch)}
                     className={`rounded px-2.5 py-1 text-xs font-medium border transition-colors disabled:opacity-50 ${channels.includes(ch) ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}
                   >
-                    {ch}
+                    {ch === "sms" ? "SMS" : ch === "whatsapp" ? "WhatsApp" : "Email"}
                   </button>
                 ))}
               </div>

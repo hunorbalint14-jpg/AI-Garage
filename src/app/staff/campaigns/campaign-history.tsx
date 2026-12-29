@@ -64,11 +64,10 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
                 >
                   <td className="px-2 py-2 text-muted-foreground narrow:flex-none narrow:self-center">
-                    {isOpen ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
+                    {/* The click bubbles to the row, which opens it. */}
+                    <button type="button" aria-expanded={isOpen} aria-label={`Show campaign: ${c.subject}`} className="grid h-8 w-8 place-items-center">
+                      {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    </button>
                   </td>
                   <td
                     className="px-4 py-2 text-muted-foreground whitespace-nowrap"

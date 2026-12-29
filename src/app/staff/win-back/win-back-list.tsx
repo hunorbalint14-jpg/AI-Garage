@@ -242,7 +242,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
 
           <div className="text-xs font-medium text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span>Email body</span>
+              <label htmlFor="winback-email">Email body</label>
               <div className="flex items-center gap-2">
                 {composer.drafting && <span className="font-normal">Drafting with AI…</span>}
                 <AiAssistMenu
@@ -256,6 +256,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
             </div>
             <textarea
               className={`${TEXTAREA_CLASS} mt-1`}
+              id="winback-email"
               rows={6}
               value={composer.emailText}
               onChange={(e) => setComposer({ ...composer, emailText: e.target.value })}
@@ -266,7 +267,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
 
           <div className="text-xs font-medium text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span>SMS / WhatsApp body</span>
+              <label htmlFor="winback-sms">SMS / WhatsApp body</label>
               <div className="flex items-center gap-2">
                 {composer.drafting && <span className="font-normal">Drafting with AI…</span>}
                 <AiAssistMenu
@@ -280,6 +281,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
             </div>
             <textarea
               className={`${TEXTAREA_CLASS} mt-1`}
+              id="winback-sms"
               rows={3}
               value={composer.smsText}
               onChange={(e) => setComposer({ ...composer, smsText: e.target.value })}

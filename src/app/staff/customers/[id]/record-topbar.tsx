@@ -23,6 +23,8 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      // A half-written message would be lost.
+      if ([...document.querySelectorAll<HTMLTextAreaElement>("main textarea")].some((t) => t.value.trim())) return;
       if (window.history.length > 1) router.back();
       else router.push("/staff/customers");
     }
@@ -40,7 +42,7 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
         <ChevronLeft className="h-[15px] w-[15px]" />
         Customers
         <span className="ml-1 rounded-[4px] border border-ws-border px-1.5 py-px text-xs text-ws-text-3">
-          ESC
+          Esc
         </span>
       </button>
       <Link

@@ -163,19 +163,20 @@ export function CustomersDeck({
         setSelectedId(null);
         return;
       }
-      if (rows.length === 0) return;
+      // The keys below act on the list: leave them alone on any other button or link.
+      const inList = target === document.body || !!target?.closest("[data-customer-list]");
+      if (rows.length === 0 || !inList) return;
 
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        setSelectedId((current) => {
-          const index = current ? rows.findIndex((r) => r.id === current) : -1;
-          if (index === -1) return rows[0].id;
-          const next = event.key === "ArrowDown" ? Math.min(rows.length - 1, index + 1) : Math.max(0, index - 1);
-          return rows[next].id;
-        });
+        const index = rows.findIndex((r) => r.id === selectedId);
+        const next =
+          index === -1 ? 0 : event.key === "ArrowDown" ? Math.min(rows.length - 1, index + 1) : Math.max(0, index - 1);
+        setSelectedId(rows[next].id);
+        document.getElementById(`customer-${rows[next].id}`)?.scrollIntoView({ block: "nearest" });
         return;
       }
-      if (event.key === "Enter" && selectedId) open(selectedId);
+      if (event.key === "Enter" && selectedId && target === document.body) open(selectedId);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -332,7 +333,7 @@ export function CustomersDeck({
       >
         <div className="min-w-0">
           {/* Desktop / tablet: the scored grid */}
-          <div className={`${CARD_CLASS} hidden overflow-x-auto sm:block`}>
+          <div data-customer-list className={`${CARD_CLASS} hidden overflow-x-auto sm:block`}>
             <div className="min-w-[786px]">
               <div
                 className="grid bg-ws-rail px-1 text-xs uppercase tracking-[0.04em] text-ws-text-3"
@@ -352,17 +353,9 @@ export function CustomersDeck({
                 return (
                   <div
                     key={row.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isSelected}
+                    id={`customer-${row.id}`}
                     onClick={() => setSelectedId(row.id)}
                     onDoubleClick={() => open(row.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === " ") {
-                        e.preventDefault();
-                        setSelectedId(row.id);
-                      }
-                    }}
                     className={`grid cursor-pointer items-center border-t border-ws-border px-1 transition-colors hover:bg-ws-hover ${
                       isSelected ? "bg-ws-hover" : ""
                     }`}
@@ -376,7 +369,14 @@ export function CustomersDeck({
                         <HealthAvatar name={row.name} health={row.health} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-ws-text">
-                            {row.name ?? "Unnamed customer"} {row.isDemo && <DemoChip />}
+                            <Link
+                              href={`/staff/customers/${row.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="underline-offset-2 hover:underline"
+                            >
+                              {row.name ?? "Unnamed customer"}
+                            </Link>{" "}
+                            {row.isDemo && <DemoChip />}
                           </span>
                           <span className="block truncate text-xs text-ws-text-3">{row.contact}</span>
                         </span>
@@ -462,7 +462,7 @@ export function CustomersDeck({
           </ul>
 
           <p className="mt-2.5 hidden text-xs tracking-[0.04em] text-ws-text-3 sm:block">
-            ↑↓ SELECT · ENTER OPEN RECORD · / SEARCH
+            Up and down arrows to pick a customer, Enter to open the record, / to search
           </p>
 
           {matchCount > pageSize && (

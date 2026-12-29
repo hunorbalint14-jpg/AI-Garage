@@ -168,7 +168,7 @@ export function BroadcastForm({ reach, branch }: Props) {
     if (skippedNoPhone > 0) skipReasons.push(`${skippedNoPhone} no phone on file`);
 
     return (
-      <div className="rounded-lg border p-6 flex flex-col gap-4">
+      <div role="status" className="rounded-lg border p-6 flex flex-col gap-4">
         {totalSent > 0 ? (
           <p className="text-ws-green font-medium">
             Campaign sent — {sentParts.join(" + ")} delivered to provider.
@@ -252,8 +252,9 @@ export function BroadcastForm({ reach, branch }: Props) {
 
       {channels.has("email") && (
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL_CLASS}>Email subject</label>
+          <label htmlFor="campaign-subject" className={LABEL_CLASS}>Email subject</label>
           <input
+            id="campaign-subject"
             type="text"
             className={TEXTAREA_CLASS + " py-2"}
             value={subject}
@@ -271,7 +272,7 @@ export function BroadcastForm({ reach, branch }: Props) {
       {showEmailBody && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label className={LABEL_CLASS}>
+            <label htmlFor="campaign-body" className={LABEL_CLASS}>
               {channels.has("email") ? "Email body" : "WhatsApp message"}
               {channels.has("email") && channels.has("whatsapp") && (
                 <span className="normal-case font-normal tracking-normal text-muted-foreground">
@@ -288,6 +289,7 @@ export function BroadcastForm({ reach, branch }: Props) {
             />
           </div>
           <textarea
+            id="campaign-body"
             className={TEXTAREA_CLASS + " min-h-[160px]"}
             placeholder="Write your message to your customers…"
             value={emailText}
@@ -300,7 +302,7 @@ export function BroadcastForm({ reach, branch }: Props) {
       {showSms && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label className={LABEL_CLASS}>
+            <label htmlFor="campaign-sms" className={LABEL_CLASS}>
               SMS <span className="normal-case font-normal">({smsText.length} chars)</span>
             </label>
             <AiAssistMenu
@@ -312,6 +314,7 @@ export function BroadcastForm({ reach, branch }: Props) {
             />
           </div>
           <textarea
+            id="campaign-sms"
             className={TEXTAREA_CLASS + " min-h-[80px]"}
             placeholder="Write a short text message…"
             value={smsText}
@@ -327,6 +330,7 @@ export function BroadcastForm({ reach, branch }: Props) {
           <input
             type="text"
             className="h-8 flex-1 rounded-md border border-black/20 dark:border-white/25 bg-transparent px-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+            aria-label="What do you want to communicate?"
             placeholder="What do you want to communicate? e.g. '15% discount on MOT bookings this month'"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
