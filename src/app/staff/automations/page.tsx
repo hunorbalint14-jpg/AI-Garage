@@ -38,7 +38,7 @@ export default async function AutomationsPage() {
 
   const canConfigure = entitledTo(ctx.tenantBilling, "automations");
 
-  await ensureDefaultTasks(ctx.location.id);
+  await ensureDefaultTasks(admin, ctx.location.id);
 
   const [{ data, error }, { data: orgRow }, tyreCareEnabled] = await Promise.all([
     admin

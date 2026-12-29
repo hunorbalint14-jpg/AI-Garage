@@ -1,4 +1,5 @@
-import { createAdminClient } from "@/lib/supabase/admin";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { computeNextRunAt, type Frequency } from "@/lib/cron/schedule";
 import type { TaskType } from "@/app/staff/automations/actions";
 
@@ -8,14 +9,14 @@ import type { TaskType } from "@/app/staff/automations/actions";
 // automations actions file, which made it a server action anyone could call
 // with any locationId, unauthenticated, seeding reminder / dunning / review
 // automations for a tenant that never configured them (AI Scan alert #23).
-// Its only caller is the automations page, with the signed-in staff member's
-// own branch.
+// Its callers are the hourly job, for every branch, and the automations page,
+// with the signed-in staff member's own branch.
 
-const REMINDER_TYPES: TaskType[] = ["mot_reminders", "service_reminders", "tax_reminders"];
+type Admin = ReturnType<typeof createAdminClient>;
 
-export async function ensureDefaultTasks(locationId: string) {
-  const admin = createAdminClient();
-  const allTypes: TaskType[] = [...REMINDER_TYPES, "invoice_dunning", "review_requests", "booking_confirmations", "deferred_followups", "tyre_care", "weekly_digest"];
+const ALL_TYPES: TaskType[] = ["mot_reminders", "service_reminders", "tax_reminders", "invoice_dunning", "review_requests", "booking_confirmations", "deferred_followups", "tyre_care", "weekly_digest"];
+
+export async function ensureDefaultTasks(admin: Admin, locationId: string) {
   const defaults: Record<TaskType, { settings: object; frequency: Frequency; hour: number; day_of_week: number | null }> = {
     mot_reminders:     { settings: { remind_days_before: 30, channels: ["email", "sms", "whatsapp"] }, frequency: "daily",  hour: 9, day_of_week: null },
     service_reminders: { settings: { remind_days_before: 30, channels: ["email", "sms", "whatsapp"] }, frequency: "daily",  hour: 9, day_of_week: null },
@@ -28,8 +29,8 @@ export async function ensureDefaultTasks(locationId: string) {
     tyre_care:         { settings: {},                                                                    frequency: "daily",  hour: 6,  day_of_week: null },
     weekly_digest:     { settings: { window_days: 30 },                                                 frequency: "weekly", hour: 8, day_of_week: 1 },
   };
-  await admin.from("scheduled_tasks").upsert(
-    allTypes.map((t) => {
+  return admin.from("scheduled_tasks").upsert(
+    ALL_TYPES.map((t) => {
       const d = defaults[t];
       return {
         location_id: locationId,
@@ -43,4 +44,18 @@ export async function ensureDefaultTasks(locationId: string) {
     }),
     { onConflict: "location_id,task_type", ignoreDuplicates: true },
   );
+}
+
+// A branch gets its tasks here, not when someone first opens the automations
+// page: without them nothing is sent, or counted as waiting on Go live. Also
+// adds a new task type to the branches that existed before it.
+export async function ensureDefaultTasksEverywhere(admin: Admin) {
+  const branches = await allRows<{ id: string; scheduled_tasks: unknown[] }>((from, to) =>
+    admin.from("locations").select("id, scheduled_tasks(task_type)").order("id").range(from, to),
+  );
+  for (const { id, scheduled_tasks } of branches) {
+    if (scheduled_tasks.length >= ALL_TYPES.length) continue;
+    const { error } = await ensureDefaultTasks(admin, id);
+    if (error) throw new Error(error.message);
+  }
 }

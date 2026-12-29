@@ -71,7 +71,7 @@ Booking messages go through [src/lib/booking-messages.ts](src/lib/booking-messag
 
 ### Cron (Vercel)
 Defined in [vercel.json](vercel.json), gated by a `CRON_SECRET` header check inside each handler.
-- `/api/cron/tick` — hourly; fans out due `scheduled_tasks` rows to `/api/cron/reminders`, `/api/cron/digest`, `/api/cron/dunning`, `/api/cron/review-requests`
+- `/api/cron/tick` — hourly; gives every branch any default task it lacks ([src/lib/automation-defaults.ts](src/lib/automation-defaults.ts)), then fans out due `scheduled_tasks` rows to `/api/cron/reminders`, `/api/cron/digest`, `/api/cron/dunning`, `/api/cron/review-requests`
 - `/api/cron/quote-expiry` — every 30 min
 - `/api/cron/uptime` — every 3 min (platform reliability probes)
 - `/api/cron/mot-delta` — daily 03:45 UTC; applies DVSA's daily delta files (vehicles whose MOT data changed in 24h) → `mot_expiry`, `last_mot_test_date`, `moted_elsewhere_at` (win-back)

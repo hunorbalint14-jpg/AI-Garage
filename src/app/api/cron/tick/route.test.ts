@@ -15,6 +15,8 @@ const recordCronRun = vi.fn();
 vi.mock("@/lib/platform/cron-runs", () => ({ recordCronRun: (...a: unknown[]) => recordCronRun(...a) }));
 vi.mock("@/lib/platform/uptime-maintenance", () => ({ runUptimeMaintenance: vi.fn(async () => {}) }));
 vi.mock("@/lib/finance/reconcile", () => ({ reconcileFinanceApplications: vi.fn(async () => {}) }));
+const ensureDefaultTasksEverywhere = vi.fn();
+vi.mock("@/lib/automation-defaults", () => ({ ensureDefaultTasksEverywhere: () => ensureDefaultTasksEverywhere() }));
 
 const PRO = { organization: { tenant_plan: "pro", tenant_subscription_status: "active" } };
 const STARTER = { organization: { tenant_plan: "starter" } };
@@ -46,6 +48,7 @@ beforeEach(() => {
   vi.stubEnv("CRON_BASE_URL", "");
   dispatchCron.mockReset();
   recordCronRun.mockReset();
+  ensureDefaultTasksEverywhere.mockReset();
   dueTasks.data = [];
   delete dueTasks.error;
   updates.length = 0;
@@ -107,6 +110,22 @@ describe("cron/tick dispatch", () => {
     // The rest move on without a "last run", so an upgrade starts at the usual hour.
     expect(updates).toHaveLength(types.length);
     expect(updates.filter((u) => u.last_run_at).map((u) => u.id).sort()).toEqual([...sent].sort());
+  });
+
+  // A branch only got its tasks when someone opened the Automations page.
+  it("sets up missing tasks, and still sends what is due if that fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));
+    dueTasks.data = [
+      { id: "t1", location_id: "loc-1", task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at: null, location: PRO },
+    ];
+    dispatchCron.mockResolvedValue({ ok: true, status: 200 });
+    ensureDefaultTasksEverywhere.mockRejectedValue(new Error("boom"));
+    await GET(tickRequest());
+    expect(dispatchCron).toHaveBeenCalledTimes(1);
+    const [, , ok, , detail] = recordCronRun.mock.calls[0];
+    expect(ok).toBe(false);
+    expect(detail).toContain("default tasks: boom");
   });
 
   it("records a failed tick when the due tasks can't be read", async () => {
