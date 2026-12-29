@@ -44,7 +44,7 @@ export default async function NewQuotePage() {
       </div>
       <div>
         <h1 className="text-2xl font-bold">New quote</h1>
-        <p className="text-sm text-muted-foreground mt-1">Draft a quote for a prospect or existing customer. Default validity: {validityDays} days (configurable in settings).</p>
+        <p className="text-sm text-muted-foreground mt-1">For work that isn&apos;t on a job yet. The customer can approve it online.</p>
       </div>
 
       <QuoteBuilder

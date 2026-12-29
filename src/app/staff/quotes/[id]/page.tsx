@@ -9,7 +9,8 @@ import { QuoteDetailActions } from "./quote-detail-actions";
 import { OtherBranch } from "../../other-branch";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { PhoneLink } from "@/components/phone-link";
-import { canViewQuotes } from "@/lib/staff-access";
+import { canDraftQuotes, canViewQuotes } from "@/lib/staff-access";
+import { hasPermission } from "@/lib/permissions";
 import { recordTitle } from "@/lib/staff-page-title";
 
 export const generateMetadata = ({ params }: { params: Promise<{ id: string }> }) => recordTitle("quote", params);
@@ -164,54 +165,62 @@ export default async function QuoteDetailPage({
         )}
       </div>
 
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold">{quote.title || "(no title)"}</h1>
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium uppercase tracking-wide ${
-                isJob ? "bg-ws-purple-bg text-ws-purple" : "bg-ws-blue-bg text-ws-blue"
-              }`}
-            >
-              {isJob ? "DVI" : "Pre-job"}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Created {fmtDateTime(quote.created_at)}
-            {quote.revision_number > 1 && (
-              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 ml-2 rounded-full bg-ws-amber-bg px-2 py-0.5 text-ws-amber">
-                Revision {quote.revision_number}
-              </span>
-            )}
-          </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold break-words">{quote.title || "(no title)"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Created {fmtDateTime(quote.created_at)}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <WorkshopBadge tone={STATUS_TONE[quote.status] ?? "neutral"}>
+            {quote.status.replace(/_/g, " ")}
+          </WorkshopBadge>
+          {isJob && <WorkshopBadge tone="purple">Extra work</WorkshopBadge>}
+          {quote.revision_number > 1 && <WorkshopBadge>Version {quote.revision_number}</WorkshopBadge>}
           <a
             href={`/api/quote/${quote.id}/print`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center rounded-md border px-3 py-1 text-xs font-medium hover:bg-muted/40"
+            className="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted/40"
           >
             Download PDF
           </a>
-          <WorkshopBadge tone={STATUS_TONE[quote.status] ?? "neutral"} className="mt-1">
-            {quote.status.replace(/_/g, " ")}
-          </WorkshopBadge>
         </div>
       </div>
 
+      <QuoteDetailActions
+        quoteId={quote.id}
+        status={quote.status}
+        reminder={{
+          hasEmail: !!displayCustomer?.email,
+          hasPhone: !!displayCustomer?.phone,
+          sentChannels: quote.sent_channels ?? [],
+          linkAvailable: !!quote.link_token_encrypted,
+        }}
+        convert={{
+          quoteType: quote.quote_type,
+          convertedBookingId: quote.converted_booking_id,
+          customerName: displayCustomer?.full_name ?? null,
+          vehicleReg: displayVehicle?.registration ?? null,
+        }}
+        can={{
+          revise: canDraftQuotes(ctx) && hasPermission(ctx, "quotes_send"),
+          send: hasPermission(ctx, "quotes_send"),
+          book: hasPermission(ctx, "bookings"),
+        }}
+      />
+
       <section className="rounded-lg border p-4">
         <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">Customer & vehicle</h2>
-        <dl className="grid grid-cols-[140px_1fr] gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Customer</dt>
-          <dd>
+          <dd className="min-w-0">
             {displayCustomer ? (
               <Link href={`/staff/customers/${displayCustomer.id}`} className="underline">
                 {displayCustomer.full_name ?? "(no name)"}
               </Link>
             ) : "—"}
             {displayCustomer && (
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs break-words text-muted-foreground">
                 {displayCustomer.email ?? "no email"} · {displayCustomer.phone ? <PhoneLink phone={displayCustomer.phone} /> : "no phone"}
               </div>
             )}
@@ -222,7 +231,7 @@ export default async function QuoteDetailPage({
               <>
                 <span className="font-mono">{displayVehicle.registration}</span>
                 {(displayVehicle.make || displayVehicle.model) && (
-                  <span className="text-muted-foreground"> — {[displayVehicle.make, displayVehicle.model].filter(Boolean).join(" ")}</span>
+                  <span className="text-muted-foreground"> {[displayVehicle.make, displayVehicle.model].filter(Boolean).join(" ")}</span>
                 )}
               </>
             ) : "—"}
@@ -301,7 +310,7 @@ export default async function QuoteDetailPage({
 
       <section className="rounded-lg border p-4">
         <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">Timeline</h2>
-        <dl className="grid grid-cols-[160px_1fr] gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Sent</dt>
           <dd>{fmtDateTime(quote.sent_at)}</dd>
           <dt className="text-muted-foreground">First viewed</dt>
@@ -337,9 +346,9 @@ export default async function QuoteDetailPage({
       {revisions.length > 0 && (
         <section className="rounded-lg border overflow-hidden">
           <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-4 py-2 bg-muted/40">
-            Revision history
+            Versions
           </div>
-          <table className="w-full text-sm">
+          <table className="phone-cards w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 font-medium">Version</th>
@@ -350,40 +359,23 @@ export default async function QuoteDetailPage({
             </thead>
             <tbody>
               <tr className="border-t">
-                <td className="px-4 py-2 tabular-nums">v1</td>
-                <td className="px-4 py-2 text-muted-foreground italic">Original</td>
-                <td className="px-4 py-2">—</td>
-                <td className="px-4 py-2">{fmtDateTime(quote.created_at)}</td>
+                <td className="px-4 py-2 tabular-nums">Version 1</td>
+                <td className="px-4 py-2 text-muted-foreground italic">First version</td>
+                <td className="px-4 py-2" />
+                <td className="px-4 py-2 max-sm:order-1">{fmtDateTime(quote.created_at)}</td>
               </tr>
               {revisions.map((r) => (
                 <tr key={r.id} className="border-t">
-                  <td className="px-4 py-2 tabular-nums">v{r.revision_number}</td>
-                  <td className="px-4 py-2 whitespace-pre-wrap">{r.note}</td>
+                  <td className="px-4 py-2 tabular-nums">Version {r.revision_number}</td>
+                  <td className="px-4 py-2 whitespace-pre-wrap max-sm:basis-full">{r.note}</td>
                   <td className="px-4 py-2">{r.created_by ? staffNameById.get(r.created_by) ?? "Staff" : "—"}</td>
-                  <td className="px-4 py-2">{fmtDateTime(r.created_at)}</td>
+                  <td className="px-4 py-2 max-sm:order-1">{fmtDateTime(r.created_at)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
       )}
-
-      <QuoteDetailActions
-        quoteId={quote.id}
-        status={quote.status}
-        reminder={{
-          hasEmail: !!displayCustomer?.email,
-          hasPhone: !!displayCustomer?.phone,
-          sentChannels: quote.sent_channels ?? [],
-          linkAvailable: !!quote.link_token_encrypted,
-        }}
-        convert={{
-          quoteType: quote.quote_type,
-          convertedBookingId: quote.converted_booking_id,
-          customerName: displayCustomer?.full_name ?? null,
-          vehicleReg: displayVehicle?.registration ?? null,
-        }}
-      />
     </div>
   );
 }
