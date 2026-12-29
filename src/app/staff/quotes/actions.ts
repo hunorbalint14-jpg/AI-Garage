@@ -287,7 +287,7 @@ export async function sendStandaloneQuoteDraft(
 
   const customer = q.customer;
   if (!customer?.email && !customer?.phone) {
-    return { error: "Customer has no email or phone — cannot notify." };
+    return { error: "This customer has no email or phone. Add one on their record first." };
   }
 
   // Look up validity-days default to compute expiry, plus the active branch's
@@ -325,6 +325,7 @@ export async function sendStandaloneQuoteDraft(
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -341,7 +342,7 @@ export async function sendStandaloneQuoteDraft(
       .from("quotes")
       .update({ status: "draft", token_hash: null, link_token_encrypted: null, slug: null, expires_at: null, sent_at: null })
       .eq("id", quoteId);
-    return { error: "Failed to send via any channel." };
+    return { error: "It couldn't be sent. Check the customer's email and phone, then try again." };
   }
 
   await admin.from("quotes").update({ sent_channels: result.channels }).eq("id", quoteId);
@@ -394,7 +395,7 @@ export async function sendQuoteDraft(quoteId: string): Promise<SendStandaloneRes
   const customer = q.quote_type === "job" ? q.job?.customer ?? null : q.customer;
   const vehicleReg = (q.quote_type === "job" ? q.job?.vehicle : q.vehicle)?.registration ?? null;
   if (!customer?.email && !customer?.phone) {
-    return { error: "Customer has no email or phone — cannot notify." };
+    return { error: "This customer has no email or phone. Add one on their record first." };
   }
 
   const [{ data: org }, { data: locRow }] = await Promise.all([
@@ -417,6 +418,7 @@ export async function sendQuoteDraft(quoteId: string): Promise<SendStandaloneRes
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg,
     title: q.title,
@@ -432,7 +434,7 @@ export async function sendQuoteDraft(quoteId: string): Promise<SendStandaloneRes
       .from("quotes")
       .update({ status: "draft", token_hash: null, link_token_encrypted: null, slug: null, expires_at: null, sent_at: null })
       .eq("id", quoteId);
-    return { error: "Failed to send via any channel." };
+    return { error: "It couldn't be sent. Check the customer's email and phone, then try again." };
   }
 
   await admin.from("quotes").update({ sent_channels: result.channels }).eq("id", quoteId);
@@ -484,7 +486,7 @@ export async function sendFreshStandaloneQuote(
 
   const customer = q.customer;
   if (!customer?.email && !customer?.phone) {
-    return { error: "Customer has no email or phone — cannot notify." };
+    return { error: "This customer has no email or phone. Add one on their record first." };
   }
 
   const { data: locRow } = await admin
@@ -496,6 +498,7 @@ export async function sendFreshStandaloneQuote(
 
   const url = tenantQuoteUrl(ctx.organization.slug, q.slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -506,7 +509,7 @@ export async function sendFreshStandaloneQuote(
     url,
   });
 
-  if (result.channels.length === 0) return { error: "Failed to send via any channel." };
+  if (result.channels.length === 0) return { error: "It couldn't be sent. Check the customer's email and phone, then try again." };
 
   await admin
     .from("quotes")
@@ -535,6 +538,7 @@ async function dispatchStandaloneNotification(args: {
   vehicleReg: string | null;
   title: string | null;
   total: number;
+  organizationId: string;
   garageName: string;
   locationName: string | null;
   address: string | null;
@@ -545,7 +549,7 @@ async function dispatchStandaloneNotification(args: {
   // customer-facing note, and warns that the previous link no longer works.
   revision?: { number: number; note: string };
 }): Promise<{ channels: string[] }> {
-  const { customer, vehicleReg, title, total, garageName, locationName, address, url, revision } = args;
+  const { customer, vehicleReg, title, total, organizationId, garageName, locationName, address, url, revision } = args;
   const wanted = new Set<QuoteNotifyChannel>(args.channels ?? ["email", "sms"]);
   const firstName = customer.full_name?.split(" ")[0] ?? "there";
   const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(total);
@@ -565,6 +569,7 @@ async function dispatchStandaloneNotification(args: {
       : `Hi ${firstName},\n\n${title ? title + "\n\n" : ""}Here's your quote${refSuffix}: ${totalFmt} (inc. VAT).\n\nReview the line items and approve or decline online.\n\n${garageLocationBlock(identity)}`;
     const result = await sendEmail({
       to: customer.email,
+      organizationId,
       subject,
       text,
       cta: { url, label: revision ? "View updated quote" : "View quote" },
@@ -617,7 +622,7 @@ export async function reviseQuote(args: {
 
   const note = args.revisionNote?.trim();
   if (!note) return { error: "A customer-facing note describing what changed is required." };
-  if (!args.channels?.length) return { error: "Select at least one channel to notify the customer." };
+  if (!args.channels?.length) return { error: "Choose how to tell the customer." };
   if (!args.items.length) return { error: "Add at least one line item." };
   for (const it of args.items) {
     if (!it.description?.trim()) return { error: "Every item needs a description." };
@@ -655,7 +660,7 @@ export async function reviseQuote(args: {
   const customer = q.quote_type === "job" ? q.job?.customer ?? null : q.customer;
   const vehicleReg = (q.quote_type === "job" ? q.job?.vehicle : q.vehicle)?.registration ?? null;
   if (!customer?.email && !customer?.phone) {
-    return { error: "Customer has no email or phone — cannot notify." };
+    return { error: "This customer has no email or phone. Add one on their record first." };
   }
 
   // Snapshot the items as they are BEFORE this revision; the row carries the
@@ -741,6 +746,7 @@ export async function reviseQuote(args: {
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg,
     title: args.title !== undefined ? args.title.trim() || null : q.title,
@@ -785,7 +791,7 @@ export async function sendManualReminder(args: {
 }): Promise<SendReminderResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "quotes_send")) return { error: "Permission denied." };
-  if (!args.channels?.length) return { error: "Select at least one channel." };
+  if (!args.channels?.length) return { error: "Choose how to tell the customer." };
   const admin = createAdminClient();
 
   type PersonRef = { full_name: string | null; email: string | null; phone: string | null } | null;
@@ -814,13 +820,13 @@ export async function sendManualReminder(args: {
   if (!q || q.location_id !== ctx.location.id) return { error: "Quote not found." };
   if (q.status !== "pending") return { error: "Only pending quotes can be reminded." };
   if (!q.slug || !q.link_token_encrypted) {
-    return { error: "This quote predates reminders — use Revise & re-send to issue a fresh link first." };
+    return { error: "This quote is too old for a reminder. Use Revise and send again." };
   }
 
   const customer = q.quote_type === "job" ? q.job?.customer ?? null : q.customer;
   const vehicleReg = (q.quote_type === "job" ? q.job?.vehicle : q.vehicle)?.registration ?? null;
   if (!customer?.email && !customer?.phone) {
-    return { error: "Customer has no email or phone — cannot notify." };
+    return { error: "This customer has no email or phone. Add one on their record first." };
   }
 
   const [{ data: org }, { data: locRow }] = await Promise.all([
@@ -832,7 +838,7 @@ export async function sendManualReminder(args: {
   try {
     rawToken = decrypt(q.link_token_encrypted);
   } catch {
-    return { error: "Stored link can't be read (encryption key changed?) — use Revise & re-send instead." };
+    return { error: "The customer's link can't be read any more. Use Revise and send again." };
   }
 
   const url = tenantQuoteUrl(ctx.organization.slug, q.slug, rawToken);
@@ -844,11 +850,12 @@ export async function sendManualReminder(args: {
     garageName: (org as { name?: string } | null)?.name ?? ctx.organization.name,
     locationName: ctx.location.name,
     address: (locRow as { address: string | null } | null)?.address ?? null,
+    organizationId: ctx.organization.id,
     expiresAt: q.expires_at,
     url,
     channels: args.channels,
   });
-  if (result.channels.length === 0) return { error: "Failed to send via any channel." };
+  if (result.channels.length === 0) return { error: "It couldn't be sent. Check the customer's email and phone, then try again." };
 
   await admin
     .from("quotes")
@@ -917,9 +924,9 @@ export async function convertQuoteToBooking(args: {
     converted_booking_id: string | null;
   } | null;
   if (!q || q.location_id !== ctx.location.id) return { error: "Quote not found." };
-  if (q.quote_type !== "standalone") return { error: "Only standalone quotes can be converted — DVI quotes already belong to a job." };
-  if (q.status !== "approved") return { error: "Only approved quotes can be converted." };
-  if (q.converted_booking_id) return { error: "This quote has already been converted to a booking." };
+  if (q.quote_type !== "standalone") return { error: "This quote already belongs to a job." };
+  if (q.status !== "approved") return { error: "Only approved quotes can be booked." };
+  if (q.converted_booking_id) return { error: "This quote is already booked." };
   if (!q.customer_id) return { error: "Quote has no customer to book for." };
 
   const fd = new FormData();

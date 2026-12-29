@@ -159,13 +159,31 @@ export function AccountSection({
         </button>
       </div>
 
-      {!on && (
+      {!on && !initial.accountCustomer && (
         <p className="text-sm text-ws-text-2">
-          Not a trade account. Enable to set payment terms, a credit limit and consolidated billing.
+          Not a trade account. Switch it on to set payment terms, a credit limit and one monthly invoice.
         </p>
       )}
 
-      {on && balance && (
+      {on !== initial.accountCustomer && (
+        <div role="status" className="flex flex-col gap-2 rounded-[8px] border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm">
+          <p>
+            {on
+              ? "Not saved yet. Check the terms and limit under Account settings, then save."
+              : "Not saved yet. Save to turn this trade account off."}
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={handleSave} loading={pending}>
+              Save
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setOn(initial.accountCustomer)} disabled={pending}>
+              Undo
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {on && initial.accountCustomer && balance && (
         <div>
           <p className="text-[18px] font-bold tabular-nums text-ws-text">
             {fmtGBP(balance.total)}{" "}
@@ -198,11 +216,8 @@ export function AccountSection({
         </div>
       )}
 
-      {on && canManage && (
+      {on && initial.accountCustomer && canManage && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="sm" variant="outline" onClick={handleRecordPayment} loading={paying} disabled={!payAmount}>
-            Record payment
-          </Button>
           <Link
             href={`/staff/customers/${customerId}/statement`}
             className="text-sm text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
@@ -215,7 +230,7 @@ export function AccountSection({
         </div>
       )}
 
-      {on && canManage && (
+      {on && initial.accountCustomer && canManage && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-ws-text-3">
             Payment (£)
@@ -255,6 +270,9 @@ export function AccountSection({
               className={`${FIELD_CLASS} w-28`}
             />
           </label>
+          <Button size="sm" variant="outline" onClick={handleRecordPayment} loading={paying} disabled={!payAmount}>
+            Record payment
+          </Button>
         </div>
       )}
 
@@ -336,8 +354,8 @@ export function AccountSection({
         </details>
       )}
 
-      {info && <p className="animate-cd-fade-up text-xs text-ws-green">✓ {info}</p>}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {info && <p role="status" className="animate-cd-fade-up text-xs text-ws-green">✓ {info}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       {!canManage && (
         <p className="text-xs text-ws-text-3">Only staff with invoice access can change account settings.</p>
       )}

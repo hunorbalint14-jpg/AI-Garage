@@ -138,7 +138,7 @@ export function filterModulesForRole(ctxOrOrgRole: FilterCtx | "owner" | "admin"
 export function findActive(
   pathname: string,
   modules: NavModule[],
-): { module: NavModule; item: NavItem } {
+): { module: NavModule; item: NavItem | null } {
   let best: { module: NavModule; item: NavItem; score: number } | null = null;
   for (const m of modules) {
     for (const item of m.items) {
@@ -152,5 +152,6 @@ export function findActive(
     }
   }
   if (best) return { module: best.module, item: best.item };
-  return { module: modules[0], item: modules[0].items[0] };
+  // A page with no place in the menu, like Your account.
+  return { module: modules[0], item: null };
 }

@@ -4,6 +4,8 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReviseForm } from "./revise-form";
 import { canDraftQuotes } from "@/lib/staff-access";
+import { hasPermission } from "@/lib/permissions";
+import { invoicedVatRate } from "@/lib/vat";
 
 export const metadata = { title: "Revise quote" };
 
@@ -31,7 +33,7 @@ export default async function ReviseQuotePage({
 }) {
   const { id } = await params;
   const ctx = await requireStaffContext();
-  if (!canDraftQuotes(ctx)) notFound();
+  if (!canDraftQuotes(ctx) || !hasPermission(ctx, "quotes_send")) notFound();
   const admin = createAdminClient();
 
   const { data } = await admin
@@ -62,6 +64,7 @@ export default async function ReviseQuotePage({
     labour_source: "garage" | "ai" | null;
   }[];
 
+  const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
   const customer = quote.quote_type === "job" ? quote.job?.customer ?? null : quote.customer;
 
   return (
@@ -72,10 +75,10 @@ export default async function ReviseQuotePage({
         </Link>
       </div>
       <div>
-        <h1 className="text-2xl font-bold">Revise &amp; re-send</h1>
+        <h1 className="text-2xl font-bold">Revise and send again</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Editing creates revision {quote.revision_number + 1}. The customer&apos;s current link stops
-          working and a new one is sent with your note explaining what changed.
+          This makes version {quote.revision_number + 1}. The customer&apos;s current link stops
+          working, and they get a new one with your note about what changed.
         </p>
       </div>
       <ReviseForm
@@ -87,6 +90,7 @@ export default async function ReviseQuotePage({
         customerName={customer?.full_name ?? null}
         hasEmail={!!customer?.email}
         hasPhone={!!customer?.phone}
+        vatRate={vatRate}
       />
     </div>
   );

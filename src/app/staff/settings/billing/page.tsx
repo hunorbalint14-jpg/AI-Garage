@@ -5,6 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { PageHeader } from "@/components/staff/page-header";
 import {
   TIERS,
+  aiUses,
   tierFor,
   recordTenantSubscription,
   tenantBillingState,
@@ -26,10 +27,6 @@ const FEATURE_LABELS: Record<string, string> = {
   campaigns: "Marketing campaigns",
   automations: "Automatic reminders, invoice chasing & review requests",
 };
-
-// An everyday AI task costs us about 0.2p on average, so limits read as uses.
-const PENCE_PER_AI_USE = 0.2;
-const aiUses = (pence: number) => Math.round(pence / PENCE_PER_AI_USE).toLocaleString("en-GB");
 
 const fmtPrice = (pence: number) =>
   pence === 0 ? "Free" : new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);

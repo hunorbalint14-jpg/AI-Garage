@@ -293,7 +293,7 @@ export async function inviteStaffMember(formData: FormData): Promise<InviteResul
 }
 
 // Grant an existing org member access to an additional branch. Used by the
-// Team page's "Add location access" panel — distinct from inviteStaffMember
+// Team page's "Add a branch" pop-up — distinct from inviteStaffMember
 // (which provisions/emails a brand-new user). The target must already belong to
 // the org (an org_users row or another location's location_users row), so this
 // can never grant access to an arbitrary auth user.

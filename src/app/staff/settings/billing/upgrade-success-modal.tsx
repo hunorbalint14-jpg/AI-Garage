@@ -3,30 +3,23 @@
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/staff/form-dialog";
 
 // Shown after returning from Stripe (checkout or the billing portal). The page
 // has already reconciled the live tier from Stripe before rendering, so
 // `planName` is the up-to-date plan. Dismiss clears the ?upgraded flag.
 export function UpgradeSuccessModal({ planName }: { planName: string }) {
   const router = useRouter();
+  const done = () => router.replace("/staff/settings/billing");
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
-    >
-      <div className="w-full max-w-sm rounded-2xl border bg-card p-6 text-center shadow-xl">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/15">
-          <CheckCircle2 className="h-6 w-6 text-ws-green" />
-        </div>
-        <h2 className="text-lg font-semibold">You&apos;re on {planName}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Your plan has been updated successfully.
-        </p>
-        <Button className="mt-5 w-full" onClick={() => router.replace("/staff/settings/billing")}>
-          Done
-        </Button>
-      </div>
-    </div>
+    <FormDialog title={`You're on ${planName}`} onClose={done} className="max-w-sm">
+      <p className="flex items-center gap-2 text-sm text-ws-text-2">
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-ws-green" aria-hidden />
+        Your plan has been updated.
+      </p>
+      <Button className="mt-5 w-full" onClick={done}>
+        Done
+      </Button>
+    </FormDialog>
   );
 }

@@ -9,6 +9,7 @@ import {
   tenantBillingActive,
   tenantBillingState,
   effectiveFeePercent,
+  planWithFeature,
   entitledTo,
   type OrgBilling,
 } from "./tenant-plans";
@@ -183,5 +184,12 @@ describe("TIERS config", () => {
     expect(TIERS.growth.annualPence).toBe(14900 * 10); // two months free
     expect(TIERS.growth.maxLocations).toBe(7);
     expect(TIERS.growth.perExtraLocationPence).toBe(2500);
+  });
+});
+
+describe("planWithFeature", () => {
+  it("names the cheapest plan that includes a feature", () => {
+    expect(planWithFeature("automations")?.key).toBe("pro");
+    expect(planWithFeature("receptionist")?.key).toBe("growth");
   });
 });

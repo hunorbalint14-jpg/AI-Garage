@@ -9,6 +9,7 @@ const { createAdminClient } = await import("@/lib/supabase/admin");
 const { default: RevenuePage } = await import("./revenue/page");
 const { default: BookingsPage } = await import("./bookings/page");
 const { default: InvoicesPage } = await import("./invoices/page");
+const { default: QuotesPage } = await import("./quotes/page");
 const { default: RemindersPage } = await import("./reminders/page");
 
 type Result = { data: unknown; error: { message: string } | null };
@@ -44,6 +45,19 @@ describe("figures that fail to load", () => {
     answer({ revenue_stats_org: stats });
     await expect(page()).resolves.toBeTruthy();
     answer({ revenue_stats_org: stats, [name]: broken });
+    await expect(page()).rejects.toThrow("timeout");
+  });
+
+  it.each([
+    ["quotes", {}],
+    ["quotes", { q: "brakes" }],
+    ["customers", { q: "brakes" }],
+    ["vehicles", { q: "brakes" }],
+  ])("Quotes shows the error page, not an empty list, when %s fails (%o)", async (name, params) => {
+    const page = () => QuotesPage({ searchParams: Promise.resolve(params) });
+    answer({});
+    await expect(page()).resolves.toBeTruthy();
+    answer({ [name]: broken });
     await expect(page()).rejects.toThrow("timeout");
   });
 

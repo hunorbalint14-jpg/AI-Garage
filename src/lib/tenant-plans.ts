@@ -87,6 +87,15 @@ export const TIERS: Record<TierKey, TierConfig> = {
   },
 };
 
+/** The cheapest plan that includes a feature. */
+export function planWithFeature(key: FeatureKey): TierConfig | undefined {
+  return [TIERS.starter, TIERS.pro, TIERS.growth].find((t) => t.features[key]);
+}
+
+// An everyday AI task costs us about 0.2p on average, so limits read as uses.
+const PENCE_PER_AI_USE = 0.2;
+export const aiUses = (pence: number) => Math.round(pence / PENCE_PER_AI_USE).toLocaleString("en-GB");
+
 export const TENANT_BILLING_GRACE_DAYS = 7;
 
 // How close to the trial end the "trial ending" warning starts showing.

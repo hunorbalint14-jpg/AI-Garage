@@ -98,7 +98,7 @@ export function NotificationsBell({
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={pending}
-                  className="text-xs text-ws-text-2 hover:text-white disabled:opacity-50"
+                  className="pointer-coarse:min-h-11 text-xs text-ws-text-2 hover:text-white disabled:opacity-50"
                 >
                   Mark all read
                 </button>
@@ -132,7 +132,7 @@ export function NotificationsBell({
             <Link
               href="/staff/notifications"
               onClick={() => setOpen(false)}
-              className="block text-center text-xs px-3 py-2 border-t border-ws-border text-ws-text-2 hover:text-white"
+              className="block text-center text-xs px-3 py-2 pointer-coarse:py-3.5 border-t border-ws-border text-ws-text-2 hover:text-white"
             >
               View all →
             </Link>

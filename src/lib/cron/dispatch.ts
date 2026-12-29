@@ -31,7 +31,7 @@ export function cronBaseUrl(env: Record<string, string | undefined> = process.en
   return `${local ? "http" : "https"}://${root}`;
 }
 
-export type DispatchResult = { ok: true; status: number } | { ok: false; status: number; error: string };
+export type DispatchResult = { ok: true; status: number; body?: Record<string, unknown> | null } | { ok: false; status: number; error: string };
 
 /** Classify a child-route response. Pure, so the rules are unit-tested. */
 export function classifyDispatch(status: number, contentType: string | null, location: string | null): DispatchResult {
@@ -53,7 +53,8 @@ export async function dispatchCron(url: string, secret: string): Promise<Dispatc
       cache: "no-store",
       redirect: "manual",
     });
-    return classifyDispatch(res.status, res.headers.get("content-type"), res.headers.get("location"));
+    const result = classifyDispatch(res.status, res.headers.get("content-type"), res.headers.get("location"));
+    return result.ok ? { ...result, body: await res.json().catch(() => null) } : result;
   } catch (e) {
     return { ok: false, status: 0, error: (e as Error).message };
   }

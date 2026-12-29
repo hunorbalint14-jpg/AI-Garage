@@ -7,6 +7,7 @@ import { Video, Plus, Trash2, Send, Check, Copy, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { prepareQuoteUpload, createQuote, sendQuoteWithToken, type QuoteItemInput } from "./quote-actions";
 import { suggestLabourTime } from "../actions";
 import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
@@ -60,6 +61,8 @@ export function QuoteBuilder({
   const vatRate = vatRegistered ? DEFAULT_VAT_RATE : 0;
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Closed until wanted: it is a long form in the middle of the job card.
+  const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("drafting");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -103,7 +106,7 @@ export function QuoteBuilder({
     setUploadingVideo(true);
 
     startTransition(async () => {
-      const prep = await prepareQuoteUpload(jobId, file.type, file.size, ext);
+      const prep = await trySave(() => prepareQuoteUpload(jobId, file.type, file.size, ext));
       if ("error" in prep) {
         setError(prep.error);
         setUploadingVideo(false);
@@ -159,7 +162,7 @@ export function QuoteBuilder({
     setAiError(null);
     setEstimatingIdx(idx);
     startTransition(async () => {
-      const result = await suggestLabourTime(desc, vehicle);
+      const result = await trySave(() => suggestLabourTime(desc, vehicle));
       setEstimatingIdx(null);
       if ("error" in result) {
         setAiError(result.error);
@@ -219,7 +222,7 @@ export function QuoteBuilder({
     setPhase("sending");
 
     startTransition(async () => {
-      const created = await createQuote({
+      const created = await trySave(() => createQuote({
         jobId,
         quoteId: pendingQuoteId ?? undefined,
         videoPath: uploadedPath,
@@ -229,7 +232,7 @@ export function QuoteBuilder({
         description: description.trim() || undefined,
         items: parsed,
         asDraft: mode === "draft",
-      });
+      }));
       if ("error" in created) {
         setError(created.error);
         setPhase("error");
@@ -245,7 +248,7 @@ export function QuoteBuilder({
       // Send: createQuote minted a token (in customerUrl); dispatch it.
       const url = created.customerUrl ? new URL(created.customerUrl) : null;
       const tokenParam = url?.searchParams.get("t") ?? "";
-      const sent = await sendQuoteWithToken(created.quoteId, tokenParam);
+      const sent = await trySave(() => sendQuoteWithToken(created.quoteId, tokenParam));
       setCustomerUrl(created.customerUrl ?? null);
       if ("error" in sent) {
         setError(`Quote created but notification failed: ${sent.error}`);
@@ -271,20 +274,28 @@ export function QuoteBuilder({
     setCustomerUrl(null);
     setResultQuoteId(null);
     setCopied(false);
+    setOpen(false);
     router.refresh();
   }
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
-        <Video className="h-4 w-4" /> Mid-job upsell
-        <span className="ml-auto text-xs text-muted-foreground normal-case tracking-normal">
-          Add a video + line items, save a draft or send for remote approval
-        </span>
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 flex items-center gap-2">
+            <Video className="h-4 w-4 shrink-0" /> Quote for extra work
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">Price up something you found, and add a video if it helps.</p>
+        </div>
+        {phase === "drafting" && (
+          <Button type="button" variant="outline" className="shrink-0 pointer-coarse:h-11" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Close" : "New quote"}
+          </Button>
+        )}
+      </div>
 
-      {phase === "drafting" && (
-        <div className="flex flex-col gap-4">
+      {open && phase === "drafting" && (
+        <div className="mt-4 flex flex-col gap-4">
           {/* Optional video */}
           <div className="rounded-md border bg-muted/10 p-3">
             <input
@@ -344,9 +355,14 @@ export function QuoteBuilder({
                     ))}
                   </select>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_90px_110px_auto] gap-2 items-end">
-                  <Input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })} required disabled={pending} />
-                  <select aria-label="Item type" value={it.type} onChange={(e) => {
+                <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end sm:grid-cols-[1fr_120px_90px_110px_auto]">
+                  <div className="col-span-3 flex flex-col gap-1 sm:col-span-1">
+                  <Label htmlFor={`quote-item-${idx}-desc`} className="text-xs">Description</Label>
+                  <Input id={`quote-item-${idx}-desc`} value={it.description} onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })} required disabled={pending} />
+                  </div>
+                  <div className="col-span-3 flex flex-col gap-1 sm:col-span-1">
+                  <Label htmlFor={`quote-item-${idx}-type`} className="text-xs">Type</Label>
+                  <select id={`quote-item-${idx}-type`} value={it.type} onChange={(e) => {
                     const type = e.target.value as "part" | "labour" | "other";
                     const price = labourPrefillPrice(type, it.unit_price, labourRate);
                     updateItem(idx, price === null ? { type } : { type, unit_price: price });
@@ -355,16 +371,23 @@ export function QuoteBuilder({
                     <option value="labour">Labour</option>
                     <option value="other">Other</option>
                   </select>
-                  <Input aria-label="Quantity" type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })} disabled={pending} placeholder="Qty" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                  <Label htmlFor={`quote-item-${idx}-qty`} className="text-xs">Quantity</Label>
+                  <Input id={`quote-item-${idx}-qty`} type="number" step="any" min="0.01" value={it.quantity} onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })} disabled={pending} />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                  <Label htmlFor={`quote-item-${idx}-price`} className="text-xs">Unit price (£)</Label>
                   <Input
-                    aria-label="Unit price (£)"
+                    id={`quote-item-${idx}-price`}
                     type="number" step="0.01" min="0" value={it.unit_price}
                     onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
                     onFocus={(e) => { if (it.unit_price === "0" || it.unit_price === "0.00") { updateItem(idx, { unit_price: "" }); e.currentTarget.select(); } }}
                     onBlur={() => { if (it.unit_price === "") updateItem(idx, { unit_price: "0" }); }}
-                    disabled={pending} placeholder="Unit £"
+                    disabled={pending}
                   />
-                  <button type="button" onClick={() => removeItem(idx)} disabled={pending || items.length === 1} className="text-muted-foreground hover:text-ws-red disabled:opacity-30 h-9 px-2" aria-label="Remove item">
+                  </div>
+                  <button type="button" onClick={() => removeItem(idx)} disabled={pending || items.length === 1} className="text-muted-foreground hover:text-ws-red disabled:opacity-30 h-9 px-2 pointer-coarse:w-11" aria-label="Remove item">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -398,7 +421,7 @@ export function QuoteBuilder({
             <Button type="button" variant="outline" size="sm" onClick={addItem} disabled={pending} className="self-start">
               <Plus className="mr-1 h-4 w-4" /> Add item
             </Button>
-            {aiError && <p className="text-sm text-ws-red">{aiError}</p>}
+            {aiError && <p role="alert" className="text-sm text-ws-red">{aiError}</p>}
           </div>
 
           <div className="rounded-md border bg-muted/20 p-3 text-sm">
@@ -417,15 +440,15 @@ export function QuoteBuilder({
               Save draft
             </Button>
           </div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         </div>
       )}
 
-      {phase === "sending" && <p className="text-sm text-muted-foreground">Saving quote…</p>}
+      {phase === "sending" && <p role="status" className="mt-3 text-sm text-muted-foreground">Saving quote…</p>}
 
       {phase === "saved" && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-ws-green dark:text-green-400 flex items-center gap-2">
+        <div className="mt-3 flex flex-col gap-3">
+          <p role="status" className="text-sm text-ws-green flex items-center gap-2">
             <Check className="h-4 w-4" /> Draft saved. Send it to the customer from the Quotes page when ready.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -438,8 +461,8 @@ export function QuoteBuilder({
       )}
 
       {phase === "sent" && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-ws-green dark:text-green-400 flex items-center gap-2">
+        <div className="mt-3 flex flex-col gap-3">
+          <p role="status" className="text-sm text-ws-green flex items-center gap-2">
             <Check className="h-4 w-4" /> {error ? "Quote created." : "Quote sent — customer notified via email + SMS."}
           </p>
           {error && <p className="text-sm text-ws-amber">{error}</p>}
@@ -461,8 +484,8 @@ export function QuoteBuilder({
       )}
 
       {phase === "error" && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-ws-red">{error}</p>
+        <div className="mt-3 flex flex-col gap-2">
+          <p role="alert" className="text-sm text-ws-red">{error}</p>
           <Button variant="outline" onClick={() => setPhase("drafting")} className="self-start">Back</Button>
         </div>
       )}

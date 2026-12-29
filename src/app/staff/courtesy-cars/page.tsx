@@ -30,7 +30,8 @@ export default async function CourtesyCarsPage() {
         "id, car_id, job_id, loaned_at, due_back_at, returned_at, fuel_out, fuel_in, odometer_out, odometer_in, condition_out, condition_in, damage_out, damage_in, licence_share_code, agreement_name, photos_out, photos_in, signature_url, customer:customers(id, full_name, phone), car:courtesy_cars(registration, make, model), job:jobs!job_id(description)",
       )
       .eq("location_id", ctx.location.id)
-      .order("loaned_at", { ascending: false })
+      // Cars still out first, however long ago they left, then the latest back.
+      .order("returned_at", { ascending: false, nullsFirst: true })
       .limit(60),
     admin
       .from("jobs")
@@ -40,6 +41,11 @@ export default async function CourtesyCarsPage() {
       .order("created_at", { ascending: false })
       .limit(200),
   ]);
+
+  // Without these, a failure would look like a garage with no cars, all in.
+  for (const { error } of [carsRes, loansRes, jobsRes]) {
+    if (error) throw new Error(`courtesy cars: ${error.message}`);
+  }
 
   const cars = (carsRes.data ?? []) as CourtesyCarView[];
 

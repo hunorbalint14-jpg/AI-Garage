@@ -62,7 +62,7 @@ function DropdownMenuItem({
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "cursor-pointer rounded-md px-2.5 py-[7px] text-[13px] whitespace-nowrap outline-none select-none data-[highlighted]:bg-white/[0.06]",
+        "cursor-pointer rounded-md px-2.5 py-[7px] pointer-coarse:py-3 text-[13px] whitespace-nowrap outline-none select-none data-[highlighted]:bg-white/[0.06]",
         variant === "destructive" &&
           "text-[oklch(0.704_0.191_22.216)] data-[highlighted]:bg-[oklch(0.704_0.191_22.216)]/10",
         className

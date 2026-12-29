@@ -20,35 +20,28 @@ export function Pagination({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, totalCount);
-  const linkClass =
-    "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm hover:bg-muted";
-  const disabledClass =
-    "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground/50 pointer-events-none";
+  const base = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 pointer-coarse:min-h-11 text-sm";
   const href = (p: number) => `${basePath}?page=${p}${extraParams ? `&${extraParams}` : ""}`;
 
+  // With nowhere to go it is plain text: a link that only looks off still opens from the keyboard.
+  const step = (p: number, label: React.ReactNode) =>
+    p >= 1 && p <= totalPages ? (
+      <Link href={href(p)} className={`${base} hover:bg-muted`}>
+        {label}
+      </Link>
+    ) : (
+      <span className={`${base} text-muted-foreground/50`}>{label}</span>
+    );
+
   return (
-    <div className="flex items-center justify-between">
+    <nav aria-label="Pages" className="flex items-center justify-between">
       <p className="text-xs text-muted-foreground">
         {from}–{to} of {totalCount}
       </p>
       <div className="flex gap-2">
-        <Link
-          href={href(page - 1)}
-          className={page > 1 ? linkClass : disabledClass}
-          aria-disabled={page <= 1}
-        >
-          <ChevronLeft className="h-3.5 w-3.5" />
-          Previous
-        </Link>
-        <Link
-          href={href(page + 1)}
-          className={page < totalPages ? linkClass : disabledClass}
-          aria-disabled={page >= totalPages}
-        >
-          Next
-          <ChevronRight className="h-3.5 w-3.5" />
-        </Link>
+        {step(page - 1, <><ChevronLeft className="h-3.5 w-3.5" /> Previous</>)}
+        {step(page + 1, <>Next <ChevronRight className="h-3.5 w-3.5" /></>)}
       </div>
-    </div>
+    </nav>
   );
 }

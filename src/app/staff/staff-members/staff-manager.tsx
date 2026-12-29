@@ -25,6 +25,8 @@ import type { StaffEntry, LocationOption, RoleTemplateOption } from "./page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { Input } from "@/components/ui/input";
+import { AuthField } from "@/components/auth-fields";
+import { FormDialog } from "@/components/staff/form-dialog";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
@@ -231,6 +233,7 @@ export function StaffManager({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showInvite, setShowInvite] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [resetLink, setResetLink] = useState<{ email: string; link: string } | null>(null);
   const [setPasswordFor, setSetPasswordFor] = useState<{ userId: string; name: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -245,7 +248,7 @@ export function StaffManager({
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
-  // "Add location access" panel — grants an existing member another branch.
+  // "Add a branch" pop-up — grants an existing member another branch.
   type AddAccessState = {
     userId: string;
     name: string;
@@ -283,7 +286,7 @@ export function StaffManager({
 
   function flash(msg: string) {
     setSuccess(msg);
-    setTimeout(() => setSuccess(null), 3000);
+    setTimeout(() => setSuccess(null), 6000);
   }
 
   function copyText(text: string) {
@@ -292,7 +295,7 @@ export function StaffManager({
     } else {
       fallbackCopy(text);
     }
-    flash("Copied to clipboard.");
+    setCopied(true);
   }
 
   function fallbackCopy(text: string) {
@@ -340,7 +343,7 @@ export function StaffManager({
       if ("error" in result) {
         setError(result.error);
       } else {
-        setShowInvite(false);
+        closeForms();
         // The invite link goes only to the invitee's inbox; never shown here.
         flash(result.notice);
         setInvite({
@@ -361,11 +364,20 @@ export function StaffManager({
   function handleResetLogin(email: string) {
     setError(null);
     setResetLink(null);
+    setCopied(false);
     startTransition(async () => {
       const result = await resetStaffPassword(email);
       if ("error" in result) setError(result.error);
       else setResetLink({ email, link: result.link });
     });
+  }
+
+  function closeForms() {
+    setShowInvite(false);
+    setAddAccess(null);
+    setSetPasswordFor(null);
+    setNewPassword("");
+    setError(null);
   }
 
   function handleSetPassword(e: React.FormEvent) {
@@ -377,8 +389,7 @@ export function StaffManager({
       if ("error" in result) setError(result.error);
       else {
         flash(`Password set for ${setPasswordFor.name}.`);
-        setSetPasswordFor(null);
-        setNewPassword("");
+        closeForms();
       }
     });
   }
@@ -486,7 +497,7 @@ export function StaffManager({
 
   async function handleRemove(userId: string, locationId: string | null, name: string) {
     const ok = await confirm({
-      title: `Remove ${name} from ${locationId ? "this location" : "the organisation"}?`,
+      title: `Remove ${name} from ${locationId ? "this branch" : "the organisation"}?`,
       description: locationId
         ? "They lose access to this branch but keep any other branch access."
         : "They lose all access to the organisation across every branch.",
@@ -536,14 +547,14 @@ export function StaffManager({
       );
       if ("error" in result) setError(result.error);
       else {
-        flash("Location access added.");
-        setAddAccess(null);
+        flash("Branch added.");
+        closeForms();
       }
     });
   }
 
   const inputClass =
-    "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
+    "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-base shadow-sm md:text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
 
   const visibleEntries = entries.filter((entry) => {
     const hay = `${entry.fullName ?? ""} ${entry.email}`.toLowerCase();
@@ -556,6 +567,8 @@ export function StaffManager({
   });
   // One card per member now (org-wide members + grouped location members).
   const visibleCount = visibleEntries.length;
+  const dialogOpen = showInvite || !!setPasswordFor || !!addAccess;
+  const dialogError = error && <p role="alert" className="text-sm text-ws-red">{error}</p>;
   const isFiltering = search.trim() !== "" || roleFilter !== "all";
 
   return (
@@ -565,6 +578,7 @@ export function StaffManager({
         <div className="relative min-w-[160px] max-w-[320px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="Search team"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search team…"
@@ -585,16 +599,26 @@ export function StaffManager({
         <span className="text-sm text-muted-foreground">
           {visibleCount} member{visibleCount === 1 ? "" : "s"}
         </span>
-        <Button onClick={() => setShowInvite(true)}>
+        <Button onClick={() => { setError(null); setShowInvite(true); }}>
           <Plus className="size-4" /> Invite team member
         </Button>
+      </div>
+
+      {/* Stays in view while the list scrolls; a pop-up shows its own errors. */}
+      <div className="sticky top-2 z-10 empty:hidden">
+        {error && !dialogOpen && (
+          <p role="alert" className="rounded-md border border-ws-red-border bg-ws-card px-3 py-2 text-sm text-ws-red">{error}</p>
+        )}
+        {success && (
+          <p role="status" className="rounded-md border border-ws-green-border bg-ws-card px-3 py-2 text-sm text-ws-green">{success}</p>
+        )}
       </div>
 
       {/* Staff list */}
       <div className="flex flex-col gap-2.5">
         {visibleEntries.length === 0 && (
           <div className="rounded-xl border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-            {isFiltering ? "No members match your search." : "No staff found. Invite your first team member below."}
+            {isFiltering ? "No members match your search." : "No staff found. Invite your first team member."}
           </div>
         )}
 
@@ -617,23 +641,21 @@ export function StaffManager({
                     {entry.isCurrentUser && <span className="text-xs text-muted-foreground">(you)</span>}
                     <RoleBadge role={entry.orgRole!} />
                   </div>
-                  <p className="mt-[3px] text-sm text-muted-foreground">{entry.email} · All locations</p>
+                  <p className="mt-[3px] text-sm text-muted-foreground">{entry.email} · All branches</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <span className="text-xs text-ws-text-2">Full access</span>
                     <MfaBadge on={entry.hasMfa} />
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
-                  {entry.isCurrentUser ? (
-                    <span className="text-xs text-muted-foreground opacity-70">—</span>
-                  ) : (
+                  {!entry.isCurrentUser && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger className={overflowTriggerClass} aria-label="More actions">
+                      <DropdownMenuTrigger className={overflowTriggerClass} aria-label={`More actions for ${displayName}`}>
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem
-                          onClick={() => { setSetPasswordFor({ userId: entry.userId, name: displayName }); setNewPassword(""); }}
+                          onClick={() => { setError(null); setSetPasswordFor({ userId: entry.userId, name: displayName }); setNewPassword(""); }}
                         >
                           Set password
                         </DropdownMenuItem>
@@ -677,16 +699,14 @@ export function StaffManager({
                   <div className="mt-2.5"><MfaBadge on={entry.hasMfa} /></div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
-                  {entry.isCurrentUser ? (
-                    <span className="text-xs text-muted-foreground opacity-70">—</span>
-                  ) : (
+                  {!entry.isCurrentUser && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger className={overflowTriggerClass} aria-label="More actions">
+                      <DropdownMenuTrigger className={overflowTriggerClass} aria-label={`More actions for ${displayName}`}>
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem
-                          onClick={() => { setSetPasswordFor({ userId: entry.userId, name: displayName }); setNewPassword(""); }}
+                          onClick={() => { setError(null); setSetPasswordFor({ userId: entry.userId, name: displayName }); setNewPassword(""); }}
                         >
                           Set password
                         </DropdownMenuItem>
@@ -700,7 +720,7 @@ export function StaffManager({
                         )}
                         {canAddMore && (
                           <DropdownMenuItem onClick={() => openAddAccess(entry)}>
-                            Add location access
+                            Add a branch
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -750,6 +770,7 @@ export function StaffManager({
                               variant="outline"
                               size="sm"
                               disabled={pending}
+                              aria-label={`${isEditing ? "Cancel editing" : "Edit"} ${displayName} at ${loc.locationName}`}
                               onClick={() =>
                                 isEditing
                                   ? cancelEdit()
@@ -759,7 +780,7 @@ export function StaffManager({
                               {isEditing ? "Cancel" : "Edit"}
                             </Button>
                             <DropdownMenu>
-                              <DropdownMenuTrigger className={overflowTriggerClass} aria-label="Branch actions">
+                              <DropdownMenuTrigger className={overflowTriggerClass} aria-label={`More actions for ${displayName} at ${loc.locationName}`}>
                                 <MoreVertical className="size-4" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent>
@@ -930,57 +951,43 @@ export function StaffManager({
         })}
       </div>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
-      {success && <p className="text-sm text-ws-green">{success}</p>}
-
       {setPasswordFor && (
-        <form onSubmit={handleSetPassword} className="rounded-lg border p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold">Set password for {setPasswordFor.name}</p>
-            <button type="button" className="text-xs text-muted-foreground underline" onClick={() => { setSetPasswordFor(null); setNewPassword(""); }}>Cancel</button>
-          </div>
-          <div className="flex gap-2 items-end">
-            <div className="flex flex-col gap-1.5 flex-1">
-              <Label htmlFor="new-password">New password</Label>
-              <Input
-                id="new-password"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min. 8 characters"
-                minLength={8}
-                required
-                disabled={pending}
-              />
+        <FormDialog title={`Set password for ${setPasswordFor.name}`} onClose={closeForms} className="max-w-md">
+          <form onSubmit={handleSetPassword} className="flex flex-col gap-4">
+            <AuthField
+              id="new-password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+              required
+              disabled={pending}
+              hint="At least 8 characters. They can change it after signing in."
+            />
+            {dialogError}
+            <div className="flex gap-2">
+              <Button type="submit" disabled={newPassword.length < 8} loading={pending}>
+                Set password
+              </Button>
+              <Button type="button" variant="outline" onClick={closeForms} disabled={pending}>
+                Cancel
+              </Button>
             </div>
-            <Button type="submit" variant="outline" size="sm" disabled={newPassword.length < 8} loading={pending}>
-              Set password
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">Staff member can change this after logging in.</p>
-        </form>
+          </form>
+        </FormDialog>
       )}
 
       {addAccess && (
-        <form onSubmit={submitAddAccess} className="rounded-lg border p-5 flex flex-col gap-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-              Add location access — {addAccess.name}
-            </h3>
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline"
-              onClick={() => setAddAccess(null)}
-            >
-              Cancel
-            </button>
-          </div>
+        <FormDialog title={`Add a branch for ${addAccess.name}`} onClose={closeForms} className="max-w-3xl">
+        <form onSubmit={submitAddAccess} className="flex flex-col gap-5">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label>Location</Label>
+              <Label>Branch</Label>
               <select
-                aria-label="Location"
+                aria-label="Branch"
                 value={addAccess.locationId}
                 onChange={(e) => setAddAccess((p) => (p ? { ...p, locationId: e.target.value } : p))}
                 disabled={pending}
@@ -1077,55 +1084,39 @@ export function StaffManager({
             </div>
           </div>
 
+          {dialogError}
           <div className="flex gap-2">
-            <Button type="submit" variant="outline" disabled={!addAccess.locationId} loading={pending}>
-              Add access
+            <Button type="submit" disabled={!addAccess.locationId} loading={pending}>
+              Add branch
             </Button>
-            <Button type="button" variant="outline" onClick={() => setAddAccess(null)} disabled={pending}>
+            <Button type="button" variant="outline" onClick={closeForms} disabled={pending}>
               Cancel
             </Button>
           </div>
         </form>
+        </FormDialog>
       )}
 
-
       {resetLink && (
-        <div className="rounded-lg border border-ws-blue-border dark:border-blue-800 bg-ws-blue-bg dark:bg-blue-950/30 p-4 flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-ws-blue dark:text-blue-300">Password reset link for {resetLink.email}</p>
-              <p className="text-xs text-ws-blue dark:text-blue-400 mt-0.5">Share this with the staff member. Single-use, expires in 1h.</p>
+        <FormDialog title={`Password reset link for ${resetLink.email}`} onClose={() => setResetLink(null)}>
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-ws-text-2">Share this with them. It works once and runs out in 1 hour.</p>
+            <code className="rounded bg-ws-blue-bg px-3 py-2 text-xs break-all font-mono text-ws-blue">{resetLink.link}</code>
+            <div className="flex gap-2">
+              <Button onClick={() => copyText(resetLink.link)}>
+                <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+              </Button>
+              <Button variant="outline" onClick={() => setResetLink(null)}>
+                Done
+              </Button>
             </div>
-            <button onClick={() => setResetLink(null)} className="text-xs text-ws-blue underline shrink-0">Dismiss</button>
           </div>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 rounded bg-ws-blue-bg dark:bg-blue-900/40 px-2 py-1.5 text-xs break-all font-mono text-blue-900 dark:text-blue-200">
-              {resetLink.link}
-            </code>
-            <button
-              onClick={() => copyText(resetLink.link)}
-              className="shrink-0 rounded border border-ws-blue-border dark:border-blue-700 px-2 py-1 text-xs text-ws-blue dark:text-blue-300 hover:bg-ws-blue-bg dark:hover:bg-blue-900/40"
-            >
-              Copy
-            </button>
-          </div>
-        </div>
+        </FormDialog>
       )}
 
       {showInvite && (
-        <form onSubmit={handleInviteSubmit} className="rounded-lg border p-5 flex flex-col gap-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-              Invite team member
-            </h3>
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline"
-              onClick={() => setShowInvite(false)}
-            >
-              Cancel
-            </button>
-          </div>
+        <FormDialog title="Invite team member" onClose={closeForms} className="max-w-3xl">
+        <form onSubmit={handleInviteSubmit} className="flex flex-col gap-5">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
@@ -1166,12 +1157,13 @@ export function StaffManager({
                     className="mt-0.5"
                   />
                   <div className="flex-1">
-                    <p className="text-sm font-medium">All locations</p>
+                    <p className="text-sm font-medium">All branches</p>
                     <p className="text-xs text-muted-foreground mb-2">
                       Organisation-wide. Admins manage everything; accountants see finance across every branch.
                     </p>
                     {invite.scope === "org" && (
                       <select
+                        aria-label="Access"
                         value={invite.role === "accountant" ? "accountant" : "admin"}
                         onChange={(e) => setInvite((p) => ({ ...p, role: e.target.value }))}
                         disabled={pending}
@@ -1199,12 +1191,13 @@ export function StaffManager({
                   className="mt-0.5"
                 />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">Specific location</p>
+                  <p className="text-sm font-medium">One branch</p>
                   <p className="text-xs text-muted-foreground mb-2">
                     Pick a template, then tweak the permissions if needed.
                   </p>
                   {invite.scope === "location" && (
                     <select
+                      aria-label="Branch"
                       value={invite.locationId}
                       onChange={(e) => setInvite((p) => ({ ...p, locationId: e.target.value }))}
                       disabled={pending}
@@ -1322,7 +1315,7 @@ export function StaffManager({
             </>
           )}
 
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {dialogError}
 
           <div className="flex gap-2">
             <Button type="submit" disabled={!invite.email} loading={pending}>
@@ -1331,7 +1324,7 @@ export function StaffManager({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setShowInvite(false)}
+              onClick={closeForms}
               disabled={pending}
             >
               Cancel
@@ -1341,6 +1334,7 @@ export function StaffManager({
             An invite email is sent. They set their password and get immediate access once accepted.
           </p>
         </form>
+        </FormDialog>
       )}
     </div>
   );

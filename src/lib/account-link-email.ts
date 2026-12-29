@@ -93,6 +93,7 @@ export async function sendAccountLinkEmail(input: {
 
   const sent = await sendEmail({
     to: user.email,
+    organizationId: customer ? tenant?.organization.id : undefined,
     subject: copy.subject,
     text: `${body}\n\n${copy.button}: ${url}${location ? `\n\n${location}` : ""}`,
     html:

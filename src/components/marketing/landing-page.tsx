@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { AnimatedBackground } from "@/components/animated-background";
 import { BETA_SURFACES } from "@/lib/beta-registry";
-import { TIERS, type FeatureKey, type TierConfig } from "@/lib/tenant-plans";
+import { aiUses, planWithFeature, TIERS, type FeatureKey, type TierConfig } from "@/lib/tenant-plans";
 
 // Apex marketing page (no tenant subdomain). Feature copy mirrors what's
 // shipped — the staff nav groups (Ops / Money / Grow), the user manual and
@@ -55,6 +55,8 @@ type Feature = {
   desc: string;
   /** BETA_SURFACES key — shows a Beta pill while the surface is listed there. */
   beta?: string;
+  /** Set when Starter leaves it out: the card names the plan that has it. */
+  plan?: FeatureKey;
 };
 
 type FeatureGroup = {
@@ -66,6 +68,20 @@ type FeatureGroup = {
 };
 
 const isBeta = (key?: string) => !!key && BETA_SURFACES.some((s) => s.key === key);
+
+const SECTIONS = [
+  { href: "#features", label: "Features" },
+  { href: "#ai", label: "AI" },
+  { href: "#branches", label: "Multi-branch" },
+  { href: "#pricing", label: "Pricing" },
+];
+
+const FOOTER_LINKS = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/legal/dpa", label: "Data processing agreement" },
+  { href: "/status", label: "Service status" },
+  { href: "/staff/login", label: "Staff sign in" },
+];
 
 const JOURNEY: { icon: LucideIcon; label: string }[] = [
   { icon: CalendarDays, label: "Booked" },
@@ -163,6 +179,7 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: ScrollText,
         title: "Accounting sync & MTD",
+        plan: "accounting",
         desc: "Connect Xero, QuickBooks or Sage and invoices, payments and refunds sync across — no re-keying, and the digital link Making Tax Digital expects.",
       },
       {
@@ -173,6 +190,7 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: Clock,
         title: "Overdue invoices chased for you",
+        plan: "automations",
         desc: "Polite reminders at 1, 7 and 14 days overdue, sent from the branch that did the work.",
       },
     ],
@@ -186,6 +204,7 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: Bell,
         title: "MOT & service reminders",
+        plan: "automations",
         desc: "Personalised reminders by email, SMS or WhatsApp ahead of every due date — sent once, from the customer's home branch.",
       },
       {
@@ -196,6 +215,7 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: History,
         title: "Deferred work that chases itself",
+        plan: "automations",
         desc: "Declined and advised work sits in one pipeline with its value. Automatic follow-ups bring it back with a booking link, and recovered revenue is tracked.",
         beta: "deferred",
       },
@@ -208,11 +228,13 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: Star,
         title: "Reviews & a pulse after every visit",
+        plan: "automations",
         desc: "A one-tap “How was it?” after each job. Happy customers are pointed at your Google reviews; unhappy ones come straight to you.",
       },
       {
         icon: Megaphone,
         title: "Campaigns",
+        plan: "campaigns",
         desc: "Seasonal offers and announcements by email or SMS, sent only to customers who have opted in to marketing.",
       },
       {
@@ -223,6 +245,7 @@ const GROUPS: FeatureGroup[] = [
       {
         icon: PhoneCall,
         title: "AI receptionist",
+        plan: "receptionist",
         desc: "Texts back the calls you miss, answers price questions from your service list and books customers into real free slots.",
         beta: "receptionist",
       },
@@ -361,25 +384,22 @@ function tierLines(tier: TierConfig, below: TierConfig | null): string[] {
   return lines;
 }
 
-function BetaPill() {
-  return (
-    <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-      Beta
-    </span>
-  );
-}
+const pillCls = "rounded-full border px-2 py-0.5 text-xs font-medium";
 
-function FeatureCard({ icon: Icon, title, desc, beta, heading: Heading = "h3" }: Feature & { heading?: "h3" | "h4" }) {
+function FeatureCard({ icon: Icon, title, desc, beta, plan, heading: Heading = "h3" }: Feature & { heading?: "h3" | "h4" }) {
+  const planName = plan && planWithFeature(plan)?.name;
   return (
-    <div className="group relative rounded-2xl border border-white/5 bg-white/[0.03] p-6 backdrop-blur-sm transition-all hover:border-green-500/30 hover:bg-white/[0.06]">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-green-600/20 text-green-400">
-          <Icon className="h-5 w-5" />
-        </div>
-        {isBeta(beta) && <BetaPill />}
+    <div className="grid grid-cols-[auto_1fr] content-start items-center gap-x-3 gap-y-2 rounded-2xl border border-white/5 bg-white/[0.03] p-5 backdrop-blur-sm sm:gap-y-3 sm:p-6">
+      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-green-600/20 text-green-400">
+        <Icon className="h-5 w-5" />
       </div>
-      <Heading className="mb-2 font-semibold">{title}</Heading>
-      <p className="text-sm leading-relaxed text-gray-400">{desc}</p>
+      {/* On a phone the title sits beside the icon, on wider screens below it. */}
+      <Heading className="font-semibold sm:order-1 sm:col-span-2">{title}</Heading>
+      <div className="col-span-2 flex gap-2 empty:hidden sm:col-span-1 sm:justify-self-end">
+        {planName && <span className={`${pillCls} border-green-400/30 bg-green-400/10 text-green-300`}>{planName} plan</span>}
+        {isBeta(beta) && <span className={`${pillCls} border-amber-400/30 bg-amber-400/10 text-amber-300`}>Beta</span>}
+      </div>
+      <p className="col-span-2 self-start text-sm leading-relaxed text-gray-400 sm:order-2">{desc}</p>
     </div>
   );
 }
@@ -405,7 +425,7 @@ function QuoteMock() {
       <div className="rounded-[1.8rem] bg-[#0f1216] px-4 pb-5 pt-6">
         <div className="mx-auto mb-5 h-1.5 w-16 rounded-full bg-white/10" />
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-xs font-bold">SM</div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-700 text-xs font-bold">SM</div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Smith Motors</p>
             <p className="truncate text-xs text-gray-400">Kings Road branch · AB12 CDE</p>
@@ -447,31 +467,40 @@ export function MarketingLandingPage() {
     <div className="min-h-screen bg-[#0b0d11] text-white overflow-x-hidden">
       <AnimatedBackground />
 
-      <nav className="relative z-10 flex items-center justify-between gap-4 px-4 py-5 sm:px-6 max-w-6xl mx-auto">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-medium focus:text-black"
+      >
+        Skip to the main content
+      </a>
+
+      <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-4 sm:gap-x-4 sm:px-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-8 w-auto" />
-        <div className="hidden items-center gap-6 text-sm text-gray-400 md:flex">
-          <a href="#features" className="hover:text-white transition-colors">Features</a>
-          <a href="#ai" className="hover:text-white transition-colors">AI</a>
-          <a href="#branches" className="hover:text-white transition-colors">Multi-branch</a>
-          <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-7 w-auto sm:h-8" />
+        <nav aria-label="On this page" className="order-last flex w-full justify-between text-sm text-gray-300 md:order-none md:w-auto md:gap-6">
+          {SECTIONS.map(({ href, label }) => (
+            <a key={href} href={href} className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white transition-colors">
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1 sm:gap-3">
           <Link
             href="/staff/login"
-            className="text-sm text-gray-400 hover:text-white transition-colors px-2 py-1.5 sm:px-3"
+            className="inline-flex min-h-11 items-center whitespace-nowrap px-2 text-sm text-gray-300 hover:text-white transition-colors sm:px-3"
           >
             Sign in
           </Link>
           <Link
             href="/signup"
-            className="whitespace-nowrap rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-black hover:bg-green-400 transition-colors"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-green-500 px-3 text-sm font-medium text-black hover:bg-green-400 transition-colors sm:px-4"
           >
-            Get started free
+            Get started<span className="hidden sm:inline">&nbsp;free</span>
           </Link>
         </div>
-      </nav>
+      </header>
 
+      <main id="main">
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative z-10 flex flex-col items-center text-center px-4 sm:px-6 pt-16 pb-20 sm:pt-20">
         <div className="animate-fade-in-up inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-4 py-1.5 text-xs text-green-300 mb-8 sm:text-sm">
@@ -671,6 +700,16 @@ export function MarketingLandingPage() {
                       <dt className="text-gray-400">Platform fee on payments</dt>
                       <dd className="font-medium">{t.feePercent === 0 ? "None" : `${t.feePercent}%`}</dd>
                     </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-gray-400">AI help</dt>
+                      <dd className="text-right font-medium">About {aiUses(t.aiMonthlyPence)} uses a month</dd>
+                    </div>
+                    {t.receptionistConversations > 0 && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-gray-400">AI receptionist</dt>
+                        <dd className="text-right font-medium">{t.receptionistConversations} conversations a month</dd>
+                      </div>
+                    )}
                   </dl>
                   <ul className="mt-5 flex-1 space-y-2.5 text-sm">
                     {tierLines(t, i > 0 ? tiers[i - 1] : null).map((line, j) => (
@@ -711,14 +750,18 @@ export function MarketingLandingPage() {
         </div>
       </section>
 
+      </main>
+
       <footer className="relative z-10 border-t border-white/5 px-4 sm:px-6 py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-gray-400 sm:flex-row">
           <p>© {new Date().getFullYear()} AI Garage · Built for UK garages</p>
-          <div className="flex gap-6">
-            <Link href="/privacy" className="hover:text-gray-300 transition-colors">Privacy</Link>
-            <Link href="/status" className="hover:text-gray-300 transition-colors">Service status</Link>
-            <Link href="/staff/login" className="hover:text-gray-300 transition-colors">Staff sign in</Link>
-          </div>
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6">
+            {FOOTER_LINKS.map(({ href, label }) => (
+              <Link key={href} href={href} className="inline-flex min-h-11 items-center hover:text-white transition-colors">
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>

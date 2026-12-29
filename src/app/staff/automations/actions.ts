@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeNextRunAt, type Frequency } from "@/lib/cron/schedule";
 import { entitledTo, UPGRADE_MESSAGE } from "@/lib/tenant-plans";
 import { logAudit } from "@/lib/audit";
+import { runResult } from "@/lib/cron/run-result";
 import { cronBaseUrl, dispatchCron } from "@/lib/cron/dispatch";
 
 export type TaskType = "mot_reminders" | "service_reminders" | "tax_reminders" | "weekly_digest" | "invoice_dunning" | "review_requests" | "booking_confirmations" | "deferred_followups" | "tyre_care";
@@ -18,6 +19,8 @@ export type TaskSettings =
   | { hours_before: number; channels: string[] }
   | { channels: string[] }
   | Record<string, never>;
+
+const RUN_FAILED = "That didn't finish, so some messages may not have gone out. Try again in a few minutes.";
 
 type ActionResult = { error: string } | { success: true };
 
@@ -145,7 +148,7 @@ export async function updateTyreThresholds(rotationMiles: number, balanceMiles: 
   return { success: true };
 }
 
-export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
+export async function runTaskNow(taskType: TaskType): Promise<{ error: string } | { success: true; message: string }> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "automations")) {
     return { error: "Permission denied." };
@@ -154,7 +157,10 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
     return { error: UPGRADE_MESSAGE.automations };
   }
   const secret = process.env.CRON_SECRET;
-  if (!secret) return { error: "CRON_SECRET not configured." };
+  if (!secret) {
+    console.error("[automations] CRON_SECRET not configured");
+    return { error: RUN_FAILED };
+  }
 
   // The cron secret goes with this request, so the destination must come from
   // configuration, never from request headers (Host / X-Forwarded-Proto),
@@ -178,7 +184,10 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
     `${baseUrl}${pathMap[taskType]}?location_id=${ctx.location.id}&task_type=${taskType}`,
     secret,
   );
-  if (!dispatched.ok) return { error: `Trigger failed: ${dispatched.error}` };
+  if (!dispatched.ok) {
+    console.error("[automations] run now failed:", taskType, dispatched.error);
+    return { error: RUN_FAILED };
+  }
 
   const admin = createAdminClient();
   await admin
@@ -188,5 +197,5 @@ export async function runTaskNow(taskType: TaskType): Promise<ActionResult> {
     .eq("task_type", taskType);
 
   revalidatePath("/staff/automations");
-  return { success: true };
+  return { success: true, message: runResult(taskType, dispatched.body ?? null) };
 }

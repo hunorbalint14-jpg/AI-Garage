@@ -99,6 +99,8 @@ async function sendBookingConfirmation(args: {
   address: string | null;
   garagePhone: string | null;
   garageLogoUrl: string | null;
+  garageColor: string | null;
+  organizationId: string;
   manageUrl: string;
   type: string;
   scheduledAt: string;
@@ -109,7 +111,7 @@ async function sendBookingConfirmation(args: {
   toPay?: { pence: number; url: string } | null;
 }): Promise<{ email: boolean; sms: boolean }> {
   const { visit = null, toPay = null } = args;
-  const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, manageUrl, type, scheduledAt, registration } = args;
+  const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, garageColor, organizationId, manageUrl, type, scheduledAt, registration } = args;
   const firstName = customerName.split(" ")[0] || "there";
   const dateStr = formatBookingDateTime(scheduledAt);
   const typeLabel = bookingTypeLabel(type);
@@ -150,6 +152,7 @@ ${garageName}`;
   const emailHtml = renderBrandedEmail({
     brandName: garageName,
     logoUrl: garageLogoUrl,
+    accentColor: garageColor ?? undefined,
     badge: "Confirmed",
     heading: "Booking confirmed",
     bodyHtml: paragraphsToHtml(`Hi ${firstName},\n\nYour ${typeLabel} appointment${regSuffix} ${at} ${where} is confirmed for ${dateStr}.${total ? `\n\nPlease pay ${total} online before your appointment.` : ""}`),
@@ -165,6 +168,7 @@ ${garageName}`;
   if (customerEmail) {
     const emailResult = await sendEmail({
       to: customerEmail,
+      organizationId,
       subject: `Booking confirmed — ${typeLabel} ${at} ${where}`,
       text: emailText,
       html: emailHtml,
@@ -256,7 +260,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
     vehicleId
       ? admin.from("vehicles").select("id, registration, customer_id, organization_id").eq("id", vehicleId).maybeSingle()
       : Promise.resolve({ data: null }),
-    admin.from("organizations").select("name, phone, logo_url").eq("id", ctx.organization.id).maybeSingle(),
+    admin.from("organizations").select("name, phone, logo_url, primary_color").eq("id", ctx.organization.id).maybeSingle(),
     serviceId
       ? admin.from("services").select("id, location_id, pre_purchase").eq("id", serviceId).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -368,7 +372,9 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       locationName: ctx.location.name,
       address: locationAddress,
       garagePhone: orgRes.data?.phone ?? null,
-      garageLogoUrl: (orgRes.data as { logo_url?: string | null } | null)?.logo_url ?? null,
+      garageLogoUrl: orgRes.data?.logo_url ?? null,
+      garageColor: orgRes.data?.primary_color ?? null,
+      organizationId: ctx.organization.id,
       manageUrl: tenantPortalUrl(ctx.organization.slug),
       type,
       scheduledAt: isoScheduled,
@@ -428,7 +434,7 @@ export async function setVisitFee(bookingId: string, rawFee: string): Promise<Up
     entityId: bookingId,
     metadata: { visit_fee: fee },
   });
-  const { data: org } = await admin.from("organizations").select("name, phone, logo_url").eq("id", ctx.organization.id).maybeSingle();
+  const { data: org } = await admin.from("organizations").select("name, phone, logo_url, primary_color").eq("id", ctx.organization.id).maybeSingle();
   await sendBookingConfirmation({
     customerName: booking.customer?.full_name ?? "there",
     customerEmail: booking.customer?.email ?? null,
@@ -438,6 +444,8 @@ export async function setVisitFee(bookingId: string, rawFee: string): Promise<Up
     address: null,
     garagePhone: org?.phone ?? null,
     garageLogoUrl: org?.logo_url ?? null,
+    garageColor: org?.primary_color ?? null,
+    organizationId: ctx.organization.id,
     manageUrl: tenantPortalUrl(ctx.organization.slug),
     type: booking.type,
     scheduledAt: booking.scheduled_at,
@@ -924,7 +932,7 @@ export async function markVisitWasted(bookingId: string): Promise<UpdateBookingS
     where,
   ];
   if (booking.customer?.email) {
-    await sendEmail({ to: booking.customer.email, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
+    await sendEmail({ to: booking.customer.email, organizationId: ctx.organization.id, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
   } else if (booking.customer?.phone) {
     await sendSms({ to: booking.customer.phone, body: body.join(" ") });
   }
