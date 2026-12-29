@@ -239,7 +239,7 @@ const BANK = {
       { label: "Yes, I have more sites", meaning: "ask them to type each site's name, and address if handy, in free text; then propose_branches" },
       { label: "Not yet", meaning: "nothing to record; they can add sites later in Settings > Locations" },
     ],
-    help: "Each site gets its own hours, bays, team and booking page, and starts prelive like this one. Your plan decides how many sites are included.",
+    help: "Each site gets its own hours, bays, team and booking page, and sends no automatic messages until you take it live. Your plan decides how many sites are included.",
   },
   team: {
     prompt: "Who else will use AI Garage?",
@@ -279,7 +279,7 @@ const BANK = {
       { label: "Later", meaning: "nothing to record" },
       { label: "No, starting fresh", meaning: "nothing to record" },
     ],
-    help: "Most garage systems can export a spreadsheet (CSV or Excel). You see a preview before anything is saved, and while you're prelive nobody is messaged.",
+    help: "Most garage systems can export a spreadsheet (CSV or Excel). You see a preview before anything is saved, and nobody is messaged until you go live.",
   },
   accounting_software: {
     prompt: "Which accounting software do you use?",
