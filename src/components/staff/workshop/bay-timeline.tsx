@@ -460,7 +460,7 @@ export function BayTimeline({
             {hours.map((h) => (
               <div
                 key={h}
-                className="absolute top-2 -translate-x-1/2 font-mono text-xs text-muted-foreground"
+                className="absolute top-2 -translate-x-1/2 font-mono text-xs text-muted-foreground first:translate-x-0 first:pl-1 last:-translate-x-full last:pr-1"
                 style={{ left: (h - DAY_START) * PX_PER_HOUR }}
               >
                 {String(h).padStart(2, "0")}
