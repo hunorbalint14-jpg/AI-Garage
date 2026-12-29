@@ -1,10 +1,7 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isFeatureEnabled } from "@/lib/feature-flags";
 import { hasPermission } from "@/lib/permissions";
-import { CardGridSkeleton, BlockSkeleton, TableSkeleton } from "@/components/staff/skeletons";
 import { KpiTile } from "@/components/staff/dashboard/kpi-tile";
 import { ChipButton } from "@/components/staff/workshop";
 import { BayTimeline } from "@/components/staff/workshop/bay-timeline";
@@ -14,7 +11,7 @@ import { AttentionQueue } from "@/components/staff/dashboard/attention-queue";
 import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
 import { KeepFresh } from "@/components/staff/dashboard/keep-fresh";
 import { MyDay } from "@/components/staff/dashboard/my-day";
-import { visitSlot } from "./bookings/booking-display";
+import { visitSlot } from "../bookings/booking-display";
 import { loadSetupChecklist } from "@/lib/setup-checklist";
 import { TileChooser } from "@/components/staff/dashboard/tile-chooser";
 import { SetupChecklistCard } from "@/components/staff/dashboard/setup-checklist";
@@ -37,30 +34,7 @@ export const metadata = { title: "Dashboard" };
 
 export const dynamic = "force-dynamic";
 
-// Dashboard-shaped fallback (header line + 8-tile KPI grid + schedule block +
-// attention table) so the streamed render swaps in without a layout jump. The
-// tile count is a generic shape — per-role counts vary but the swap is brief.
-function DashboardSkeleton() {
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="mb-1 h-7 w-80 max-w-[70%] animate-pulse rounded bg-white/[0.06]" />
-      <CardGridSkeleton count={8} className="grid-cols-1 gap-px min-[400px]:grid-cols-2 md:grid-cols-4" />
-      <BlockSkeleton className="h-64" />
-      <TableSkeleton rows={6} cols={6} />
-    </div>
-  );
-}
-
 export default async function StaffDashboard() {
-  if (!(await isFeatureEnabled("streaming_dashboard"))) return <DashboardContent />;
-  return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardContent />
-    </Suspense>
-  );
-}
-
-async function DashboardContent() {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
 
