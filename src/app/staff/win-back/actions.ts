@@ -218,6 +218,7 @@ export async function sendWinBack(
       const result = await sendEmail({
         to: customer.email,
         organizationId: ctx.organization.id,
+        locationId: ctx.location.id,
         subject,
         text: emailText,
         cta: { url: bookingUrl, label: "Book your appointment" },

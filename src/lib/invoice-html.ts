@@ -4,6 +4,7 @@
 
 import { outstandingOf } from "@/lib/allocation";
 import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
+import { REPLY_NOTE_SLOT } from "@/lib/email-layout";
 
 export type InvoiceHtmlArgs = {
   invoiceNumber: string;
@@ -229,7 +230,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     </div>` : ""}
 
     <div style="padding:20px 32px;background:#f9fafb;border-top:1px solid #f1f5f9;text-align:center">
-      <div style="font-size:12px;color:#6b7280">Thank you from ${escapeHtml(garageName)}</div>
+      <div style="font-size:12px;color:#6b7280">${REPLY_NOTE_SLOT}Thank you from ${escapeHtml(garageName)}</div>
       ${contactLine ? `<div style="font-size:12px;color:#6b7280;margin-top:4px">${contactLine}</div>` : ""}
     </div>
   </div>

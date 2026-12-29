@@ -156,6 +156,7 @@ export async function GET(request: NextRequest) {
         const res = await sendEmail({
           to: email!,
           organizationId: location.organization?.id,
+          locationId: location.id,
           subject: `How was your visit to ${garageName}?`,
           text:
             `Hi ${firstName},\n\n` +

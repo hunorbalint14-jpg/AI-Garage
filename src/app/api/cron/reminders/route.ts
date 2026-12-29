@@ -445,7 +445,7 @@ export async function GET(request: NextRequest) {
         const isEmail = channel === "email";
         const { subject, text, cta } = await compose(customer, batch, isEmail);
         const result = isEmail
-          ? await sendEmail({ to: customer.email!, organizationId: location.organization?.id, subject, text, cta })
+          ? await sendEmail({ to: customer.email!, organizationId: location.organization?.id, locationId: location.id, subject, text, cta })
           : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: text });
 
         // A row for each reminder in the message: that's what stops a repeat.
