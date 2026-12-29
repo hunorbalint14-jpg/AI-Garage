@@ -80,6 +80,9 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
   const accent = site.org.primaryColor;
   const primary = site.branches[0] ?? null;
   const multi = site.branches.length > 1;
+  const takesBookings = site.branches.some((b) => b.services.length > 0);
+  // A branch's own page books at that branch.
+  const bookHref = primary && !multi ? `/book?branch=${primary.slug}` : "/book";
   // De-dupe services across branches by name for the single grid; from-price =
   // cheapest across branches.
   const serviceMap = new Map<string, { name: string; price: number | null }>();
@@ -137,16 +140,18 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
       <section className="mx-auto max-w-4xl px-5 pb-14 pt-10 text-center sm:pt-16">
         <h1 className="text-3xl font-bold leading-tight sm:text-5xl">{site.org.name}</h1>
         <p className="mx-auto mt-3 max-w-xl text-base text-neutral-400 sm:text-lg">
-          {site.strapline ?? `MOTs, servicing and repairs${primary?.address ? ` — ${primary.address.split(",").pop()?.trim()}` : ""}. Book online in under a minute.`}
+          {site.strapline ?? `MOTs, servicing and repairs${primary?.address ? ` — ${primary.address.split(",").pop()?.trim()}` : ""}.${takesBookings ? " Book online in a few minutes." : ""}`}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/book"
-            className="rounded-lg px-6 py-3 text-base font-semibold"
-            style={{ backgroundColor: accent, color: onBrandColor(accent) }}
-          >
-            Book now
-          </Link>
+          {takesBookings && (
+            <Link
+              href={bookHref}
+              className="rounded-lg px-6 py-3 text-base font-semibold"
+              style={{ backgroundColor: accent, color: onBrandColor(accent) }}
+            >
+              Book now
+            </Link>
+          )}
           {site.org.phone && (
             <a
               href={phoneHref(site.org.phone)}
@@ -173,7 +178,7 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
             ))}
           </ul>
           <div className="mt-4">
-            <Link href="/book" className="text-sm font-semibold underline underline-offset-4">
+            <Link href={bookHref} className="text-sm font-semibold underline underline-offset-4">
               See live availability →
             </Link>
           </div>
@@ -205,6 +210,11 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
                 <p className="font-semibold">{b.name}</p>
                 {b.address && <p className="mt-1 text-neutral-400">{b.address}</p>}
                 <div className="mt-3 flex flex-wrap gap-3">
+                  {multi && b.services.length > 0 && (
+                    <Link href={`/book?branch=${b.slug}`} className="font-semibold underline underline-offset-4">
+                      Book here
+                    </Link>
+                  )}
                   {b.address && (
                     <a href={mapsHref(site.org.name, b.address)} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4">
                       Directions
@@ -272,15 +282,15 @@ export function MiniSitePage({ site }: { site: MiniSiteData }) {
       )}
 
       {/* Book CTA repeat + footer */}
-      <section className="mx-auto max-w-4xl px-5 pb-16 text-center">
+      {takesBookings && <section className="mx-auto max-w-4xl px-5 pb-16 text-center">
         <Link
-          href="/book"
+          href={bookHref}
           className="inline-block rounded-lg px-6 py-3 text-base font-semibold"
           style={{ backgroundColor: accent, color: onBrandColor(accent) }}
         >
           Book your visit online
         </Link>
-      </section>
+      </section>}
       <footer className="border-t border-neutral-900 py-6 text-center text-xs text-neutral-400">
         <div className="flex items-center justify-center gap-4">
           <span>{site.org.name}</span>

@@ -31,6 +31,8 @@ function typeLabel(t: string) {
   return t === "mot" ? "MOT" : t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+const dropped = () => ({ error: "The connection dropped. Refresh the page to see if the change was saved, then try again." });
+
 export function BookingCard({ booking, orgColor, garagePhone }: Props) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
@@ -57,7 +59,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await cancelCustomerBooking(booking.id);
+      const result = await cancelCustomerBooking(booking.id).catch(dropped);
       if ("error" in result) setError(result.error);
       else setCancelled("refundDue" in result ? { refundDue: result.refundDue } : {});
     });
@@ -67,7 +69,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     if (!newDateTime) return;
     setError(null);
     startTransition(async () => {
-      const result = await rescheduleCustomerBooking(booking.id, newDateTime);
+      const result = await rescheduleCustomerBooking(booking.id, newDateTime).catch(dropped);
       if ("error" in result) setError(result.error);
       else setMode("idle");
     });
@@ -215,7 +217,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
         </div>
       )}
 
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
     </div>
   );
 }

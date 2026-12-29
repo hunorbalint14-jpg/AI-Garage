@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { submitWidgetBooking } from "./actions";
 import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
-import type { WeeklyHours, SpecialHours } from "@/lib/business-hours";
+import { PhoneLink } from "@/components/phone-link";
 import { onBrandColor } from "@/lib/brand-color";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
@@ -36,14 +36,11 @@ type Prefill = {
 type Props = {
   orgColor: string;
   garageName: string;
+  garagePhone: string | null;
   // Branch picker drives the services list: each branch's active services keyed
   // by location id, plus the landing branch.
-  locations: { id: string; name: string; inspectionPlace: VisitPlace }[];
+  locations: { id: string; name: string; address: string | null; hours: string; inspectionPlace: VisitPlace }[];
   servicesByLocation: Record<string, Service[]>;
-  // Kept for prop-compat with the page (the header hours line uses them);
-  // the slot grid itself asks the server per branch.
-  weeklyByLocation: Record<string, WeeklyHours>;
-  specialByLocation: Record<string, SpecialHours[]>;
   defaultLocationId: string;
   privacyPolicyUrl?: string | null;
   prefill: Prefill;
@@ -59,7 +56,7 @@ type Props = {
 };
 
 const INPUT =
-  "w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
+  "min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-base text-white sm:text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
 
 function fmtGbp(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -70,16 +67,20 @@ function slotLong(v: string): string {
   return `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${v.slice(11, 16)}`;
 }
 
-const STEPS = ["Vehicle", "Service", "Time"] as const;
+const dateLong = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+const STEPS = ["Car", "Service", "Time"] as const;
+const BACK = "inline-flex min-h-11 items-center self-start text-sm text-gray-300 underline hover:text-white";
 
 function Stepper({ current }: { current: number }) {
   return (
-    <div className="flex items-center gap-2" aria-label={`Step ${current + 1} of 3`}>
+    <ol className="flex items-center gap-2" aria-label={`Step ${current + 1} of 3`}>
       {STEPS.map((label, i) => (
-        <div key={label} className="flex items-center gap-2">
+        <li key={label} aria-current={i === current ? "step" : undefined} className="flex items-center gap-2">
           {i > 0 && <span className="h-px w-5 bg-white/15 sm:w-8" aria-hidden />}
           <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
+            className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ${
               i < current
                 ? "text-green-400"
                 : i === current
@@ -90,15 +91,24 @@ function Stepper({ current }: { current: number }) {
             {i + 1} {label}
             {i < current ? " ✓" : ""}
           </span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
+  );
+}
+
+function StepHeading({ ref, children }: { ref: React.Ref<HTMLHeadingElement>; children: string }) {
+  return (
+    <h2 ref={ref} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-white outline-none">
+      {children}
+    </h2>
   );
 }
 
 export function BookingWidgetForm({
   orgColor,
   garageName,
+  garagePhone,
   locations,
   servicesByLocation,
   defaultLocationId,
@@ -115,7 +125,7 @@ export function BookingWidgetForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ paid: boolean } | null>(null);
-  const [step, setStep] = useState(0);
+  const [reached, setStep] = useState(0);
   const [locationId, setLocationId] = useState<string>(defaultLocationId);
   const services = useMemo(
     () => servicesByLocation[locationId] ?? [],
@@ -124,6 +134,26 @@ export function BookingWidgetForm({
   const [serviceId, setServiceId] = useState<string>(initialServiceId ?? "");
   // Naive "YYYY-MM-DDTHH:mm" from the slot grid — same shape the action expects.
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
+
+  // Each step is one entry in the browser's history, so Back goes to the step before.
+  // After a reload, Back can land on step 3 with nothing chosen.
+  const step = reached === 2 && !serviceId ? 1 : reached;
+  function goTo(next: number) {
+    for (let s = step + 1; s <= next; s++) window.history.pushState({ step: s }, "");
+    setStep(next);
+  }
+  useEffect(() => {
+    const onBack = (e: PopStateEvent) => setStep(e.state?.step ?? 0);
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+  // Take the keyboard and the screen to the start of the new step.
+  const headings = useRef<(HTMLHeadingElement | null)[]>([]);
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current !== step) headings.current[step]?.focus();
+    shown.current = step;
+  }, [step]);
 
   // Switching branch re-points the services list and resets service + slot
   // (availability differs per branch).
@@ -145,20 +175,14 @@ export function BookingWidgetForm({
     setLookupError(null);
     setVehicle(null);
     startLookup(async () => {
-      const result = await lookupRegistration(candidate);
+      const result = await lookupRegistration(candidate).catch(() => ({ found: false as const, error: undefined }));
       if (result.found) {
         setVehicle(result);
       } else {
-        setLookupError(result.error ?? null);
+        setLookupError(result.error ?? "We couldn't look up your car just now. You can still book.");
       }
     });
   }
-
-  const motDueDays = useMemo(() => {
-    if (!vehicle?.motExpiry) return null;
-    const due = new Date(`${vehicle.motExpiry}T00:00:00`);
-    return Math.ceil((due.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  }, [vehicle]);
 
   const selectedService = useMemo(
     () => services.find((s) => s.id === serviceId) ?? null,
@@ -166,7 +190,8 @@ export function BookingWidgetForm({
   );
   const forBuyer = selectedService?.pre_purchase ?? false;
   const hasReg = reg.replace(/\s+/g, "").length >= 2;
-  const branchPlace = locations.find((l) => l.id === locationId)?.inspectionPlace ?? "garage";
+  const branch = locations.find((l) => l.id === locationId);
+  const branchPlace = branch?.inspectionPlace ?? "garage";
   const visit = useVisit(locationId, forBuyer ? branchPlace : "garage");
   const total = visit.feeUnknown ? 0 : (selectedService?.price ?? 0) + visit.feePence / 100;
   const willPayNow = paymentsEnabled && visit.ready && total > 0;
@@ -177,7 +202,9 @@ export function BookingWidgetForm({
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await submitWidgetBooking(formData);
+      const result = await submitWidgetBooking(formData).catch(() => ({
+        error: "The connection dropped, so your booking may not have gone through. Check your email for a confirmation before you try again.",
+      }));
       if ("error" in result) {
         setError(result.error);
         // The fee may have changed since it was shown.
@@ -254,6 +281,7 @@ export function BookingWidgetForm({
       <div className="min-h-[300px]">
         {/* ── Step 1 · Vehicle ─────────────────────────────────────────── */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
+          <StepHeading ref={(el) => { headings.current[0] = el; }}>Your car</StepHeading>
           {prefill ? (
             <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300">
               Booking as{" "}
@@ -266,14 +294,15 @@ export function BookingWidgetForm({
               <a href="/login?next=/book" target="_top" className="font-semibold underline">
                 Sign in
               </a>{" "}
-              to skip filling these in.
+              to use your saved details.
             </p>
           )}
 
           {locations.length > 1 && (
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-300">Branch *</label>
+              <label htmlFor="booking-branch" className="text-xs font-semibold text-gray-300">Branch *</label>
               <select
+                id="booking-branch"
                 required
                 disabled={pending}
                 value={locationId}
@@ -286,17 +315,22 @@ export function BookingWidgetForm({
                   </option>
                 ))}
               </select>
+              {branch?.address && <p className="text-xs text-gray-300">{branch.address}</p>}
+              {branch && <p className="text-xs text-gray-400">Open {branch.hours}</p>}
             </div>
           )}
 
           {/* Reg first — least typing, instant "we know your car" trust signal */}
           <div className="flex flex-col gap-1">
             <label htmlFor="booking-reg" className="text-xs font-semibold text-gray-300">
-              {forBuyer ? "Registration of the car you want inspected *" : "Vehicle registration"}
+              {forBuyer ? "Registration of the car you want inspected *" : "Vehicle registration (optional)"}
             </label>
             <div className="flex gap-2">
               <input
                 id="booking-reg"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
                 placeholder="AB12 CDE"
                 value={reg}
                 onChange={(e) => {
@@ -318,11 +352,12 @@ export function BookingWidgetForm({
                 type="button"
                 onClick={runLookup}
                 disabled={pending || looking || reg.replace(/\s+/g, "").length < 2}
-                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 disabled:opacity-50"
+                className="min-h-11 shrink-0 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 disabled:opacity-50"
               >
                 {looking ? <AigSpinner /> : "Find my car"}
               </button>
             </div>
+            <div role="status">
             {vehicle && (
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="whitespace-nowrap rounded-[3px] border border-[#c9a435] bg-[#f4d35e] px-2 py-0.5 font-mono text-xs font-bold tracking-[0.06em] text-[#0e1014]">
@@ -334,14 +369,15 @@ export function BookingWidgetForm({
                 >
                   {vehicleDesc} ✓ DVLA
                 </span>
-                {vehicle.motExpiry && motDueDays !== null && (
+                {vehicle.motExpiry && (
                   <span className="text-xs text-gray-300">
-                    MOT due in {motDueDays < 0 ? "the past — book now" : `${motDueDays}d`}
+                    {vehicle.motExpiry < new Date().toLocaleDateString("en-CA") ? "MOT ran out on" : "MOT due"} {dateLong(vehicle.motExpiry)}
                   </span>
                 )}
               </div>
             )}
-            {lookupError && <p className="text-xs text-gray-400">{lookupError}</p>}
+            {lookupError && <p className="text-sm text-gray-300">{lookupError}</p>}
+            </div>
             {!forBuyer && services.some((s) => s.pre_purchase) && (
               <p className="text-xs text-gray-400">Buying a car and want it checked first? Enter that car&apos;s registration.</p>
             )}
@@ -349,8 +385,8 @@ export function BookingWidgetForm({
 
           <button
             type="button"
-            onClick={() => setStep(forBuyer && hasReg ? 2 : 1)}
-            className="mt-1 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+            onClick={() => goTo(forBuyer && hasReg ? 2 : 1)}
+            className="mt-1 min-h-11 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Continue →
@@ -359,15 +395,17 @@ export function BookingWidgetForm({
 
         {/* ── Step 2 · Service ─────────────────────────────────────────── */}
         <div className={step === 1 ? "flex flex-col gap-2" : "hidden"}>
+          <StepHeading ref={(el) => { headings.current[1] = el; }}>Choose a service</StepHeading>
           {services.length === 0 ? (
             <p className="py-6 text-center text-sm text-gray-400">
-              No services are bookable online right now — please call {garageName}.
+              No services can be booked online right now. Please call {garageName}
+              {garagePhone && <> on <PhoneLink phone={garagePhone} className="font-semibold text-white underline" /></>}.
             </p>
           ) : (
             [...new Set(services.map((s) => s.category))].map((cat) => (
               <div key={cat} className="flex flex-col gap-1.5">
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                <p className="mt-1 text-xs font-semibold text-gray-400">
+                  {cat === "mot" ? "MOT" : cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </p>
                 {services
                   .filter((s) => s.category === cat)
@@ -381,10 +419,11 @@ export function BookingWidgetForm({
                           setServiceId(s.id);
                           setScheduledAt(null);
                           // An inspection needs the car's registration first.
-                          setStep(s.pre_purchase && !hasReg ? 0 : 2);
+                          if (s.pre_purchase && !hasReg) window.history.back();
+                          else goTo(2);
                         }}
                         aria-pressed={active}
-                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/10"
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/10"
                         style={
                           active
                             ? { borderColor: "currentColor", backgroundColor: `${orgColor}30` }
@@ -408,8 +447,8 @@ export function BookingWidgetForm({
           )}
           <button
             type="button"
-            onClick={() => setStep(0)}
-            className="mt-1 self-start text-xs text-gray-400 underline hover:text-white"
+            onClick={() => window.history.back()}
+            className={BACK}
           >
             ← Back
           </button>
@@ -417,6 +456,24 @@ export function BookingWidgetForm({
 
         {/* ── Step 3 · Time (+ contact for signed-out visitors) ────────── */}
         <div className={step === 2 ? "flex flex-col gap-4" : "hidden"}>
+          <StepHeading ref={(el) => { headings.current[2] = el; }}>Choose a time</StepHeading>
+          {selectedService && (
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">
+              <p className="flex justify-between gap-3 font-semibold text-white">
+                <span>{selectedService.name}</span>
+                <span>{selectedService.price ? fmtGbp(selectedService.price) : "Quote on arrival"}</span>
+              </p>
+              {hasReg && (
+                <p className="text-gray-300">
+                  <span className="font-mono">{vehicle?.registration ?? reg.trim()}</span>
+                  {vehicle && vehicleDesc !== vehicle.registration && `, ${vehicleDesc}`}
+                </p>
+              )}
+              {!visit.visit && locations.length > 1 && branch && (
+                <p className="text-gray-300">{[branch.name, branch.address].filter(Boolean).join(", ")}</p>
+              )}
+            </div>
+          )}
           <VisitFields
             state={visit}
             disabled={pending}
@@ -445,10 +502,12 @@ export function BookingWidgetForm({
 
           {!lockContact && (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-300">Full name *</label>
+                  <label htmlFor="booking-name" className="text-xs font-semibold text-gray-300">Full name *</label>
                   <input
+                    id="booking-name"
+                    autoComplete="name"
                     name="fullName"
                     required
                     defaultValue={prefill?.fullName ?? ""}
@@ -458,8 +517,10 @@ export function BookingWidgetForm({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-300">Email *</label>
+                  <label htmlFor="booking-email" className="text-xs font-semibold text-gray-300">Email *</label>
                   <input
+                    id="booking-email"
+                    autoComplete="email"
                     name="email"
                     type="email"
                     required
@@ -471,8 +532,10 @@ export function BookingWidgetForm({
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-300">Phone</label>
+                <label htmlFor="booking-phone" className="text-xs font-semibold text-gray-300">Phone (optional)</label>
                 <input
+                  id="booking-phone"
+                  autoComplete="tel"
                   name="phone"
                   type="tel"
                   defaultValue={prefill?.phone ?? ""}
@@ -492,8 +555,9 @@ export function BookingWidgetForm({
           )}
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-300">Notes</label>
+            <label htmlFor="booking-notes" className="text-xs font-semibold text-gray-300">Notes (optional)</label>
             <textarea
+              id="booking-notes"
               name="notes"
               rows={2}
               placeholder="Anything we should know? e.g. 'grinding noise from front brakes'"
@@ -560,14 +624,14 @@ export function BookingWidgetForm({
 
           {/* Server rejections (e.g. a slot taken in a race) land here, right
               by the grid, instead of a paragraph-long scolding. */}
-          {error && <p className="text-sm font-medium text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm font-medium text-red-400">{error}</p>}
 
           {/* The CTA always repeats the choice — never a generic "Request
               appointment"; disabled until a slot is picked. */}
           <button
             type="submit"
             disabled={pending || !scheduledAt || !serviceId || (forBuyer && !hasReg) || !visit.ready}
-            className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
@@ -586,8 +650,8 @@ export function BookingWidgetForm({
 
           <button
             type="button"
-            onClick={() => setStep(1)}
-            className="self-start text-xs text-gray-400 underline hover:text-white"
+            onClick={() => window.history.back()}
+            className={BACK}
           >
             ← Back
           </button>
