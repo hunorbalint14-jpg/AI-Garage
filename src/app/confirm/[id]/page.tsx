@@ -3,6 +3,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { visitAddressLine } from "@/lib/visits";
 import { ConfirmButtons } from "./confirm-buttons";
 import { onBrandColor } from "@/lib/brand-color";
+import { getCurrentTenant } from "@/lib/tenant-data";
+import { addressOneLine, garageLabel } from "@/lib/garage-identity";
+import { PhoneLink } from "@/components/phone-link";
 
 export const metadata = { title: "Confirm your booking" };
 
@@ -33,12 +36,17 @@ export default async function ConfirmBookingPage({
   const verify = await verifyBookingConfirmAccess(id, t ?? null);
 
   if (!verify.ok) {
+    const tenant = await getCurrentTenant();
+    const { data: org } = tenant
+      ? await createAdminClient().from("organizations").select("phone").eq("id", tenant.organization.id).maybeSingle()
+      : { data: null };
     return (
       <Shell accent="#22c55e">
         <h1 className="text-lg font-semibold text-white">Link unavailable</h1>
         <p className="mt-2 text-sm text-gray-300">
           This confirmation link is invalid, or the booking has already taken place or changed.
-          If you need to check your appointment, please contact the garage directly.
+          To check your appointment,{" "}
+          {org?.phone ? <>call {tenant!.organization.name} on <PhoneLink phone={org.phone} /></> : "please contact the garage"}.
         </p>
       </Shell>
     );
@@ -49,7 +57,7 @@ export default async function ConfirmBookingPage({
   const [{ data: locationData }, { data: vehicleData }] = await Promise.all([
     admin
       .from("locations")
-      .select("name, organization:organizations!organization_id(name, primary_color, logo_url)")
+      .select("name, address, organization:organizations!organization_id(name, primary_color, logo_url)")
       .eq("id", booking.location_id)
       .maybeSingle(),
     booking.vehicle_id
@@ -57,7 +65,7 @@ export default async function ConfirmBookingPage({
       : Promise.resolve({ data: null }),
   ]);
 
-  const location = locationData as { name: string; organization: OrgBrand | null } | null;
+  const location = locationData as { name: string; address: string | null; organization: OrgBrand | null } | null;
   const vehicle = vehicleData as { registration: string; make: string | null; model: string | null } | null;
   const org = location?.organization;
   const garageName = org?.name ?? location?.name ?? "the garage";
@@ -96,6 +104,15 @@ export default async function ConfirmBookingPage({
           <dt className="text-gray-400">When</dt>
           <dd className="text-right font-medium text-white">{when}</dd>
         </div>
+        {!booking.visit_postcode && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-gray-400">Where</dt>
+            <dd className="text-right font-medium text-white">
+              {garageLabel({ orgName: garageName, locationName: location?.name })}
+              {location?.address && <span className="block font-normal text-gray-300">{addressOneLine(location.address)}</span>}
+            </dd>
+          </div>
+        )}
         {booking.visit_postcode && (
           <div className="flex justify-between gap-4">
             <dt className="shrink-0 text-gray-400">We&apos;ll come to</dt>

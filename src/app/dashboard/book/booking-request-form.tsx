@@ -6,6 +6,7 @@ import { BuyerAgreement } from "@/components/buyer-agreement";
 import { SlotPicker } from "@/components/slot-picker";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import { requestBooking } from "./actions";
+import { slotLabel } from "@/lib/business-hours";
 import { onBrandColor } from "@/lib/brand-color";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
@@ -32,7 +33,7 @@ type Props = {
   vehicles: Vehicle[];
   // Branch picker drives the services list: each branch's active services keyed
   // by location id, plus the landing branch.
-  locations: { id: string; name: string; inspectionPlace: VisitPlace }[];
+  locations: { id: string; name: string; address: string | null; inspectionPlace: VisitPlace }[];
   servicesByLocation: Record<string, Service[]>;
   defaultLocationId: string;
   defaultVehicleId: string;
@@ -86,7 +87,8 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
   const walkInPence = selectedService?.price ? Math.round(selectedService.price * 100) : 0;
   // Coverage (covered → £0, discount → member price) wins over the walk-in price.
   const chargePence = coverage ? coverage.chargePence : walkInPence;
-  const branchPlace = locations.find((l) => l.id === locationId)?.inspectionPlace ?? "garage";
+  const branch = locations.find((l) => l.id === locationId);
+  const branchPlace = branch?.inspectionPlace ?? "garage";
   const visit = useVisit(locationId, forBuyer ? branchPlace : "garage");
   const totalPence = visit.feeUnknown ? 0 : chargePence + visit.feePence;
   const willPayNow = paymentsEnabled && visit.ready && totalPence > 0;
@@ -117,10 +119,13 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
   if (success) {
     return (
       <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-8 text-center">
-        <p className="text-lg font-semibold text-green-400">Booking request sent!</p>
+        <h2 ref={(el) => el?.focus()} tabIndex={-1} className="text-lg font-semibold text-green-400 outline-none">Booking confirmed</h2>
+        <p className="mt-2 text-sm text-gray-200">
+          {selectedService?.name}, {appointment && slotLabel(appointment)}
+          {!visit.visit && branch && <span className="block">{[branch.name, branch.address].filter(Boolean).join(", ")}</span>}
+        </p>
         <p className="mt-2 text-sm text-gray-400">
-          We&apos;ve received your request and will confirm your appointment shortly.
-          You should receive a confirmation shortly.
+          {visit.feeUnknown && "We'll be in touch to confirm the call-out fee. "}We&apos;ve emailed you the details.
         </p>
         <button
           type="button"
@@ -150,6 +155,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}
           </select>
+          {branch?.address && <p className="text-sm text-gray-300">{branch.address}</p>}
         </div>
       ) : (
         <input type="hidden" name="locationId" value={locationId} />
@@ -299,7 +305,7 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
             </p>
           )}
           <p className="text-xs text-gray-400 mt-0.5">
-            Secure card payment via Stripe. Your booking is held once payment succeeds.
+            Secure card payment via Stripe. We hold your time for 30 minutes while you pay.
           </p>
         </div>
       )}
@@ -315,12 +321,12 @@ export function BookingRequestForm({ vehicles, locations, servicesByLocation, de
         {pending
           ? willPayNow
             ? "Redirecting to payment…"
-            : "Submitting…"
+            : "Booking…"
           : !appointment
           ? "Pick a time"
           : willPayNow
-          ? `Pay ${fmtGbp(totalPence / 100)} and book`
-          : "Request appointment"}
+          ? `Pay ${fmtGbp(totalPence / 100)} — ${slotLabel(appointment)}`
+          : `Confirm — ${slotLabel(appointment)}`}
       </button>
     </form>
   );

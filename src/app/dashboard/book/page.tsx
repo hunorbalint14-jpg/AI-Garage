@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedActiveServices } from "@/lib/location-cache";
 import { parseVisitSettings } from "@/lib/visits";
+import { addressOneLine } from "@/lib/garage-identity";
 import { AnimatedBackground } from "@/components/animated-background";
 import { CustomerSignOutButton } from "../sign-out-button";
 import { BookingRequestForm, type ServiceCoverage } from "./booking-request-form";
@@ -72,12 +73,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
   const { data: branchData } = await admin
     .from("locations")
-    .select("id, name, inspection_visits")
+    .select("id, name, address, inspection_visits")
     .eq("organization_id", location.organization.id)
     .order("name");
-  const locations = ((branchData ?? []) as { id: string; name: string; inspection_visits: unknown }[]).map((l) => ({
+  const locations = ((branchData ?? []) as { id: string; name: string; address: string | null; inspection_visits: unknown }[]).map((l) => ({
     id: l.id,
     name: l.name,
+    address: addressOneLine(l.address),
     inspectionPlace: parseVisitSettings(l.inspection_visits).place,
   }));
 
@@ -161,9 +163,9 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           <a href="/dashboard" className="text-sm text-gray-400 hover:text-white transition-colors">
             ← Back to dashboard
           </a>
-          <h1 className="mt-3 text-2xl font-bold">Request an appointment</h1>
+          <h1 className="mt-3 text-2xl font-bold">Book an appointment</h1>
           <p className="mt-1 text-sm text-gray-400">
-            Tell {orgName} when you&apos;d like to come in and they&apos;ll confirm your booking.
+            Choose a time at {orgName}. Your booking is confirmed straight away.
           </p>
         </div>
 
