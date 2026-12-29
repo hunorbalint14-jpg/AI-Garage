@@ -78,6 +78,7 @@ describe("paragraphsToHtml", () => {
     expect(out).toContain('<a href="https://y.test"');
     expect(out).toContain('<a href="https://z.test"');
     expect(paragraphsToHtml("<https://x.test>")).toContain('<a href="https://x.test"');
+    expect(paragraphsToHtml('https://x.test/"onmouseover="alert(1)')).toContain('<a href="https://x.test/" style');
   });
 });
 

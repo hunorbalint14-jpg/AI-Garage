@@ -21,10 +21,7 @@ export const ACCENT_DEFAULT = "#22c55e";
 const FONT_DISPLAY = "'Space Grotesk','Segoe UI',Helvetica,Arial,sans-serif";
 
 function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function escAttr(s: string): string {
-  return esc(s).replace(/"/g, "&quot;");
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 // A garage's dark colour can't be read as text on our dark background.
 function accentText(accent: string): string {
@@ -33,7 +30,7 @@ function accentText(accent: string): string {
 // Web addresses in escaped text, without the full stop or bracket that follows them.
 function linkify(escaped: string): string {
   return escaped.replace(
-    /https?:\/\/[^\s<"]+?(?=[.,;:!?)]*(?:\s|$|<|"|&[lg]t;))/g,
+    /https?:\/\/[^\s<"]+?(?=[.,;:!?)]*(?:\s|$|<|&(?:lt|gt|quot);))/g,
     (url) => `<a href="${url}" style="color:${TEXT};text-decoration:underline;word-break:break-word">${url}</a>`,
   );
 }
@@ -41,7 +38,7 @@ function linkify(escaped: string): string {
 // Accent CTA button (table-based for Outlook).
 export function emailButton(cta: EmailCta, accent: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0"><tr><td style="border-radius:10px;background:${accent}">
-    <a href="${escAttr(cta.url)}" style="display:inline-block;padding:13px 26px;font-family:${FONT_DISPLAY};font-size:15px;font-weight:600;color:${onBrandColor(accent)};text-decoration:none;border-radius:10px">${esc(cta.label)} →</a>
+    <a href="${esc(cta.url)}" style="display:inline-block;padding:13px 26px;font-family:${FONT_DISPLAY};font-size:15px;font-weight:600;color:${onBrandColor(accent)};text-decoration:none;border-radius:10px">${esc(cta.label)} →</a>
   </td></tr></table>`;
 }
 
@@ -71,7 +68,7 @@ export function emailSteps(steps: EmailStep[], accent: string): string {
         ? `<div style="margin:3px 0 0;font-family:${FONT_DISPLAY};font-size:14px;line-height:1.55;color:${MUTED}">${esc(s.detail)}</div>`
         : "";
       const link = s.cta
-        ? `<div style="margin-top:6px"><a href="${escAttr(s.cta.url)}" style="font-family:${FONT_DISPLAY};font-size:14px;font-weight:600;color:${accentText(accent)};text-decoration:underline">${esc(s.cta.label)} →</a></div>`
+        ? `<div style="margin-top:6px"><a href="${esc(s.cta.url)}" style="font-family:${FONT_DISPLAY};font-size:14px;font-weight:600;color:${accentText(accent)};text-decoration:underline">${esc(s.cta.label)} →</a></div>`
         : "";
       return `<tr>
       <td width="34" valign="top" style="padding:10px 0">
@@ -89,7 +86,7 @@ export function emailSteps(steps: EmailStep[], accent: string): string {
 
 // An inline accent text link (with a → affordance) for use inside the body.
 export function emailLink(label: string, url: string, accent: string): string {
-  return `<a href="${escAttr(url)}" style="font-family:${FONT_DISPLAY};font-size:14px;font-weight:600;color:${accentText(accent)};text-decoration:underline">${esc(label)} →</a>`;
+  return `<a href="${esc(url)}" style="font-family:${FONT_DISPLAY};font-size:14px;font-weight:600;color:${accentText(accent)};text-decoration:underline">${esc(label)} →</a>`;
 }
 
 // A section label (e.g. "Get started", "Your plan") to
@@ -169,7 +166,7 @@ export function renderEmail(opts: RenderEmailOpts): string {
   // The logo on white, because many are dark, next to the name, because some are white. Our own logo has its own background.
   const chip = opts.logoUrl?.startsWith(`${opts.publicOrigin}/brand/`) ? "" : "background:#ffffff;border-radius:8px;padding:6px 8px";
   const logo = opts.logoUrl
-    ? `<td style="padding-right:12px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="${chip}"><img src="${escAttr(opts.logoUrl)}" alt="" height="28" style="display:block;height:28px;max-width:160px;width:auto;border:0"></td></tr></table></td>`
+    ? `<td style="padding-right:12px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="${chip}"><img src="${esc(opts.logoUrl)}" alt="" height="28" style="display:block;height:28px;max-width:160px;width:auto;border:0"></td></tr></table></td>`
     : "";
   const brandMark = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${logo}<td style="font-family:${FONT_DISPLAY};font-size:17px;font-weight:700;letter-spacing:-0.01em;color:${TEXT}">${brand}</td></tr></table>`;
 
@@ -185,7 +182,7 @@ export function renderEmail(opts: RenderEmailOpts): string {
     ? `<p style="margin:0 0 10px;font-family:${FONT_DISPLAY};font-size:13px;line-height:1.6;color:${MUTED}">${linkify(esc(opts.footerNote)).replace(/\n/g, "<br>")}</p>`
     : "";
   const unsubscribe = opts.unsubscribeUrl
-    ? `<p style="margin:0 0 10px;font-family:${FONT_DISPLAY};font-size:13px;line-height:1.6;color:${MUTED}">Don't want messages like this? <a href="${escAttr(opts.unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a></p>`
+    ? `<p style="margin:0 0 10px;font-family:${FONT_DISPLAY};font-size:13px;line-height:1.6;color:${MUTED}">Don't want messages like this? <a href="${esc(opts.unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a></p>`
     : "";
   const preheader = opts.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(opts.preheader)}</div>`
@@ -205,7 +202,7 @@ ${preheader}
         ${badge}${heading}${opts.bodyHtml}${details}${cta}
       </td></tr>
       <tr><td style="background:${CARD};border:1px solid ${BORDER};border-top:1px solid ${BORDER};border-radius:0 0 16px 16px;padding:20px 28px">
-        ${footerNote}${unsubscribe}<p style="margin:0;font-family:${FONT_DISPLAY};font-size:12px;color:${MUTED}">Sent via AI Garage · <a href="${escAttr(opts.publicOrigin)}" style="color:${MUTED};text-decoration:underline">ai-garage.co.uk</a></p>
+        ${footerNote}${unsubscribe}<p style="margin:0;font-family:${FONT_DISPLAY};font-size:12px;color:${MUTED}">Sent via AI Garage · <a href="${esc(opts.publicOrigin)}" style="color:${MUTED};text-decoration:underline">ai-garage.co.uk</a></p>
       </td></tr>
     </table>
     <!--[if mso]></td></tr></table><![endif]-->
