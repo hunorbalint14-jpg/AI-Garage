@@ -99,7 +99,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     ? "bg-red-600 text-white hover:bg-red-500"
                     : onStaffPage
                       ? "bg-ws-amber text-ws-rail hover:bg-ws-amber/85"
-                      : "bg-green-600 text-white hover:bg-green-500"
+                      : "bg-green-500 text-black hover:bg-green-400"
                 }`}
               >
                 {options.confirmLabel ?? "Confirm"}

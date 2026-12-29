@@ -4,6 +4,8 @@
 // rules and @font-face web fonts), with web-safe fallbacks for the design's
 // Space Grotesk / JetBrains Mono type.
 
+import { onBrandColor } from "@/lib/brand-color";
+
 export type EmailCta = { url: string; label: string };
 export type EmailDetailRow = { label: string; value: string };
 
@@ -27,21 +29,10 @@ function escAttr(s: string): string {
   return esc(s).replace(/"/g, "&quot;");
 }
 
-// Black or white text for legibility on a given accent background.
-function onAccent(hex: string): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#0b0d11";
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) & 255,
-    g = (n >> 8) & 255,
-    b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#0b0d11" : "#ffffff";
-}
-
 // Accent CTA button (table-based for Outlook).
 export function emailButton(cta: EmailCta, accent: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0"><tr><td style="border-radius:10px;background:${accent}">
-    <a href="${escAttr(cta.url)}" style="display:inline-block;padding:13px 26px;font-family:${FONT_DISPLAY};font-size:15px;font-weight:600;color:${onAccent(accent)};text-decoration:none;border-radius:10px">${esc(cta.label)} →</a>
+    <a href="${escAttr(cta.url)}" style="display:inline-block;padding:13px 26px;font-family:${FONT_DISPLAY};font-size:15px;font-weight:600;color:${onBrandColor(accent)};text-decoration:none;border-radius:10px">${esc(cta.label)} →</a>
   </td></tr></table>`;
 }
 
@@ -75,7 +66,7 @@ export function emailSteps(steps: EmailStep[], accent: string): string {
         : "";
       return `<tr>
       <td width="34" valign="top" style="padding:10px 0">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="26" height="26" align="center" style="width:26px;height:26px;border-radius:999px;background:${accent};font-family:${FONT_MONO};font-size:13px;font-weight:700;color:${onAccent(accent)};text-align:center;line-height:26px">${i + 1}</td></tr></table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="26" height="26" align="center" style="width:26px;height:26px;border-radius:999px;background:${accent};font-family:${FONT_MONO};font-size:13px;font-weight:700;color:${onBrandColor(accent)};text-align:center;line-height:26px">${i + 1}</td></tr></table>
       </td>
       <td valign="top" style="padding:10px 0 10px 12px">
         <div style="font-family:${FONT_DISPLAY};font-size:15px;font-weight:600;color:${TEXT}">${esc(s.title)}</div>
@@ -158,7 +149,7 @@ export function renderEmail(opts: RenderEmailOpts): string {
     : `<span style="font-family:${FONT_DISPLAY};font-size:17px;font-weight:700;letter-spacing:-0.01em;color:${TEXT}">${brand}</span>`;
 
   const badge = opts.badge
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr><td style="background:${accent};border-radius:999px;padding:5px 12px;font-family:${FONT_MONO};font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${onAccent(accent)}">${esc(opts.badge)}</td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr><td style="background:${accent};border-radius:999px;padding:5px 12px;font-family:${FONT_MONO};font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${onBrandColor(accent)}">${esc(opts.badge)}</td></tr></table>`
     : "";
   const heading = opts.heading
     ? `<h1 style="margin:0 0 14px;font-family:${FONT_DISPLAY};font-size:23px;line-height:1.25;font-weight:700;color:${TEXT}">${esc(opts.heading)}</h1>`

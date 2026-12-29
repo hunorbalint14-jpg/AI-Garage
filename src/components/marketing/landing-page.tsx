@@ -431,7 +431,7 @@ function QuoteMock() {
             </div>
           ))}
         </div>
-        <div className="mt-4 rounded-xl bg-green-600 py-2.5 text-center text-sm font-semibold">
+        <div className="mt-4 rounded-xl bg-green-500 py-2.5 text-center text-sm font-semibold text-black">
           Approve 2 items · {gbp(21000)}
         </div>
       </div>
@@ -465,7 +465,7 @@ export function MarketingLandingPage() {
           </Link>
           <Link
             href="/signup"
-            className="whitespace-nowrap rounded-lg bg-green-600 px-4 py-2 text-sm font-medium hover:bg-green-500 transition-colors"
+            className="whitespace-nowrap rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-black hover:bg-green-400 transition-colors"
           >
             Get started free
           </Link>
@@ -491,7 +491,7 @@ export function MarketingLandingPage() {
         </p>
 
         <div className="animate-fade-in-up mt-10 flex flex-wrap justify-center gap-4" style={{ animationDelay: "0.3s", animationFillMode: "both" }}>
-          <Link href="/signup" className="rounded-xl bg-green-600 px-8 py-3.5 text-base font-semibold hover:bg-green-500 transition-colors shadow-lg shadow-green-900/50">
+          <Link href="/signup" className="rounded-xl bg-green-500 px-8 py-3.5 text-base font-semibold text-black hover:bg-green-400 transition-colors shadow-lg shadow-green-900/50">
             Get started free
           </Link>
           <a href="#features" className="rounded-xl border border-white/10 bg-white/5 px-8 py-3.5 text-base font-semibold hover:bg-white/10 transition-colors backdrop-blur-sm">
@@ -683,7 +683,7 @@ export function MarketingLandingPage() {
                   <Link
                     href="/signup"
                     className={`mt-7 rounded-xl px-6 py-3 text-center text-sm font-semibold transition-colors ${
-                      featured ? "bg-green-600 hover:bg-green-500" : "border border-white/10 bg-white/5 hover:bg-white/10"
+                      featured ? "bg-green-500 text-black hover:bg-green-400" : "border border-white/10 bg-white/5 hover:bg-white/10"
                     }`}
                   >
                     {t.monthlyPence === 0 ? "Get started free" : "Start free, upgrade in-app"}
@@ -705,7 +705,7 @@ export function MarketingLandingPage() {
           <p className="mx-auto mt-4 max-w-md text-gray-300">
             Set up on the free plan today. Upgrade when you want the follow-up on autopilot or another branch.
           </p>
-          <Link href="/signup" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-green-600 px-10 py-4 text-base font-semibold hover:bg-green-500 transition-colors shadow-lg shadow-green-900/50">
+          <Link href="/signup" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-green-500 px-10 py-4 text-base font-semibold text-black hover:bg-green-400 transition-colors shadow-lg shadow-green-900/50">
             Get started free <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
