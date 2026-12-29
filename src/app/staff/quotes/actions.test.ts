@@ -110,7 +110,7 @@ describe("reviseQuote", () => {
   it("requires at least one channel", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ quotes_send: true }));
     const res = await reviseQuote({ ...validArgs, channels: [] });
-    expect(res).toEqual({ error: "Select at least one channel to notify the customer." });
+    expect(res).toEqual({ error: "Choose how to tell the customer." });
   });
 
   it("requires at least one line item", async () => {
@@ -169,7 +169,7 @@ describe("sendManualReminder", () => {
 
   it("requires at least one channel", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ quotes_send: true }));
-    expect(await sendManualReminder({ quoteId: "q", channels: [] })).toEqual({ error: "Select at least one channel." });
+    expect(await sendManualReminder({ quoteId: "q", channels: [] })).toEqual({ error: "Choose how to tell the customer." });
   });
 });
 

@@ -10,8 +10,8 @@ import { Search } from "lucide-react";
 
 const TYPES = [
   { value: "", label: "All types" },
-  { value: "standalone", label: "Pre-job" },
-  { value: "job", label: "DVI" },
+  { value: "standalone", label: "Before a job" },
+  { value: "job", label: "Extra work on a job" },
 ];
 
 export function QuoteFilters({
@@ -50,6 +50,8 @@ export function QuoteFilters({
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ws-text-3" />
           <input
+            type="search"
+            aria-label="Search quotes by title, customer or registration"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Title, customer, registration…"
