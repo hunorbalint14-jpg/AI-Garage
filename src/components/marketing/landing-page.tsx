@@ -408,10 +408,10 @@ function QuoteMock() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-xs font-bold">SM</div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Smith Motors</p>
-            <p className="truncate text-xs text-gray-500">Kings Road branch · AB12 CDE</p>
+            <p className="truncate text-xs text-gray-400">Kings Road branch · AB12 CDE</p>
           </div>
         </div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Health check results</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Health check results</p>
         <div className="space-y-2">
           {items.map((it) => (
             <div key={it.name} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
@@ -419,7 +419,7 @@ function QuoteMock() {
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${it.tone}`} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium leading-tight">{it.name}</p>
-                  <p className="mt-0.5 text-xs text-gray-500">{it.note}</p>
+                  <p className="mt-0.5 text-xs text-gray-400">{it.note}</p>
                 </div>
                 {it.price !== null && <p className="text-sm font-semibold">{gbp(it.price)}</p>}
               </div>
@@ -498,7 +498,7 @@ export function MarketingLandingPage() {
             See every feature
           </a>
         </div>
-        <p className="animate-fade-in mt-4 text-sm text-gray-500" style={{ animationDelay: "0.4s", animationFillMode: "both" }}>
+        <p className="animate-fade-in mt-4 text-sm text-gray-400" style={{ animationDelay: "0.4s", animationFillMode: "both" }}>
           Free Starter plan · No card needed · Bring your data from your old system
         </p>
 
@@ -507,13 +507,13 @@ export function MarketingLandingPage() {
           <ol className="grid grid-cols-3 gap-3 sm:grid-cols-6">
             {JOURNEY.map(({ icon: Icon, label }, i) => (
               <li key={label} className="relative flex flex-col items-center gap-2 rounded-2xl border border-white/5 bg-white/[0.03] px-2 py-4 backdrop-blur-sm">
-                <span className="absolute left-3 top-2 text-[10px] font-semibold text-gray-600">{i + 1}</span>
+                <span className="absolute left-3 top-2 text-[10px] font-semibold text-gray-400">{i + 1}</span>
                 <Icon className="h-5 w-5 text-green-400" />
                 <span className="text-xs font-medium text-gray-300">{label}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-sm text-gray-500">Every visit flows from booking to paid in one system. Nobody re-types anything.</p>
+          <p className="mt-4 text-sm text-gray-400">Every visit flows from booking to paid in one system. Nobody re-types anything.</p>
         </div>
       </section>
 
@@ -656,7 +656,7 @@ export function MarketingLandingPage() {
                     <span className="text-4xl font-extrabold">{t.monthlyPence === 0 ? "Free" : gbp(t.monthlyPence)}</span>
                     {t.monthlyPence > 0 && <span className="text-sm text-gray-400">/month</span>}
                   </p>
-                  <p className="mt-1 h-5 text-xs text-gray-500">
+                  <p className="mt-1 h-5 text-xs text-gray-400">
                     {t.annualPence > 0 ? `or ${gbp(t.annualPence)}/year — two months free` : "Free for as long as you like"}
                   </p>
                   <dl className="mt-6 space-y-2 border-y border-white/5 py-4 text-sm">
@@ -692,7 +692,7 @@ export function MarketingLandingPage() {
               );
             })}
           </div>
-          <p className="mt-6 text-center text-xs text-gray-500">
+          <p className="mt-6 text-center text-xs text-gray-400">
             Card payments go straight to your own Stripe account. The platform fee applies to customer payments taken through AI Garage, alongside Stripe&apos;s own processing fees.
           </p>
         </div>
@@ -712,7 +712,7 @@ export function MarketingLandingPage() {
       </section>
 
       <footer className="relative z-10 border-t border-white/5 px-4 sm:px-6 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-gray-600 sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-gray-400 sm:flex-row">
           <p>© {new Date().getFullYear()} AI Garage · Built for UK garages</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-gray-300 transition-colors">Privacy</Link>

@@ -134,7 +134,7 @@ export default async function StatusPage() {
         <div className="mb-9 flex items-center gap-3">
           <div className="text-[17px] font-bold leading-tight">
             AI Garage
-            <span className="block text-[11px] font-medium text-[#5a6170]">System status</span>
+            <span className="block text-[11px] font-medium text-[#9aa1ad]">System status</span>
           </div>
         </div>
 
@@ -146,7 +146,7 @@ export default async function StatusPage() {
           </div>
         </div>
 
-        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#5a6170]">Active incidents</h2>
+        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">Active incidents</h2>
         {unavailable ? (
           <div className="mb-9 flex items-center gap-2.5 rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-4 text-sm text-[#9aa1ad]">
             <span className="h-2 w-2 rounded-full bg-[#9aa1ad]" />
@@ -172,7 +172,7 @@ export default async function StatusPage() {
                       {tone === "bad" ? "Major" : "Minor"}
                     </span>
                   </div>
-                  <div className="mb-3 font-mono text-xs text-[#5a6170]">
+                  <div className="mb-3 font-mono text-xs text-[#9aa1ad]">
                     Started {ukDateTime(inc.started_at)}
                     {inc.components.length > 0 && <> · Affects {inc.components.join(", ")}</>}
                   </div>
@@ -180,7 +180,7 @@ export default async function StatusPage() {
                     <div key={i} className="grid grid-cols-[108px_1fr] gap-3.5 border-t border-[#23272f] py-2.5">
                       <div>
                         <div className={`text-[11px] font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
-                        <div className="mt-0.5 font-mono text-[11px] text-[#5a6170]">{ukTime(u.created_at)}</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-[#9aa1ad]">{ukTime(u.created_at)}</div>
                       </div>
                       <div className="text-[13.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
                     </div>
@@ -191,7 +191,7 @@ export default async function StatusPage() {
           </div>
         )}
 
-        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#5a6170]">Current status</h2>
+        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">Current status</h2>
         {!unavailable && summary.unmapped && (
           <p className="mb-3 text-[13px] text-[#9aa1ad]">
             We&apos;re still confirming which services an active incident affects — see Active incidents above.
@@ -216,7 +216,7 @@ export default async function StatusPage() {
           })}
         </div>
 
-        <h2 className="mb-3 mt-10 text-[13px] font-semibold uppercase tracking-wide text-[#5a6170]">
+        <h2 className="mb-3 mt-10 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">
           Past incidents <span className="font-normal normal-case tracking-normal">· last {PAST_INCIDENT_DAYS} days</span>
         </h2>
         {pastError ? (
@@ -247,10 +247,10 @@ export default async function StatusPage() {
                           <span className="rounded border border-[#2a5a3a] bg-[#13301f] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#5fdd9d]">
                             Resolved
                           </span>
-                          <span className="ml-auto font-mono text-[11px] text-[#5a6170] group-open:hidden">
+                          <span className="ml-auto font-mono text-[11px] text-[#9aa1ad] group-open:hidden">
                             {inc.updates.length > 0 ? `${inc.updates.length} update${inc.updates.length === 1 ? "" : "s"} ▾` : ""}
                           </span>
-                          <span className="basis-full font-mono text-xs text-[#5a6170]">
+                          <span className="basis-full font-mono text-xs text-[#9aa1ad]">
                             {incidentWindow(inc.started_at, inc.resolved_at)} · lasted {incidentDuration(inc.started_at, inc.resolved_at)}
                             {inc.components.length > 0 && <> · Affected {inc.components.join(", ")}</>}
                           </span>
@@ -261,7 +261,7 @@ export default async function StatusPage() {
                               <div key={i} className="grid grid-cols-[108px_1fr] gap-3.5 border-t border-[#23272f] py-2.5">
                                 <div>
                                   <div className={`text-[11px] font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
-                                  <div className="mt-0.5 font-mono text-[11px] text-[#5a6170]">{ukDayTime(u.created_at)}</div>
+                                  <div className="mt-0.5 font-mono text-[11px] text-[#9aa1ad]">{ukDayTime(u.created_at)}</div>
                                 </div>
                                 <div className="text-[13.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
                               </div>
@@ -277,7 +277,7 @@ export default async function StatusPage() {
           </div>
         )}
 
-        <div className="mt-12 border-t border-[#23272f] pt-6 text-xs text-[#5a6170]">
+        <div className="mt-12 border-t border-[#23272f] pt-6 text-xs text-[#9aa1ad]">
           Updated <span className="font-mono">{ukTimeWithZone(new Date())}</span> · all times UK time
         </div>
       </div>
