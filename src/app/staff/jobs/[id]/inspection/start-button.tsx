@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { startInspection } from "./actions";
+import { trySave } from "@/lib/try-save";
 
 export function StartInspectionButton({ jobId, label }: { jobId: string; label: string }) {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function StartInspectionButton({ jobId, label }: { jobId: string; label: 
         onClick={() => {
           setError(null);
           startTransition(async () => {
-            const result = await startInspection(jobId);
+            const result = await trySave(() => startInspection(jobId));
             if ("error" in result) setError(result.error);
             else router.refresh();
           });
@@ -25,7 +26,7 @@ export function StartInspectionButton({ jobId, label }: { jobId: string; label: 
       >
         {label}
       </Button>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
