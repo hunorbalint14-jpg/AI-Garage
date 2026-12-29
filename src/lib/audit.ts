@@ -217,6 +217,7 @@ export type AuditAction =
   | "courtesy_car.create"
   | "courtesy_car.update"
   | "courtesy_car.checkout"
+  | "courtesy_car.due_back_change"
   | "courtesy_car.return"
   // EV / SERMI readiness
   | "ev.sermi_update"

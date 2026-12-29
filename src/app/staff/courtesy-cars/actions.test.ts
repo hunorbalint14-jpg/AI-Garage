@@ -12,6 +12,7 @@ const {
   setCourtesyCarActive,
   checkOutCourtesyCar,
   returnCourtesyCar,
+  setLoanDueBack,
   prepareLoanPhotoUploads,
   attachLoanPhotos,
 } = await import("./actions");
@@ -24,6 +25,7 @@ describe.each([
   ["addCourtesyCar", () => addCourtesyCar(emptyForm())],
   ["setCourtesyCarActive", () => setCourtesyCarActive("c1", false)],
   ["checkOutCourtesyCar", () => checkOutCourtesyCar(emptyForm())],
+  ["setLoanDueBack", () => setLoanDueBack("l1", "2027-01-05T17:00")],
   ["returnCourtesyCar", () => returnCourtesyCar(emptyForm())],
   ["prepareLoanPhotoUploads", () => prepareLoanPhotoUploads("l1", "out", [{ mime: "image/jpeg", size: 1, ext: "jpg" }])],
   ["attachLoanPhotos", () => attachLoanPhotos("l1", "out", ["p"])],

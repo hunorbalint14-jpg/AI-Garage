@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/confirm-provider";
 import { PageHeader } from "@/components/staff/page-header";
 import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import {
@@ -52,8 +54,8 @@ export async function uploadLoanPhotos(
       method: "PUT",
       headers: { "Content-Type": files[i].type },
       body: files[i],
-    });
-    if (!res.ok) return `Photo upload failed (HTTP ${res.status}).`;
+    }).catch(() => null);
+    if (!res?.ok) return "The photos didn't upload. Check your connection and try again.";
   }
   const attach = await attachLoanPhotos(loanId, direction, prep.uploads.map((u) => u.path));
   return "error" in attach ? attach.error : null;
@@ -69,8 +71,8 @@ async function uploadLoanSignature(loanId: string, canvas: HTMLCanvasElement): P
     method: "PUT",
     headers: { "Content-Type": "image/png" },
     body: blob,
-  });
-  if (!res.ok) return `Signature upload failed (HTTP ${res.status}).`;
+  }).catch(() => null);
+  if (!res?.ok) return "The signature didn't upload. Check your connection and try again.";
   const attach = await attachLoanSignature(loanId, prep.path);
   return "error" in attach ? attach.error : null;
 }
@@ -211,14 +213,59 @@ type Bar = { key: string; left: number; width: number; tone: BarTone; label: str
 /** Bars are labelled by surname — the lane is only ~1/7 of a week wide. */
 function surname(name: string): string {
   const parts = name.trim().split(/\s+/);
-  return (parts[parts.length - 1] || name).toUpperCase();
+  return parts[parts.length - 1] || name;
 }
 
 const STEPS: { n: number; label: string }[] = [
-  { n: 1, label: "WHO" },
-  { n: 2, label: "CONDITION" },
-  { n: 3, label: "AGREEMENT" },
+  { n: 1, label: "Who" },
+  { n: 2, label: "Condition" },
+  { n: 3, label: "Agreement" },
 ];
+
+/** The page's pop-up window. Base UI moves the focus in, keeps it there and gives it back. */
+function CourtesyDialog({
+  title,
+  eyebrow,
+  width,
+  onClose,
+  container,
+  children,
+}: {
+  title: string;
+  eyebrow: string;
+  width: string;
+  onClose: () => void;
+  /** Inside the page, so its greys and the garage's colour apply. */
+  container: HTMLElement | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal container={container}>
+        <Dialog.Backdrop className="animate-co-fade-in fixed inset-0 z-50 bg-black/60" />
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+          <Dialog.Popup
+            className={`animate-co-pop-in pointer-events-auto flex max-h-[88dvh] max-w-[94vw] flex-col rounded-[14px] border border-ws-border bg-ws-card text-ws-text shadow-[0_32px_80px_rgba(0,0,0,0.6)] outline-none ${width}`}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
+              <div>
+                <div className="text-xs tracking-[0.04em] text-ws-text-3">{eyebrow}</div>
+                <Dialog.Title className="mt-[3px] text-[16px] font-bold">{title}</Dialog.Title>
+              </div>
+              <Dialog.Close
+                aria-label="Close"
+                className="grid h-[30px] w-[30px] place-items-center rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text pointer-coarse:h-11 pointer-coarse:w-11"
+              >
+                <X className="h-[15px] w-[15px]" strokeWidth={2} />
+              </Dialog.Close>
+            </div>
+            {children}
+          </Dialog.Popup>
+        </div>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
 
 /** One captioned row of the photo gallery. Signed URLs expire, so no next/image. */
 function PhotoStrip({ caption, urls }: { caption: string; urls: string[] }) {
@@ -269,6 +316,7 @@ export function FleetSection({
     startOfToday.setHours(0, 0, 0, 0);
     return { windowStart: startOfToday.getTime() - TODAY_INDEX * DAY_MS, now };
   }, [now]);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -304,41 +352,25 @@ export function FleetSection({
   // submit. sigInk gates the upload so an untouched pad is skipped.
   const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [sigInk, setSigInk] = useState(false);
+  // Set once the loan is saved, so trying again only sends what's missing.
+  const [savedLoanId, setSavedLoanId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const closing = useRef(false);
 
   // Photo gallery, keyed by car — every photo ever taken for that plate.
   const [galleryCarId, setGalleryCarId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!wizOpen) return;
-    function onKey(e: KeyboardEvent) {
-      // A check-out in flight owns the footer error line — don't close over it.
-      if (e.key === "Escape" && !pending) setWizOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [wizOpen, pending]);
-
-  useEffect(() => {
-    if (!galleryCarId) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setGalleryCarId(null);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [galleryCarId]);
 
   const onLoan = useMemo(() => new Set(openLoanCarIds), [openLoanCarIds]);
 
   const dayCells = useMemo(() => {
     return Array.from({ length: WINDOW_DAYS }, (_, i) => {
-      if (!clock) return { label: "", today: false };
+      if (!clock) return { weekday: "", day: "\u00A0", today: false };
       // Midday sample keeps the label on the right day across a DST shift.
       const d = new Date(clock.windowStart + i * DAY_MS + 12 * 36e5);
       const today = i === TODAY_INDEX;
       return {
-        label:
-          d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }).toUpperCase() +
-          (today ? " · TODAY" : ""),
+        weekday: d.toLocaleDateString("en-GB", { weekday: "short" }),
+        day: String(d.getDate()),
         today,
       };
     });
@@ -386,7 +418,7 @@ export function FleetSection({
             left: duePct,
             width: Math.max(1.5, pct(clock.now) - duePct),
             tone: "red",
-            label: "OVERDUE",
+            label: "Overdue",
             title: `${loan.customerName} — overdue since ${new Date(due).toLocaleString("en-GB")}`,
           });
         }
@@ -423,6 +455,36 @@ export function FleetSection({
       .sort((a, b) => Date.parse(b.loanedAt) - Date.parse(a.loanedAt));
   }, [loans, galleryCarId]);
 
+  async function closeWizard() {
+    // A check-out in flight owns the footer error line — don't close over it.
+    if (pending || closing.current) return;
+    const typed =
+      picked || dueBackAt || shareCode || odometerOut || condition || damage.length || photos.length || agreementName || sigInk;
+    if (typed) {
+      closing.current = true;
+      const ok = await confirm(
+        savedLoanId
+          ? {
+              title: "Close without the photos or signature?",
+              description: "The loan is saved, but they didn't upload and will be lost.",
+              confirmLabel: "Close",
+              cancelLabel: "Go back",
+              destructive: true,
+            }
+          : {
+              title: "Discard this loan?",
+              description: "What you've filled in will be lost.",
+              confirmLabel: "Discard loan",
+              cancelLabel: "Keep going",
+              destructive: true,
+            },
+      );
+      closing.current = false;
+      if (!ok) return;
+    }
+    setWizOpen(false);
+  }
+
   function openGallery(carId: string) {
     // Both surfaces are full-screen modals — never stack them.
     setWizOpen(false);
@@ -446,6 +508,7 @@ export function FleetSection({
     setPhotos([]);
     setAgreementName("");
     setSigInk(false);
+    setSavedLoanId(null);
     setWizNonce((n) => n + 1);
   }
 
@@ -512,23 +575,28 @@ export function FleetSection({
     formData.set("licenceShareCode", shareCode);
     formData.set("agreementName", agreementName);
     startTransition(async () => {
-      const result = await checkOutCourtesyCar(formData);
-      if ("error" in result) {
-        setWizError(result.error);
-        return;
-      }
-      // Loan exists; photos and signature are best-effort on top.
-      if (photos.length > 0) {
-        const photoError = await uploadLoanPhotos(result.loanId, "out", photos);
-        if (photoError) {
-          setWizError(`Checked out, but photos failed: ${photoError}`);
+      let loanId = savedLoanId;
+      if (!loanId) {
+        const result = await checkOutCourtesyCar(formData);
+        if ("error" in result) {
+          setWizError(result.error);
           return;
         }
+        loanId = result.loanId;
+        setSavedLoanId(loanId);
+      }
+      if (photos.length > 0) {
+        const photoError = await uploadLoanPhotos(loanId, "out", photos);
+        if (photoError) {
+          setWizError(`The car is checked out. ${photoError}`);
+          return;
+        }
+        setPhotos([]);
       }
       if (sigInk && sigCanvasRef.current) {
-        const sigError = await uploadLoanSignature(result.loanId, sigCanvasRef.current);
+        const sigError = await uploadLoanSignature(loanId, sigCanvasRef.current);
         if (sigError) {
-          setWizError(`Checked out, but signature failed: ${sigError}`);
+          setWizError(`The car is checked out. ${sigError}`);
           return;
         }
       }
@@ -566,6 +634,7 @@ export function FleetSection({
 
   return (
     <div
+      ref={setRoot}
       style={
         { "--brand": brandColor } as React.CSSProperties
       }
@@ -605,20 +674,20 @@ export function FleetSection({
           <div className="flex gap-3 text-xs tracking-[0.04em] text-ws-text-3">
             <span className="inline-flex items-center gap-[5px]">
               <span className="h-2 w-2 rounded-[2px] border border-ws-amber-border bg-ws-amber-bg" />
-              ON LOAN
+              On loan
             </span>
             <span className="inline-flex items-center gap-[5px]">
               <span className="h-2 w-2 rounded-[2px] border border-ws-red-border bg-ws-red-bg" />
-              OVERDUE
+              Overdue
             </span>
             <span className="inline-flex items-center gap-[5px]">
               <span className="h-2 w-2 rounded-[2px] border border-ws-green-border bg-ws-green-bg" />
-              RETURNED
+              Returned
             </span>
           </div>
         </div>
 
-        {error && <p className="mt-3 text-xs text-ws-red">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-xs text-ws-red">{error}</p>}
 
         {manageOpen && (
           <div className="mt-3 flex flex-col gap-3 rounded-[10px] border border-ws-border bg-ws-page p-3">
@@ -697,7 +766,7 @@ export function FleetSection({
                       {car.notes && <span className="text-ws-text-2"> · {car.notes}</span>}
                     </span>
                     {onLoan.has(car.id) && (
-                      <span className="text-xs tracking-[0.04em] text-ws-amber">ON LOAN</span>
+                      <span className="text-xs tracking-[0.04em] text-ws-amber">On loan</span>
                     )}
                     <button
                       type="button"
@@ -734,13 +803,16 @@ export function FleetSection({
                 {dayCells.map((d, i) => (
                   <div
                     key={i}
-                    className={`flex-1 pb-1.5 text-xs tracking-[0.04em] ${
+                    aria-current={d.today ? "date" : undefined}
+                    className={`flex min-w-0 flex-1 flex-col pb-1.5 sm:flex-row sm:gap-1 text-xs tracking-[0.04em] ${
                       d.today ? "font-bold text-ws-text" : "font-medium text-ws-text-3"
                     }`}
                   >
                     {/* Labels arrive only after the client clock is read; the
                         NBSP keeps the header row's height stable until then. */}
-                    {d.label || "\u00A0"}
+                    <span>{d.weekday}</span>
+                    <span>{d.day}</span>
+                    {d.today && <span className="hidden lg:inline">· Today</span>}
                   </div>
                 ))}
               </div>
@@ -759,8 +831,9 @@ export function FleetSection({
                     <button
                       type="button"
                       title={`Photos for ${car.registration}`}
+                      aria-label={`Photos for ${car.registration}`}
                       onClick={() => openGallery(car.id)}
-                      className="flex-none rounded"
+                      className="flex-none rounded pointer-coarse:py-2.5"
                     >
                       <PlateChip reg={car.registration} size="sm" />
                     </button>
@@ -771,15 +844,16 @@ export function FleetSection({
                       <button
                         type="button"
                         title="Check out this car"
+                        aria-label={`Check out ${car.registration}`}
                         onClick={() => openWizard(car.id)}
-                        className="grid h-5 w-5 flex-none place-items-center rounded-[6px] border border-ws-border text-ws-text-3 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
+                        className="grid h-6 w-6 flex-none pointer-coarse:ml-auto pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded-[6px] border border-ws-border text-ws-text-3 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
                       >
                         <Plus className="h-[11px] w-[11px]" strokeWidth={2.5} />
                       </button>
                     )}
                     {!car.active && (
                       <span className="flex-none rounded border border-ws-border px-[5px] py-px text-xs tracking-[0.04em] text-ws-text-3">
-                        OFF FLEET
+                        Off fleet
                       </span>
                     )}
                   </div>
@@ -823,39 +897,13 @@ export function FleetSection({
       </section>
 
       {wizOpen && (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Close"
-            disabled={pending}
-            onClick={() => setWizOpen(false)}
-            className="animate-co-fade-in absolute inset-0 h-full w-full cursor-default bg-black/60"
-          />
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="New courtesy car loan"
-              className="animate-co-pop-in pointer-events-auto flex max-h-[88vh] w-[640px] max-w-[94vw] flex-col rounded-[14px] border border-ws-border bg-ws-card shadow-[0_32px_80px_rgba(0,0,0,0.6)]"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
-                <div>
-                  <div className="text-xs tracking-[0.04em] text-ws-text-3">New loan</div>
-                  <div className="mt-[3px] text-[16px] font-bold">
-                    {wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  disabled={pending}
-                  onClick={() => setWizOpen(false)}
-                  className="grid h-[30px] w-[30px] place-items-center rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text disabled:opacity-50"
-                >
-                  <X className="h-[15px] w-[15px]" strokeWidth={2} />
-                </button>
-              </div>
-
+        <CourtesyDialog
+          eyebrow="New loan"
+          title={wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
+          width="w-[640px]"
+          onClose={closeWizard}
+          container={root}
+        >
               <div className="flex gap-1.5 px-5 pt-3">
                 {STEPS.map(({ n, label }) => {
                   const active = wizStep === n;
@@ -867,7 +915,7 @@ export function FleetSection({
                           active ? "text-ws-text" : done ? "text-ws-green" : "text-ws-text-3"
                         }`}
                       >
-                        0{n} {label}
+                        {n}. {label}
                       </div>
                       <div
                         className={`mt-[5px] h-[2px] rounded-[1px] ${
@@ -881,8 +929,8 @@ export function FleetSection({
               </div>
 
               <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-[18px]">
-                {wizStep === 1 && (
-                  <>
+                {/* Every step stays on the page, so going back loses nothing. */}
+                <div hidden={wizStep !== 1} className="flex flex-col gap-3.5">
                     <div>
                       <div className="mb-1.5 text-xs text-ws-text-2">Which car is going out?</div>
                       <div className="flex flex-wrap gap-2">
@@ -955,7 +1003,7 @@ export function FleetSection({
                       </label>
                     )}
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid gap-2.5 sm:grid-cols-2">
                       <label className="block text-xs text-ws-text-2">
                         Due back
                         <input
@@ -977,11 +1025,9 @@ export function FleetSection({
                         />
                       </label>
                     </div>
-                  </>
-                )}
+                </div>
 
-                {wizStep === 2 && (
-                  <>
+                <div hidden={wizStep !== 2} className="flex flex-col gap-3.5">
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                         Fuel out · {fuelLabel(fuelOut)}
@@ -1051,11 +1097,12 @@ export function FleetSection({
                         </span>
                       )}
                     </label>
-                  </>
-                )}
+                </div>
 
-                {wizStep === 3 && (
-                  <>
+                {/* The signature box can only be drawn at its real size, so it waits
+                    for step 3, then stays once signed. */}
+                {(wizStep === 3 || sigInk) && (
+                  <div hidden={wizStep !== 3} className="flex flex-col gap-3.5">
                     <div className="rounded-[8px] border border-ws-border bg-ws-page p-3">
                       <p className="text-xs leading-[1.55] text-ws-text-2">{agreement}</p>
                     </div>
@@ -1072,20 +1119,18 @@ export function FleetSection({
                       Signature (sign with finger or stylus)
                       <SignaturePad canvasRef={sigCanvasRef} onInkChange={setSigInk} disabled={pending} />
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
 
               <div className="flex flex-col gap-2 border-t border-ws-border px-5 py-3.5">
-                {wizError && <p className="text-xs text-ws-red">{wizError}</p>}
+                {wizError && <p role="alert" className="text-xs text-ws-red">{wizError}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-xs text-ws-text-3">
-                    {(wizCar?.registration ?? "PICK A CAR") +
-                      " → " +
-                      (picked ? picked.name.toUpperCase() : "PICK A CUSTOMER")}
+                    {(wizCar?.registration ?? "Pick a car") + " → " + (picked?.name ?? "Pick a customer")}
                   </span>
                   <div className="flex flex-none gap-2">
-                    {wizStep > 1 && (
+                    {wizStep > 1 && !savedLoanId && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1099,50 +1144,22 @@ export function FleetSection({
                       </button>
                     )}
                     <Button type="button" onClick={handleNext} disabled={pending}>
-                      {pending ? "Saving…" : wizStep === 3 ? "Complete check-out" : "Next"}
+                      {pending ? "Saving…" : savedLoanId ? "Send again" : wizStep === 3 ? "Complete check-out" : "Next"}
                     </Button>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
+        </CourtesyDialog>
       )}
 
       {galleryCar && (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => setGalleryCarId(null)}
-            className="animate-co-fade-in absolute inset-0 h-full w-full cursor-default bg-black/60"
-          />
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Photos for ${galleryCar.registration}`}
-              className="animate-co-pop-in pointer-events-auto flex max-h-[88vh] w-[720px] max-w-[94vw] flex-col rounded-[14px] border border-ws-border bg-ws-card shadow-[0_32px_80px_rgba(0,0,0,0.6)]"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
-                <div>
-                  <div className="text-xs tracking-[0.04em] text-ws-text-3">
-                    Photo history
-                  </div>
-                  <div className="mt-[3px] text-[16px] font-bold">
-                    Photos — {galleryCar.registration}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => setGalleryCarId(null)}
-                  className="grid h-[30px] w-[30px] place-items-center rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text"
-                >
-                  <X className="h-[15px] w-[15px]" strokeWidth={2} />
-                </button>
-              </div>
-
+        <CourtesyDialog
+          eyebrow="Photo history"
+          title={`Photos of ${galleryCar.registration}`}
+          width="w-[720px]"
+          onClose={() => setGalleryCarId(null)}
+          container={root}
+        >
               <div className="flex flex-1 flex-col overflow-y-auto px-5 py-[18px]">
                 {galleryLoans.length === 0 ? (
                   <p className="text-center text-sm text-ws-text-2">
@@ -1190,9 +1207,7 @@ export function FleetSection({
                   ))
                 )}
               </div>
-            </div>
-          </div>
-        </div>
+        </CourtesyDialog>
       )}
     </div>
   );
