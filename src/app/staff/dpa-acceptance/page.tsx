@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { CURRENT_DPA_VERSION, CURRENT_DPA_EFFECTIVE_DATE, isDpaAccepted } from "@/lib/dpa";
 import { DpaBody } from "@/app/legal/dpa/page";
+import { legalTextCls } from "@/components/legal-page";
 import { AcceptForm } from "./accept-form";
 
 export const metadata = { title: "Data Processing Agreement" };
@@ -40,7 +41,7 @@ export default async function DpaAcceptancePage() {
             </p>
           </div>
 
-          <div className="max-h-[60vh] overflow-y-auto rounded border bg-muted/20 p-5 text-sm">
+          <div tabIndex={0} role="region" aria-label="Agreement text" className={`max-h-[60vh] overflow-y-auto rounded border bg-muted/20 p-5 text-sm ${legalTextCls}`}>
             <DpaBody />
           </div>
 
