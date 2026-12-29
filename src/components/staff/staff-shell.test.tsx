@@ -55,12 +55,13 @@ it("names every menu and marks where you are in it", () => {
   }
 });
 
-it("closes the tablet side panel with Escape and returns to the link that opened it", () => {
+it("moves into the tablet side panel, closes it with Escape and returns to the link that opened it", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const work = within(screen.getAllByRole("navigation", { name: "Main menu" })[0]).getByRole("link", { name: "Work" });
   const drawer = () => screen.getAllByRole("complementary", { name: "Branch and pages" })[1];
   fireEvent.click(work);
   expect(drawer().className).toMatch(/translate-x-0 flex$/);
+  expect(document.activeElement).toBe(drawer());
   within(drawer()).getByRole("link", { name: "Jobs" }).focus();
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(drawer().className).toMatch(/hidden$/);

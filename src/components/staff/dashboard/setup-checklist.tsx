@@ -138,6 +138,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                 ) : (
                   <span className="text-sm font-semibold text-foreground">{s.label}</span>
                 )}
+                {s.done && <span className="sr-only">Done</span>}
                 {s.optional && (
                   <span className="text-xs uppercase tracking-[0.04em] text-muted-foreground">optional</span>
                 )}

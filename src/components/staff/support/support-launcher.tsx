@@ -128,7 +128,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
         ref={launcherRef}
         type="button"
         onClick={toggleOpen}
-        aria-label="Support"
+        aria-label={unread > 0 ? `Support, ${unread} unread` : "Support"}
         aria-expanded={open}
         className="relative grid h-10 w-10 place-items-center rounded-full border border-ws-border bg-ws-card text-ws-text hover:bg-ws-hover"
       >

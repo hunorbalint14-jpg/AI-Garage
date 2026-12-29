@@ -252,6 +252,12 @@ export default async function StaffLayout({
   return (
     <StaffFonts>
       <ColorSchemeSync dark={true} />
+      <a
+        href="#main"
+        className="fixed left-3 top-3 z-[70] rounded-lg border border-ws-border-2 bg-ws-card px-4 py-2 text-sm font-semibold text-ws-text not-focus:sr-only print:hidden"
+      >
+        Skip to page
+      </a>
       {/* Shared fixed top-right cluster: support launcher + notifications
           bell. data-support-widget keeps the whole cluster out of the
           widget's screenshot capture. */}

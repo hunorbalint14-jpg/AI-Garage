@@ -6,7 +6,7 @@ import {
   NavProgressOverlay,
   TrackedLink as Link,
 } from "@/components/nav-progress";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Search, ChevronLeft, ChevronDown, MapPin, X } from "lucide-react";
 import { LocationSwitcher } from "@/components/staff/location-switcher";
@@ -108,19 +108,22 @@ export function StaffShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const drawerOpener = useRef<HTMLElement | null>(null);
-  const closeDrawer = useCallback(() => {
-    setDrawerOpen(false);
-    drawerOpener.current?.focus();
-  }, []);
+  // Not a modal dialog: the icon rail beside the drawer stays usable while it's open.
   useEffect(() => {
     if (!drawerOpen) return;
+    drawer.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
+      if (e.key === "Escape") setDrawerOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [drawerOpen, closeDrawer]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // Here, so it also runs when a new page closes the drawer.
+      drawerOpener.current?.focus();
+    };
+  }, [drawerOpen]);
 
   // Auto-close overlays on navigation so the user lands on the new page
   // without anything in the way. React docs recommend this "compare prop
@@ -196,7 +199,7 @@ export function StaffShell({
 
       {/* ──────────────────────── CONTEXT PANE ─────────────────────── */}
       {/* lg+: pinned, in flow. md and below: drawer overlay (controlled by drawerOpen). */}
-      <PaneWrapper drawerOpen={drawerOpen}>
+      <PaneWrapper drawer={drawer} drawerOpen={drawerOpen}>
         <ContextPane
           module={activeModule}
           activeItemKey={activeItem.key}
@@ -207,7 +210,7 @@ export function StaffShell({
           currentLocationId={currentLocationId}
           userName={userName}
           userEmail={userEmail}
-          onCloseDrawer={closeDrawer}
+          onCloseDrawer={() => setDrawerOpen(false)}
         />
       </PaneWrapper>
 
@@ -215,7 +218,7 @@ export function StaffShell({
       {drawerOpen && (
         <button
           aria-label="Close menu"
-          onClick={closeDrawer}
+          onClick={() => setDrawerOpen(false)}
           className="lg:hidden fixed inset-0 z-10 bg-black/40 cursor-default"
         />
       )}
@@ -295,7 +298,7 @@ export function StaffShell({
 
         {/* Page body */}
         {/* The top padding keeps page headers and banners clear of the fixed help + bell buttons. */}
-        <main className="flex-1 overflow-auto p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
+        <main id="main" tabIndex={-1} className="flex-1 overflow-auto outline-none p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
           {children}
         </main>
 
@@ -346,7 +349,7 @@ export function StaffShell({
           onClose={() => setSheetOpen(false)}
         />
       </Dialog.Root>
-      <CommandPalette allowedNavKeys={allowedNavKeys} />
+      <CommandPalette allowedNavKeys={allowedNavKeys} container={shell} />
       <WhatsNewPopup garageSince={garageSince} />
       <NavProgressOverlay />
     </div>
@@ -357,9 +360,11 @@ export function StaffShell({
 /* ─────────────────────────── sub-components ─────────────────────────── */
 
 function PaneWrapper({
+  drawer,
   drawerOpen,
   children,
 }: {
+  drawer: React.RefObject<HTMLElement | null>;
   drawerOpen: boolean;
   children: React.ReactNode;
 }) {
@@ -373,9 +378,11 @@ function PaneWrapper({
       </aside>
       {/* Drawer pane (sm-md only) */}
       <aside
+        ref={drawer}
+        tabIndex={-1}
         aria-label="Branch and pages"
         className={
-          "lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-ws-border bg-ws-card shadow-2xl transition-transform " +
+          "outline-none lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-ws-border bg-ws-card shadow-2xl transition-transform " +
           (drawerOpen ? "translate-x-0 flex" : "-translate-x-full hidden")
         }
       >
