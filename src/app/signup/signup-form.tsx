@@ -10,7 +10,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 const ROOT_HOSTNAME = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000").split(":")[0];
 
 const inputCls =
-  "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-white/30 focus:outline-none";
+  "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-white/30 focus:outline-none";
 
 export function SignupForm() {
   const [pending, startTransition] = useTransition();
@@ -94,7 +94,7 @@ export function SignupForm() {
             autoComplete="off"
             className={inputCls}
           />
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-gray-400">
             Your customers go to {slug || "your-garage"}.{ROOT_HOSTNAME}
           </p>
         </div>
@@ -126,7 +126,7 @@ export function SignupForm() {
             autoComplete="new-password"
             className={inputCls}
           />
-          <p className="mt-1 text-xs text-gray-500">At least {MIN_PASSWORD_LENGTH} characters.</p>
+          <p className="mt-1 text-xs text-gray-400">At least {MIN_PASSWORD_LENGTH} characters.</p>
         </div>
 
         {error && <p className="text-sm text-red-400">{error}</p>}
