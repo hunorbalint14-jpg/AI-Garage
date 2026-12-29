@@ -9,10 +9,12 @@ export function BaySelector({
   bookingId,
   bays,
   currentBayId,
+  canSetUpBays,
 }: {
   bookingId: string;
   bays: Bay[];
   currentBayId: string | null;
+  canSetUpBays: boolean;
 }) {
   const [selected, setSelected] = useState(currentBayId ?? "");
   const [pending, startTransition] = useTransition();
@@ -20,12 +22,14 @@ export function BaySelector({
   const [saved, setSaved] = useState(false);
 
   function handleChange(value: string) {
+    const before = selected;
     setSelected(value);
     setError(null);
     setSaved(false);
     startTransition(async () => {
       const result = await assignBay(bookingId, value || null);
       if ("error" in result) {
+        setSelected(before);
         setError(result.error);
       } else {
         setSaved(true);
@@ -37,7 +41,8 @@ export function BaySelector({
   if (bays.length === 0) {
     return (
       <div className="text-sm text-muted-foreground">
-        No bays configured. <a href="/staff/bays" className="underline">Set up bays →</a>
+        No bays set up yet.{" "}
+        {canSetUpBays && <a href="/staff/bays" className="underline">Set up bays →</a>}
       </div>
     );
   }
@@ -56,9 +61,11 @@ export function BaySelector({
           <option key={b.id} value={b.id}>{b.name}</option>
         ))}
       </select>
-      {pending && <span className="text-xs text-muted-foreground">Saving…</span>}
-      {saved && <span className="text-xs text-ws-green">Saved</span>}
-      {error && <span className="text-xs text-ws-red">{error}</span>}
+      <span role="status" className="text-xs">
+        {pending && <span className="text-muted-foreground">Saving…</span>}
+        {saved && <span className="text-ws-green">Saved</span>}
+        {error && <span className="text-ws-red">{error}</span>}
+      </span>
     </div>
   );
 }

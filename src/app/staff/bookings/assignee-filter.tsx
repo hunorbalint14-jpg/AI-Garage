@@ -24,7 +24,7 @@ export function AssigneeFilter({ staff, current }: { staff: Staff[]; current: st
     <select
       value={current}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+      className="min-w-0 max-sm:flex-1 pointer-coarse:py-2.5 rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
       aria-label="Filter by technician"
     >
       <option value="">Tech: all</option>

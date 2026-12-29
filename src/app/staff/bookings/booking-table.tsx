@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   STATUS_TONE,
@@ -55,11 +56,15 @@ export function BookingTable({ rows }: { rows: BookingListRow[] }) {
                 onClick={() => go(b.id)}
                 className="border-t cursor-pointer transition-colors hover:bg-muted/40"
               >
-                <td className="px-4 py-2.5 whitespace-nowrap">{fmtDateTime(b.scheduled_at)}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap">
+                  <Link href={`/staff/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                    {fmtDateTime(b.scheduled_at)}
+                  </Link>
+                </td>
                 <td className="px-4 py-2.5">
                   {b.customer?.full_name ?? "—"} {b.is_demo && <DemoChip />}
                 </td>
-                <td className="px-4 py-2.5 font-mono">{b.vehicle?.registration ?? "—"}</td>
+                <td className="px-4 py-2.5 font-mono whitespace-nowrap">{b.vehicle?.registration ?? "—"}</td>
                 <td className="px-4 py-2.5">
                   {typeLabel(b.type)}
                   <VisitLine booking={b} />

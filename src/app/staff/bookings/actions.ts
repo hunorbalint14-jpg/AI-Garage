@@ -58,6 +58,38 @@ function formatBookingDateTime(scheduledAt: string): string {
   });
 }
 
+// Why staff might not want this time: closed then, or every bay is busy. They
+// can still go ahead.
+async function timeWarningFor(
+  admin: ReturnType<typeof createAdminClient>,
+  location: { id: string; name: string },
+  at: { scheduledAt: string; durationMinutes: number; isVisit: boolean; excludeBookingId?: string },
+): Promise<string | null> {
+  const warnings: string[] = [];
+  const hoursCheck = await checkLocationHoursAt(admin, location.id, location.name, at.scheduledAt);
+  if (hoursCheck.status === "closed_day") {
+    warnings.push(`${location.name} is closed that day (${formatWeeklySummary(hoursCheck.weekly)}).`);
+  } else if (hoursCheck.status === "outside_hours") {
+    warnings.push(
+      `That time is outside ${location.name}'s opening hours — open ${formatDayHours(hoursCheck.hours!)} that day.`,
+    );
+  }
+  if (!at.isVisit) {
+    const capacity = await bayCapacityAt({
+      locationId: location.id,
+      scheduledAt: ukInstant(at.scheduledAt).toISOString(),
+      durationMinutes: at.durationMinutes,
+      excludeBookingId: at.excludeBookingId,
+    });
+    if (!capacity.available) {
+      warnings.push(
+        capacity.totalBays === 1 ? "Your only bay is already busy then." : `All ${capacity.totalBays} bays are already busy then.`,
+      );
+    }
+  }
+  return warnings.join(" ") || null;
+}
+
 async function sendBookingConfirmation(args: {
   customerName: string;
   customerEmail: string | null;
@@ -215,28 +247,8 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
   // Warn (but let staff confirm through) when the time is outside opening hours
   // or every bay is busy: staff may squeeze a car in, but not without knowing.
   if (formData.get("confirmTime") !== "1") {
-    const warnings: string[] = [];
-    const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, scheduledAt);
-    if (hoursCheck.status === "closed_day") {
-      warnings.push(`${ctx.location.name} is closed that day (${formatWeeklySummary(hoursCheck.weekly)}).`);
-    } else if (hoursCheck.status === "outside_hours") {
-      warnings.push(
-        `That time is outside ${ctx.location.name}'s opening hours — open ${formatDayHours(hoursCheck.hours!)} that day.`,
-      );
-    }
-    if (!isVisit) {
-      const capacity = await bayCapacityAt({
-        locationId: ctx.location.id,
-        scheduledAt: isoScheduled,
-        durationMinutes: duration,
-      });
-      if (!capacity.available) {
-        warnings.push(
-          capacity.totalBays === 1 ? "Your only bay is already busy then." : `All ${capacity.totalBays} bays are already busy then.`,
-        );
-      }
-    }
-    if (warnings.length > 0) return { timeWarning: warnings.join(" ") };
+    const timeWarning = await timeWarningFor(admin, ctx.location, { scheduledAt, durationMinutes: duration, isVisit });
+    if (timeWarning) return { timeWarning };
   }
 
   const [customerRes, vehicleRes, orgRes, serviceRes, locRes] = await Promise.all([
@@ -1192,7 +1204,7 @@ export async function deleteBooking(bookingId: string): Promise<UpdateBookingSta
   redirect("/staff/bookings");
 }
 
-export type MoveBookingResult = { error: string } | { success: true };
+export type MoveBookingResult = { error: string } | { timeWarning: string } | { success: true };
 
 // Drag-to-reschedule/resize from the shared bay timeline (UX review §1d
 // follow-up, #491). One action moves time, bay and/or duration with the same
@@ -1207,6 +1219,8 @@ export async function moveBooking(args: {
   durationMinutes?: number;
   /** Tell the customer, if the time changes. */
   notifyCustomer?: boolean;
+  /** Staff have seen the warning about this time, and want it anyway. */
+  confirmTime?: boolean;
 }): Promise<MoveBookingResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
@@ -1248,8 +1262,6 @@ export async function moveBooking(args: {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(args.scheduledAt)) {
       return { error: "Invalid date/time." };
     }
-    const hoursCheck = await checkLocationHoursAt(admin, ctx.location.id, ctx.location.name, args.scheduledAt);
-    if (hoursCheck.message) return { error: hoursCheck.message };
     scheduledIso = ukInstant(args.scheduledAt).toISOString();
   }
 
@@ -1286,6 +1298,16 @@ export async function moveBooking(args: {
   }
 
   const timeChanged = +new Date(scheduledIso) !== +new Date(booking.scheduled_at);
+  if (args.scheduledAt !== undefined && timeChanged && !args.confirmTime) {
+    const timeWarning = await timeWarningFor(admin, ctx.location, {
+      scheduledAt: args.scheduledAt,
+      durationMinutes: duration,
+      isVisit: !!booking.visit_postcode,
+      excludeBookingId: booking.id,
+    });
+    if (timeWarning) return { timeWarning };
+  }
+
   const { error } = await admin
     .from("bookings")
     .update({

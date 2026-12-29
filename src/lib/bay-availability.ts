@@ -116,6 +116,7 @@ export async function bayCapacityAt(args: {
   locationId: string;
   scheduledAt: string;
   durationMinutes: number;
+  excludeBookingId?: string;
 }): Promise<{
   available: boolean;
   totalBays: number;
@@ -132,6 +133,7 @@ export async function bayCapacityAt(args: {
     locationId: args.locationId,
     scheduledAt: args.scheduledAt,
     durationMinutes: args.durationMinutes,
+    excludeBookingId: args.excludeBookingId,
   });
   const start = new Date(args.scheduledAt).getTime();
   const occupied = occupiedBayCount(start, start + args.durationMinutes * 60_000, overlapping);

@@ -12,7 +12,7 @@ export const metadata = { title: "New booking" };
 export default async function NewBookingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customer?: string; vehicle?: string }>;
+  searchParams: Promise<{ customer?: string; vehicle?: string; date?: string }>;
 }) {
   const params = await searchParams;
   const ctx = await requireStaffContext();
@@ -39,15 +39,19 @@ export default async function NewBookingPage({
     ((orgLocations ?? []) as { id: string; name: string }[]).map((l) => [l.id, l.name]),
   );
 
+  // Back to the day they came from.
+  const backHref = params.date ? `/staff/bookings?date=${encodeURIComponent(params.date)}` : "/staff/bookings";
+
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/staff/bookings" className="text-sm text-muted-foreground underline">
+        <Link href={backHref} className="text-sm text-muted-foreground underline">
           ← Back to bookings
         </Link>
       </div>
       <PageHeader title="New booking" description="Schedule an appointment for a customer." />
       <BookingForm
+        cancelHref={backHref}
         services={services}
         bays={bays}
         initialCustomer={initialCustomer}
