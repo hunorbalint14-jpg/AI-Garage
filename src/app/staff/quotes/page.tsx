@@ -342,7 +342,7 @@ export default async function QuotesPage({
         <div className="rounded-lg border border-ws-border overflow-x-auto">
           {/* 8 columns → 6 (§1f): type + reg fold into QUOTE, sent/views
               compress into the EXPIRES activity sub-line, ACTION chases money. */}
-          <table className="w-full text-sm">
+          <table className="phone-cards w-full text-sm">
             <thead className="text-left">
               <tr className="border-b border-ws-border">
                 {["Quote", "Customer", "Total", "Status", "Expires", "Action"].map((h, i) => (
@@ -383,7 +383,7 @@ export default async function QuotesPage({
                         </Link>
                       ) : "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-sm font-semibold tabular-nums text-ws-text">
+                    <td className="px-4 py-2.5 text-right text-sm font-semibold tabular-nums text-ws-text max-sm:order-1">
                       £{Math.round(Number(r.total ?? 0)).toLocaleString("en-GB")}
                     </td>
                     <td className="px-4 py-2.5">
@@ -398,7 +398,7 @@ export default async function QuotesPage({
                         {r.reminder_count > 0 ? ` · ↺${r.reminder_count}` : ""}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-right max-sm:ml-auto">
                       {isPending ? (
                         <RemindButton quoteId={r.id} />
                       ) : isApprovedUnbooked ? (

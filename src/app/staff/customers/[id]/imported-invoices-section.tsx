@@ -30,7 +30,7 @@ export function ImportedInvoicesSection({ invoices }: { invoices: ImportedInvoic
         </span>
       </div>
       <div className="overflow-x-auto rounded-[10px] border border-ws-border">
-        <table className="w-full min-w-[520px] text-sm">
+        <table className="phone-cards w-full min-w-[520px] text-sm">
           <thead className="bg-ws-rail text-left text-xs uppercase tracking-[0.04em] text-ws-text-3">
             <tr>
               <th className="px-3 py-2 font-semibold">Number</th>
@@ -47,7 +47,7 @@ export function ImportedInvoicesSection({ invoices }: { invoices: ImportedInvoic
                 <td className="whitespace-nowrap px-3 py-2 text-ws-text-2">{fmtDate(inv.issued_on)}</td>
                 <td className="px-3 py-2 text-ws-text">{inv.description ?? "—"}</td>
                 <td className="px-3 py-2 capitalize text-ws-text-2">{inv.status ?? "—"}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ws-text">{fmtGBP(inv.total)}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-ws-text max-sm:order-1">{fmtGBP(inv.total)}</td>
               </tr>
             ))}
           </tbody>

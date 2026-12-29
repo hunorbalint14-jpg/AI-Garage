@@ -279,7 +279,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <p className="text-sm text-muted-foreground">Total outstanding: <span className="font-semibold tabular-nums text-foreground">{fmt(totalOutstanding)}</span></p>
         {unpaid.length > 0 && (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="phone-cards w-full min-w-[560px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-medium">Invoice</th>
@@ -293,8 +293,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <tr key={i.id} className="border-t">
                     <td className="px-3 py-2 font-mono text-xs">{i.invoice_number}</td>
                     <td className="px-3 py-2">{i.customer?.full_name ?? "—"}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{i.due_at ? new Date(i.due_at).toLocaleDateString("en-GB") : "—"}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{fmt(outstandingOf(i))}</td>
+                    <td data-label="Due" className="px-3 py-2 text-muted-foreground">{i.due_at ? new Date(i.due_at).toLocaleDateString("en-GB") : "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums max-sm:order-1">{fmt(outstandingOf(i))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -346,7 +346,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
         {margin.byCategory.length > 0 && (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="phone-cards w-full min-w-[560px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-medium">Service type</th>
@@ -360,12 +360,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 {margin.byCategory.map((c) => (
                   <tr key={c.category} className="border-t">
                     <td className="px-3 py-2 capitalize">{c.category}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{c.jobs}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{fmt(c.sell)}</td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${c.grossProfit !== null && c.grossProfit < 0 ? "text-ws-red" : ""}`}>
+                    <td data-label="Jobs" className="px-3 py-2 text-right tabular-nums">{c.jobs}</td>
+                    <td data-label="Sold (ex VAT)" className="px-3 py-2 text-right tabular-nums">{fmt(c.sell)}</td>
+                    <td data-label="Gross profit" className={`px-3 py-2 text-right tabular-nums ${c.grossProfit !== null && c.grossProfit < 0 ? "text-ws-red" : ""}`}>
                       {c.grossProfit !== null ? fmt(c.grossProfit) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{c.marginPct !== null ? `${c.marginPct}%` : "—"}</td>
+                    <td data-label="Margin" className="px-3 py-2 text-right tabular-nums">{c.marginPct !== null ? `${c.marginPct}%` : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -446,7 +446,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <p className="text-sm text-muted-foreground">No clocked time in this period.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="phone-cards w-full min-w-[560px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-medium">Technician</th>
@@ -463,10 +463,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   return (
                     <tr key={r.name} className="border-t">
                       <td className="px-3 py-2">{r.name}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{r.jobCount}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatMinutes(r.actualMinutes)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.estimateMinutes > 0 ? formatMinutes(r.estimateMinutes) : "—"}</td>
-                      <td className={`px-3 py-2 text-right tabular-nums ${over ? "text-ws-amber" : variance < 0 ? "text-ws-green" : ""}`}>
+                      <td data-label="Jobs" className="px-3 py-2 text-right tabular-nums">{r.jobCount}</td>
+                      <td data-label="Actual" className="px-3 py-2 text-right tabular-nums">{formatMinutes(r.actualMinutes)}</td>
+                      <td data-label="Estimate" className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.estimateMinutes > 0 ? formatMinutes(r.estimateMinutes) : "—"}</td>
+                      <td data-label="Variance" className={`px-3 py-2 text-right tabular-nums ${over ? "text-ws-amber" : variance < 0 ? "text-ws-green" : ""}`}>
                         {r.estimateMinutes > 0 ? `${variance >= 0 ? "+" : "−"}${formatMinutes(Math.abs(variance))}` : "—"}
                       </td>
                     </tr>
