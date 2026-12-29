@@ -21,7 +21,7 @@ export const FEATURE_FLAGS = {
   streaming_dashboard: {
     label: "Streaming staff dashboard",
     description:
-      "Render the staff dashboard and notifications bell behind Suspense boundaries so the nav chrome paints before the dashboard RPC and notification queries resolve.",
+      "Show the staff menus without waiting for the notifications bell and support button to load. The dashboard itself always loads this way.",
     default: false,
   },
   support_assist_sonnet: {

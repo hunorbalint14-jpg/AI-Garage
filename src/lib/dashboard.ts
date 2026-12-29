@@ -1,4 +1,4 @@
-// Pure logic + shared types for the staff dashboard (src/app/staff/page.tsx).
+// Pure logic + shared types for the staff dashboard (src/app/staff/(dashboard)/page.tsx).
 // Extracted from the page so it can be unit-tested; rendering stays in
 // src/components/staff/dashboard/*.
 
