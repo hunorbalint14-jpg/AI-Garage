@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { dismissTyreRecommendation, reopenTyreRecommendation } from "./actions";
 
 // Row actions for the tyre-care review queue (#596 PR 4). Dismissal asks for a
@@ -26,7 +27,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
   async function run(fn: () => Promise<{ error: string } | { success: true }>) {
     setBusy(true);
     setError(null);
-    const res = await fn();
+    const res = await trySave(fn);
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setDismissing(false);
@@ -39,7 +40,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
         <Button variant="outline" size="sm" onClick={() => run(() => reopenTyreRecommendation(id))} loading={busy}>
           Reopen
         </Button>
-        {error && <p className="text-xs text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       </div>
     );
   }
@@ -49,14 +50,14 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
   return (
     <div className="flex flex-col items-end gap-1.5">
       {dismissing ? (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           <select
-            aria-label="Reason"
+            aria-label="Why dismiss it?"
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             disabled={busy}
-            className="rounded-md border bg-background px-2 py-1 text-xs"
+            className="rounded-md border bg-background px-2 py-1 text-base md:text-xs pointer-coarse:min-h-11"
           >
             {REASONS.map((r) => (
               <option key={r.value} value={r.value}>
@@ -68,7 +69,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
             Dismiss
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setDismissing(false)} disabled={busy}>
-            ✕
+            Cancel
           </Button>
         </div>
       ) : (
@@ -76,7 +77,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
           Dismiss
         </Button>
       )}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

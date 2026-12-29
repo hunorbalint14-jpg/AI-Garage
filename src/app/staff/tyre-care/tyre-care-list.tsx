@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
+import { trySave } from "@/lib/try-save";
 import { approveAndSendTyreRecommendation } from "./actions";
 import { TyreCareRowActions } from "./row-actions";
 
@@ -16,7 +17,7 @@ import { TyreCareRowActions } from "./row-actions";
 // ticked at all — nothing is ever silently skipped.
 
 const TEXTAREA_CLASS =
-  "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm resize-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
+  "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-base md:text-sm shadow-sm resize-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
 
 export type QueueItem = {
   id: string;
@@ -57,12 +58,6 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
   const [notice, setNotice] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  if (items.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{emptyText}</div>
-    );
-  }
-
   function open(item: QueueItem) {
     setNotice(null);
     setComposer({
@@ -82,10 +77,12 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
     const c = composer;
     setComposer({ ...c, sending: true, error: null });
     startTransition(async () => {
-      const result = await approveAndSendTyreRecommendation(
-        c.id,
-        { subject: c.subject, emailText: c.emailText, smsText: c.smsText },
-        { email: c.email, sms: c.sms },
+      const result = await trySave(() =>
+        approveAndSendTyreRecommendation(
+          c.id,
+          { subject: c.subject, emailText: c.emailText, smsText: c.smsText },
+          { email: c.email, sms: c.sms },
+        ),
       );
       if ("error" in result) {
         setComposer((prev) => (prev && prev.id === c.id ? { ...prev, sending: false, error: result.error } : prev));
@@ -100,8 +97,11 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
   return (
     <div className="flex flex-col gap-3">
       {notice && (
-        <p className="rounded-md border border-ws-green-border bg-ws-green-bg px-3 py-2 text-sm text-ws-green">{notice}</p>
+        <p role="status" className="rounded-md border border-ws-green-border bg-ws-green-bg px-3 py-2 text-sm text-ws-green">{notice}</p>
       )}
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{emptyText}</div>
+      ) : (
       <div className="@container/list overflow-x-auto rounded-lg border">
         <table className="phone-cards w-full text-sm">
           <thead className="bg-muted/50 text-left">
@@ -160,12 +160,17 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                             href={item.vehicleHref}
                             className="rounded border border-ws-amber-border bg-ws-amber-bg px-1.5 py-0.5 text-xs text-ws-amber hover:underline"
                           >
-                            Wheel setup not confirmed
+                            Confirm the wheel setup before sending
                           </Link>
                         )}
                         {item.status === "pending_review" && item.motInDays !== null && (
                           <span className="rounded border border-ws-blue-border bg-ws-blue-bg px-1.5 py-0.5 text-xs text-ws-blue">
                             MOT due in {item.motInDays} day{item.motInDays === 1 ? "" : "s"}
+                          </span>
+                        )}
+                        {item.status === "pending_review" && !item.email.available && !item.sms.available && (
+                          <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1.5 py-0.5 text-xs text-ws-amber">
+                            Can&apos;t message them. Email: {item.email.blocked}. Text: {item.sms.blocked}.
                           </span>
                         )}
                         {item.status === "pending_review" && !item.cap.allowed && item.cap.reason && (
@@ -181,7 +186,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-muted-foreground narrow:order-1">{item.ageLabel}</td>
                     <td className="px-4 py-3 text-right narrow:ml-auto">
-                      <div className="flex flex-col items-end gap-1.5 narrow:flex-row">
+                      <div className="flex flex-col items-end gap-1.5 narrow:flex-row narrow:flex-wrap narrow:justify-end">
                         {item.status === "pending_review" && !isOpen && (
                           <Button size="sm" variant="outline" onClick={() => open(item)} disabled={!sendable}>
                             Review &amp; send
@@ -203,7 +208,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                               Close
                             </Button>
                           </div>
-                          {composer.error && <p className="text-sm text-ws-red">{composer.error}</p>}
+                          {composer.error && <p role="alert" className="text-sm text-ws-red">{composer.error}</p>}
 
                           <label className="text-xs font-medium text-muted-foreground">
                             Subject (email)
@@ -265,7 +270,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                             {(["email", "sms"] as const).map((ch) => {
                               const channel = item[ch];
                               return (
-                                <label key={ch} className="flex items-center gap-1.5" title={channel.blocked ?? undefined}>
+                                <label key={ch} className="flex items-center gap-1.5 pointer-coarse:min-h-11" title={channel.blocked ?? undefined}>
                                   <input
                                     type="checkbox"
                                     checked={composer[ch]}
@@ -282,6 +287,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                             <span className="ml-auto">
                               <Button
                                 size="sm"
+                               
                                 onClick={() => send(item)}
                                 loading={composer.sending}
                                 disabled={
@@ -305,6 +311,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

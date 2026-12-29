@@ -2,6 +2,7 @@ import Link from "next/link";
 import { entitledTo } from "@/lib/tenant-plans";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { LoadFailed } from "@/components/staff/load-failed";
 import { hasPermission } from "@/lib/permissions";
 import { DeferredRowActions } from "./row-actions";
 
@@ -60,7 +61,7 @@ export default async function DeferredWorkPage({
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
-  const [{ data: rowsData }, { data: openSum }, { data: recoveredSum }] = await Promise.all([
+  const [{ data: rowsData, error: rowsError }, { data: openSum }, { data: recoveredSum }] = await Promise.all([
     admin
       .from("deferred_work")
       .select(
@@ -79,6 +80,7 @@ export default async function DeferredWorkPage({
       .gte("recovered_at", monthStart.toISOString()),
   ]);
 
+  if (rowsError) console.error("[deferred] list failed to load", rowsError);
   const rows = (rowsData ?? []) as unknown as Row[];
   const sum = (list: { price: number | null }[] | null) =>
     (list ?? []).reduce((s, r) => s + (r.price ?? 0), 0);
@@ -114,24 +116,27 @@ export default async function DeferredWorkPage({
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <nav aria-label="Status" className="flex flex-wrap gap-2">
         {STATUSES.map((s) => (
           <Link
             key={s}
             href={s === "open" ? "/staff/deferred" : `/staff/deferred?status=${s}`}
-            className={`rounded-md border px-3 py-1.5 text-sm capitalize ${
+            aria-current={s === status ? "page" : undefined}
+            className={`inline-flex items-center rounded-md border px-3 py-1.5 text-sm pointer-coarse:min-h-11 capitalize ${
               s === status ? "bg-muted font-semibold" : "text-muted-foreground hover:bg-muted/40"
             }`}
           >
             {s}
           </Link>
         ))}
-      </div>
+      </nav>
 
-      {rows.length === 0 ? (
+      {rowsError ? (
+        <LoadFailed what="This list" />
+      ) : rows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {status === "open"
-            ? "Nothing outstanding — declined quote lines and unquoted advisories land here automatically."
+            ? "Nothing outstanding. Work a customer declines, or was advised of, appears here by itself."
             : `No ${status} records yet.`}
         </div>
       ) : (

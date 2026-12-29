@@ -1,6 +1,7 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { seedDefaultProducts } from "@/lib/product-defaults";
+import { LoadFailed } from "@/components/staff/load-failed";
 import { ProductManager } from "./product-manager";
 
 export const metadata = { title: "Products" };
@@ -34,6 +35,7 @@ export default async function ProductsPage() {
     .order("category", { ascending: true })
     .order("name", { ascending: true });
 
+  if (error) console.error("[products] list failed to load", error);
   const products = (data ?? []) as ProductRow[];
 
   return (
@@ -45,9 +47,7 @@ export default async function ProductsPage() {
         </p>
       </div>
 
-      {error && <p className="text-sm text-ws-red">Failed to load: {error.message}</p>}
-
-      <ProductManager products={products} canEdit={canEdit} />
+      {error ? <LoadFailed what="Your products" /> : <ProductManager products={products} canEdit={canEdit} />}
     </div>
   );
 }
