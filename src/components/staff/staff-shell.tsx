@@ -545,7 +545,7 @@ function ModuleSheet({
     <Dialog.Portal container={container}>
       <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 print:hidden" />
       <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 max-h-[82%] overflow-y-auto rounded-t-2xl border-t border-ws-border bg-ws-card px-4 pt-2 pb-24 outline-none print:hidden">
-        <div className="mx-auto my-1.5 h-1 w-9 rounded bg-[#3a4049]" />
+        <div className="mx-auto my-1.5 h-1 w-9 rounded bg-ws-border-2" />
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <Dialog.Title className="text-[16px] font-bold text-ws-text">Jump to…</Dialog.Title>

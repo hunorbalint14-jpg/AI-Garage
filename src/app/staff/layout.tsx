@@ -73,7 +73,7 @@ const wsFontScope = {
 
 function StaffFonts({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${wsSans.variable} ${wsMono.variable} contents font-sans`} style={wsFontScope}>
+    <div className={`${wsSans.variable} ${wsMono.variable} staff contents font-sans`} style={wsFontScope}>
       {children}
     </div>
   );

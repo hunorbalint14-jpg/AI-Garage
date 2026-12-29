@@ -433,7 +433,7 @@ export default async function CustomerDetailPage({
         <HealthAvatar name={customer.full_name} health={insight.health} size={56} />
 
         <div className="min-w-[220px] flex-1">
-          <h1 className="text-[22px] font-bold tracking-[-0.4px] text-[#fafafa]">
+          <h1 className="text-[22px] font-bold tracking-[-0.4px] text-ws-text">
             {customer.full_name ?? "Unnamed customer"}{" "}
             {customer.is_demo && (
               <span className="inline-flex rounded-[4px] border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle text-xs uppercase tracking-[0.04em] text-amber-400">
@@ -577,7 +577,7 @@ export default async function CustomerDetailPage({
                     style={{ gridTemplateColumns: "14px 1fr auto" }}
                   >
                     <span className={`h-2 w-2 translate-y-px rounded-full ${DOT_CLASS[item.tone]}`} />
-                    <span className="text-sm text-[#c8ccd2]">{item.text}</span>
+                    <span className="text-sm text-ws-text">{item.text}</span>
                     <span className="whitespace-nowrap text-xs text-ws-text-3">
                       {fmtDay(item.at)}
                     </span>
@@ -724,7 +724,7 @@ function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
-      <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#fafafa]">{value}</p>
+      <p className="mt-0.5 text-[20px] font-bold tabular-nums text-ws-text">{value}</p>
     </div>
   );
 }

@@ -404,14 +404,14 @@ export default async function QuotesPage({
                       ) : isApprovedUnbooked ? (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] text-xs font-semibold uppercase tracking-[0.04em] text-ws-green no-underline transition-colors hover:bg-[#1a4029]"
+                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] text-xs font-semibold uppercase tracking-[0.04em] text-ws-green no-underline transition-colors hover:bg-ws-green-border"
                         >
                           Book job →
                         </Link>
                       ) : (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="border-b border-[#3a4049] text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                          className="border-b border-ws-border-2 text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
                         >
                           view →
                         </Link>

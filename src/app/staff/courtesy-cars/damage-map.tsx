@@ -100,11 +100,11 @@ function ViewArt({ view }: { view: DamageView }) {
 }
 
 const CODE_TONE: Record<DamageCode, string> = {
-  S: "#ffb020",
-  D: "#ff5b5b",
-  C: "#7ec8ff",
-  CR: "#ff5b5b",
-  SF: "#ffb020",
+  S: "var(--color-ws-amber)",
+  D: "var(--color-ws-red)",
+  C: "var(--color-ws-blue)",
+  CR: "var(--color-ws-red)",
+  SF: "var(--color-ws-amber)",
   M: "#c084fc",
   R: "#b98b4a",
 };

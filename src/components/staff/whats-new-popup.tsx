@@ -15,7 +15,7 @@ const SEEN_KEY = "whats-new-seen";
 
 const KIND_STYLE: Record<ReleaseEntryKind, string> = {
   new: "border-ws-green-border bg-ws-green-bg text-ws-green",
-  improved: "border-[#1e3a5f] bg-[#132030] text-[#7cb8f5]",
+  improved: "border-ws-blue-border bg-ws-blue-bg text-ws-blue",
   fixed: "border-ws-amber-border bg-ws-amber-bg text-ws-amber",
 };
 
@@ -64,9 +64,9 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
       aria-label="What's new"
       onClose={dismiss}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-2xl border border-ws-border bg-[#111418] text-ws-text shadow-[0_24px_64px_rgba(0,0,0,.65)] backdrop:bg-black/55 animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-2xl border border-ws-border bg-ws-card text-ws-text shadow-[0_24px_64px_rgba(0,0,0,.65)] backdrop:bg-black/55 animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none"
     >
-      <div className="flex items-center gap-2.5 border-b border-[#22262e] px-5 py-4">
+      <div className="flex items-center gap-2.5 border-b border-ws-border px-5 py-4">
         <span className="grid h-8 w-8 flex-none place-items-center rounded-lg border border-ws-green-border bg-ws-green-bg text-ws-green">
           <Sparkles className="h-4 w-4" />
         </span>
@@ -96,13 +96,13 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
               >
                 {entry.kind}
               </span>
-              <span className="text-sm leading-snug text-[#d6dae0]">{entry.title}</span>
+              <span className="text-sm leading-snug text-ws-text">{entry.title}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-[#22262e] bg-[#0e1116] px-5 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-t border-ws-border bg-ws-page px-5 py-3.5">
         <Link
           href="/staff/whats-new"
           onClick={close}

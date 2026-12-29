@@ -271,7 +271,7 @@ export function CopilotChat({
                 className={
                   t.role === "owner"
                     ? "self-end max-w-[85%] rounded-xl bg-white/[0.08] px-3.5 py-2 text-sm"
-                    : "self-start max-w-[90%] whitespace-pre-line rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-[#c2c7cf]"
+                    : "self-start max-w-[90%] whitespace-pre-line rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-ws-text"
                 }
               >
                 {t.text}
@@ -312,7 +312,7 @@ export function CopilotChat({
           )}
           {notStarted && (
             <div className="rounded-xl border border-white/12 bg-white/[0.02] p-4">
-              <p className="text-sm text-[#c2c7cf]">
+              <p className="text-sm text-ws-text">
                 The chat goes through setup with you, from VAT and opening hours to prices, team and card payments. It
                 skips what&apos;s already set.
               </p>

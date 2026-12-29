@@ -489,7 +489,7 @@ export function LoansSection({
                           minute: "2-digit",
                         })}
                       </span>
-                      <span className="min-w-0 text-sm leading-[1.45] text-[#c6cad1]">
+                      <span className="min-w-0 text-sm leading-[1.45] text-ws-text">
                         {event.text}
                         {event.photos.map((url, n) => (
                           <span key={url}>

@@ -100,7 +100,7 @@ export function AiAnswers({
         {brief && brief.trim() && (
           <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <p className="mb-2 text-sm font-medium">How your AI describes you</p>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#c2c7cf]">{brief.trim()}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-ws-text">{brief.trim()}</p>
             <p className="mt-3 text-xs text-ws-text-3">
               Written from your answers below and used by every AI feature. It&apos;s rewritten when you save.
             </p>
@@ -185,7 +185,7 @@ export function AiAnswers({
           </details>
 
           {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-          {justSaved && <p role="status" className="text-sm text-[#c2c7cf]">{savedText}</p>}
+          {justSaved && <p role="status" className="text-sm text-ws-text">{savedText}</p>}
 
           <div className="sticky bottom-0 -mx-5 border-t border-ws-border bg-ws-page/95 px-5 py-4 backdrop-blur">
             <button

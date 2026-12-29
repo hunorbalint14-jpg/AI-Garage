@@ -59,7 +59,7 @@ export function MyDay({
         {entry && (
           <Link
             href={`/staff/jobs/${entry.job_id}`}
-            className="flex items-center gap-2 rounded-[2px] border border-ws-amber-bg bg-[#1c1810] print:bg-ws-amber-bg px-3 py-1.5 text-xs text-ws-amber no-underline pointer-coarse:min-h-11"
+            className="flex items-center gap-2 rounded-[2px] border border-ws-amber-border bg-ws-amber-bg/40 px-3 py-1.5 text-xs text-ws-amber no-underline pointer-coarse:min-h-11"
           >
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${entry.status === "running" ? "animate-pulse bg-ws-amber" : "bg-muted-foreground"}`}

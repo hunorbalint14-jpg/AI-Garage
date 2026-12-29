@@ -480,7 +480,7 @@ export function BayTimeline({
             }}
             className={`flex min-h-[54px] ${ri < rows.length - 1 ? "border-b border-border" : ""} ${
               drag?.moved && drag.mode === "move" && drag.targetRow === ri && drag.fromRow !== ri
-                ? "bg-[#1c1810] print:bg-ws-amber-bg"
+                ? "bg-ws-amber-bg/40"
                 : ""
             }`}
             style={{ minWidth: LABEL_W + TIMELINE_W, minHeight: laneCount > 1 ? 12 + laneCount * 42 : undefined }}
@@ -549,7 +549,7 @@ export function BayTimeline({
       {/* Undo snackbar. The status box stays on the page: screen readers only announce changes inside one. */}
       <div role="status">
         {snack && (
-          <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-[#3a4049] bg-ws-hover px-3.5 py-2 shadow-xl">
+          <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-ws-border-2 bg-ws-hover px-3.5 py-2 shadow-xl">
             <span className="whitespace-nowrap text-xs text-ws-text">{snack.text}</span>
             {snack.undo && (
               <button
