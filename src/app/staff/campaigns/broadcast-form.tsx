@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { draftBroadcastPreview, sendBroadcast } from "./actions";
+import { useConfirm } from "@/components/confirm-provider";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 
@@ -27,15 +28,18 @@ type SendReport = {
   failureSamples: { recipient: string; channel: string; reason: string }[];
 };
 
-type Props = { hasCustomers: boolean };
+type Props = {
+  /** How many of this branch's customers have agreed to marketing, by email and by text. */
+  reach: { email: number; text: number };
+  branch: string;
+};
 
-export function BroadcastForm({ hasCustomers }: Props) {
+export function BroadcastForm({ reach, branch }: Props) {
+  const confirm = useConfirm();
   const [channels, setChannels] = useState<Set<Channel>>(new Set(["email"]));
   const [subject, setSubject] = useState("");
   const [emailText, setEmailText] = useState("");
   const [smsText, setSmsText] = useState("");
-  // Recipient counts from the last AI draft — the only recipient info the client has.
-  const [counts, setCounts] = useState<{ email: number; sms: number; whatsapp: number } | null>(null);
   const [topic, setTopic] = useState("");
   const [topicOpen, setTopicOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,14 @@ export function BroadcastForm({ hasCustomers }: Props) {
   if (channels.has("email") && !(subject.trim() && emailText.trim())) missing.push("email needs a subject and body");
   if (showSms && !smsText.trim()) missing.push("SMS needs a message");
   if (channels.has("whatsapp") && !emailText.trim()) missing.push("WhatsApp needs the email body text");
-  const canSend = hasCustomers && channels.size > 0 && missing.length === 0;
+  const reached = [
+    { ch: "email" as const, count: reach.email, label: "email" },
+    { ch: "sms" as const, count: reach.text, label: "SMS" },
+    { ch: "whatsapp" as const, count: reach.text, label: "WhatsApp" },
+  ].filter((r) => channels.has(r.ch));
+  const reachText = reached.map((r) => `${r.count} by ${r.label}`).join(", ");
+  const nobody = reached.every((r) => r.count === 0);
+  const canSend = !nobody && missing.length === 0;
 
   function toggleChannel(ch: Channel) {
     setChannels((prev) => {
@@ -73,14 +84,20 @@ export function BroadcastForm({ hasCustomers }: Props) {
         setSubject(result.subject);
         setEmailText(result.email);
         setSmsText(result.sms);
-        setCounts({ email: result.emailCount, sms: result.smsCount, whatsapp: result.whatsappCount });
       }
     });
   }
 
-  function handleSend() {
+  async function handleSend() {
     if (!canSend) return;
     setError(null);
+    const ok = await confirm({
+      title: "Send this campaign now?",
+      description: `It goes to customers of ${branch} who have agreed to marketing: ${reachText}. You can't stop it or take it back.`,
+      confirmLabel: "Send campaign",
+      cancelLabel: "Keep editing",
+    });
+    if (!ok) return;
     startSending(async () => {
       const whatsappBody = channels.has("whatsapp") ? emailText : null;
       const smsBody = channels.has("sms") ? smsText : null;
@@ -119,7 +136,6 @@ export function BroadcastForm({ hasCustomers }: Props) {
     setSubject("");
     setEmailText("");
     setSmsText("");
-    setCounts(null);
     setTopic("");
     setTopicOpen(false);
     setError(null);
@@ -209,16 +225,6 @@ export function BroadcastForm({ hasCustomers }: Props) {
     );
   }
 
-  // "Will send to…" banner, filtered to the channels currently ticked so
-  // unticking a channel after drafting doesn't leave a misleading count.
-  const countParts = counts
-    ? [
-        channels.has("email") && counts.email > 0 && `${counts.email} by email`,
-        channels.has("sms") && counts.sms > 0 && `${counts.sms} by SMS`,
-        channels.has("whatsapp") && counts.whatsapp > 0 && `${counts.whatsapp} by WhatsApp`,
-      ].filter((p): p is string => Boolean(p))
-    : [];
-
   return (
     <div className="rounded-lg border p-6 flex flex-col gap-4">
       <div className="flex items-center gap-4 text-sm">
@@ -236,9 +242,11 @@ export function BroadcastForm({ hasCustomers }: Props) {
         ))}
       </div>
 
-      {countParts.length > 0 && (
-        <div className="text-sm text-muted-foreground rounded-md bg-muted/40 px-3 py-2">
-          Will send to {countParts.join(", ")}. Review and edit before sending.
+      {channels.size > 0 && (
+        <div role="status" className="text-sm text-muted-foreground rounded-md bg-muted/40 px-3 py-2">
+          {nobody
+            ? "None of this branch's customers have agreed to marketing this way. You can change that on each customer's record."
+            : `Customers who will get it: ${reachText}.`}
         </div>
       )}
 
@@ -331,7 +339,7 @@ export function BroadcastForm({ hasCustomers }: Props) {
             type="button"
             size="sm"
             variant="outline"
-            disabled={!topic.trim() || channels.size === 0 || sending || !hasCustomers}
+            disabled={!topic.trim() || channels.size === 0 || sending || nobody}
             loading={drafting}
             onClick={handleDraft}
           >
@@ -358,15 +366,12 @@ export function BroadcastForm({ hasCustomers }: Props) {
         >
           Send campaign
         </Button>
-        {!hasCustomers && (
-          <span className="text-sm text-muted-foreground">No customers at this location yet.</span>
-        )}
-        {hasCustomers && !canSend && missing.length > 0 && (subject.trim() || emailText.trim() || smsText.trim()) && (
+        {!canSend && missing.length > 0 && (subject.trim() || emailText.trim() || smsText.trim()) && (
           <span className="text-sm text-muted-foreground">
             To send: {missing.join("; ")}.
           </span>
         )}
-        {error && <span className="text-sm text-ws-red">{error}</span>}
+        {error && <span role="alert" className="text-sm text-ws-red">{error}</span>}
       </div>
     </div>
   );

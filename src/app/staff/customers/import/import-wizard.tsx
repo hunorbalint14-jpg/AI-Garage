@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Upload, FileCheck2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ export function ImportWizard() {
   const [overwrite, setOverwrite] = useState(false);
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  // Something changed since the preview, so it no longer shows what would be saved.
+  const [stale, setStale] = useState(false);
   const [committed, setCommitted] = useState<Committed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"analyze" | "commit" | "suggest" | null>(null);
@@ -68,6 +71,7 @@ export function ImportWizard() {
     if ("error" in res) return setError(res.error);
     setAnalysis(res);
     setMapping(res.mapping);
+    setStale(false);
   }
 
   async function runSuggest() {
@@ -79,6 +83,7 @@ export function ImportWizard() {
     setBusy(null);
     if ("error" in res) return setSuggestNote(res.error);
     setSuggestions(res.suggestions);
+    setStale(true);
     // Apply high/medium proposals; keep the user's picks where AI is silent.
     setMapping((prev) => {
       const next = { ...(prev ?? {}) };
@@ -105,7 +110,7 @@ export function ImportWizard() {
   }
 
   const fields = TARGET_FIELDS[kind];
-  const readyToCommit = analysis !== null && analysis.missing.length === 0;
+  const readyToCommit = analysis !== null && analysis.missing.length === 0 && !stale;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -152,7 +157,11 @@ export function ImportWizard() {
         </div>
         {kind === "reminders" && (
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} className="h-4 w-4 accent-current" />
+            <input type="checkbox" checked={overwrite} disabled={busy !== null}
+              onChange={(e) => {
+                setOverwrite(e.target.checked);
+                setStale(true);
+              }} className="h-4 w-4 accent-current" />
             Overwrite dates a vehicle already has (default: only fill blanks)
           </label>
         )}
@@ -199,7 +208,11 @@ export function ImportWizard() {
                 </span>
                 <select
                   value={mapping[f.key] ?? ""}
-                  onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value || null })}
+                  disabled={busy !== null}
+                  onChange={(e) => {
+                    setMapping({ ...mapping, [f.key]: e.target.value || null });
+                    setStale(true);
+                  }}
                   className="w-44 rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground"
                 >
                   <option value="">— not in file —</option>
@@ -228,7 +241,14 @@ export function ImportWizard() {
       {analysis && (
         <section className="rounded-lg border p-4 flex flex-col gap-3">
           <h2 className="text-sm font-semibold">3 · Preview — nothing is saved yet</h2>
-          {analysis.missing.length > 0 ? (
+          {stale ? (
+            <div role="status" className="flex flex-wrap items-center gap-3 text-sm text-ws-amber">
+              <AlertTriangle className="h-4 w-4" /> You changed something since this preview. Preview again before you import.
+              <Button size="sm" variant="outline" onClick={() => void runAnalyze(mapping)} loading={busy === "analyze"} disabled={busy !== null}>
+                Preview again
+              </Button>
+            </div>
+          ) : analysis.missing.length > 0 ? (
             <p className="flex items-center gap-2 text-sm text-ws-amber">
               <AlertTriangle className="h-4 w-4" /> Map the required columns first: {analysis.missing.join(", ")}
             </p>
@@ -272,7 +292,7 @@ export function ImportWizard() {
       )}
 
       {committed && (
-        <section className="rounded-lg border border-ws-green/40 bg-ws-green/10 p-4 text-sm">
+        <section role="status" className="rounded-lg border border-ws-green/40 bg-ws-green/10 p-4 text-sm">
           <p className="flex items-center gap-2 font-semibold">
             <FileCheck2 className="h-4 w-4" /> Import complete
           </p>
@@ -280,10 +300,13 @@ export function ImportWizard() {
             {committed.imported} imported · {committed.rejected} skipped
             {committed.rejected > 0 && " (same rows the preview flagged)"}
           </p>
+          <Link href="/staff/customers" className="mt-2 inline-block underline">
+            See your customers
+          </Link>
         </section>
       )}
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
