@@ -137,7 +137,7 @@ export default async function QuotePage({
     : `Hi ${customerName} — while working on ${vehicleDesc ?? "your vehicle"} we found extra work that needs your approval before we continue.`;
 
   return (
-    <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:text-black">
+    <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:bg-white print:text-black">
       <AnimatedBackground brandColor={primary} />
       <header className="relative z-10 border-b border-white/10">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">

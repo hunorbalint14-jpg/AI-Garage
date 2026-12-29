@@ -120,9 +120,10 @@ export function StaffShell({
 
   return (
     <NavProgressProvider>
-    <div className="flex h-screen overflow-hidden bg-[#0e1014] text-[#e6e8eb] dark">
+    {/* print: only the page itself, at full length: a fixed-height shell prints one sheet and cuts off the rest. */}
+    <div className="flex h-screen overflow-hidden bg-[#0e1014] text-[#e6e8eb] dark print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
       {/* ─────────────────────────── RAIL ─────────────────────────── */}
-      <aside className="hidden sm:flex w-[64px] shrink-0 flex-col items-center border-r border-[#2a2f37] bg-[#0a0c0f] py-3 z-20">
+      <aside className="hidden sm:flex print:hidden w-[64px] shrink-0 flex-col items-center border-r border-[#2a2f37] bg-[#0a0c0f] py-3 z-20">
         <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} />
         <div className="my-3 h-px w-6 bg-[#2a2f37]" />
 
@@ -203,11 +204,11 @@ export function StaffShell({
       )}
 
       {/* ──────────────────────── MAIN COLUMN ──────────────────────── */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col print:block">
         {/* Mobile header (sm and below) */}
         {/* pr reserves space for the fixed support-launcher + bell cluster the
             layout floats over the header's right side. */}
-        <header className="sm:hidden flex items-center gap-2 border-b border-[#2a2f37] bg-[#15181d] py-1.5 pl-3 pr-[104px]">
+        <header className="sm:hidden print:hidden flex items-center gap-2 border-b border-[#2a2f37] bg-[#15181d] py-1.5 pl-3 pr-[104px]">
           <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} size={28} />
           <button
             onClick={() => setSheetOpen(true)}
@@ -244,7 +245,7 @@ export function StaffShell({
         </header>
 
         {/* Mobile sub-page strip */}
-        <nav className="sm:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 bg-[#0e1014]">
+        <nav className="sm:hidden print:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 bg-[#0e1014]">
           {activeModule.items.map((s) => {
             const isActive = s.key === activeItem.key;
             const Icon = s.icon;
@@ -273,12 +274,12 @@ export function StaffShell({
 
         {/* Page body */}
         {/* The top padding keeps page headers and banners clear of the fixed help + bell buttons. */}
-        <main className="flex-1 overflow-auto p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14">
+        <main className="flex-1 overflow-auto p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
           {children}
         </main>
 
         {/* Mobile bottom tab bar */}
-        <nav className="sm:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-[#2a2f37] bg-[#15181d]/95 backdrop-blur px-1 pb-3 pt-1.5">
+        <nav className="sm:hidden print:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-[#2a2f37] bg-[#15181d]/95 backdrop-blur px-1 pb-3 pt-1.5">
           {modules.map((m) => {
             const isActive = m.key === activeModule.key;
             const Icon = m.icon;
@@ -344,13 +345,13 @@ function PaneWrapper({
   return (
     <>
       {/* Pinned pane (desktop only) */}
-      <aside className="hidden lg:flex w-[220px] shrink-0 flex-col border-r border-[#2a2f37] bg-[#15181d]">
+      <aside className="hidden lg:flex print:hidden w-[220px] shrink-0 flex-col border-r border-[#2a2f37] bg-[#15181d]">
         {children}
       </aside>
       {/* Drawer pane (sm-md only) */}
       <aside
         className={
-          "lg:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-[#2a2f37] bg-[#15181d] shadow-2xl transition-transform " +
+          "lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-[#2a2f37] bg-[#15181d] shadow-2xl transition-transform " +
           (drawerOpen ? "translate-x-0 flex" : "-translate-x-full hidden")
         }
       >

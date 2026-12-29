@@ -4,6 +4,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildStatement } from "@/lib/statement";
+import { garageLocationInline } from "@/lib/garage-identity";
 import { loadStatementData } from "../payment-actions";
 import { PrintButton } from "@/app/staff/authorisations/[id]/print-button";
 
@@ -43,7 +44,10 @@ export default async function StatementPage({
   const fromIso = from ? new Date(from).toISOString() : defaultFrom;
   const toIso = to ? new Date(to).toISOString() : now.toISOString();
 
-  const data = await loadStatementData(admin, id);
+  const [data, { data: locRow }] = await Promise.all([
+    loadStatementData(admin, id),
+    admin.from("locations").select("address").eq("id", ctx.location.id).maybeSingle(),
+  ]);
   const s = buildStatement({ ...data, fromIso, toIso });
 
   return (
@@ -58,8 +62,10 @@ export default async function StatementPage({
       <div>
         <h1 className="text-2xl font-bold">Statement of account</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {cust.full_name ?? "Customer"} · {ctx.organization.name} — {ctx.location.name} ·{" "}
-          {fmtD(fromIso)} – {fmtD(toIso)}
+          {cust.full_name ?? "Customer"} · {fmtD(fromIso)} – {fmtD(toIso)}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {garageLocationInline({ orgName: ctx.organization.name, locationName: ctx.location.name, address: locRow?.address })}
         </p>
       </div>
 
@@ -117,8 +123,7 @@ export default async function StatementPage({
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Aging is computed on outstanding amounts (invoice total minus payments allocated), never raw totals.
-        Payments allocate to the oldest invoice first.
+        These amounts are what is left to pay on each invoice. Payments go to the oldest invoice first.
       </p>
     </div>
   );

@@ -17,7 +17,7 @@ export function AnimatedBackground({
     const op = (intensity === "strong" ? [0.55, 0.40, 0.32] : [0.35, 0.22, 0.18]).map((o) => o * dim);
     return (
       <div
-        className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+        className="fixed inset-0 pointer-events-none overflow-hidden z-0 print:hidden"
         aria-hidden
       >
         <div
@@ -39,7 +39,7 @@ export function AnimatedBackground({
 
   return (
     <div
-      className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+      className="fixed inset-0 pointer-events-none overflow-hidden z-0 print:hidden"
       aria-hidden
     >
       <div className="animate-blob absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-green-900/40 blur-[120px]" />

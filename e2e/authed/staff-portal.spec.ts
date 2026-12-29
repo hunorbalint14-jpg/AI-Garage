@@ -74,3 +74,19 @@ test("an open page reloads itself at the 12-hour limit", async ({ page }) => {
   await page.clock.runFor(5_000);
   expect(loads).toBe(1);
 });
+
+// The shell is one screen high and scrolls inside. Printed like that, a long
+// customer statement stops at the bottom of the first sheet, menu included.
+test("a printed page has no menu and is not cut off", async ({ page }) => {
+  await page.goto("/staff/reports");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  const clippedBy = await page.locator("main").evaluate((el) => {
+    const clips: string[] = [];
+    for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).overflowY !== "visible") clips.push(e.tagName);
+    }
+    return clips;
+  });
+  expect(clippedBy).toEqual([]);
+});
