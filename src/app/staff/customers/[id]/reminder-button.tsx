@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { notSent } from "@/lib/send-outcome";
 import { sendReminder } from "../actions";
 import { Button } from "@/components/ui/button";
 
@@ -12,20 +13,19 @@ type Props = {
 
 export function ReminderButton({ vehicleId, reminderType, disabled }: Props) {
   const [pending, startTransition] = useTransition();
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function handleClick() {
-    setStatus("idle");
-    setMessage(null);
+    setSent(null);
+    setError(null);
     startTransition(async () => {
       const result = await sendReminder(vehicleId, reminderType);
       if ("error" in result) {
-        setStatus("error");
-        setMessage(result.error);
+        setError(result.error);
       } else {
-        setStatus("success");
-        setMessage(`Sent via ${result.channels.join(" + ")}.`);
+        setSent(`Sent by ${result.channels.join(" + ")}.`);
+        if (result.failed.length > 0) setError(notSent(result.failed));
       }
     });
   }
@@ -44,12 +44,8 @@ export function ReminderButton({ vehicleId, reminderType, disabled }: Props) {
       >
         {`Send ${label} reminder`}
       </Button>
-      {status === "success" && (
-        <span className="text-xs text-ws-green">{message}</span>
-      )}
-      {status === "error" && (
-        <span className="text-xs text-ws-red">{message}</span>
-      )}
+      {sent && <span role="status" className="text-xs text-ws-green">{sent}</span>}
+      {error && <span role="alert" className="text-xs text-ws-red">{error}</span>}
     </div>
   );
 }

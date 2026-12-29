@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { notSent } from "@/lib/send-outcome";
 import { sendReminder } from "./actions";
 import {
   DeckRow,
@@ -140,7 +141,10 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
       const result = await sendReminder(action.vehicleId, action.reminderType);
       setRunning(null);
       if ("error" in result) setError(result.error);
-      else setDone(`Sent — ${result.channels.join(" + ")}`);
+      else {
+        setDone(`Sent by ${result.channels.join(" + ")}`);
+        if (result.failed.length > 0) setError(notSent(result.failed));
+      }
     });
   }
 
@@ -161,8 +165,8 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
           <span className="flex-none text-ws-text-3">{running === a.key ? "…" : "→"}</span>
         </button>
       ))}
-      {done && <p className="animate-cd-fade-up text-xs text-ws-green">✓ {done}</p>}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {done && <p role="status" className="animate-cd-fade-up text-xs text-ws-green">✓ {done}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

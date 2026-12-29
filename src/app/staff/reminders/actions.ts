@@ -5,6 +5,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, tenantBookingUrl } from "@/lib/email";
+import { sendOutcome, type SendOutcome } from "@/lib/send-outcome";
 import { sendSms } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import Anthropic from "@anthropic-ai/sdk";
@@ -176,17 +177,18 @@ export async function draftReminderPreview(
   }
 }
 
-export type SendReminderDraftResult = { error: string } | { success: true; channels: string[] };
-
 export async function sendReminderDraft(
   vehicleId: string,
   reminderType: "mot" | "service",
   emailText: string | null,
   smsText: string | null,
   sendChannels: { email: boolean; sms: boolean; whatsapp: boolean },
-): Promise<SendReminderDraftResult> {
+): Promise<SendOutcome> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "reminders")) return { error: "Permission denied." };
+  if ((sendChannels.email && !emailText?.trim()) || ((sendChannels.sms || sendChannels.whatsapp) && !smsText?.trim())) {
+    return { error: "Write a message for every way you've chosen to send it." };
+  }
   const admin = createAdminClient();
 
   const { data: vehicleData } = await admin
@@ -223,6 +225,7 @@ export async function sendReminderDraft(
     : "soon";
   const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
   const sentChannels: string[] = [];
+  const failed: string[] = [];
 
   const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Book your appointment" };
@@ -243,7 +246,8 @@ export async function sendReminderDraft(
       error_message: result.success ? null : result.error,
       resend_email_id: result.success ? result.messageId : null,
     });
-    sentChannels.push(result.success ? "email" : `email failed: ${result.error}`);
+    if (result.success) sentChannels.push("email");
+    else failed.push(`email (${result.error})`);
   }
 
   const smsWithLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
@@ -263,7 +267,8 @@ export async function sendReminderDraft(
       status: result.success ? "sent" : "failed",
       error_message: result.success ? null : result.error,
     });
-    sentChannels.push(result.success ? "SMS" : `SMS failed: ${result.error}`);
+    if (result.success) sentChannels.push("SMS");
+    else failed.push(`SMS (${result.error})`);
   }
 
   if (sendChannels.whatsapp && smsText && customer.phone) {
@@ -281,14 +286,10 @@ export async function sendReminderDraft(
       status: result.success ? "sent" : "failed",
       error_message: result.success ? null : result.error,
     });
-    sentChannels.push(result.success ? "WhatsApp" : `WhatsApp failed: ${result.error}`);
+    if (result.success) sentChannels.push("WhatsApp");
+    else failed.push(`WhatsApp (${result.error})`);
   }
 
-  if (sentChannels.length === 0) return { error: "No valid channel selected." };
-
   revalidatePath("/staff/reminders");
-  return {
-    success: true,
-    channels: sentChannels.filter((c) => !c.includes("failed")),
-  };
+  return sendOutcome(sentChannels, failed);
 }
