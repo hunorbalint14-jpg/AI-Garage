@@ -129,7 +129,7 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   await buyer.getByLabel(/The seller has agreed/).check();
   await buyer.getByLabel(/14 days after booking/).check();
   await confirm.click();
-  await expect(buyer.getByRole("heading", { name: "Booking confirmed!" })).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
   const online = await must(
     admin.from("bookings").select("id, buyer_agreed_at, customers!inner(full_name), vehicles(registration, owner:customers(full_name))").eq("customers.full_name", ONLINE_BUYER).single(),
   );

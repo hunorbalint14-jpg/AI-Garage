@@ -54,7 +54,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="fullName"
               required
               defaultValue={customer.full_name ?? ""}
-              autoComplete="name"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -64,7 +64,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="email"
               type="email"
               defaultValue={customer.email ?? ""}
-              autoComplete="email"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -74,7 +74,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="phone"
               type="tel"
               defaultValue={customer.phone ?? ""}
-              autoComplete="tel"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">

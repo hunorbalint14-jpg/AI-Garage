@@ -54,7 +54,6 @@ export function ProposalCardView({
   /** Offer the guided setup on a branch this card added. Left out during first-login setup. */
   onSetUpBranch?: (locationId: string) => void;
 }) {
-  const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
   const addedBranchIds = p.kind === "branches" && p.status === "applied" ? ((p.before as { addedIds?: string[] } | undefined)?.addedIds ?? []) : [];
   if (p.payload.kind === "handoff" && onStartHandoff && onUploadLogo) {
     return (
@@ -98,10 +97,10 @@ export function ProposalCardView({
     );
   }
   return (
-    <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
+    <div className={cardBox}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{p.card.title}</span>
-        <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">
+        <span className="flex-none whitespace-nowrap text-xs text-ws-text-3">
           {p.status === "applied" ? "Saved" : p.status === "undone" ? "Undone" : p.status === "dismissed" ? "Dismissed" : "Check and apply"}
         </span>
       </div>
@@ -117,13 +116,13 @@ export function ProposalCardView({
         ))}
       </dl>
       {p.error && <p role="alert" className="mt-2 text-xs text-red-400">Couldn&apos;t save automatically: {p.error}</p>}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {p.status === "pending" && (
           <>
-            <button type="button" onClick={() => onApply()} disabled={disabled} className={btn} style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}>
+            <button type="button" onClick={() => onApply()} disabled={disabled} className={smallBtn} style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}>
               <Check className="h-3.5 w-3.5" /> Apply
             </button>
-            <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
+            <button type="button" onClick={onDismiss} disabled={disabled} className={`${smallBtn} border border-white/15 text-ws-text`}>
               <X className="h-3.5 w-3.5" /> Dismiss
             </button>
           </>
@@ -131,12 +130,12 @@ export function ProposalCardView({
         {p.status === "applied" && !UNDOABLE_KINDS.has(p.kind) && (
           <p className="text-xs text-ws-text-2">
             {onSetUpBranch
-              ? "Added. It stays prelive until you press Go live for it."
+              ? "Added. No automatic messages go out until you press Go live for it."
               : "Once this setup is done, set up each new branch from Settings > Locations."}
           </p>
         )}
         {p.status === "applied" && UNDOABLE_KINDS.has(p.kind) && (
-          <button type="button" onClick={onUndo} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
+          <button type="button" onClick={onUndo} disabled={disabled} className={`${smallBtn} border border-white/15 text-ws-text`}>
             <Undo2 className="h-3.5 w-3.5" /> Undo
           </button>
         )}
@@ -149,7 +148,7 @@ export function ProposalCardView({
               type="button"
               onClick={() => onSetUpBranch(id)}
               disabled={disabled}
-              className={btn}
+              className={smallBtn}
               style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
             >
               Set up {p.payload.kind === "branches" ? (p.payload.branches[i]?.name ?? "this branch") : "this branch"}
@@ -187,13 +186,12 @@ function PriceListCard({
   const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
   const bad = rows.map((r) => r.include && "error" in parsePrice(r.price));
   const kept = rows.filter((r) => r.include).length;
-  const btn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
 
   return (
-    <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
+    <div className={cardBox}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">Add prices and apply</span>
+        <span className="flex-none whitespace-nowrap text-xs text-ws-text-3">Add prices and apply</span>
       </div>
       <p className="mb-3 text-xs text-ws-text-2">
         Type what you charge{pricesIncludeVat === null ? "" : pricesIncludeVat ? ", including VAT" : ", before VAT"}. Leave a
@@ -202,18 +200,18 @@ function PriceListCard({
       <ul className="flex flex-col gap-2">
         {items.map((it, i) => (
           <li key={it.name} className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${rows[i].include ? "" : "opacity-45"}`}>
-            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <label className="flex min-w-0 basis-full items-center gap-2 py-1 text-sm @md:flex-1 @md:basis-0">
               <input
                 type="checkbox"
                 checked={rows[i].include}
                 onChange={(e) => set(i, { include: e.target.checked })}
                 disabled={disabled}
-                className="h-3.5 w-3.5 accent-white"
+                className="h-4 w-4 shrink-0 accent-white"
               />
-              <span className="truncate text-ws-text">{it.name}</span>
+              <span className="text-ws-text">{it.name}</span>
               <span className="shrink-0 text-xs text-ws-text-3">{formatDuration(it.durationMinutes)}</span>
             </label>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 pl-6 @md:pl-0">
               <span className="text-sm text-ws-text-2">£</span>
               <input
                 inputMode="decimal"
@@ -223,25 +221,25 @@ function PriceListCard({
                 placeholder="Quote"
                 aria-label={`Price for ${it.name}`}
                 aria-invalid={bad[i] || undefined}
-                className={`w-24 rounded-md border bg-white/[0.04] px-2 py-1 text-right text-sm placeholder:text-ws-text-3 focus:outline-none ${bad[i] ? "border-red-400" : "border-white/12 focus:border-white/30"}`}
+                className={`${field} w-28 text-right ${bad[i] ? "border-red-400!" : ""}`}
               />
             </div>
-            {it.hint && <p className="w-full pl-5 text-xs text-ws-text-3">{it.hint}</p>}
+            {it.hint && <p className="w-full pl-6 text-xs text-ws-text-3">{it.hint}</p>}
           </li>
         ))}
       </ul>
       {error && <p role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => onApply({ rows })}
           disabled={disabled || kept === 0 || bad.some(Boolean)}
-          className={btn}
+          className={smallBtn}
           style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
         >
           <Check className="h-3.5 w-3.5" /> Apply{kept > 0 && kept < items.length ? ` (${kept})` : ""}
         </button>
-        <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
+        <button type="button" onClick={onDismiss} disabled={disabled} className={`${smallBtn} border border-white/15 text-ws-text`}>
           <X className="h-3.5 w-3.5" /> Dismiss
         </button>
       </div>
@@ -249,14 +247,18 @@ function PriceListCard({
   );
 }
 
-const cardBox = "self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5";
-const smallBtn = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+const cardBox = "@container self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5";
+// Thumb-sized on a phone, with 16px text in the boxes so an iPhone doesn't zoom in.
+const smallBtn =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 py-1 text-sm font-medium disabled:opacity-40 md:min-h-8 md:px-2.5 md:text-xs";
+const field =
+  "min-h-11 rounded-md border border-white/12 bg-white/[0.04] px-2 py-1 text-base placeholder:text-ws-text-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 md:min-h-8 md:text-sm";
 
 function CardHeader({ title, tag }: { title: string; tag: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <span className="text-sm font-semibold">{title}</span>
-      <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">{tag}</span>
+      <span className="flex-none whitespace-nowrap text-xs text-ws-text-3">{tag}</span>
     </div>
   );
 }
@@ -306,11 +308,11 @@ function HandoffCard({
           aria-label="Logo file"
           disabled={disabled}
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mt-3 block w-full text-xs text-ws-text-2 file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-transparent file:px-2.5 file:py-1 file:text-xs file:text-ws-text"
+          className="mt-3 block w-full text-xs text-ws-text-2 file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-transparent file:min-h-11 file:px-3 file:text-sm md:file:min-h-8 md:file:text-xs file:text-ws-text"
         />
       )}
       {pending && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
             disabled={disabled || (h.target === "logo" && !file)}
@@ -359,7 +361,6 @@ function InvitesCard({
   const [rows, setRows] = useState(() => invites.map((d) => ({ name: d.name ?? "", email: d.email, role: d.role })));
   const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
   const open = status === "pending";
-  const input = "rounded-md border border-white/12 bg-white/[0.04] px-2 py-1 text-sm placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none";
   return (
     <div className={cardBox}>
       <CardHeader title={title} tag={status === "applied" ? "Done" : status === "dismissed" ? "Dismissed" : "Send each one"} />
@@ -376,7 +377,7 @@ function InvitesCard({
                   disabled={!editable || disabled}
                   placeholder="Name"
                   aria-label={`Name for invite ${i + 1}`}
-                  className={`${input} w-32`}
+                  className={`${field} w-full @md:w-32`}
                 />
                 <input
                   value={rows[i].email}
@@ -384,14 +385,14 @@ function InvitesCard({
                   disabled={!editable || disabled}
                   type="email"
                   aria-label={`Email for invite ${i + 1}`}
-                  className={`${input} min-w-0 flex-1`}
+                  className={`${field} w-full min-w-0 @md:w-auto @md:flex-1`}
                 />
                 <select
                   value={rows[i].role}
                   onChange={(e) => set(i, { role: e.target.value as TeamRole })}
                   disabled={!editable || disabled}
                   aria-label={`Role for invite ${i + 1}`}
-                  className={`${input} bg-ws-card`}
+                  className={`${field} w-full bg-ws-card @md:w-40`}
                 >
                   {TEAM_ROLE_IDS.map((r) => (
                     <option key={r} value={r}>
@@ -400,7 +401,7 @@ function InvitesCard({
                   ))}
                 </select>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {editable ? (
                   <>
                     <button
@@ -419,7 +420,7 @@ function InvitesCard({
                 ) : (
                   <span className="text-xs text-ws-text-2">{d.status === "sent" ? "Invite sent" : d.status === "skipped" ? "Skipped" : "Not sent"}</span>
                 )}
-                {d.error && <span role="alert" className="text-xs text-red-400">{d.error}</span>}
+                {d.error && <span role="alert" className="w-full text-xs text-red-400">{d.error}</span>}
               </div>
             </li>
           );

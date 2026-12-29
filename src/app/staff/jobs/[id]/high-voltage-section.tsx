@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { trySave } from "@/lib/try-save";
 import { setJobHighVoltage } from "../actions";
 import type { HvWarning } from "@/lib/ev-readiness";
 
@@ -22,7 +23,7 @@ export function HighVoltageSection({
     setHighVoltage(next);
     setError(null);
     startTransition(async () => {
-      const result = await setJobHighVoltage(jobId, next);
+      const result = await trySave(() => setJobHighVoltage(jobId, next));
       if ("error" in result) {
         setHighVoltage(!next);
         setError(result.error);
@@ -34,7 +35,7 @@ export function HighVoltageSection({
     <section className="rounded-lg border p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+          <h2 id="high-voltage" className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             High-voltage vehicle
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -43,12 +44,21 @@ export function HighVoltageSection({
           </p>
         </div>
         <button
+          type="button"
+          role="switch"
+          aria-checked={highVoltage}
+          aria-labelledby="high-voltage"
           onClick={handleToggle}
           disabled={pending}
-          aria-label={highVoltage ? "Unflag high voltage" : "Flag high voltage"}
-          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none disabled:cursor-not-allowed ${highVoltage ? "bg-amber-500" : "bg-muted"}`}
+          className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md p-1 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed pointer-coarse:min-h-11"
         >
-          <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${highVoltage ? "translate-x-4" : "translate-x-0"}`} />
+          <span aria-hidden className={highVoltage ? "text-ws-amber" : "text-muted-foreground"}>{highVoltage ? "Yes" : "No"}</span>
+          <span
+            aria-hidden
+            className={`flex h-6 w-11 items-center rounded-full border px-0.5 transition-colors ${highVoltage ? "border-amber-500 bg-amber-500" : "border-ws-text-3 bg-transparent"}`}
+          >
+            <span className={`h-4 w-4 rounded-full transition-transform ${highVoltage ? "translate-x-5 bg-black" : "bg-ws-text-3"}`} />
+          </span>
         </button>
       </div>
 

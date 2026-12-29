@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Pause, Square, Clock, Pencil } from "lucide-react";
 import { clockIn, clockOut, pauseClock, resumeClock, adjustEntryDuration } from "../actions";
+import { trySave } from "@/lib/try-save";
 import { formatMinutes } from "@/lib/time-tracking";
 
 export type TimeEntryView = {
@@ -55,7 +56,7 @@ export function JobTimeTracking({
     setError(null);
     startTransition(async () => {
       if (optimistic) setPhase(optimistic);
-      const r = await fn();
+      const r = await trySave(fn);
       if ("error" in r) setError(r.error);
       else router.refresh();
     });
@@ -160,10 +161,11 @@ function EntryRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(entry.minutes));
+  const [error, setError] = useState(false);
   const badge = STATUS_BADGE[entry.status] ?? STATUS_BADGE.completed;
 
   return (
-    <li className="flex items-center justify-between gap-3 py-1">
+    <li className="flex flex-wrap items-center justify-between gap-3 py-1">
       <span className="flex items-center gap-2">
         {entry.userName}
         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>
@@ -176,24 +178,29 @@ function EntryRow({
             min={0}
             max={1440}
             value={value}
-            onChange={(ev) => setValue(ev.target.value)}
-            className="w-20 rounded-md border bg-background px-2 py-1 text-right text-sm"
-            aria-label="Minutes"
+            onChange={(ev) => {
+              setValue(ev.target.value);
+              setError(false);
+            }}
+            className="w-20 rounded-md border bg-background px-2 py-1 text-right text-base md:text-sm pointer-coarse:min-h-11"
+            aria-label={`Minutes for ${entry.userName}`}
+            aria-invalid={error}
           />
           <span className="text-xs text-muted-foreground">min</span>
           <button
             type="button"
             disabled={pending}
             onClick={() => {
-              const n = Number(value);
-              if (Number.isFinite(n)) onAdjust(n);
+              // A blank box would count as 0 minutes.
+              if (!value.trim()) return setError(true);
+              onAdjust(Number(value));
               setEditing(false);
             }}
-            className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11"
           >
             Save
           </button>
-          <button type="button" onClick={() => setEditing(false)} className="text-xs text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={() => setEditing(false)} className="text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-2">
             Cancel
           </button>
         </span>
@@ -205,16 +212,22 @@ function EntryRow({
               type="button"
               onClick={() => {
                 setValue(String(entry.minutes));
+                setError(false);
                 setEditing(true);
               }}
-              className="text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="Adjust duration"
+              className="-my-2 grid size-8 place-items-center text-muted-foreground transition-colors hover:text-foreground pointer-coarse:size-11"
+              aria-label={`Adjust time for ${entry.userName}`}
               title="Adjust duration"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
           )}
         </span>
+      )}
+      {editing && error && (
+        <p role="alert" className="w-full text-right text-xs text-ws-red">
+          Enter the minutes, or 0 if no time was worked.
+        </p>
       )}
     </li>
   );

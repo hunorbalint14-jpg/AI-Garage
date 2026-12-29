@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { FormDialog } from "@/components/staff/form-dialog";
 import { PageHeader } from "@/components/staff/page-header";
 import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import {
@@ -222,51 +222,6 @@ const STEPS: { n: number; label: string }[] = [
   { n: 3, label: "Agreement" },
 ];
 
-/** The page's pop-up window. Base UI moves the focus in, keeps it there and gives it back. */
-function CourtesyDialog({
-  title,
-  eyebrow,
-  width,
-  onClose,
-  container,
-  children,
-}: {
-  title: string;
-  eyebrow: string;
-  width: string;
-  onClose: () => void;
-  /** Inside the page, so its greys and the garage's colour apply. */
-  container: HTMLElement | null;
-  children: React.ReactNode;
-}) {
-  return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal container={container}>
-        <Dialog.Backdrop className="animate-co-fade-in fixed inset-0 z-50 bg-black/60" />
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
-          <Dialog.Popup
-            className={`animate-co-pop-in pointer-events-auto flex max-h-[88dvh] max-w-[94vw] flex-col rounded-[14px] border border-ws-border bg-ws-card text-ws-text shadow-[0_32px_80px_rgba(0,0,0,0.6)] outline-none ${width}`}
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
-              <div>
-                <div className="text-xs tracking-[0.04em] text-ws-text-3">{eyebrow}</div>
-                <Dialog.Title className="mt-[3px] text-[16px] font-bold">{title}</Dialog.Title>
-              </div>
-              <Dialog.Close
-                aria-label="Close"
-                className="grid h-[30px] w-[30px] place-items-center rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text pointer-coarse:h-11 pointer-coarse:w-11"
-              >
-                <X className="h-[15px] w-[15px]" strokeWidth={2} />
-              </Dialog.Close>
-            </div>
-            {children}
-          </Dialog.Popup>
-        </div>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 /** One captioned row of the photo gallery. Signed URLs expire, so no next/image. */
 function PhotoStrip({ caption, urls }: { caption: string; urls: string[] }) {
   if (urls.length === 0) return null;
@@ -316,7 +271,6 @@ export function FleetSection({
     startOfToday.setHours(0, 0, 0, 0);
     return { windowStart: startOfToday.getTime() - TODAY_INDEX * DAY_MS, now };
   }, [now]);
-  const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -634,7 +588,6 @@ export function FleetSection({
 
   return (
     <div
-      ref={setRoot}
       style={
         { "--brand": brandColor } as React.CSSProperties
       }
@@ -897,14 +850,12 @@ export function FleetSection({
       </section>
 
       {wizOpen && (
-        <CourtesyDialog
-          eyebrow="New loan"
+        <FormDialog
           title={wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
-          width="w-[640px]"
+          className="max-w-[640px]"
           onClose={closeWizard}
-          container={root}
         >
-              <div className="flex gap-1.5 px-5 pt-3">
+              <div className="flex gap-1.5" style={{ "--brand": brandColor } as React.CSSProperties}>
                 {STEPS.map(({ n, label }) => {
                   const active = wizStep === n;
                   const done = wizStep > n;
@@ -928,7 +879,7 @@ export function FleetSection({
                 })}
               </div>
 
-              <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-[18px]">
+              <div className="flex flex-col gap-3.5 py-[18px]" style={{ "--brand": brandColor } as React.CSSProperties}>
                 {/* Every step stays on the page, so going back loses nothing. */}
                 <div hidden={wizStep !== 1} className="flex flex-col gap-3.5">
                     <div>
@@ -1123,13 +1074,16 @@ export function FleetSection({
                 )}
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-ws-border px-5 py-3.5">
+              <div className="flex flex-col gap-2 border-t border-ws-border pt-3.5">
                 {wizError && <p role="alert" className="text-xs text-ws-red">{wizError}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-xs text-ws-text-3">
                     {(wizCar?.registration ?? "Pick a car") + " → " + (picked?.name ?? "Pick a customer")}
                   </span>
                   <div className="flex flex-none gap-2">
+                    <Button type="button" variant="ghost" onClick={closeWizard} disabled={pending}>
+                      {savedLoanId ? "Close" : "Cancel"}
+                    </Button>
                     {wizStep > 1 && !savedLoanId && (
                       <button
                         type="button"
@@ -1149,18 +1103,16 @@ export function FleetSection({
                   </div>
                 </div>
               </div>
-        </CourtesyDialog>
+        </FormDialog>
       )}
 
       {galleryCar && (
-        <CourtesyDialog
-          eyebrow="Photo history"
+        <FormDialog
           title={`Photos of ${galleryCar.registration}`}
-          width="w-[720px]"
+          className="max-w-[720px]"
           onClose={() => setGalleryCarId(null)}
-          container={root}
         >
-              <div className="flex flex-1 flex-col overflow-y-auto px-5 py-[18px]">
+              <div className="flex flex-col">
                 {galleryLoans.length === 0 ? (
                   <p className="text-center text-sm text-ws-text-2">
                     No photos recorded for this car yet.
@@ -1207,7 +1159,12 @@ export function FleetSection({
                   ))
                 )}
               </div>
-        </CourtesyDialog>
+              <div className="mt-4 flex justify-end">
+                <Button type="button" variant="outline" onClick={() => setGalleryCarId(null)}>
+                  Close
+                </Button>
+              </div>
+        </FormDialog>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 import { dueLabel } from "@/lib/dashboard";
+import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { notSent } from "@/lib/send-outcome";
 import { draftReminderPreview, sendReminderDraft } from "./actions";
@@ -57,9 +58,9 @@ type DraftState =
 type Tone = "friendly" | "direct" | "warm";
 
 const TONES: { id: Tone; label: string }[] = [
-  { id: "friendly", label: "FRIENDLY" },
-  { id: "direct", label: "DIRECT" },
-  { id: "warm", label: "WARM" },
+  { id: "friendly", label: "Friendly" },
+  { id: "direct", label: "Direct" },
+  { id: "warm", label: "Warm" },
 ];
 
 function Plate({ reg }: { reg: string }) {
@@ -94,18 +95,12 @@ function reminderSubject(v: QueueVehicle): string {
   return `${label} reminder — ${v.registration} due ${formattedDate}`;
 }
 
-function ChannelDot({ status }: { status: "sent" | "failed" | null }) {
+function ChannelResult({ label, status }: { label: string; status: "sent" | "failed" | null }) {
   if (!status) return null;
   return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 6,
-        height: 6,
-        borderRadius: 99,
-        background: status === "sent" ? "var(--color-ws-green)" : "var(--color-ws-red)",
-      }}
-    />
+    <span className={`whitespace-nowrap text-xs ${status === "sent" ? "text-ws-green" : "text-ws-red"}`}>
+      {label} {status === "sent" ? "✓" : "failed"}
+    </span>
   );
 }
 
@@ -245,6 +240,7 @@ export function ReminderComposer({
         color: "var(--foreground)",
       }}
     >
+      <h1 className="sr-only">Reminders</h1>
       {/* ── LEFT: Queue ── */}
       <aside
         style={{
@@ -262,10 +258,11 @@ export function ReminderComposer({
             <button
               key={m}
               type="button"
+              aria-pressed={mode === m}
               onClick={() => { setMode(m); setSelectedHistory(null); }}
               style={{
                 flex: 1,
-                padding: "10px 0",
+                padding: "12px 0",
                 fontSize: 12,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase" as const,
@@ -276,7 +273,6 @@ export function ReminderComposer({
                 borderLeft: "none",
                 borderRight: "none",
                 cursor: "pointer",
-                outline: "none",
               }}
             >
               {m === "queue" ? `Queue (${pendingQueue.length})` : `History (${history.length})`}
@@ -341,6 +337,7 @@ export function ReminderComposer({
                   <button
                     key={v.vehicleId}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => selectVehicle(v)}
                     style={{
                       width: "100%",
@@ -460,6 +457,7 @@ export function ReminderComposer({
                   <button
                     key={h.key}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setSelectedHistory(h)}
                     style={{
                       width: "100%",
@@ -484,13 +482,13 @@ export function ReminderComposer({
                         <span style={{ fontSize: 12, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{h.type}</span>
                       </div>
                       <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 3 }}>
-                        {h.sentAt ? new Date(h.sentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                        {h.sentAt ? new Date(h.sentAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }) : "—"}
                       </div>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column" as const, gap: 3, alignItems: "flex-end" }}>
-                      <ChannelDot status={h.email} />
-                      <ChannelDot status={h.sms} />
-                      <ChannelDot status={h.whatsapp} />
+                      <ChannelResult label="Email" status={h.email} />
+                      <ChannelResult label="SMS" status={h.sms} />
+                      <ChannelResult label="WhatsApp" status={h.whatsapp} />
                     </div>
                   </button>
                 );
@@ -559,7 +557,7 @@ export function ReminderComposer({
                   border: `1px solid ${c.status === "sent" ? "var(--color-ws-green-border)" : "var(--color-ws-red-border)"}`,
                   letterSpacing: "0.04em",
                 }}>
-                  {c.label} {c.status === "sent" ? "✓" : "✗"}
+                  {c.label} {c.status === "sent" ? "✓" : "failed"}
                 </span>
               ))}
             </div>
@@ -667,7 +665,7 @@ export function ReminderComposer({
                       letterSpacing: "0.04em",
                     }}
                   >
-                    TONE
+                    Tone
                   </span>
                   {TONES.map((t) => {
                     const isActive = tone === t.id;
@@ -675,11 +673,13 @@ export function ReminderComposer({
                       <button
                         key={t.id}
                         type="button"
+                        aria-pressed={isActive}
+                        className="min-h-11 sm:min-h-8"
                         onClick={() => setTone(t.id)}
                         disabled={isDrafting || isSending}
                         style={{
                           fontSize: 12,
-                          padding: "3px 8px",
+                          padding: "3px 10px",
                           borderRadius: 2,
                           border: `1px solid ${isActive ? accent : "var(--border)"}`,
                           background: isActive ? accentBg : "transparent",
@@ -745,6 +745,8 @@ export function ReminderComposer({
                         onClick={() =>
                           setChannels((prev) => ({ ...prev, [c.key]: !prev[c.key] }))
                         }
+                        aria-pressed={channels[c.key]}
+                        className="min-h-11 sm:min-h-8"
                         disabled={isSending}
                         style={{
                           fontSize: 12,
@@ -773,16 +775,9 @@ export function ReminderComposer({
                         marginBottom: 4,
                       }}
                     >
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: "var(--muted-foreground)",
-                          letterSpacing: "0.04em",
-                          textTransform: "uppercase",
-                        }}
-                      >
+                      <label htmlFor="reminder-email" className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
                         Email
-                      </span>
+                      </label>
                       <AiAssistMenu
                         channel="email"
                         getText={() => editEmail}
@@ -803,6 +798,7 @@ export function ReminderComposer({
                       Subject · <span style={{ color: "var(--foreground)" }}>{reminderSubject(selected)}</span>
                     </div>
                     <textarea
+                      id="reminder-email"
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
                       disabled={isDrafting || isSending}
@@ -818,7 +814,6 @@ export function ReminderComposer({
                         borderRadius: 4,
                         padding: "12px 14px",
                         resize: "vertical",
-                        outline: "none",
                         boxSizing: "border-box",
                       }}
                     />
@@ -837,21 +832,14 @@ export function ReminderComposer({
                         marginBottom: 4,
                       }}
                     >
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: "var(--muted-foreground)",
-                          letterSpacing: "0.04em",
-                          textTransform: "uppercase",
-                        }}
-                      >
+                      <label htmlFor="reminder-sms" className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
                         SMS{channels.whatsapp ? " / WhatsApp" : ""}
-                      </span>
+                      </label>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
-                          {editSms.length} chars
+                          {editSms.length} characters
                           {editSms.length > 160 && (
-                            <span style={{ color: "var(--foreground)" }}> · {Math.ceil(editSms.length / 160)} segments</span>
+                            <span style={{ color: "var(--foreground)" }}> · sent as {Math.ceil(editSms.length / 160)} texts</span>
                           )}
                         </span>
                         <AiAssistMenu
@@ -866,6 +854,7 @@ export function ReminderComposer({
                       </div>
                     </div>
                     <textarea
+                      id="reminder-sms"
                       value={editSms}
                       onChange={(e) => setEditSms(e.target.value)}
                       disabled={isDrafting || isSending}
@@ -881,7 +870,6 @@ export function ReminderComposer({
                         borderRadius: 4,
                         padding: "10px 14px",
                         resize: "vertical",
-                        outline: "none",
                         boxSizing: "border-box",
                       }}
                     />
@@ -906,26 +894,12 @@ export function ReminderComposer({
                       .join(" + ") || "no channel selected"}
                   </span>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={goToNext}
-                      disabled={isSending}
-                      style={{
-                        fontSize: 12,
-                        padding: "7px 14px",
-                        borderRadius: 2,
-                        border: "1px solid var(--border)",
-                        background: "transparent",
-                        color: "var(--muted-foreground)",
-                        cursor: "pointer",
-                        opacity: isSending ? 0.5 : 1,
-                      }}
-                    >
+                    <Button variant="outline" onClick={goToNext} disabled={isSending}>
                       Skip
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
                       onClick={handleSend}
+                      loading={isSending}
                       disabled={
                         isSending ||
                         isDrafting ||
@@ -934,20 +908,9 @@ export function ReminderComposer({
                         (channels.email && !editEmail.trim()) ||
                         ((channels.sms || channels.whatsapp) && !editSms.trim())
                       }
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        padding: "7px 18px",
-                        borderRadius: 2,
-                        border: "1px solid var(--color-ws-plate-border)",
-                        background: "var(--color-ws-plate)",
-                        color: "var(--background)",
-                        cursor: "pointer",
-                        opacity: isSending ? 0.6 : 1,
-                      }}
                     >
-                      {isSending ? "Sending…" : "Send now →"}
-                    </button>
+                      Send now
+                    </Button>
                   </div>
                 </div>
               </>
@@ -956,6 +919,7 @@ export function ReminderComposer({
             {/* Sent confirmation */}
             {draft.type === "sent" && (
               <div
+                role="status"
                 style={{
                   padding: "20px 22px",
                   background: "var(--color-ws-green-bg)",
@@ -981,22 +945,7 @@ export function ReminderComposer({
                   <p role="alert" className="mt-2 text-sm text-ws-red">{notSent(draft.failed)}</p>
                 )}
                 <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-                  <button
-                    type="button"
-                    onClick={goToNext}
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      padding: "7px 18px",
-                      borderRadius: 2,
-                      border: "1px solid var(--color-ws-plate-border)",
-                      background: "var(--color-ws-plate)",
-                      color: "var(--background)",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Next →
-                  </button>
+                  <Button onClick={goToNext}>Next</Button>
                 </div>
               </div>
             )}
@@ -1117,7 +1066,7 @@ export function ReminderComposer({
                   marginBottom: 8,
                 }}
               >
-                VEHICLE
+                Vehicle
               </div>
               <div style={{ marginBottom: 6 }}>
                 <Plate reg={selected.registration} />
@@ -1126,7 +1075,7 @@ export function ReminderComposer({
                 {[selected.year, selected.make, selected.model].filter(Boolean).join(" ") || "—"}
               </div>
 
-              {selected.motExpiry && (
+              {(selected.motExpiry || selected.serviceDue) && (
                 <div style={{ marginTop: 10 }}>
                   {[
                     {
@@ -1160,7 +1109,7 @@ export function ReminderComposer({
                             letterSpacing: "0.04em",
                           }}
                         >
-                          {r.label.toUpperCase()}
+                          {r.label}
                         </span>
                         <div>
                           <span
@@ -1202,7 +1151,7 @@ export function ReminderComposer({
                     marginBottom: 6,
                   }}
                 >
-                  LAST CONTACT
+                  Last contact
                 </div>
                 <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                   {new Date(selected.lastReminderAt).toLocaleDateString("en-GB", {
@@ -1238,7 +1187,7 @@ export function ReminderComposer({
                   marginBottom: 8,
                 }}
               >
-                CHANNELS AVAILABLE
+                Ways to reach them
               </div>
               {[
                 {
@@ -1279,7 +1228,7 @@ export function ReminderComposer({
                       border: `1px solid ${c.avail ? "var(--color-ws-green-border)" : "var(--border)"}`,
                     }}
                   >
-                    {c.avail ? "AVAILABLE" : "NO DATA"}
+                    {c.avail ? "On file" : "Not on file"}
                   </span>
                 </div>
               ))}

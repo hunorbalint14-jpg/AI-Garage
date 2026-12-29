@@ -2,7 +2,7 @@
 
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { customerFilters, searchWords } from "@/lib/customer-search";
+import { customerFilters, registrationPattern, searchWords } from "@/lib/customer-search";
 
 export type SearchHit = {
   /** Route to navigate to on selection. */
@@ -76,7 +76,7 @@ export async function globalSearch(rawQuery: string): Promise<SearchResults> {
       .from("vehicles")
       .select("id, registration, make, model, customer:customers(id, full_name)")
       .eq("organization_id", ctx.organization.id)
-      .ilike("registration", like)
+      .ilike("registration", registrationPattern(words))
       .limit(ID_LIMIT),
     admin
       .from("invoices")

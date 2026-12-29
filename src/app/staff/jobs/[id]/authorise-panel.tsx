@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { PenLine, Send, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { authorisedTotal, variationState, type AuthItemSnapshot } from "@/lib/work-auth-shared";
 import { captureCounterSignature, requestReauthorisation } from "./auth-actions";
 
@@ -64,7 +66,7 @@ export function AuthorisePanel({
     setRequesting(true);
     setError(null);
     setNotice(null);
-    const res = await requestReauthorisation(jobId);
+    const res = await trySave(() => requestReauthorisation(jobId));
     setRequesting(false);
     if ("error" in res) return setError(res.error);
     setPending({ requestedAt: new Date().toISOString(), total: res.total });
@@ -72,49 +74,46 @@ export function AuthorisePanel({
   }
 
   // Plain 2D-canvas signature pad. Pointer events unify mouse/touch/stylus;
-  // touch-action:none stops the tablet scrolling mid-signature.
-  useEffect(() => {
-    if (!open) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-    ctx.lineWidth = 2;
+  // touch-action:none stops the screen scrolling mid-signature.
+  function inkPoint(e: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = e.currentTarget;
+    const r = canvas.getBoundingClientRect();
+    return {
+      ctx: canvas.getContext("2d")!,
+      x: ((e.clientX - r.left) / r.width) * canvas.width,
+      y: ((e.clientY - r.top) / r.height) * canvas.height,
+    };
+  }
+
+  function startInk(e: React.PointerEvent<HTMLCanvasElement>) {
+    drawing.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const { ctx, x, y } = inkPoint(e);
+    ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#111827";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  }
 
-    const pos = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
-    };
-    const down = (e: PointerEvent) => {
-      drawing.current = true;
-      canvas.setPointerCapture(e.pointerId);
-      const p = pos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    };
-    const move = (e: PointerEvent) => {
-      if (!drawing.current) return;
-      const p = pos(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      setHasInk(true);
-    };
-    const up = () => {
-      drawing.current = false;
-    };
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointerleave", up);
-    return () => {
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointerleave", up);
-    };
-  }, [open]);
+  function moveInk(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawing.current) return;
+    const { ctx, x, y } = inkPoint(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setHasInk(true);
+  }
+
+  function endInk() {
+    drawing.current = false;
+  }
+
+  function close() {
+    setOpen(false);
+    setHasInk(false);
+    setError(null);
+  }
 
   function clearCanvas() {
     const canvas = canvasRef.current;
@@ -128,15 +127,11 @@ export function AuthorisePanel({
     if (!canvas || !hasInk) return setError("Please sign in the box first.");
     setBusy(true);
     setError(null);
-    const res = await captureCounterSignature(jobId, {
-      signatureDataUrl: canvas.toDataURL("image/png"),
-      signerName,
-    });
+    const res = await trySave(() => captureCounterSignature(jobId, { signatureDataUrl: canvas.toDataURL("image/png"), signerName }));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setAuth({ id: res.authId, total: res.total, signedName: signerName || customerName, authorisedAt: new Date().toISOString() });
-    setOpen(false);
-    clearCanvas();
+    close();
   }
 
   return (
@@ -144,9 +139,9 @@ export function AuthorisePanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {exceeds ? (
-            <ShieldAlert className="h-5 w-5 text-ws-amber" />
+            <ShieldAlert className="h-5 w-5 shrink-0 text-ws-amber" />
           ) : (
-            <ShieldCheck className={`h-5 w-5 ${auth ? "text-ws-green" : "text-muted-foreground"}`} />
+            <ShieldCheck className={`h-5 w-5 shrink-0 ${auth ? "text-ws-green" : "text-muted-foreground"}`} />
           )}
           <div>
             <h2 className="text-sm font-semibold">Work authorisation</h2>
@@ -199,20 +194,19 @@ export function AuthorisePanel({
           . You&apos;ll get a notification when they respond.
         </p>
       )}
-      {notice && <p className="text-xs text-ws-green">{notice}</p>}
+      {notice && <p role="status" className="text-xs text-ws-green">{notice}</p>}
       {error && !open && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       {items.length === 0 && !auth && (
         <p className="text-xs text-muted-foreground">Add the estimate items first — authorisation covers an itemised estimate.</p>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4">
-          <div className="my-4 w-full max-w-xl rounded-xl bg-background p-5 shadow-xl flex flex-col gap-4">
+      <AlertDialog open={open} onOpenChange={(next) => !next && !busy && close()}>
+        <AlertDialogContent className="staff dark flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col gap-4 overflow-y-auto p-4 sm:p-6">
             <div>
-              <h3 className="text-lg font-semibold">Authorise this work</h3>
-              <p className="text-sm text-muted-foreground">
+              <AlertDialogTitle>Authorise this work</AlertDialogTitle>
+              <AlertDialogDescription className="mt-1">
                 Please check the items below, read the terms, and sign to authorise.
-              </p>
+              </AlertDialogDescription>
             </div>
 
             <div className="rounded-lg border overflow-hidden">
@@ -244,26 +238,34 @@ export function AuthorisePanel({
             )}
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-muted-foreground">Name of person authorising</label>
+              <label htmlFor="signer-name" className="text-xs text-muted-foreground">Name of person authorising</label>
               <input
+                id="signer-name"
+                autoComplete="off"
                 value={signerName}
                 onChange={(e) => setSignerName(e.target.value)}
                 placeholder="Customer name"
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs text-muted-foreground">Signature</label>
-                <button type="button" onClick={clearCanvas} className="text-xs text-muted-foreground underline underline-offset-2">
+                <span id="signature-label" className="text-xs text-muted-foreground">Signature (draw with a finger, pen or mouse)</span>
+                <button type="button" onClick={clearCanvas} className="text-xs text-muted-foreground underline underline-offset-2 pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:px-2">
                   Clear
                 </button>
               </div>
               <canvas
                 ref={canvasRef}
                 width={600}
-                height={200}
+                height={300}
+                role="img"
+                aria-labelledby="signature-label"
+                onPointerDown={startInk}
+                onPointerMove={moveInk}
+                onPointerUp={endInk}
+                onPointerCancel={endInk}
                 className="w-full rounded-lg border bg-white"
                 style={{ touchAction: "none" }}
               />
@@ -271,17 +273,16 @@ export function AuthorisePanel({
 
             {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={close} disabled={busy}>
                 Cancel
               </Button>
               <Button onClick={handleSave} loading={busy} disabled={!hasInk}>
-                Save authorisation — {formatGBP(total)}
+                Authorise {formatGBP(total)}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

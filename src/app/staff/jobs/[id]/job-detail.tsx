@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { addJobItem, completeJob, reopenJob, deleteJob, updateJob, sendReviewRequest, suggestLabourTime } from "../actions";
 import { createInvoiceFromJob, sendInvoice } from "../../invoices/actions";
 import { VoiceNotes } from "./voice-notes";
+import { trySave } from "@/lib/try-save";
 import { ItemRow } from "./item-row";
 import { PartsSuggest } from "./parts-suggest";
 import { QuoteBuilder } from "./quote-builder";
@@ -108,6 +109,7 @@ export function JobDetail({
   const [itemError, setItemError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const detailsForm = useRef<HTMLFormElement>(null);
+  const detailsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [detailsSaving, startDetailsSave] = useTransition();
   const [detailsSaved, setDetailsSaved] = useState<"saved" | { error: string } | null>(null);
 
@@ -171,7 +173,7 @@ export function JobDetail({
     const form = e.currentTarget;
     const formData = new FormData(form);
     startTransition(async () => {
-      const result = await addJobItem(job.id, formData);
+      const result = await trySave(() => addJobItem(job.id, formData));
       if ("error" in result) {
         setItemError(result.error);
       } else {
@@ -191,7 +193,7 @@ export function JobDetail({
     if (!itemDesc.trim()) return;
     clearLabourTimes();
     startSuggest(async () => {
-      const result = await suggestLabourTime(itemDesc.trim(), job.vehicle);
+      const result = await trySave(() => suggestLabourTime(itemDesc.trim(), job.vehicle));
       if ("error" in result) {
         setLabourError(result.error);
       } else {
@@ -205,12 +207,14 @@ export function JobDetail({
     });
   }
 
-  // Runs when the reader leaves a changed field, and from the button.
+  // Runs after a pause in typing, when the reader leaves a changed field, and
+  // from the button. A phone doesn't leave the field when a link is tapped.
   function saveDetails() {
+    clearTimeout(detailsTimer.current);
     if (!isOpen || !detailsForm.current) return;
     const formData = new FormData(detailsForm.current);
     startDetailsSave(async () => {
-      const result = await updateJob(job.id, formData);
+      const result = await trySave(() => updateJob(job.id, formData));
       setDetailsSaved("error" in result ? { error: result.error } : "saved");
     });
   }
@@ -222,10 +226,11 @@ export function JobDetail({
       confirmLabel: "Mark complete",
     });
     if (!ok) return;
+    clearTimeout(detailsTimer.current);
     setMainError(null);
     const details = detailsForm.current ? new FormData(detailsForm.current) : undefined;
     startTransition(async () => {
-      const result = await completeJob(job.id, details);
+      const result = await trySave(() => completeJob(job.id, details));
       if ("error" in result) setMainError(result.error);
     });
   }
@@ -233,7 +238,7 @@ export function JobDetail({
   function handleReopen() {
     setError(null);
     startTransition(async () => {
-      const result = await reopenJob(job.id);
+      const result = await trySave(() => reopenJob(job.id));
       if ("error" in result) setError(result.error);
     });
   }
@@ -251,7 +256,7 @@ export function JobDetail({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteJob(job.id);
+      const result = await trySave(() => deleteJob(job.id));
       if ("error" in result) setError(result.error);
     });
   }
@@ -260,7 +265,7 @@ export function JobDetail({
     const showError = canEmailInvoice ? setError : setMainError;
     showError(null);
     startTransition(async () => {
-      const result = await createInvoiceFromJob(job.id);
+      const result = await trySave(() => createInvoiceFromJob(job.id));
       if ("error" in result) showError(result.error);
       else router.push(`/staff/invoices/${result.invoiceId}`);
     });
@@ -275,12 +280,12 @@ export function JobDetail({
     if (!ok) return;
     setMainError(null);
     startTransition(async () => {
-      const result = await createInvoiceFromJob(job.id);
+      const result = await trySave(() => createInvoiceFromJob(job.id));
       if ("error" in result) {
         setMainError(result.error);
         return;
       }
-      const sendResult = await sendInvoice(result.invoiceId);
+      const sendResult = await trySave(() => sendInvoice(result.invoiceId));
       if ("error" in sendResult) {
         setMainError(`Invoice created, but send failed: ${sendResult.error}`);
         router.push(`/staff/invoices/${result.invoiceId}`);
@@ -294,13 +299,13 @@ export function JobDetail({
     setReviewSuccess(null);
     setError(null);
     startTransition(async () => {
-      const result = await sendReviewRequest(job.id);
+      const result = await trySave(() => sendReviewRequest(job.id));
       if ("error" in result) setError(result.error);
       else setReviewSuccess(`Review request sent via ${result.channels.join(" + ")}.`);
     });
   }
 
-  const inputClass = "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
+  const inputClass = "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-base md:text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-6">
@@ -377,7 +382,11 @@ export function JobDetail({
           e.preventDefault();
           saveDetails();
         }}
-        onInput={() => setDetailsSaved(null)}
+        onInput={() => {
+          setDetailsSaved(null);
+          clearTimeout(detailsTimer.current);
+          detailsTimer.current = setTimeout(saveDetails, 1000);
+        }}
         onBlur={(e) => {
           const field = e.target as HTMLElement;
           if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.value !== field.defaultValue) saveDetails();
@@ -700,7 +709,7 @@ export function JobDetail({
             </Button>
           )}
         </div>
-        {reviewSuccess && <p className="text-sm text-ws-green">{reviewSuccess}</p>}
+        {reviewSuccess && <p role="status" className="text-sm text-ws-green">{reviewSuccess}</p>}
         {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       </div>
     </div>

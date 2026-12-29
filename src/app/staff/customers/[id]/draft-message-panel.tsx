@@ -107,7 +107,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
     <div ref={rootRef} className="flex flex-col gap-3">
       {done !== null ? (
         <div className="flex items-center gap-3">
-          <span className="text-sm text-ws-green">{done}</span>
+          <span role="status" className="text-sm text-ws-green">{done}</span>
           <Button type="button" size="sm" variant="outline" onClick={reset}>
             New message
           </Button>
@@ -158,7 +158,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
           {showEmailField && (
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <label className={LABEL_CLASS}>
+                <label htmlFor="message-email" className={LABEL_CLASS}>
                   Email
                   {channels.has("whatsapp") && (
                     <span className="normal-case font-normal tracking-normal text-muted-foreground">
@@ -175,6 +175,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
                 />
               </div>
               <textarea
+                id="message-email"
                 className={TEXTAREA_CLASS + " min-h-[140px]"}
                 placeholder="Write your message to the customer…"
                 value={emailText}
@@ -187,7 +188,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
           {showSmsField && (
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <label className={LABEL_CLASS}>
+                <label htmlFor="message-sms" className={LABEL_CLASS}>
                   SMS <span className="normal-case font-normal">({smsText.length} chars)</span>
                 </label>
                 <AiAssistMenu
@@ -199,6 +200,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
                 />
               </div>
               <textarea
+                id="message-sms"
                 className={TEXTAREA_CLASS + " min-h-[80px]"}
                 placeholder="Write a short text message…"
                 value={smsText}
@@ -214,6 +216,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
               <input
                 type="text"
                 className="h-8 flex-1 rounded-md border border-black/20 dark:border-white/25 bg-transparent px-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                aria-label="What should the message say?"
                 placeholder="What should the message say?"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}

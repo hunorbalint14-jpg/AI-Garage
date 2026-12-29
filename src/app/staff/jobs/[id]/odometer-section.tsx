@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { setJobOdometer } from "../actions";
 
 // Visit odometer (#596). Prompt-but-allow: amber nag while empty, one number
@@ -29,7 +30,7 @@ export function OdometerSection({
       return;
     }
     startTransition(async () => {
-      const result = await setJobOdometer(jobId, miles);
+      const result = await trySave(() => setJobOdometer(jobId, miles));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -50,7 +51,7 @@ export function OdometerSection({
             <p className="mt-1 text-sm">{saved.toLocaleString("en-GB")} miles</p>
           ) : (
             <p className="mt-1 text-xs text-muted-foreground">
-              Recorded mileage keeps service and tyre-care reminders honest.
+              Service and tyre reminders are timed from this.
             </p>
           )}
         </div>
@@ -67,26 +68,22 @@ export function OdometerSection({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               disabled={pending}
-              className="w-32 rounded border border-black/20 bg-transparent px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-32 rounded-md border border-black/20 bg-transparent px-2 py-1 text-base md:text-sm focus:outline-none focus:ring-1 focus:ring-ring dark:border-white/25 pointer-coarse:min-h-11"
             />
-            <Button type="button" variant="outline" size="sm" onClick={handleSave} loading={pending}>
+            <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" onClick={handleSave} loading={pending}>
               Save
             </Button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="text-xs underline text-muted-foreground hover:text-foreground"
-          >
+          <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => setEditing(true)} aria-label="Edit mileage">
             Edit
-          </button>
+          </Button>
         )}
       </div>
 
       {saved === null && !pending && (
         <p className="rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-xs text-ws-amber">
-          No odometer recorded for this visit yet — grab it while the car is in the bay.
+          No mileage recorded for this visit yet. Read it while the car is in the bay.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}

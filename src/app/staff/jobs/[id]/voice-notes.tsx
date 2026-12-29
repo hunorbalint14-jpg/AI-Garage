@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mic, MicOff, Sparkles, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { structureTranscript, applyStructuredJob } from "./voice-actions";
 import type { StructuredJob } from "@/lib/ai-job-from-voice";
 
@@ -30,6 +31,9 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  // Words heard but not confirmed yet. Some phones stop without confirming them.
+  const unconfirmed = useRef("");
+  const [stoppedItself, setStoppedItself] = useState(false);
   const [supported, setSupported] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -38,12 +42,18 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client-only feature detection at mount
     setSupported(!!SR);
+    return () => recognitionRef.current?.stop();
   }, []);
+
+  function addWords(text: string) {
+    if (text.trim()) setTranscript((prev) => (prev.trim() ? `${prev.trimEnd()} ${text.trim()}` : text.trim()));
+  }
 
   function startListening() {
     setError(null);
-    setTranscript("");
+    setStoppedItself(false);
     setInterim("");
+    unconfirmed.current = "";
     const w = window as unknown as { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
@@ -64,7 +74,8 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
         if (result.isFinal) newFinalText += result[0].transcript + " ";
         else interimText += result[0].transcript;
       }
-      if (newFinalText) setTranscript((prev) => prev + newFinalText);
+      addWords(newFinalText);
+      unconfirmed.current = interimText;
       setInterim(interimText);
     };
     recognition.onerror = (event) => {
@@ -85,7 +96,14 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       setPhase("error");
     };
     recognition.onend = () => {
+      addWords(unconfirmed.current);
+      unconfirmed.current = "";
       setInterim("");
+      // Phones stop listening after a pause, without anyone pressing Stop.
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
+      setStoppedItself(true);
+      setPhase((prev) => (prev === "listening" ? "idle" : prev));
     };
 
     recognitionRef.current = recognition;
@@ -94,9 +112,9 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
   }
 
   function stopListening() {
-    recognitionRef.current?.stop();
+    const recognition = recognitionRef.current;
     recognitionRef.current = null;
-    setInterim("");
+    recognition?.stop();
     setPhase("idle");
   }
 
@@ -108,7 +126,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
     setError(null);
     setPhase("processing");
     startTransition(async () => {
-      const result = await structureTranscript(jobId, transcript.trim());
+      const result = await trySave(() => structureTranscript(jobId, transcript.trim()));
       if ("error" in result) {
         setError(result.error);
         setPhase("error");
@@ -124,7 +142,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
     setError(null);
     setPhase("applying");
     startTransition(async () => {
-      const result = await applyStructuredJob(jobId, structured, appendToNotes);
+      const result = await trySave(() => applyStructuredJob(jobId, structured, appendToNotes));
       if ("error" in result) {
         setError(result.error);
         setPhase("error");
@@ -143,7 +161,14 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
     setInterim("");
     setStructured(null);
     setError(null);
+    setStoppedItself(false);
     setPhase("idle");
+  }
+
+  // Keeps what was dictated.
+  function tryAgain() {
+    setError(null);
+    setPhase(structured ? "review" : "idle");
   }
 
   function removeItem(idx: number) {
@@ -169,15 +194,15 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
         <Mic className="h-4 w-4" /> Voice notes
         <span className="ml-auto text-xs text-muted-foreground normal-case tracking-normal">
-          Dictate, AI structures into items
+          Speak, and AI turns it into items
         </span>
       </h2>
 
       {/* Recording controls */}
-      {phase === "idle" && !structured && (
+      {phase === "idle" && !structured && !transcript && (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Press the mic and speak naturally. Describe what you did — parts, labour, observations. Stop when done, then click <strong>Structure with AI</strong>.
+            Press the mic and speak naturally. Describe what you did — parts, labour, observations. Stop when done, then press <strong>Turn into items</strong>.
           </p>
           <Button variant="outline" onClick={startListening} className="self-start">
             <Mic className="mr-2 h-4 w-4" /> Start recording
@@ -203,19 +228,36 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       {/* Transcript display */}
       {(transcript || interim) && phase !== "done" && (
         <div className="mt-3 rounded-md border bg-muted/20 p-3 text-sm">
-          <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">Transcript</div>
-          <div className="whitespace-pre-wrap">
-            {transcript}
-            <span className="text-muted-foreground italic">{interim}</span>
-          </div>
+          <div id="voice-transcript" className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">What you said</div>
+          {phase === "idle" ? (
+            <textarea
+              aria-labelledby="voice-transcript"
+              value={transcript}
+              onChange={(e) => setTranscript(e.target.value)}
+              rows={4}
+              className="w-full rounded-md border bg-background px-3 py-2 text-base md:text-sm"
+            />
+          ) : (
+            <div className="whitespace-pre-wrap">
+              {transcript} <span className="text-muted-foreground italic">{interim}</span>
+            </div>
+          )}
         </div>
       )}
 
+      <p role="status" className="mt-2 text-sm text-ws-amber empty:hidden">
+        {phase === "idle" && stoppedItself
+          ? transcript
+            ? 'Recording stopped after a pause. Your words are kept. Press "Add more" to carry on.'
+            : "Recording stopped after a pause, and nothing was heard."
+          : ""}
+      </p>
+
       {/* Structure button */}
       {phase === "idle" && transcript && !structured && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleStructure} disabled={pending}>
-            <Sparkles className="mr-2 h-4 w-4" /> Structure with AI
+            <Sparkles className="mr-2 h-4 w-4" /> Turn into items
           </Button>
           <Button variant="outline" onClick={reset}>
             Discard
@@ -227,7 +269,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       )}
 
       {phase === "processing" && (
-        <p className="mt-3 text-sm text-muted-foreground">AI is structuring your notes…</p>
+        <p className="mt-3 text-sm text-muted-foreground">AI is turning your notes into items…</p>
       )}
 
       {/* Review */}
@@ -240,7 +282,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
               value={structured.summary}
               onChange={(e) => setStructured({ ...structured, summary: e.target.value })}
               rows={2}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              className="w-full rounded-md border bg-background px-3 py-2 text-base md:text-sm"
             />
           </div>
           <div>
@@ -258,24 +300,25 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
                   <span className="flex-1 text-sm">{item.description}</span>
                   <span className="text-xs text-muted-foreground">x{item.quantity}</span>
                   <button
+                    type="button"
                     onClick={() => removeItem(i)}
-                    className="text-muted-foreground hover:text-ws-red"
-                    aria-label="Remove item"
+                    className="-my-2 grid size-9 shrink-0 place-items-center text-muted-foreground hover:text-ws-red pointer-coarse:size-11"
+                    aria-label={`Remove ${item.description}`}
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               ))}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Prices will be added after — defaults to £0.</p>
+            <p className="mt-1 text-xs text-muted-foreground">They&apos;re added at £0.00. Set each price in the items list after.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => handleApply(true)} disabled={pending}>
               <Check className="mr-2 h-4 w-4" />
-              Apply to job + append summary
+              Add items and summary
             </Button>
             <Button variant="outline" onClick={() => handleApply(false)} disabled={pending}>
-              Apply items only
+              Add items only
             </Button>
             <Button variant="outline" onClick={reset} disabled={pending}>
               Discard
@@ -285,17 +328,17 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       )}
 
       {phase === "applying" && (
-        <p className="mt-3 text-sm text-muted-foreground">Applying to job card…</p>
+        <p className="mt-3 text-sm text-muted-foreground">Adding to the job card…</p>
       )}
       {phase === "done" && (
-        <p className="mt-3 text-sm text-ws-green dark:text-green-400">Applied successfully.</p>
+        <p role="status" className="mt-3 text-sm text-ws-green">Added to the job.</p>
       )}
 
       {error && (
         <div role="alert" className="mt-3 flex flex-col gap-2">
-          <p className="text-sm text-ws-red">{error}</p>
+          <p role="alert" className="text-sm text-ws-red">{error}</p>
           {phase === "error" && (
-            <Button variant="outline" onClick={reset} className="self-start">
+            <Button variant="outline" onClick={tryAgain} className="self-start">
               Try again
             </Button>
           )}

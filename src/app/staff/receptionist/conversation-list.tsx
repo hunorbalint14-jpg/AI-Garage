@@ -49,7 +49,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
     return (
       <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
         No conversations yet. They&apos;ll appear here when customers text the receptionist number
-        or the agent texts back after a missed call.
+        or it texts back after a missed call.
       </div>
     );
   }
@@ -60,10 +60,12 @@ export function ConversationList({ conversations }: { conversations: Conversatio
         const isOpen = openId === c.id;
         return (
           <div key={c.id} className="rounded-lg border bg-card">
+            <div className="flex items-center">
             <button
               type="button"
               onClick={() => setOpenId(isOpen ? null : c.id)}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              aria-expanded={isOpen}
+              className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left"
             >
               <span className="min-w-0">
                 <span className="block text-sm font-medium">
@@ -79,20 +81,17 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                {c.bookingId && (
-                  <Link
-                    href={`/staff/bookings/${c.bookingId}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-xs underline"
-                  >
-                    View booking
-                  </Link>
-                )}
                 <WorkshopBadge tone={STATUS_TONE[c.status] ?? "neutral"}>
                   {STATUS_LABEL[c.status] ?? c.status}
                 </WorkshopBadge>
               </span>
             </button>
+            {c.bookingId && (
+              <Link href={`/staff/bookings/${c.bookingId}`} className="flex min-h-11 flex-none items-center pr-4 text-xs underline">
+                View booking
+              </Link>
+            )}
+            </div>
 
             {isOpen && (
               <div className="flex flex-col gap-2 border-t px-4 py-3">

@@ -7,6 +7,16 @@ export function searchWords(query: string): string[] {
 }
 
 /**
+ * An ilike pattern for registrations. AB19CDE also finds AB19 CDE: when it
+ * looks like (part of) a registration, a space may sit between any two letters.
+ */
+export function registrationPattern(words: string[]): string {
+  const joined = words.join("");
+  const looksLikeOne = /^[a-z0-9]{4,8}$/i.test(joined) && /\d/.test(joined);
+  return `%${(looksLikeOne ? [...joined] : words).join("%")}%`;
+}
+
+/**
  * One `.or()` filter per word. Chained they mean AND, so "Smith, John" and
  * "john smith" both find John Smith.
  */

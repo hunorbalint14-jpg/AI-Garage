@@ -66,14 +66,35 @@ export function tenantPortalUrl(orgSlug: string, path = "/dashboard"): string {
   return `https://${orgSlug}.${ROOT_HOST}${path}`;
 }
 
-// Generic transactional email body — renders the plain text into the shared
-// dark/branded shell (see email-layout.ts). Tenant-specific emails that need a
-// richer layout build their own renderEmail() call.
-function textToHtml(text: string, cta?: EmailCta, unsubscribeUrl?: string): string {
+type GarageBrand = { name: string; primary_color: string | null; logo_url: string | null };
+
+// The garages these emails are sent for. One that can't be read goes out as AI Garage rather than not at all.
+async function loadBrands(ids: (string | undefined)[]): Promise<Map<string, GarageBrand>> {
+  const wanted = [...new Set(ids.filter((id) => id !== undefined))];
+  if (wanted.length === 0) return new Map();
+  const { data, error } = await suppressionClient()
+    .from("organizations")
+    .select("id, name, primary_color, logo_url")
+    .in("id", wanted);
+  if (error) console.error("[email] garage brand not loaded", error.message);
+  return new Map((data ?? []).map((o) => [o.id as string, o as GarageBrand]));
+}
+
+/** "Smith Motors via AI Garage": the garage's name, from our address. */
+export function fromGarage(name: string | undefined): string {
+  const clean = name?.replace(/[\r\n"<>\\]/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return FROM;
+  return `"${clean} via ${SENDER_NAME}" <${FROM.slice(FROM.indexOf("<") + 1, FROM.lastIndexOf(">"))}>`;
+}
+
+// Generic transactional email body: the text in the shared shell, as the
+// garage when it is sent for one, else as AI Garage.
+function textToHtml(bodyHtml: string, cta?: EmailCta, unsubscribeUrl?: string, garage?: GarageBrand): string {
   return renderEmail({
-    brandName: SENDER_NAME,
-    logoUrl: LOGO_URL,
-    bodyHtml: paragraphsToHtml(text),
+    brandName: garage?.name ?? SENDER_NAME,
+    logoUrl: garage ? garage.logo_url : LOGO_URL,
+    accentColor: garage?.primary_color ?? undefined,
+    bodyHtml,
     cta,
     unsubscribeUrl,
     publicOrigin: PUBLIC_ORIGIN,
@@ -94,11 +115,15 @@ function appendCtaToText(text: string, cta?: EmailCta): string {
 }
 
 // What Resend needs for one email, sent alone or in a batch.
-function emailContent({ text, cta, unsubscribe }: Pick<BatchEmailItem, "text" | "cta" | "unsubscribe">, html?: string) {
+function emailContent(
+  { text, cta, unsubscribe, bodyHtml, html }: Pick<BatchEmailItem, "text" | "cta" | "unsubscribe"> & { bodyHtml?: string; html?: string },
+  garage?: GarageBrand,
+) {
   const plain = appendCtaToText(text, cta);
   return {
+    from: fromGarage(garage?.name),
     text: unsubscribe ? `${plain}\n\nUnsubscribe: ${unsubscribe.pageUrl}` : plain,
-    html: html ?? textToHtml(text, cta, unsubscribe?.pageUrl),
+    html: html ?? textToHtml(bodyHtml ?? paragraphsToHtml(text), cta, unsubscribe?.pageUrl, garage),
     ...(unsubscribe
       ? {
           headers: {
@@ -116,6 +141,8 @@ export type SendEmailResult =
 
 export type BatchEmailItem = {
   to: string;
+  /** The garage this is sent for: its name, logo and colour. Leave out for AI Garage's own emails. */
+  organizationId?: string;
   subject: string;
   text: string;
   cta?: EmailCta;
@@ -145,7 +172,10 @@ export async function sendEmailBatch(items: BatchEmailItem[]): Promise<BatchEmai
   }));
 
   // Skip suppressed recipients (hard bounce / complaint) — never send to them.
-  const suppressed = await loadSuppressed(suppressionClient(), items.map((i) => i.to));
+  const [suppressed, brands] = await Promise.all([
+    loadSuppressed(suppressionClient(), items.map((i) => i.to)),
+    loadBrands(items.map((i) => i.organizationId)),
+  ]);
 
   for (let start = 0; start < items.length; start += RESEND_BATCH_LIMIT) {
     // The indices in this chunk we will actually send — suppressed ones are
@@ -165,10 +195,9 @@ export async function sendEmailBatch(items: BatchEmailItem[]): Promise<BatchEmai
     try {
       const { data, error } = await resendClient().batch.send(
         batch.map((i) => ({
-          from: FROM,
           to: [i.to],
           subject: i.subject,
-          ...emailContent(i),
+          ...emailContent(i, brands.get(i.organizationId ?? "")),
         })),
         { batchValidation: "permissive" },
       );
@@ -199,30 +228,25 @@ export async function sendEmailBatch(items: BatchEmailItem[]): Promise<BatchEmai
 
 export async function sendEmail({
   to,
+  organizationId,
   subject,
-  text,
-  html,
-  cta,
-  unsubscribe,
-}: {
-  to: string;
-  subject: string;
-  text: string;
+  ...content
+}: BatchEmailItem & {
+  /** The body as HTML inside our design, where plain paragraphs aren't enough. */
+  bodyHtml?: string;
+  /** A whole document of its own. */
   html?: string;
-  cta?: EmailCta;
-  unsubscribe?: EmailUnsubscribe;
 }): Promise<SendEmailResult> {
   try {
-    const suppressed = await loadSuppressed(suppressionClient(), [to]);
+    const [suppressed, brands] = await Promise.all([loadSuppressed(suppressionClient(), [to]), loadBrands([organizationId])]);
     if (suppressed.has(to.trim().toLowerCase())) {
       return { success: false, suppressed: true, error: "Recipient suppressed (previous hard bounce or spam complaint)." };
     }
 
     const { data, error } = await resendClient().emails.send({
-      from: FROM,
       to: [to],
       subject,
-      ...emailContent({ text, cta, unsubscribe }, html),
+      ...emailContent(content, brands.get(organizationId ?? "")),
     });
 
     if (error) return { success: false, error: error.message };

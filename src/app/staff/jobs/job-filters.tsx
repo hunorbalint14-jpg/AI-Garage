@@ -43,15 +43,17 @@ export function JobFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <form onSubmit={applyQuery}>
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <form role="search" onSubmit={applyQuery} className="w-full sm:w-auto">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ws-text-3" />
           <input
+            type="search"
+            aria-label="Search jobs"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Registration, customer, description…"
-            className="w-72 rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 text-xs text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+            className="w-full rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 text-base sm:w-72 md:text-xs pointer-coarse:min-h-11 text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
           />
         </div>
       </form>
@@ -59,10 +61,10 @@ export function JobFilters({
         <select
           value={assignee}
           onChange={(e) => applyAssignee(e.target.value)}
-          className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+          className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 text-xs text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber pointer-coarse:min-h-11"
           aria-label="Filter by technician"
         >
-          <option value="">Tech: all</option>
+          <option value="">All technicians</option>
           {staff.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

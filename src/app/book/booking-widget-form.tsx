@@ -7,7 +7,9 @@ import { submitWidgetBooking } from "./actions";
 import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
+import { slotLabel } from "@/lib/business-hours";
 import { PhoneLink } from "@/components/phone-link";
+import { garageLabel } from "@/lib/garage-identity";
 import { onBrandColor } from "@/lib/brand-color";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
@@ -60,11 +62,6 @@ const INPUT =
 
 function fmtGbp(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
-}
-
-function slotLong(v: string): string {
-  const d = new Date(v);
-  return `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${v.slice(11, 16)}`;
 }
 
 const dateLong = (day: string) =>
@@ -227,9 +224,18 @@ export function BookingWidgetForm({
         >
           ✓
         </div>
-        <h2 className="text-xl font-bold text-white">Booking confirmed!</h2>
+        <h2 ref={(el) => el?.focus()} tabIndex={-1} className="text-xl font-bold text-white outline-none">Booking confirmed</h2>
+        <p className="max-w-xs text-sm text-gray-200">
+          {selectedService?.name}, {scheduledAt && slotLabel(scheduledAt)}
+          {!visit.visit && branch && (
+            <span className="block">
+              {garageLabel({ orgName: garageName, locationName: branch.name })}
+              {branch.address && <span className="block">{branch.address}</span>}
+            </span>
+          )}
+        </p>
         <p className="text-sm text-gray-400 max-w-xs">
-          Your appointment is confirmed. Check your email for details.{" "}
+          We&apos;ve emailed you the details.{" "}
           {visit.feeUnknown
             ? "We'll be in touch to confirm the call-out fee."
             : visit.visit
@@ -580,7 +586,7 @@ export function BookingWidgetForm({
                 </p>
               )}
               <p className="text-xs text-gray-300 mt-0.5">
-                Secure card payment via Stripe. Your booking is held once payment succeeds.
+                Secure card payment via Stripe. We hold your time for 30 minutes while you pay.
               </p>
             </div>
           )}
@@ -644,8 +650,8 @@ export function BookingWidgetForm({
                 : !visit.ready
                   ? "Enter where the car is above"
                 : willPayNow
-                  ? `Pay ${fmtGbp(total)} — ${slotLong(scheduledAt)}`
-                  : `Confirm — ${slotLong(scheduledAt)}`}
+                  ? `Pay ${fmtGbp(total)} — ${slotLabel(scheduledAt)}`
+                  : `Confirm — ${slotLabel(scheduledAt)}`}
           </button>
 
           <button

@@ -7,7 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { applyAccountPayment } from "@/lib/account-payments";
 import { buildStatement } from "@/lib/statement";
 import { logAudit } from "@/lib/audit";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, paragraphsToHtml } from "@/lib/email";
+import { emailTable } from "@/lib/email-layout";
 import { garageLabel, garageLocationBlock } from "@/lib/garage-identity";
 
 // Account payments + statements (#504 PR 4). recordPayment allocates
@@ -68,7 +69,7 @@ export async function recordPayment(
 
 // Statement data used by both the print page and the email.
 export async function loadStatementData(admin: ReturnType<typeof createAdminClient>, customerId: string) {
-  const [{ data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: invoices, error }, { data: payments, error: paymentsError }] = await Promise.all([
     admin
       .from("invoices")
       .select("id, invoice_number, issued_at, due_at, total, amount_paid, status, paid_at")
@@ -80,6 +81,8 @@ export async function loadStatementData(admin: ReturnType<typeof createAdminClie
       .eq("customer_id", customerId)
       .order("received_at", { ascending: true }),
   ]);
+  // Without this a failed load would tell the customer they owe nothing.
+  if (error ?? paymentsError) throw new Error(`Statement: ${(error ?? paymentsError)!.message}`);
   return {
     invoices: (invoices ?? []) as Parameters<typeof buildStatement>[0]["invoices"],
     payments: (payments ?? []) as Parameters<typeof buildStatement>[0]["payments"],
@@ -117,24 +120,37 @@ export async function emailStatement(
     address: (locRow as { address: string | null } | null)?.address ?? null,
   };
 
-  const lineText = statement.lines
-    .map(
-      (l) =>
-        `${fmtD(l.date)}  ${l.kind === "invoice" ? "Invoice" : "Payment"} ${l.reference}  ${l.debit !== null ? fmt(l.debit) : `−${fmt(l.credit ?? 0)}`}  balance ${fmt(l.balance)}`,
-    )
-    .join("\n");
-  const text =
+  const intro =
     `Hi ${cust.full_name?.split(" ")[0] ?? "there"},\n\n` +
-    `Your account statement for ${fmtD(args.fromIso)} – ${fmtD(new Date(new Date(args.toIso).getTime() - 86_400_000).toISOString())}:\n\n` +
-    `Opening balance: ${fmt(statement.opening)}\n${lineText || "(no activity this period)"}\nClosing balance: ${fmt(statement.closing)}\n\n` +
-    `Outstanding now: ${fmt(statement.totalOutstanding)}\n` +
-    `  Not yet due: ${fmt(statement.aging.current)}\n  1–30 days overdue: ${fmt(statement.aging.d30)}\n  31–60 days: ${fmt(statement.aging.d60)}\n  60+ days: ${fmt(statement.aging.d90)}\n\n` +
-    `${garageLocationBlock(identity)}`;
+    `Here is your account statement for ${fmtD(args.fromIso)} to ${fmtD(new Date(new Date(args.toIso).getTime() - 86_400_000).toISOString())}.`;
+  const activity = [
+    ["Opening balance", "", fmt(statement.opening)],
+    ...statement.lines.map((l) => [
+      `${l.kind === "invoice" ? "Invoice" : "Payment"} ${l.reference}\n${fmtD(l.date)}`,
+      l.debit !== null ? fmt(l.debit) : `−${fmt(l.credit ?? 0)}`,
+      fmt(l.balance),
+    ]),
+    ["Closing balance", "", fmt(statement.closing)],
+  ];
+  const owed = [
+    ["Not yet due", fmt(statement.aging.current)],
+    ["1 to 30 days overdue", fmt(statement.aging.d30)],
+    ["31 to 60 days overdue", fmt(statement.aging.d60)],
+    ["Over 60 days overdue", fmt(statement.aging.d90)],
+    ["Total to pay", fmt(statement.totalOutstanding)],
+  ];
+  const plain = (rows: string[][]) => rows.map((r) => r.filter(Boolean).join("  ").replace(/\n/g, ", ")).join("\n");
 
   const res = await sendEmail({
     to: cust.email,
+    organizationId: ctx.organization.id,
     subject: `Statement of account — ${garageLabel(identity)}`,
-    text,
+    text: `${intro}\n\n${plain(activity)}\n\nTo pay now\n${plain(owed)}\n\n${garageLocationBlock(identity)}`,
+    bodyHtml:
+      paragraphsToHtml(intro) +
+      emailTable(["Activity", "Amount", "Balance"], activity) +
+      emailTable(["To pay now", ""], owed) +
+      paragraphsToHtml(garageLocationBlock(identity)),
   });
   if (!res.success) return { error: res.error ?? "Failed to send." };
 

@@ -43,7 +43,7 @@ export function CustomerForm() {
         <form action={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="fullName">Full name</Label>
-            <Input id="fullName" name="fullName" required autoComplete="name" />
+            <Input id="fullName" name="fullName" required autoComplete="off" />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -52,7 +52,7 @@ export function CustomerForm() {
               id="email"
               name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
             />
           </div>
 
@@ -62,7 +62,7 @@ export function CustomerForm() {
               id="phone"
               name="phone"
               type="tel"
-              autoComplete="tel"
+              autoComplete="off"
               placeholder="07123 456789"
             />
           </div>

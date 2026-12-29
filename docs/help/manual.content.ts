@@ -1244,7 +1244,7 @@ const staff: Section[] = [
     capture: { waitFor: "text=Go live" },
     purpose: "Set the branch up on your real data without a single message reaching a customer, then release it on your terms.",
     steps: [
-      "A new branch starts PRELIVE. Import your customers, load your history, raise practice jobs — nothing automatic goes out. A blue strip across the top says so, and the branch shows a PRELIVE chip in the branch switcher.",
+      "A new branch isn't live yet, which we call prelive. Import your customers, load your history, raise practice jobs — nothing automatic goes out. A blue strip across the top says so, and the branch shows a 'Not live' label in the branch switcher.",
       "Held while prelive: MOT, service and tax reminders, booking confirmations, overdue invoice chasers, feedback requests, deferred-work follow-ups and quote reminders.",
       "Still sent: anything you press send on yourself (a quote, an invoice, a campaign), plus the weekly owner digest, password resets and staff invites — so you can test as you go.",
       "This screen lists exactly what is waiting, grouped by type with examples, so you see the first day's post before you commit to it.",

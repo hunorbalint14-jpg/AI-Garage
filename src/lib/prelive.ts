@@ -27,7 +27,7 @@ export function isPrelive(location: LiveGated | null | undefined): boolean {
 /** Uniform skip reason recorded in cron results, so a quiet run is explainable. */
 export const PRELIVE_SKIP = "prelive" as const;
 
-export const PRELIVE_BADGE_LABEL = "Prelive";
+export const PRELIVE_BADGE_LABEL = "Not live";
 
 export const PRELIVE_EXPLAINER =
-  "Automatic messages to customers are paused while this branch is prelive. You can import data, raise jobs and explore — nothing goes out on its own until you go live.";
+  "Automatic messages to customers are paused until you go live. You can import data, raise jobs and explore.";

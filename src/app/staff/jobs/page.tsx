@@ -3,6 +3,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { ChipButton, MicroLabel, Plate, WorkshopBadge } from "@/components/staff/workshop";
+import { customerFilters, registrationPattern, searchWords } from "@/lib/customer-search";
 import { hasPermission } from "@/lib/permissions";
 import { DemoChip } from "@/components/staff/demo-chip";
 import { JobFilters } from "./job-filters";
@@ -56,24 +57,22 @@ export default async function JobsPage({
   const admin = createAdminClient();
   const { q, assignee: assigneeParam } = await searchParams;
   const query = q?.trim() ?? "";
+  const words = searchWords(query);
 
   // Search: match the job description directly, or resolve customer/vehicle
   // ids first for name/reg matches (jobs carry customer_id / vehicle_id).
   let orClause: string | null = null;
-  if (query) {
-    const like = `%${query}%`;
+  if (words.length > 0) {
+    const like = `%${words.join("%")}%`;
+    let customerQuery = admin.from("customers").select("id").eq("organization_id", ctx.organization.id);
+    for (const filter of customerFilters(words)) customerQuery = customerQuery.or(filter);
     const [custRes, vehRes] = await Promise.all([
-      admin
-        .from("customers")
-        .select("id")
-        .eq("organization_id", ctx.organization.id)
-        .ilike("full_name", like)
-        .limit(50),
+      customerQuery.limit(50),
       admin
         .from("vehicles")
         .select("id")
         .eq("organization_id", ctx.organization.id)
-        .ilike("registration", like)
+        .ilike("registration", registrationPattern(words))
         .limit(50),
     ]);
     const clauses = [`description.ilike.${like}`];
@@ -100,7 +99,7 @@ export default async function JobsPage({
       status === "open"
         ? qb.order("created_at", { ascending: false })
         : qb.order("completed_at", { ascending: false, nullsFirst: false });
-    return ordered.limit(COLUMN_LIMITS[status]) as unknown as Promise<{ data: JobRow[] | null }>;
+    return ordered.limit(COLUMN_LIMITS[status]) as unknown as Promise<{ data: JobRow[] | null; error: { message: string } | null }>;
   }
 
   const [openRes, completeRes, invoicedRes] = await Promise.all([
@@ -108,6 +107,9 @@ export default async function JobsPage({
     columnQuery("complete"),
     columnQuery("invoiced"),
   ]);
+  for (const { error } of [openRes, completeRes, invoicedRes]) {
+    if (error) console.error("[jobs] list failed to load", error);
+  }
   const openJobs = openRes.data ?? [];
   const unbilledJobs = completeRes.data ?? [];
   const invoicedJobs = invoicedRes.data ?? [];
@@ -150,7 +152,8 @@ export default async function JobsPage({
   }, 0);
 
   const nameMap = new Map(staff.map((s) => [s.id, s.name]));
-  const filtered = Boolean(query || assignee);
+  const filtered = Boolean(words.length || assignee);
+  const canInvoice = hasPermission(ctx, "invoices");
 
   const columns = [
     {
@@ -162,6 +165,7 @@ export default async function JobsPage({
       total: `${fmtPounds(wipTotal)} so far`,
       totalClass: "text-ws-text-2",
       jobs: openJobs,
+      failed: !!openRes.error,
       empty: filtered ? "No open jobs match" : "No cars in the workshop",
     },
     {
@@ -173,6 +177,7 @@ export default async function JobsPage({
       total: `${fmtPounds(waitingTotal)} to invoice`,
       totalClass: "text-ws-amber",
       jobs: unbilledJobs,
+      failed: !!completeRes.error,
       empty: filtered ? "No finished jobs match" : "Nothing waiting for an invoice",
     },
     {
@@ -184,6 +189,7 @@ export default async function JobsPage({
       total: `${fmtPounds(weekTotal)} this week`,
       totalClass: "text-ws-text-2",
       jobs: invoicedJobs,
+      failed: !!invoicedRes.error,
       empty: filtered ? "No invoiced jobs match" : "No invoiced jobs yet",
     },
   ];
@@ -207,21 +213,39 @@ export default async function JobsPage({
         </div>
       </div>
 
+      {/* On a phone the three lists are stacked, so the later ones start far down. */}
+      <nav aria-label="Job lists" className="-mb-2 flex flex-wrap gap-2 lg:hidden">
+        {columns.map((col) => (
+          <a
+            key={col.key}
+            href={`#${col.key}`}
+            className="inline-flex min-h-11 items-center rounded-md border border-ws-border px-3 text-xs font-medium text-ws-text-2"
+          >
+            {col.label}{col.failed ? "" : ` · ${col.jobs.length}`}
+          </a>
+        ))}
+      </nav>
+
       <div className="grid gap-4 lg:grid-cols-3">
         {columns.map((col) => (
           <section
             key={col.key}
-            className={`rounded-[6px] border border-l-[3px] ${col.accent} ${col.surface}`}
+            id={col.key}
+            className={`scroll-mt-4 rounded-[6px] border border-l-[3px] ${col.accent} ${col.surface}`}
           >
             <header className="flex items-baseline justify-between gap-2 border-b border-ws-border px-4 py-3">
               <h2 className={`text-xs font-semibold uppercase tracking-[0.04em] ${col.labelClass}`}>
-                {col.label} · {col.jobs.length}
+                {col.label}{col.failed ? "" : ` · ${col.jobs.length}`}
               </h2>
               <span className={`text-xs font-semibold ${col.totalClass}`}>
-                {col.total}
+                {col.failed ? "" : col.total}
               </span>
             </header>
-            {col.jobs.length === 0 ? (
+            {col.failed ? (
+              <p role="alert" className="px-4 py-8 text-center text-sm text-ws-red">
+                These jobs couldn&apos;t be loaded. Refresh the page to try again.
+              </p>
+            ) : col.jobs.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-ws-text-3">{col.empty}</p>
             ) : (
               <>
@@ -235,6 +259,7 @@ export default async function JobsPage({
                         invoice={invoiceByJob.get(job.id) ?? null}
                         technician={job.assigned_to ? (nameMap.get(job.assigned_to) ?? null) : null}
                         now={now}
+                        canInvoice={canInvoice}
                       />
                     </li>
                   ))}
@@ -265,6 +290,7 @@ function JobCard({
   invoice,
   technician,
   now,
+  canInvoice,
 }: {
   job: JobRow;
   column: "open" | "complete" | "invoiced";
@@ -272,6 +298,7 @@ function JobCard({
   invoice: { id: string; total: number; created_at: string } | null;
   technician: string | null;
   now: Date;
+  canInvoice: boolean;
 }) {
   const vehicleDesc = [job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(" ");
   const ageSource = column === "open" ? job.created_at : (job.completed_at ?? job.created_at);
@@ -306,7 +333,7 @@ function JobCard({
       }`}
     >
       {/* Whole card opens the job; action chips sit above the overlay. */}
-      <Link href={`/staff/jobs/${job.id}`} className="absolute inset-0" aria-label={job.description ?? "Job"} />
+      <Link href={`/staff/jobs/${job.id}`} className="absolute inset-0" aria-label={[job.vehicle?.registration, job.description ?? "Untitled job"].filter(Boolean).join(", ")} />
 
       <div className="flex items-center gap-2">
         {job.vehicle?.registration && <Plate reg={job.vehicle.registration} />}
@@ -325,14 +352,15 @@ function JobCard({
         {vehicleDesc ? ` · ${vehicleDesc}` : ""}
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
         <span className={`text-xs ${footerClass}`}>{footer}</span>
         {column === "complete" ? (
-          <InvoiceButton jobId={job.id} />
+          canInvoice && <InvoiceButton jobId={job.id} />
         ) : column === "invoiced" ? (
           <Link
             href={invoice ? `/staff/invoices/${invoice.id}` : `/staff/jobs/${job.id}`}
-            className="relative z-10 border-b border-ws-border-2 text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
+            aria-label={invoice ? "View invoice" : "View job"}
+            className="relative z-10 -my-1.5 py-1.5 text-xs font-medium text-ws-text-2 underline decoration-ws-border-2 underline-offset-4 transition-colors hover:text-ws-text pointer-coarse:-my-3 pointer-coarse:py-3.5"
           >
             view →
           </Link>

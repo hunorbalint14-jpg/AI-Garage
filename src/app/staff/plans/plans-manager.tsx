@@ -111,9 +111,12 @@ export function PlansManager({ plans, services }: { plans: PlanRow[]; services: 
                 }}
                 onToggle={() => run(() => togglePlanActive(p.id, !p.active))}
                 onDelete={async () => {
+                  // The server refuses this too.
+                  if (p.subscriberCount > 0)
+                    return setError(`"${p.name}" has subscribers, so it can't be deleted. Deactivate it instead: nobody new can join, and those on it keep it.`);
                   const ok = await confirm({
                     title: `Delete plan "${p.name}"?`,
-                    description: "The plan is removed from sale. Existing subscriptions are unaffected.",
+                    description: "Nobody is on this plan. It can't be brought back.",
                     confirmLabel: "Delete plan",
                     destructive: true,
                   });
@@ -145,11 +148,6 @@ function PlanCard({
 }) {
   const m = fmt(plan.price_monthly_pence);
   const y = fmt(plan.price_annual_pence);
-  const priced =
-    !!plan.stripe_product_id &&
-    (plan.price_monthly_pence == null || !!plan.stripe_price_monthly_id) &&
-    (plan.price_annual_pence == null || !!plan.stripe_price_annual_id);
-
   return (
     <div className={`rounded-lg border p-4 flex flex-col gap-2 ${plan.active ? "" : "opacity-80"}`}>
       <div className="flex items-start justify-between gap-2">
@@ -165,8 +163,8 @@ function PlanCard({
       </div>
 
       <div className="text-sm tabular-nums">
-        {m && <span className="mr-3">{m}/mo</span>}
-        {y && <span>{y}/yr</span>}
+        {m && <span className="mr-3">{m} a month</span>}
+        {y && <span>{y} a year</span>}
       </div>
 
       {discountLabel(plan) && <p className="text-xs font-medium text-ws-green">{discountLabel(plan)}</p>}
@@ -177,13 +175,12 @@ function PlanCard({
           {plan.included
             .map((i) => `${i.quantity_per_period}× ${serviceName.get(i.service_id) ?? "service"}`)
             .join(", ")}{" "}
-          per period
+          each time they pay
         </p>
       )}
 
       <div className="text-xs text-muted-foreground">
         {plan.subscriberCount} active subscriber{plan.subscriberCount === 1 ? "" : "s"}
-        {!priced && <span className="ml-2 text-ws-amber">· Stripe price pending</span>}
       </div>
 
       <div className="mt-1 flex flex-wrap gap-2">
@@ -215,6 +212,7 @@ function PlanForm({
   pending: boolean;
 }) {
   const isEdit = !!plan;
+  const [discount, setDiscount] = useState<string>(plan?.discount_type ?? "none");
   const [included, setIncluded] = useState<IncludedItem[]>(plan?.included ?? []);
 
   function addIncluded() {
@@ -254,7 +252,7 @@ function PlanForm({
 
       {isEdit ? (
         <p className="text-xs text-muted-foreground">
-          Prices are fixed once a plan is created (Stripe prices cannot change). To reprice, create a new plan.
+          The price can&apos;t change once a plan is created. For a new price, create a new plan.
         </p>
       ) : (
         <div className="flex flex-wrap gap-3">
@@ -281,7 +279,8 @@ function PlanForm({
           <select
             id="plan-discount-type"
             name="discountType"
-            defaultValue={plan?.discount_type ?? "none"}
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
             disabled={pending}
             className="rounded-md border bg-transparent px-3 py-2 text-sm"
           >
@@ -290,9 +289,10 @@ function PlanForm({
             <option value="fixed">Fixed £</option>
           </select>
         </div>
+        {discount !== "none" && (
         <div className="flex flex-col gap-1">
           <label htmlFor="plan-discount-value" className="text-xs text-muted-foreground">
-            Value (% or £)
+            {discount === "percent" ? "Discount (%)" : "Discount (£)"}
           </label>
           <Input
             id="plan-discount-value"
@@ -306,12 +306,13 @@ function PlanForm({
             className="w-28"
           />
         </div>
+        )}
       </div>
 
       {services.length > 0 && (
         <div className="flex flex-col gap-2">
           <input type="hidden" name="includedServices" value={JSON.stringify(included)} />
-          <p className="text-xs text-muted-foreground">Included services (covered free, per billing period)</p>
+          <p className="text-xs text-muted-foreground">Services included each time they pay</p>
           {included.map((it, idx) => (
             <div key={idx} className="flex flex-wrap items-end gap-2">
               <select
@@ -335,7 +336,7 @@ function PlanForm({
                 onChange={(e) => updateIncluded(idx, { quantity_per_period: Math.max(1, parseInt(e.target.value || "1", 10)) })}
                 disabled={pending}
                 className="w-20"
-                aria-label="Quantity per period"
+                aria-label="How many each time they pay"
               />
               <Button type="button" variant="outline" onClick={() => removeIncluded(idx)} disabled={pending}>
                 Remove

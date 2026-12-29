@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Sparkles, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { suggestPartsForJob, addJobItem, type SuggestedPart } from "../actions";
 
 // AI parts suggestion panel (#567). "Suggest parts (AI)" → priced suggestions
@@ -22,7 +23,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
   function run() {
     setError(null);
     startSuggest(async () => {
-      const res = await suggestPartsForJob(jobId);
+      const res = await trySave(() => suggestPartsForJob(jobId));
       if ("error" in res) {
         setError(res.error);
         setParts([]);
@@ -42,7 +43,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
     fd.set("quantity", String(p.quantity));
     fd.set("unitPrice", String(p.sell ?? 0));
     if (p.productId) fd.set("productId", p.productId);
-    const res = await addJobItem(jobId, fd);
+    const res = await trySave(() => addJobItem(jobId, fd));
     setAddingIdx(null);
     if ("error" in res) setError(res.error);
     else setAdded((s) => new Set(s).add(i));
@@ -54,7 +55,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
         <Button type="button" size="sm" variant="outline" onClick={run} loading={suggesting}>
           <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Suggest parts (AI)
         </Button>
-        <span className="text-xs text-muted-foreground">From the job description &amp; vehicle — priced from your catalogue.</span>
+        <span className="text-xs text-muted-foreground">Based on the job description and the car, priced from your products.</span>
         {error && <span role="alert" className="text-xs text-ws-red">{error}</span>}
       </div>
 
@@ -77,7 +78,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
                     {p.productName ? (
                       <span className="text-xs text-muted-foreground">· {p.productName}</span>
                     ) : (
-                      <span className="text-xs text-ws-amber">· no catalogue match</span>
+                      <span className="text-xs text-ws-amber">· not in your products</span>
                     )}
                   </div>
                   {p.caveat && <div className="mt-0.5 text-xs text-muted-foreground">{p.caveat}</div>}
@@ -112,7 +113,8 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
                     type="button"
                     onClick={() => void add(i, p)}
                     disabled={addingIdx !== null}
-                    className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-accent disabled:opacity-50"
+                    aria-label={`Add ${p.name}`}
+                    className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-accent disabled:opacity-50 pointer-coarse:min-h-11"
                   >
                     {addingIdx === i ? "Adding…" : "Add"}
                   </button>
@@ -123,7 +125,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
         </ul>
       )}
       {parts && parts.length === 0 && !error && (
-        <p className="text-xs text-muted-foreground">No parts suggested — add them by hand below.</p>
+        <p className="text-xs text-muted-foreground">No parts suggested. Add them by hand below.</p>
       )}
     </div>
   );

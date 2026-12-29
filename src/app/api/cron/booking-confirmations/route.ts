@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       .maybeSingle(),
     admin
       .from("locations")
-      .select("id, slug, name, address, live_at, organization:organizations!organization_id(name, slug)")
+      .select("id, slug, name, address, live_at, organization:organizations!organization_id(id, name, slug)")
       .eq("id", locationId)
       .maybeSingle(),
   ]);
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
         name: string;
         address: string | null;
         live_at: string | null;
-        organization: { name: string; slug: string } | null;
+        organization: { id: string; name: string; slug: string } | null;
       }
     | null;
   if (!location) return NextResponse.json({ error: "location not found" }, { status: 404 });
@@ -202,6 +202,7 @@ ${visit ? "Thank you!" : "See you soon!"}`,
       const result = isEmail
         ? await sendEmail({
             to: customer.email!,
+            organizationId: location.organization?.id,
             subject,
             text: emailText,
             cta: { url: confirmUrl, label: "Confirm booking" },
