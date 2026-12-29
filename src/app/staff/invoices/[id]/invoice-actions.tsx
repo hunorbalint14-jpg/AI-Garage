@@ -13,11 +13,13 @@ type Props = {
   /** What the customer still has to pay. */
   amountDue: number;
   refundablePence: number;
+  /** Paid through Stripe, so a refund goes back to the card by itself. */
+  paidOnline: boolean;
 };
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 
-export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, refundablePence }: Props) {
+export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, refundablePence, paidOnline }: Props) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +37,9 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
     }
     const ok = await confirm({
       title: `Refund ${fmt(amount)}?`,
-      description:
-        "Issues a Stripe refund if the invoice was paid online, and records a credit note either way.",
+      description: paidOnline
+        ? "The money goes back to the customer's card. It can take 5 to 10 working days to arrive."
+        : `This only records the refund. Give the customer ${fmt(amount)} back yourself, the same way they paid.`,
       confirmLabel: "Refund",
       destructive: true,
     });
@@ -47,7 +50,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
       const result = await refundInvoice(invoiceId, { amountPence: Math.round(amount * 100), reason: refundReason.trim() || undefined });
       if ("error" in result) setError(result.error);
       else {
-        setSuccess("Refund processed.");
+        setSuccess(paidOnline ? `${fmt(amount)} is on its way back to the card.` : `Refund recorded. Give the customer ${fmt(amount)} back yourself.`);
         setRefunding(false);
       }
     });
@@ -90,6 +93,15 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
     if (ok) handle(() => sendInvoice(invoiceId), "Invoice sent.");
   }
 
+  async function handleMarkPaid() {
+    const ok = await confirm({
+      title: `Mark ${fmt(amountDue)} as paid?`,
+      description: "Do this once you have the money. It can't be undone here.",
+      confirmLabel: "Mark as paid",
+    });
+    if (ok) handle(() => markInvoicePaid(invoiceId), "Marked as paid.");
+  }
+
   return (
     <div className="rounded-lg border p-4 flex flex-col gap-3">
       <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
@@ -102,7 +114,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
         {isUnpaid && (
           <Button
             variant="outline"
-            onClick={() => handle(() => markInvoicePaid(invoiceId), "Marked as paid.")}
+            onClick={handleMarkPaid}
             disabled={pending}
           >
             Mark as paid
@@ -126,6 +138,11 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
       {refunding && (
         <div className="flex flex-col gap-2 rounded-lg border p-3">
           <p className="text-sm font-medium">Refund (up to {fmt(refundablePounds)})</p>
+          <p className="text-sm text-muted-foreground">
+            {paidOnline
+              ? "This was paid online, so the money goes back to the customer's card."
+              : "This wasn't paid online, so you give the money back yourself. We record the refund."}
+          </p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-1">
               <label htmlFor="refund-amount" className="text-xs text-muted-foreground">Amount (£)</label>
@@ -141,8 +158,8 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
         </div>
       )}
 
-      {success && <p className="text-sm text-ws-green">{success}</p>}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {success && <p role="status" className="text-sm text-ws-green">{success}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       {!customerEmail && isUnpaid && (
         <p className="text-xs text-muted-foreground">Customer has no email — cannot send electronically.</p>
       )}

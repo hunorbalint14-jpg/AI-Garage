@@ -6,6 +6,7 @@ import { createSignedReadUrl } from "@/lib/quote-storage";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { noVatLabel } from "@/lib/quote-service-shared";
 import { QuoteDetailActions } from "./quote-detail-actions";
+import { OtherBranch } from "../../other-branch";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { PhoneLink } from "@/components/phone-link";
 import { canViewQuotes } from "@/lib/staff-access";
@@ -114,6 +115,10 @@ export default async function QuoteDetailPage({
     .maybeSingle();
 
   const quote = quoteData as QuoteRow | null;
+  if (quote?.location_id !== ctx.location.id) {
+    const branch = ctx.accessibleLocations.find((l) => l.id === quote?.location_id);
+    if (branch) return <OtherBranch what="quote" branch={branch} current={ctx.location.name} />;
+  }
   if (!quote || quote.location_id !== ctx.location.id) notFound();
 
   const { data: itemRows } = await admin
