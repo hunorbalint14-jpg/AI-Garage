@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { dueUrgency } from "@/lib/customer-insights";
+import { dueLabel } from "@/lib/dashboard";
 
 // Condensed vehicle row (UX review §1g): plate + name + ONE status chip;
 // the old six-tile date grid lives behind the expander.
@@ -44,11 +45,13 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
   const mot = dueDays(vehicle.mot_expiry);
   const tax = dueDays(vehicle.tax_due_date);
   const svc = dueDays(vehicle.service_due);
-  if (mot !== null && mot <= 30) parts.push(mot < 0 ? "MOT overdue" : `MOT ${mot}d`);
-  if (tax !== null && tax <= 30) parts.push(tax < 0 ? "tax overdue" : `tax ${tax}d`);
-  if (svc !== null && svc <= 30) parts.push(svc < 0 ? "service overdue" : `service ${svc}d`);
+  if (mot !== null && mot <= 30) parts.push(mot < 0 ? "MOT overdue" : `MOT ${dueLabel(mot)}`);
+  if (tax !== null && tax <= 30) parts.push(tax < 0 ? "Tax overdue" : `Tax ${dueLabel(tax)}`);
+  if (svc !== null && svc <= 30) parts.push(svc < 0 ? "Service overdue" : `Service ${dueLabel(svc)}`);
   const known = [mot, tax, svc].filter((d) => d !== null);
   const urgency = dueUrgency(known.length ? Math.min(...known) : null);
+  // No dates on file is not the same as nothing due.
+  if (known.length === 0) parts.push("No dates yet");
 
   return (
     <div className="rounded-[14px] border border-white/10 bg-white/[0.03] backdrop-blur-sm">
@@ -58,17 +61,19 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left"
       >
-        <span className="whitespace-nowrap rounded-[3px] border border-[#c9a435] bg-[#f4d35e] px-[7px] py-0.5 font-mono text-[11px] font-bold tracking-[0.06em] text-[#0e1014]">
+        <span className="whitespace-nowrap rounded-[3px] border border-[#c9a435] bg-[#f4d35e] px-[7px] py-0.5 font-mono text-xs font-bold tracking-[0.06em] text-[#0e1014]">
           {vehicle.registration}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-gray-200">{name}</span>
-        <span
-          className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHIP_CLASS[urgency]}`}
-        >
-          {parts.join(" · ") || "All good ✓"}
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <span className="max-w-full truncate text-sm text-gray-200">{name}</span>
+          <span
+            className={`rounded-xl px-2.5 py-0.5 text-xs font-semibold ${known.length ? CHIP_CLASS[urgency] : "bg-white/10 text-gray-300"}`}
+          >
+            {parts.join(" · ") || "Nothing due"}
+          </span>
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -87,7 +92,7 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
                 <p className="font-semibold">{formatDate(date)}</p>
                 {days !== null && (
                   <p className={`mt-1 text-xs font-medium ${DUE_CLASS[dueUrgency(days)]}`}>
-                    {days < 0 ? `${-days}d overdue` : `in ${days}d`}
+                    {dueLabel(days)}
                   </p>
                 )}
               </div>
@@ -95,7 +100,7 @@ export function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
           </div>
           <Link
             href={`/dashboard/mot/${vehicle.id}`}
-            className="mt-3 inline-block text-xs font-semibold text-gray-400 underline transition-colors hover:text-white"
+            className="mt-3 inline-block py-1 text-sm font-semibold text-gray-400 underline transition-colors hover:text-white"
           >
             View full MOT history →
           </Link>

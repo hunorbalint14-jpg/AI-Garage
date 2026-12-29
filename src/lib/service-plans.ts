@@ -104,6 +104,27 @@ export function isSubscriptionLive(status: string): boolean {
   return status === "active" || status === "trialing";
 }
 
+// Stripe is still billing it, or retrying a failed card: a second subscription
+// to the same plan would charge the customer twice.
+export function isSubscriptionBilling(status: string): boolean {
+  return isSubscriptionLive(status) || status === "past_due" || status === "unpaid";
+}
+
+/** Why this customer can't start this plan now, or null when they can. */
+export async function alreadyOnPlan(admin: Admin, customerId: string, planId: string): Promise<string | null> {
+  const { data, error } = await admin
+    .from("plan_subscriptions")
+    .select("status")
+    .eq("customer_id", customerId)
+    .eq("service_plan_id", planId);
+  if (error) return "Could not start the subscription. Please try again later.";
+  const held = (data ?? []).find((s) => isSubscriptionBilling(s.status));
+  if (!held) return null;
+  return isSubscriptionLive(held.status)
+    ? "You already have this plan."
+    : "You already have this plan, but its last payment failed. Contact the garage to sort out the payment.";
+}
+
 // Lazily create the Stripe Product + Price(s) for a plan on the garage's
 // connected account, then persist the ids. Idempotent: skips any id already
 // stored. Throws on Stripe failure so the caller surfaces it.

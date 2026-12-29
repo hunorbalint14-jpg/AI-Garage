@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { FileText, ChevronRight, AlertCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalContext } from "@/lib/portal-auth";
+import { getPortalContext, isQuoteExpired } from "@/lib/portal-auth";
 import { PortalShell } from "../portal-shell";
 
 export const metadata = { title: "Quotes" };
 
-type QuoteRow = { id: string; title: string | null; status: string; total: number; created_at: string };
+type QuoteRow = { id: string; title: string | null; status: string; total: number; created_at: string; expires_at: string | null };
 type ListQuote = QuoteRow & { source: "job" | "standalone" };
 
 function fmt(n: number) {
@@ -23,6 +23,7 @@ const STATUS: Record<string, { label: string; style: string }> = {
   declined: { label: "Declined", style: "bg-red-500/20 text-red-400" },
   rebooked: { label: "Rebooked", style: "bg-blue-500/20 text-blue-400" },
   expired: { label: "Expired", style: "bg-gray-500/20 text-gray-400" },
+  cancelled: { label: "Withdrawn", style: "bg-gray-500/20 text-gray-400" },
 };
 
 export default async function PortalQuotesPage() {
@@ -43,15 +44,18 @@ export default async function PortalQuotesPage() {
 
   const [jqRes, saRes] = await Promise.all([
     jobIds.length
-      ? admin.from("quotes").select("id, title, status, total, created_at").in("job_id", jobIds).order("created_at", { ascending: false })
+      ? admin.from("quotes").select("id, title, status, total, created_at, expires_at").in("job_id", jobIds).neq("status", "draft").order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
-    admin.from("quotes").select("id, title, status, total, created_at").eq("customer_id", customer.id).order("created_at", { ascending: false }),
+    admin.from("quotes").select("id, title, status, total, created_at, expires_at").eq("customer_id", customer.id).neq("status", "draft").order("created_at", { ascending: false }),
   ]);
 
   const quotes: ListQuote[] = [
     ...((jqRes.data ?? []) as QuoteRow[]).map((q) => ({ ...q, source: "job" as const })),
     ...((saRes.data ?? []) as QuoteRow[]).map((q) => ({ ...q, source: "standalone" as const })),
-  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  ]
+    // Past its expiry but not yet swept: show it as expired.
+    .map((q) => (q.status === "pending" && isQuoteExpired(q.expires_at) ? { ...q, status: "expired" } : q))
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const pending = quotes.filter((q) => q.status === "pending");
   const rest = quotes.filter((q) => q.status !== "pending");
@@ -107,7 +111,7 @@ function QuoteCard({ quote, orgColor }: { quote: ListQuote; orgColor: string }) 
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${orgColor}25` }}>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${orgColor}25` }}>
           {isPending ? <AlertCircle className="h-5 w-5 text-amber-400" /> : <FileText className="h-5 w-5" />}
         </div>
         <div>
@@ -116,8 +120,8 @@ function QuoteCard({ quote, orgColor }: { quote: ListQuote; orgColor: string }) 
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className={`hidden rounded-full px-2.5 py-0.5 text-xs font-medium sm:inline ${status.style}`}>{status.label}</span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" />
+        <span className={`${isPending ? "hidden sm:inline" : ""} rounded-full px-2.5 py-0.5 text-xs font-medium ${status.style}`}>{status.label}</span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
       </div>
     </Link>
   );

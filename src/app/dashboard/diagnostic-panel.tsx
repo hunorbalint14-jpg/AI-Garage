@@ -7,24 +7,27 @@ import Link from "next/link";
 import { runCustomerDiagnostic } from "./diagnostic-actions";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
 import { onBrandColor } from "@/lib/brand-color";
+import { PhoneLink } from "@/components/phone-link";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
 
 type Props = {
   vehicles: Vehicle[];
   orgColor: string;
+  garageName: string;
+  garagePhone: string | null;
 };
 
 const URGENCY_STYLE = {
-  urgent: "bg-red-500/20 text-red-400 border-red-500/30",
+  urgent: "bg-red-500/20 text-red-200 border-red-500/30",
   soon: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   monitor: "bg-green-500/20 text-green-400 border-green-500/30",
 };
 
 const URGENCY_LABEL = {
-  urgent: "⚠️ Urgent — do not drive",
-  soon: "Soon — book within 2 weeks",
-  monitor: "Monitor — mention at next service",
+  urgent: "Urgent: do not drive",
+  soon: "Soon: book within 2 weeks",
+  monitor: "Not urgent: mention it at your next service",
 };
 
 const PROB_STYLE = {
@@ -33,7 +36,7 @@ const PROB_STYLE = {
   unlikely: "text-gray-400",
 };
 
-export function DiagnosticPanel({ vehicles, orgColor }: Props) {
+export function DiagnosticPanel({ vehicles, orgColor, garageName, garagePhone }: Props) {
   const [symptom, setSymptom] = useState("");
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? "");
   const [result, setResult] = useState<DiagnosisResult | null>(null);
@@ -41,11 +44,11 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
   const [pending, startTransition] = useTransition();
 
   function handleDiagnose() {
-    if (!symptom.trim()) return;
-    setError(null);
     setResult(null);
+    if (!symptom.trim()) return setError("Tell us what the car is doing first.");
+    setError(null);
     const vehicle = vehicles.find((v) => v.id === vehicleId);
-    const vehicleDesc = vehicle ? `${[vehicle.make, vehicle.registration].filter(Boolean).join(" ")}` : undefined;
+    const vehicleDesc = vehicle ? `${[vehicle.make, vehicle.model, vehicle.registration].filter(Boolean).join(" ")}` : undefined;
     startTransition(async () => {
       const res = await runCustomerDiagnostic(symptom.trim(), vehicleDesc);
       if ("error" in res) setError(res.error);
@@ -68,34 +71,41 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
 
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-sm flex flex-col gap-4">
         {vehicles.length > 1 && (
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-gray-300">
+          Which car?
           <select
             value={vehicleId}
             onChange={(e) => setVehicleId(e.target.value)}
             disabled={pending}
-            className="w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2 text-sm text-white focus:outline-none focus:border-white/30 disabled:opacity-50 [&>option]:bg-[#0d1525] [&>option]:text-white"
+            className="w-full rounded-xl border border-white/15 bg-[#0d1525] px-3 py-2 text-base text-white focus:border-white/30 sm:text-sm disabled:opacity-50 [&>option]:bg-[#0d1525] [&>option]:text-white"
           >
-            <option value="">— No specific vehicle —</option>
+            <option value="">No specific car</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
-                {v.registration}{v.make ? ` — ${v.make}` : ""}
+                {[v.registration, v.make, v.model].filter(Boolean).join(" ")}
               </option>
             ))}
           </select>
+          </label>
         )}
 
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-gray-300">
+        What is the car doing?
         <textarea
-          className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-white/30 resize-none disabled:opacity-50"
+          className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-base font-normal text-white placeholder:text-gray-400 focus:border-white/30 sm:text-sm resize-none disabled:opacity-50"
           rows={3}
-          placeholder="Describe the problem… e.g. 'grinding noise when braking at low speed', 'engine warning light came on', 'car pulls to the left'"
+          placeholder="For example: a grinding noise when braking at low speed"
           value={symptom}
           onChange={(e) => setSymptom(e.target.value)}
           disabled={pending}
+          aria-describedby="diagnostic-note"
         />
+        </label>
 
         <button
           type="button"
           onClick={handleDiagnose}
-          disabled={pending || !symptom.trim()}
+          disabled={pending}
           className="inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
           style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
@@ -103,26 +113,34 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
           Get AI diagnosis
         </button>
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
+        <p id="diagnostic-note" className="text-xs text-gray-400">
+          This is a guess by AI from your description, not an inspection. Prices and causes can be wrong.
+        </p>
+
+        <div role="status">
         {result && (
           <div className="flex flex-col gap-4 border-t border-white/10 pt-4">
             {/* Urgency */}
             <div className={`rounded-xl border px-4 py-3 ${URGENCY_STYLE[result.urgency]}`}>
               <p className="text-sm font-semibold">{URGENCY_LABEL[result.urgency]}</p>
-              <p className="text-xs mt-1 opacity-80">{result.urgencyNote}</p>
+              <p className="mt-1 text-sm">{result.urgencyNote}</p>
+              {result.urgency === "urgent" && garagePhone && (
+                <p className="mt-2 text-sm font-semibold">
+                  Call {garageName} on <PhoneLink phone={garagePhone} className="whitespace-nowrap underline" />.
+                </p>
+              )}
             </div>
 
             {/* Likely causes */}
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Likely causes</p>
+              <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Possible causes</p>
               <ul className="flex flex-col gap-1.5">
                 {result.likelyCauses.map((c, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
-                    <span className="text-gray-400 mt-0.5 shrink-0">
-                      {c.probability === "likely" ? "●" : c.probability === "possible" ? "◐" : "○"}
-                    </span>
                     <span className={PROB_STYLE[c.probability]}>{c.cause}</span>
+                    <span className="ml-auto shrink-0 text-xs capitalize leading-5 text-gray-400">{c.probability}</span>
                   </li>
                 ))}
               </ul>
@@ -150,6 +168,7 @@ export function DiagnosticPanel({ vehicles, orgColor }: Props) {
             </Link>
           </div>
         )}
+        </div>
       </div>
     </section>
   );
