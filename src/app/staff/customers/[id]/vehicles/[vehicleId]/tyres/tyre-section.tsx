@@ -187,7 +187,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
         <p className="text-xs text-muted-foreground">No tyre checks recorded yet.</p>
       ) : checks.length > 0 ? (
         <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="phone-cards w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-3 py-2 font-medium text-xs">Date</th>
@@ -206,15 +206,15 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
                   <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                     {new Date(c.checked_at).toLocaleDateString("en-GB")}
                   </td>
-                  <td className="px-3 py-2 text-center">{depthBadge(c.nsf_depth, c.nsf_replaced)}</td>
-                  <td className="px-3 py-2 text-center">{depthBadge(c.osf_depth, c.osf_replaced)}</td>
-                  <td className="px-3 py-2 text-center">{depthBadge(c.nsr_depth, c.nsr_replaced)}</td>
-                  <td className="px-3 py-2 text-center">{depthBadge(c.osr_depth, c.osr_replaced)}</td>
-                  <td className="px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
+                  <td data-label="NSF" className="px-3 py-2 text-center">{depthBadge(c.nsf_depth, c.nsf_replaced)}</td>
+                  <td data-label="OSF" className="px-3 py-2 text-center">{depthBadge(c.osf_depth, c.osf_replaced)}</td>
+                  <td data-label="NSR" className="px-3 py-2 text-center">{depthBadge(c.nsr_depth, c.nsr_replaced)}</td>
+                  <td data-label="OSR" className="px-3 py-2 text-center">{depthBadge(c.osr_depth, c.osr_replaced)}</td>
+                  <td data-label="Miles" className="px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
                     {c.odometer_miles !== null ? c.odometer_miles.toLocaleString("en-GB") : "—"}
                   </td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground max-w-[160px] truncate">{c.notes ?? "—"}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td data-label="Notes" className="px-3 py-2 text-xs text-muted-foreground max-w-[160px] truncate max-sm:max-w-none max-sm:whitespace-normal">{c.notes ?? "—"}</td>
+                  <td className="px-3 py-2 text-right max-sm:order-1">
                     <button
                       type="button"
                       onClick={() => handleDelete(c.id)}

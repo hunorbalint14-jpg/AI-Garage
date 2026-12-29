@@ -138,7 +138,7 @@ export default async function TyreCareResultsPage() {
           <p className="text-sm text-muted-foreground">Nothing sent in this period yet.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border max-w-2xl">
-            <table className="w-full text-sm">
+            <table className="phone-cards w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-4 py-2 font-medium">Recommendation</th>
@@ -155,9 +155,9 @@ export default async function TyreCareResultsPage() {
                     <td className="px-4 py-2 text-muted-foreground">
                       {s.confidence === "high" ? "Measured" : "Mileage estimate"}
                     </td>
-                    <td className="px-4 py-2 text-right tabular-nums">{s.sent}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{s.booked}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{pct(s.conversion)}</td>
+                    <td data-label="Sent" className="px-4 py-2 text-right tabular-nums">{s.sent}</td>
+                    <td data-label="Booked" className="px-4 py-2 text-right tabular-nums">{s.booked}</td>
+                    <td data-label="Rate" className="px-4 py-2 text-right tabular-nums">{pct(s.conversion)}</td>
                   </tr>
                 ))}
               </tbody>

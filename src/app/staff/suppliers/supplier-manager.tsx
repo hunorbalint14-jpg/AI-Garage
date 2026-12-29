@@ -71,7 +71,7 @@ export function SupplierManager({ suppliers, canEdit }: { suppliers: Supplier[];
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="phone-cards w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-3 py-2 font-medium">Name</th>
@@ -128,22 +128,22 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
           <input aria-label={`Name of ${supplier.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== supplier.name && save({ name: name.trim() })} className={cell} />
         ) : supplier.name}
       </td>
-      <td className="px-3 py-2">
+      <td data-label="Email" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)]">
         {canEdit ? (
           <input aria-label={`Email for ${supplier.name}`} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email !== (supplier.contact_email ?? "") && save({ contact_email: email || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_email ?? "—")}
       </td>
-      <td className="px-3 py-2">
+      <td data-label="Phone" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)]">
         {canEdit ? (
           <input aria-label={`Phone for ${supplier.name}`} value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone !== (supplier.contact_phone ?? "") && save({ contact_phone: phone || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_phone ?? "—")}
       </td>
-      <td className="px-3 py-2">
+      <td data-label="Notes" className="px-3 py-2 max-sm:basis-full">
         {canEdit ? (
           <input aria-label={`Notes for ${supplier.name}`} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (supplier.notes ?? "") && save({ notes: notes || null })} placeholder="—" className={cell} />
         ) : (supplier.notes ?? "—")}
       </td>
-      <td className="px-3 py-2">
+      <td data-label="Ordering" className="px-3 py-2">
         <button
           type="button"
           onClick={() => setShowOrdering((v) => !v)}
@@ -155,7 +155,7 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
         </button>
       </td>
       {canEdit && (
-        <td className="px-3 py-2 text-right">
+        <td className="px-3 py-2 text-right max-sm:order-1">
           <button type="button" onClick={handleDelete} disabled={pending} className="text-muted-foreground hover:text-ws-red" aria-label="Delete supplier">
             <Trash2 className="h-4 w-4" />
           </button>

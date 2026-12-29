@@ -140,7 +140,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
       )}
 
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
+        <table className="phone-cards w-full text-sm">
           <thead>
             <tr className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 border-b bg-muted/40 text-left">
               <th className="px-3 py-2 font-medium">Vehicle</th>
@@ -165,16 +165,16 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
                       {[v.year, v.make, v.model].filter(Boolean).join(" ") || "—"}
                     </span>
                   </td>
-                  <td className="px-3 py-2">{v.customerName ?? "—"}</td>
-                  <td className="px-3 py-2 tabular-nums">{formatDate(v.lastMotTestDate)}</td>
-                  <td className="px-3 py-2 tabular-nums">{formatDate(v.motExpiry)}</td>
-                  <td className="px-3 py-2 tabular-nums">{formatDate(v.flaggedAt)}</td>
+                  <td className="px-3 py-2 max-sm:order-1">{v.customerName ?? "—"}</td>
+                  <td data-label="MOT tested" className="px-3 py-2 tabular-nums">{formatDate(v.lastMotTestDate)}</td>
+                  <td data-label="New expiry" className="px-3 py-2 tabular-nums">{formatDate(v.motExpiry)}</td>
+                  <td data-label="Flagged" className="px-3 py-2 tabular-nums">{formatDate(v.flaggedAt)}</td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
                     {canEmail && <span className="mr-2">email ✓</span>}
                     {canSms && <span className="mr-2">SMS ✓</span>}
                     {!canEmail && !canSms && <span>no marketing consent</span>}
                   </td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap">
+                  <td className="px-3 py-2 text-right whitespace-nowrap max-sm:ml-auto">
                     <Button
                       size="sm"
                       variant="outline"

@@ -36,7 +36,7 @@ export function ServiceHistorySection({
         </span>
       </div>
       <div className="overflow-x-auto rounded-[10px] border border-ws-border">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="phone-cards w-full min-w-[560px] text-sm">
           <thead className="bg-ws-rail text-left text-xs uppercase tracking-[0.04em] text-ws-text-3">
             <tr>
               <th className="px-3 py-2 font-semibold">Date</th>
@@ -51,11 +51,11 @@ export function ServiceHistorySection({
               <tr key={e.id} className="border-t border-ws-border align-top">
                 <td className="whitespace-nowrap px-3 py-2 text-ws-text-2">{fmtDate(e.happened_on)}</td>
                 <td className="px-3 py-2 font-mono text-ws-text-2">{regByVehicleId.get(e.vehicle_id) ?? "—"}</td>
-                <td className="px-3 py-2 text-ws-text">{e.description}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ws-text-2">
+                <td className="px-3 py-2 text-ws-text max-sm:basis-full">{e.description}</td>
+                <td data-label="Mileage" className="px-3 py-2 text-right tabular-nums text-ws-text-2">
                   {e.mileage !== null ? e.mileage.toLocaleString("en-GB") : "—"}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ws-text">
+                <td className="px-3 py-2 text-right tabular-nums text-ws-text max-sm:order-1">
                   {e.total !== null ? fmtGBP(e.total) : "—"}
                 </td>
               </tr>

@@ -136,7 +136,7 @@ export default async function DeferredWorkPage({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="phone-cards w-full min-w-[820px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-4 py-2 font-medium">Vehicle</th>
@@ -163,7 +163,7 @@ export default async function DeferredWorkPage({
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-2.5 max-sm:basis-full">
                     <span className="flex flex-wrap items-center gap-1.5">
                       {r.description}
                       {r.rag && (
@@ -200,15 +200,15 @@ export default async function DeferredWorkPage({
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{r.price !== null ? fmtGBP(r.price) : "—"}</td>
-                  <td className="px-4 py-2.5 tabular-nums text-muted-foreground">{ageDays(r.created_at)}d</td>
-                  <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2.5 text-right tabular-nums max-sm:order-1">{r.price !== null ? fmtGBP(r.price) : "—"}</td>
+                  <td data-label="Age" className="px-4 py-2.5 tabular-nums text-muted-foreground">{ageDays(r.created_at)}d</td>
+                  <td data-label="Follow-ups" className="px-4 py-2.5 tabular-nums text-muted-foreground">
                     {r.followup_count > 0
                       ? `${r.followup_count} sent${r.last_followup_at ? ` · last ${new Date(r.last_followup_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}`
                       : "none yet"}
                   </td>
                   {canAct && (
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-right max-sm:ml-auto">
                       <DeferredRowActions id={r.id} status={r.status} />
                     </td>
                   )}

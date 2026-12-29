@@ -39,7 +39,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
 
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[760px] text-sm">
+      <table className="phone-cards w-full min-w-[760px] text-sm">
         <thead className="bg-muted/50 text-left">
           <tr>
             <th className="w-8 px-2 py-2" />
@@ -63,7 +63,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   className="border-t cursor-pointer hover:bg-muted/30"
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
                 >
-                  <td className="px-2 py-2 text-muted-foreground">
+                  <td className="px-2 py-2 text-muted-foreground max-sm:flex-none max-sm:self-center">
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
                     ) : (
@@ -76,16 +76,17 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   >
                     {formatDateTime(c.lastSentAt)}
                   </td>
-                  <td className="px-4 py-2 max-w-[260px] truncate" title={c.subject}>
+                  <td className="px-4 py-2 max-w-[260px] truncate max-sm:order-1 max-sm:flex-1" title={c.subject}>
                     {c.subject}
                   </td>
                   <td
+                    data-label="Sent"
                     className="px-4 py-2 text-right tabular-nums"
                     title={`${c.emailSent} email · ${c.smsSent} SMS`}
                   >
                     {sent || "—"}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  <td data-label="Delivered" className="px-4 py-2 text-right tabular-nums">
                     {c.emailSent > 0 ? (
                       <span title={`${c.delivered}/${c.emailSent} confirmed delivered`}>
                         {c.delivered}{" "}
@@ -97,7 +98,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  <td data-label="Opened" className="px-4 py-2 text-right tabular-nums">
                     {c.opened > 0 ? (
                       <span title={`${c.opened} opens of ${openBase}`}>
                         {c.opened}{" "}
@@ -109,7 +110,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  <td data-label="Clicked" className="px-4 py-2 text-right tabular-nums">
                     {c.clicked > 0 ? (
                       <span title={`${c.clicked} clicks of ${openBase}`}>
                         {c.clicked}{" "}
@@ -121,7 +122,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  <td data-label="Failed" className="px-4 py-2 text-right tabular-nums">
                     {c.failed > 0 ? (
                       <span className="text-ws-red">{c.failed}</span>
                     ) : (
@@ -132,7 +133,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                 {isOpen && (
                   <tr className="border-t bg-muted/20">
                     <td />
-                    <td colSpan={7} className="px-4 py-4">
+                    <td colSpan={7} className="px-4 py-4 max-sm:basis-full">
                       <div className="flex flex-col gap-4">
                         <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-3">
                           <div>
