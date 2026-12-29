@@ -108,6 +108,22 @@ export function StaffShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+  const drawerOpener = useRef<HTMLElement | null>(null);
+  // Not a modal dialog: the icon rail beside the drawer stays usable while it's open.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    drawer.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // Here, so it also runs when a new page closes the drawer.
+      drawerOpener.current?.focus();
+    };
+  }, [drawerOpen]);
 
   // Auto-close overlays on navigation so the user lands on the new page
   // without anything in the way. React docs recommend this "compare prop
@@ -158,9 +174,10 @@ export function StaffShell({
                     ? { background: brandColor, color: onBrand }
                     : undefined
                 }
-                onClick={() => {
+                onClick={(e) => {
                   // On tablet, opening a module also reveals its pane
                   if (window.matchMedia("(max-width: 1023px)").matches) {
+                    drawerOpener.current = e.currentTarget;
                     setDrawerOpen(true);
                   }
                 }}
@@ -182,7 +199,7 @@ export function StaffShell({
 
       {/* ──────────────────────── CONTEXT PANE ─────────────────────── */}
       {/* lg+: pinned, in flow. md and below: drawer overlay (controlled by drawerOpen). */}
-      <PaneWrapper drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}>
+      <PaneWrapper drawer={drawer} drawerOpen={drawerOpen}>
         <ContextPane
           module={activeModule}
           activeItemKey={activeItem.key}
@@ -343,31 +360,14 @@ export function StaffShell({
 /* ─────────────────────────── sub-components ─────────────────────────── */
 
 function PaneWrapper({
+  drawer,
   drawerOpen,
-  setDrawerOpen,
   children,
 }: {
+  drawer: React.RefObject<HTMLElement | null>;
   drawerOpen: boolean;
-  setDrawerOpen: (open: boolean) => void;
   children: React.ReactNode;
 }) {
-  const drawer = useRef<HTMLElement>(null);
-
-  // Not a modal dialog: the icon rail beside the drawer stays usable while it's open.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const opener = document.activeElement as HTMLElement | null;
-    drawer.current?.focus();
-    function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setDrawerOpen(false);
-    }
-    document.addEventListener("keydown", onEsc);
-    return () => {
-      document.removeEventListener("keydown", onEsc);
-      opener?.focus();
-    };
-  }, [drawerOpen, setDrawerOpen]);
-
   // lg and up: in-flow flex item, always visible.
   // md and below: fixed-position overlay drawer; visible only when drawerOpen.
   return (

@@ -55,15 +55,16 @@ it("names every menu and marks where you are in it", () => {
   }
 });
 
-it("moves into the tablet side panel, and Escape closes it and returns to the menu", () => {
-  window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+it("moves into the tablet side panel, closes it with Escape and returns to the link that opened it", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const work = within(screen.getAllByRole("navigation", { name: "Main menu" })[0]).getByRole("link", { name: "Work" });
-  work.addEventListener("click", (e) => e.preventDefault());
-  work.focus();
+  const drawer = () => screen.getAllByRole("complementary", { name: "Branch and pages" })[1];
   fireEvent.click(work);
-  const panel = document.activeElement!;
-  expect(panel.getAttribute("aria-label")).toBe("Branch and pages");
-  fireEvent.keyDown(panel, { key: "Escape" });
-  expect(panel.classList.contains("hidden")).toBe(true);
+  expect(drawer().className).toMatch(/translate-x-0 flex$/);
+  expect(document.activeElement).toBe(drawer());
+  within(drawer()).getByRole("link", { name: "Jobs" }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(drawer().className).toMatch(/hidden$/);
   expect(document.activeElement).toBe(work);
+  vi.unstubAllGlobals();
 });
