@@ -64,6 +64,7 @@
   --color-ws-card: #15181d; /* card / elevated bg */
   --color-ws-hover: #1c2026; /* hover / inset bg */
   --color-ws-border: #2a2f37; /* all borders */
+  --color-ws-border-2: #3a4049; /* stronger edge: hover, link underline */
   --color-ws-text: #e6e8eb; /* primary text */
   --color-ws-text-2: #9aa1ad; /* secondary text */
   --color-ws-text-3: #8a92a0; /* faint labels; 4.8:1 on the lightest card */
@@ -156,6 +157,25 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
   }
+
+  /* Staff pages (the `staff` class is on the layout's wrapper): the shared names
+     above mean the workshop colours, so cards and menus are one set of greys. */
+  .staff .dark,
+  .staff.dark {
+    --background: var(--color-ws-page);
+    --foreground: var(--color-ws-text);
+    --card: var(--color-ws-card);
+    --card-foreground: var(--color-ws-text);
+    --popover: var(--color-ws-card);
+    --popover-foreground: var(--color-ws-text);
+    --secondary: var(--color-ws-hover);
+    --secondary-foreground: var(--color-ws-text);
+    --muted: var(--color-ws-hover);
+    --muted-foreground: var(--color-ws-text-2);
+    --accent: var(--color-ws-hover);
+    --accent-foreground: var(--color-ws-text);
+    --border: var(--color-ws-border);
+  }
 }
 
 /* The staff colours are for a dark page; these are the readable versions on paper. */
@@ -165,6 +185,7 @@
     --color-ws-text-2: #444;
     --color-ws-text-3: #555;
     --color-ws-border: #ccc;
+    --color-ws-border-2: #999;
     --color-ws-amber: #92400e;
     --color-ws-green: #166534;
     --color-ws-red: #b91c1c;
@@ -202,8 +223,12 @@
   }
   .dark select,
   .dark select option {
-    background-color: oklch(0.205 0 0);
-    color: oklch(0.985 0 0);
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+  /* Fields keep a brighter edge than cards, so they read as something to fill in. */
+  .staff .dark :is(input, select, textarea) {
+    border-color: var(--input);
   }
 }
 

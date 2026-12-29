@@ -169,7 +169,7 @@ export default async function JobsPage({
       label: "Done, not invoiced",
       labelClass: "text-ws-amber",
       accent: "border-l-ws-amber",
-      surface: "bg-[#17130c] border-ws-amber-border",
+      surface: "bg-ws-amber-bg/40 border-ws-amber-border",
       total: `${fmtPounds(waitingTotal)} to invoice`,
       totalClass: "text-ws-amber",
       jobs: unbilledJobs,
@@ -301,7 +301,7 @@ function JobCard({
 
   return (
     <div
-      className={`relative rounded-[4px] border bg-ws-hover p-3 transition-colors hover:border-[#3a4049] ${cardBorder} ${
+      className={`relative rounded-[4px] border bg-ws-hover p-3 transition-colors hover:border-ws-border-2 ${cardBorder} ${
         column === "invoiced" ? "opacity-75" : ""
       }`}
     >
@@ -332,7 +332,7 @@ function JobCard({
         ) : column === "invoiced" ? (
           <Link
             href={invoice ? `/staff/invoices/${invoice.id}` : `/staff/jobs/${job.id}`}
-            className="relative z-10 border-b border-[#3a4049] text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
+            className="relative z-10 border-b border-ws-border-2 text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
           >
             view →
           </Link>

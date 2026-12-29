@@ -195,7 +195,7 @@ export function CustomersDeck({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-2xl font-bold leading-8 tracking-[-0.6px] text-[#fafafa]">Customers</h1>
+            <h1 className="text-2xl font-bold leading-8 tracking-[-0.6px] text-ws-text">Customers</h1>
             <span className={CAPTION_CLASS}>
               {recordCount} RECORD{recordCount === 1 ? "" : "S"} · {branchLabel}
             </span>
@@ -245,7 +245,7 @@ export function CustomersDeck({
                 onClick={() => setParam("segment", s.key, "all")}
                 className={`inline-flex items-center gap-[7px] rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   active
-                    ? "font-semibold text-[#fafafa]"
+                    ? "font-semibold text-ws-text"
                     : "border-ws-border bg-ws-page font-medium text-ws-text-2 hover:border-ws-text-3"
                 }`}
                 style={
@@ -274,7 +274,7 @@ export function CustomersDeck({
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search name, reg, phone…"
             aria-label="Search customers"
-            className={`${CONTROL_CLASS} w-full pl-9 pr-16 text-sm text-[#fafafa] placeholder:text-ws-text-3`}
+            className={`${CONTROL_CLASS} w-full pl-9 pr-16 text-sm text-ws-text placeholder:text-ws-text-3`}
           />
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] border border-ws-border bg-ws-card px-1.5 py-0.5 text-xs text-ws-text-3">
             /
@@ -363,7 +363,7 @@ export function CustomersDeck({
                         setSelectedId(row.id);
                       }
                     }}
-                    className={`grid cursor-pointer items-center border-t border-[#22262d] px-1 transition-colors hover:bg-ws-hover ${
+                    className={`grid cursor-pointer items-center border-t border-ws-border px-1 transition-colors hover:bg-ws-hover ${
                       isSelected ? "bg-ws-hover" : ""
                     }`}
                     style={{

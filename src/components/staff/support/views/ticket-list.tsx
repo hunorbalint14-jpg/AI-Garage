@@ -56,7 +56,7 @@ export function TicketList({
             <button
               key={t.id}
               onClick={() => onOpen(t.id)}
-              className="block w-full border-t border-ws-hover px-1 py-2.5 text-left first:border-t-0 hover:bg-[#171b21]"
+              className="block w-full border-t border-ws-hover px-1 py-2.5 text-left first:border-t-0 hover:bg-ws-hover"
             >
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(t.id)}</span>

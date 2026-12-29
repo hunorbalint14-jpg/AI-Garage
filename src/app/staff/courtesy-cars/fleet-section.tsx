@@ -784,7 +784,7 @@ export function FleetSection({
                     )}
                   </div>
                   <div
-                    className="relative h-[34px] overflow-hidden rounded-[6px] bg-[#101317]"
+                    className="relative h-[34px] overflow-hidden rounded-[6px] bg-ws-page"
                     style={{
                       backgroundImage: "linear-gradient(90deg,var(--color-ws-hover) 1px,transparent 1px)",
                       backgroundSize: "calc(100%/7) 100%",
@@ -871,7 +871,7 @@ export function FleetSection({
                       </div>
                       <div
                         className={`mt-[5px] h-[2px] rounded-[1px] ${
-                          active ? "" : done ? "bg-ws-green-border" : "bg-[#22262e]"
+                          active ? "" : done ? "bg-ws-green-border" : "bg-ws-border"
                         }`}
                         style={active ? { background: "var(--brand)" } : undefined}
                       />

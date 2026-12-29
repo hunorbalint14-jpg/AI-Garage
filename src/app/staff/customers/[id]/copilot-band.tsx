@@ -69,7 +69,7 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
               type="button"
               disabled={pending}
               onClick={() => run(a)}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-ws-purple-border bg-[rgba(201,143,201,0.1)] px-3 py-[7px] text-sm font-medium text-[#e6d5e6] transition-colors hover:border-ws-purple hover:bg-[rgba(201,143,201,0.2)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-ws-purple-border bg-[rgba(201,143,201,0.1)] px-3 py-[7px] text-sm font-medium text-ws-text transition-colors hover:border-ws-purple hover:bg-[rgba(201,143,201,0.2)] disabled:opacity-50"
             >
               {a.label}
               {running === a.key && <span className="text-ws-text-3">…</span>}

@@ -134,7 +134,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
       >
         <LifeBuoy className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-ws-page bg-[#ef4444] px-1 text-xs font-bold text-white">
+          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-ws-page bg-red-600 px-1 text-xs font-bold text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -170,7 +170,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
               </div>
             </div>
           </div>
-          <div className="h-0.5 bg-[#22262e]">
+          <div className="h-0.5 bg-ws-border">
             <div
               className="h-full motion-reduce:animate-none"
               style={{ background: props.brandColor, animation: "support-shrink-x 6.4s linear forwards" }}

@@ -32,7 +32,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
       <div className="flex items-center gap-3 border-b border-ws-border p-4">
         <HealthAvatar name={row.name} health={row.health} size={36} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold text-[#fafafa]">{row.name ?? "Unnamed customer"}</p>
+          <p className="truncate text-[15px] font-bold text-ws-text">{row.name ?? "Unnamed customer"}</p>
           <p className="truncate text-xs text-ws-text-3">{row.contact}</p>
         </div>
         <button

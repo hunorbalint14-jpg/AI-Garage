@@ -16,7 +16,7 @@ export type EscalateFormState = {
 };
 
 const CHIP =
-  "rounded-[4px] border border-[#22262e] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2";
+  "rounded-[4px] border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2";
 
 export function EscalateForm({
   pathname,
@@ -144,7 +144,7 @@ export function EscalateForm({
           onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
           minLength={3}
           maxLength={150}
-          className="mt-1 w-full rounded-lg border border-ws-border bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-ws-text outline-none sm:text-sm"
+          className="mt-1 w-full rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-ws-text outline-none sm:text-sm"
         />
       </label>
       <label className="text-xs tracking-[0.04em] text-ws-text-3">
@@ -154,7 +154,7 @@ export function EscalateForm({
           value={form.body}
           onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
           maxLength={10000}
-          className="mt-1 w-full resize-y rounded-lg border border-ws-border bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] leading-normal tracking-normal text-ws-text outline-none sm:text-sm"
+          className="mt-1 w-full resize-y rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] leading-normal tracking-normal text-ws-text outline-none sm:text-sm"
         />
       </label>
 
@@ -171,7 +171,7 @@ export function EscalateForm({
           <button
             onClick={() => setForm((f) => ({ ...f, screenshotOn: !f.screenshotOn }))}
             disabled={!shot}
-            className="inline-flex items-center gap-[5px] rounded-[4px] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] disabled:opacity-50"
+            className="inline-flex items-center gap-[5px] rounded-[4px] bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] disabled:opacity-50"
             style={
               form.screenshotOn && shot
                 ? { border: `1px solid ${brandColor}`, color: "var(--color-ws-text)" }
@@ -180,16 +180,16 @@ export function EscalateForm({
           >
             {shotUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={shotUrl} alt="" className="h-[10px] w-[15px] rounded-[2px] border border-[#3a4049] object-cover" />
+              <img src={shotUrl} alt="" className="h-[10px] w-[15px] rounded-[2px] border border-ws-border-2 object-cover" />
             ) : (
-              <span className="inline-block h-[10px] w-[15px] rounded-[2px] border border-[#3a4049] bg-gradient-to-br from-ws-hover to-[#2a313b]" />
+              <span className="inline-block h-[10px] w-[15px] rounded-[2px] border border-ws-border-2 bg-gradient-to-br from-ws-hover to-ws-border" />
             )}
             SCREENSHOT · {form.screenshotOn && shot ? "ATTACHED" : "OFF"}
           </button>
         </div>
       </div>
 
-      {error && <p className="m-0 text-xs text-[#ff7b7b]">{error}</p>}
+      {error && <p className="m-0 text-xs text-ws-red">{error}</p>}
 
       <button
         onClick={submit}

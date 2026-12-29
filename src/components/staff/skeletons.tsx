@@ -21,7 +21,7 @@ export function CardGridSkeleton({
   return (
     <div className={`grid ${className}`}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-[#23272f] bg-ws-card px-4 py-3">
+        <div key={i} className="rounded-xl border border-ws-border bg-ws-card px-4 py-3">
           <Bar className="h-2.5 w-20" />
           <Bar className="mt-3 h-6 w-16" />
         </div>
@@ -32,14 +32,14 @@ export function CardGridSkeleton({
 
 export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: number }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-[#23272f]">
+    <div className="overflow-hidden rounded-xl border border-ws-border">
       <div className="flex gap-4 bg-ws-card px-4 py-2.5">
         {Array.from({ length: cols }).map((_, i) => (
           <Bar key={i} className="h-2.5 flex-1" />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="flex gap-4 border-t border-[#23272f] px-4 py-3.5">
+        <div key={r} className="flex gap-4 border-t border-ws-border px-4 py-3.5">
           {Array.from({ length: cols }).map((_, c) => (
             <Bar key={c} className="h-3 flex-1" />
           ))}

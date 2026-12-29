@@ -225,7 +225,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                     onMouseEnter={() => setSelected(i)}
                     className={
                       "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left " +
-                      (isSelected ? "bg-[#22272e]" : "")
+                      (isSelected ? "bg-ws-hover" : "")
                     }
                   >
                     <AIcon className="h-4 w-4 shrink-0 text-ws-text-2" />
@@ -273,14 +273,14 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                         onMouseEnter={() => setSelected(flatIndex)}
                         className={
                           "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left " +
-                          (isSelected ? "bg-[#22272e]" : "")
+                          (isSelected ? "bg-ws-hover" : "")
                         }
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="truncate text-sm font-medium">{hit.title}</span>
                             {hit.badge && (
-                              <span className="shrink-0 rounded bg-[#22272e] px-1.5 py-0.5 font-mono text-xs">
+                              <span className="shrink-0 rounded bg-ws-hover px-1.5 py-0.5 font-mono text-xs">
                                 {hit.badge}
                               </span>
                             )}

@@ -561,7 +561,7 @@ export function ReminderComposer({
                   borderRadius: 2,
                   background: c.status === "sent" ? "var(--color-ws-green-bg)" : "var(--color-ws-red-bg)",
                   color: c.status === "sent" ? "var(--color-ws-green)" : "var(--color-ws-red)",
-                  border: `1px solid ${c.status === "sent" ? "#2a5a3a" : "var(--color-ws-red-border)"}`,
+                  border: `1px solid ${c.status === "sent" ? "var(--color-ws-green-border)" : "var(--color-ws-red-border)"}`,
                   letterSpacing: "0.04em",
                 }}>
                   {c.label} {c.status === "sent" ? "✓" : "✗"}
@@ -964,7 +964,7 @@ export function ReminderComposer({
                 style={{
                   padding: "20px 22px",
                   background: "var(--color-ws-green-bg)",
-                  border: "1px solid #2a5a3a",
+                  border: "1px solid var(--color-ws-green-border)",
                   borderRadius: 6,
                 }}
               >
@@ -1279,7 +1279,7 @@ export function ReminderComposer({
                       borderRadius: 2,
                       background: c.avail ? "var(--color-ws-green-bg)" : "var(--muted)",
                       color: c.avail ? "var(--color-ws-green)" : "var(--muted-foreground)",
-                      border: `1px solid ${c.avail ? "#2a5a3a" : "var(--border)"}`,
+                      border: `1px solid ${c.avail ? "var(--color-ws-green-border)" : "var(--border)"}`,
                     }}
                   >
                     {c.avail ? "AVAILABLE" : "NO DATA"}

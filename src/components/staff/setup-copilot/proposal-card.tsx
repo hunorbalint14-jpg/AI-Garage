@@ -123,7 +123,7 @@ export function ProposalCardView({
             <button type="button" onClick={() => onApply()} disabled={disabled} className={btn} style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}>
               <Check className="h-3.5 w-3.5" /> Apply
             </button>
-            <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+            <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
               <X className="h-3.5 w-3.5" /> Dismiss
             </button>
           </>
@@ -136,7 +136,7 @@ export function ProposalCardView({
           </p>
         )}
         {p.status === "applied" && UNDOABLE_KINDS.has(p.kind) && (
-          <button type="button" onClick={onUndo} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+          <button type="button" onClick={onUndo} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
             <Undo2 className="h-3.5 w-3.5" /> Undo
           </button>
         )}
@@ -241,7 +241,7 @@ function PriceListCard({
         >
           <Check className="h-3.5 w-3.5" /> Apply{kept > 0 && kept < items.length ? ` (${kept})` : ""}
         </button>
-        <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-[#c2c7cf]`}>
+        <button type="button" onClick={onDismiss} disabled={disabled} className={`${btn} border border-white/15 text-ws-text`}>
           <X className="h-3.5 w-3.5" /> Dismiss
         </button>
       </div>
@@ -295,7 +295,7 @@ function HandoffCard({
     <div className={cardBox}>
       <CardHeader title={p.card.title} tag={tag} />
       {p.card.lines.map((l) => (
-        <p key={l.label} className="text-sm text-[#c2c7cf]">
+        <p key={l.label} className="text-sm text-ws-text">
           {l.value}
         </p>
       ))}
@@ -326,7 +326,7 @@ function HandoffCard({
           >
             {h.target === "logo" ? <Upload className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />} {label}
           </button>
-          <button type="button" onClick={onLater} disabled={disabled} className={`${smallBtn} border border-white/15 text-[#c2c7cf]`}>
+          <button type="button" onClick={onLater} disabled={disabled} className={`${smallBtn} border border-white/15 text-ws-text`}>
             Later
           </button>
         </div>
@@ -391,7 +391,7 @@ function InvitesCard({
                   onChange={(e) => set(i, { role: e.target.value as TeamRole })}
                   disabled={!editable || disabled}
                   aria-label={`Role for invite ${i + 1}`}
-                  className={`${input} bg-[#14171c]`}
+                  className={`${input} bg-ws-card`}
                 >
                   {TEAM_ROLE_IDS.map((r) => (
                     <option key={r} value={r}>
@@ -412,7 +412,7 @@ function InvitesCard({
                     >
                       <Send className="h-3.5 w-3.5" /> Send invite
                     </button>
-                    <button type="button" onClick={() => onSkip(i)} disabled={disabled} className={`${smallBtn} border border-white/15 text-[#c2c7cf]`}>
+                    <button type="button" onClick={() => onSkip(i)} disabled={disabled} className={`${smallBtn} border border-white/15 text-ws-text`}>
                       Skip
                     </button>
                   </>
@@ -426,7 +426,7 @@ function InvitesCard({
         })}
       </ul>
       {open && invites.every((d) => d.status === "draft") && (
-        <button type="button" onClick={onDismiss} disabled={disabled} className={`${smallBtn} mt-3 border border-white/15 text-[#c2c7cf]`}>
+        <button type="button" onClick={onDismiss} disabled={disabled} className={`${smallBtn} mt-3 border border-white/15 text-ws-text`}>
           <X className="h-3.5 w-3.5" /> Dismiss all
         </button>
       )}
