@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -73,12 +74,14 @@ export default async function PlansPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Service plans"
-        description="Recurring maintenance memberships customers can subscribe to. Billed via Stripe on your connected account."
+        description="Memberships customers pay for each month or year. Payments come through your Stripe account."
       />
 
       {!connectReady && (
-        <div className="rounded-lg border border-ws-amber-border/40 bg-amber-500/10 p-4 text-sm text-ws-amber">
-          Finish Stripe payment setup (Settings → Payments) before customers can subscribe. You can still draft plans now.
+        <div className="rounded-lg border border-ws-amber-border/40 bg-ws-amber-bg p-4 text-sm text-ws-amber">
+          Customers can&apos;t join a plan until{" "}
+          <Link href="/staff/settings?tab=payments" className="underline">online payments are set up</Link>.
+          You can still write plans now.
         </div>
       )}
 

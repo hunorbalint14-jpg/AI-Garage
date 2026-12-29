@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows, allRowsFor } from "@/lib/all-rows";
 import { aggregateMargins, type MarginLine, type PeriodJob, type PeriodMargin } from "@/lib/margin";
 
 // Server half of the period-margin maths (#502 PR 2): one fetch used by the
@@ -19,33 +20,45 @@ export async function fetchPeriodMargin(
     labourCostRate: number | null;
   },
 ): Promise<PeriodMargin> {
-  const { data: paid } = await admin
-    .from("invoices")
-    .select("job_id, credit_notes(subtotal)")
-    .eq(args.scopeColumn, args.scopeValue)
-    .in("status", ["paid", "part_refunded"])
-    .gte("paid_at", args.fromIso)
-    .lt("paid_at", args.toIso)
-    .not("job_id", "is", null);
-  const paidRows = (paid ?? []) as { job_id: string; credit_notes: { subtotal: number }[] }[];
+  // A failed load throws, so nobody reads a zero that isn't one.
+  const paidRows = await allRows<{ job_id: string; credit_notes: { subtotal: number }[] }>((a, b) =>
+    admin
+      .from("invoices")
+      .select("job_id, credit_notes(subtotal)")
+      .eq(args.scopeColumn, args.scopeValue)
+      .in("status", ["paid", "part_refunded"])
+      .gte("paid_at", args.fromIso)
+      .lt("paid_at", args.toIso)
+      .not("job_id", "is", null)
+      .order("id")
+      .range(a, b),
+  );
   const jobIds = [...new Set(paidRows.map((r) => r.job_id))];
   if (jobIds.length === 0) return aggregateMargins([], args.labourCostRate);
 
-  const [{ data: lineRows }, { data: timeRows }] = await Promise.all([
-    admin
-      .from("job_items")
-      .select("job_id, type, quantity, unit_price, unit_cost, service:services(category)")
-      .in("job_id", jobIds),
-    admin
-      .from("job_time_entries")
-      .select("job_id, duration_minutes")
-      .in("job_id", jobIds)
-      .not("duration_minutes", "is", null),
+  type LineRow = MarginLine & { job_id: string; service: { category: string | null } | null };
+  const [lineRows, timeRows] = await Promise.all([
+    allRowsFor<LineRow>(jobIds, (ids, a, b) =>
+      admin
+        .from("job_items")
+        .select("job_id, type, quantity, unit_price, unit_cost, service:services(category)")
+        .in("job_id", ids)
+        .order("id")
+        .range(a, b),
+    ),
+    allRowsFor<{ job_id: string; duration_minutes: number }>(jobIds, (ids, a, b) =>
+      admin
+        .from("job_time_entries")
+        .select("job_id, duration_minutes")
+        .in("job_id", ids)
+        .not("duration_minutes", "is", null)
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
-  type LineRow = MarginLine & { job_id: string; service: { category: string | null } | null };
   const linesByJob = new Map<string, LineRow[]>();
-  for (const l of ((lineRows ?? []) as unknown as LineRow[])) {
+  for (const l of lineRows) {
     linesByJob.set(l.job_id, [...(linesByJob.get(l.job_id) ?? []), l]);
   }
   // Money given back comes off what the job sold for.
@@ -55,7 +68,7 @@ export async function fetchPeriodMargin(
     }
   }
   const minutesByJob = new Map<string, number>();
-  for (const t of ((timeRows ?? []) as { job_id: string; duration_minutes: number }[])) {
+  for (const t of timeRows) {
     minutesByJob.set(t.job_id, (minutesByJob.get(t.job_id) ?? 0) + t.duration_minutes);
   }
 
@@ -73,11 +86,12 @@ export async function fetchPeriodMargin(
 }
 
 export async function orgLabourCostRate(admin: Admin, organizationId: string): Promise<number | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("organizations")
     .select("labour_cost_rate")
     .eq("id", organizationId)
     .maybeSingle();
+  if (error) throw new Error(error.message);
   const rate = (data as { labour_cost_rate: number | null } | null)?.labour_cost_rate;
   return rate !== null && rate !== undefined ? Number(rate) : null;
 }

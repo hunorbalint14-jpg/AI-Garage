@@ -17,3 +17,12 @@ export async function allRows<T>(
   }
   return rows;
 }
+
+// Every row for a list of ids, however long: a few hundred ids in one address is more than the API takes.
+export async function allRowsFor<T>(
+  ids: string[],
+  page: (ids: string[], from: number, to: number) => ReturnType<Parameters<typeof allRows>[0]>,
+): Promise<T[]> {
+  const groups = Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) => ids.slice(i * 200, i * 200 + 200));
+  return (await Promise.all(groups.map((g) => allRows<T>((a, b) => page(g, a, b))))).flat();
+}

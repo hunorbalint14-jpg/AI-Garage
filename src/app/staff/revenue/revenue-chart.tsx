@@ -20,14 +20,16 @@ export function RevenueChart({ data }: { data: MonthData[] }) {
   if (data.every((d) => d.revenue === 0)) {
     return (
       <div className="flex h-48 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-        No paid invoices yet — revenue will appear here.
+        No paid invoices yet.
       </div>
     );
   }
 
   return (
+    <>
+    <div aria-hidden>
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+      <BarChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="month"
@@ -56,5 +58,15 @@ export function RevenueChart({ data }: { data: MonthData[] }) {
         <Bar dataKey="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={48} />
       </BarChart>
     </ResponsiveContainer>
+    </div>
+    <dl className="mt-3 grid grid-cols-3 gap-3 border-t pt-3 text-sm sm:grid-cols-6">
+      {data.map((d) => (
+        <div key={d.month}>
+          <dt className="text-xs text-muted-foreground">{d.month}</dt>
+          <dd className="font-medium tabular-nums">{fmt(d.revenue)}</dd>
+        </div>
+      ))}
+    </dl>
+    </>
   );
 }

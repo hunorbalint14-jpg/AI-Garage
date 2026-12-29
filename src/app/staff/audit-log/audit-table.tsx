@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import React, { useState } from "react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { auditLabel } from "@/lib/audit-labels";
 
 export type AuditRow = {
   id: string;
@@ -19,14 +19,35 @@ export type AuditRow = {
   created_at: string;
 };
 
-const ENTITY_LINK: Record<string, (id: string) => string> = {
-  job: (id) => `/staff/jobs/${id}`,
-  job_quote: () => `/staff/quotes`,
-  standalone_quote: (id) => `/staff/quotes/${id}`,
-  customer: (id) => `/staff/customers/${id}`,
-  invoice: (id) => `/staff/invoices/${id}`,
-  booking: (id) => `/staff/bookings/${id}`,
+const ITEM: Record<string, { name: string; path?: string }> = {
+  job: { name: "Job", path: "jobs" },
+  job_quote: { name: "Quote", path: "quotes" },
+  standalone_quote: { name: "Quote", path: "quotes" },
+  customer: { name: "Customer", path: "customers" },
+  invoice: { name: "Invoice", path: "invoices" },
+  booking: { name: "Booking", path: "bookings" },
+  work_authorisation: { name: "Customer agreement", path: "authorisations" },
+  support_ticket: { name: "Support request", path: "support" },
+  auth_user: { name: "Staff account" },
+  location_user: { name: "Staff member" },
+  webauthn_credential: { name: "Passkey" },
+  location: { name: "Branch" },
+  organization: { name: "Garage" },
+  doc_share: { name: "Document link" },
+  tyre_recommendation: { name: "Tyre advice" },
 };
+
+const words = (code: string) => code.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/** What a row is about: its name, and its page where it has one. A deleted item has none left to open. */
+function itemOf(r: AuditRow): { name: string; href: string | null } | null {
+  if (!r.entity_type) return null;
+  const { name, path } = ITEM[r.entity_type] ?? { name: words(r.entity_type) };
+  const jobId = r.metadata?.job_id;
+  if (/\.(delete|hard_delete)$/.test(r.action)) return { name, href: null };
+  if (path && r.entity_id) return { name, href: `/staff/${path}/${r.entity_id}` };
+  return { name, href: typeof jobId === "string" ? `/staff/jobs/${jobId}` : null };
+}
 
 function fmtTime(s: string): string {
   return new Date(s).toLocaleString("en-GB", {
@@ -35,11 +56,7 @@ function fmtTime(s: string): string {
   });
 }
 
-export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialActor: string }) {
-  const router = useRouter();
-  const sp = useSearchParams();
-  const [actor, setActor] = useState(initialActor);
-  const [, startTransition] = useTransition();
+export function AuditTable({ rows }: { rows: AuditRow[] }) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   function toggle(id: string) {
@@ -51,86 +68,67 @@ export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialAc
     });
   }
 
-  function applyActorFilter(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const params = new URLSearchParams(sp.toString());
-    if (actor.trim()) params.set("actor", actor.trim()); else params.delete("actor");
-    params.delete("cursor");
-    startTransition(() => router.push(`/staff/audit-log?${params.toString()}`));
-  }
-
   return (
-    <div className="flex flex-col gap-3">
-      <form onSubmit={applyActorFilter} className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={actor}
-            onChange={(e) => setActor(e.target.value)}
-            placeholder="Filter by actor email…"
-            className="pl-8"
-          />
-        </div>
-      </form>
-
-      <div className="@container/list rounded-lg border overflow-x-auto">
+    <div className="@container/list rounded-lg border overflow-x-auto">
         <table className="phone-cards w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
-              <th className="w-6 px-2 py-2"></th>
+              <th className="w-10 px-1 py-2"><span className="sr-only">Details</span></th>
               <th className="px-3 py-2 font-medium">When</th>
-              <th className="px-3 py-2 font-medium">Action</th>
-              <th className="px-3 py-2 font-medium">Actor</th>
-              <th className="px-3 py-2 font-medium">Entity</th>
-              <th className="px-3 py-2 font-medium">IP</th>
+              <th className="px-3 py-2 font-medium">What happened</th>
+              <th className="px-3 py-2 font-medium">Who</th>
+              <th className="px-3 py-2 font-medium">About</th>
+              <th className="px-3 py-2 font-medium">IP address</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const isExpanded = expanded.has(r.id);
-              const linkBuilder = r.entity_type ? ENTITY_LINK[r.entity_type] : null;
-              const entityHref = linkBuilder && r.entity_id ? linkBuilder(r.entity_id) : null;
+              const item = itemOf(r);
+              const label = auditLabel(r.action);
               return (
                 <React.Fragment key={r.id}>
                   <tr className="border-t hover:bg-muted/20">
-                    <td className="px-2 py-2 align-top narrow:flex-none narrow:self-center">
+                    <td className="px-1 py-1 align-top narrow:flex-none narrow:self-center">
                       <button
                         type="button"
                         onClick={() => toggle(r.id)}
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label={isExpanded ? "Collapse" : "Expand"}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-expanded={isExpanded}
+                        aria-label={`Details: ${label}`}
                       >
                         {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </button>
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(r.created_at)}</td>
-                    <td className="px-3 py-2 font-mono text-xs narrow:order-1 narrow:flex-1">{r.action}</td>
-                    <td className="px-3 py-2 text-xs">{r.actor_email ?? <span className="text-muted-foreground italic">system</span>}</td>
+                    <td className="px-3 py-2 narrow:order-1 narrow:flex-1">{label}</td>
+                    <td className="px-3 py-2 text-xs">{r.actor_email ?? <span className="text-muted-foreground">Customer or automatic</span>}</td>
                     <td className="px-3 py-2 text-xs">
-                      {r.entity_type ? (
-                        <>
-                          <span className="text-muted-foreground">{r.entity_type}</span>
-                          {entityHref && r.entity_id && (
-                            <a href={entityHref} className="ml-1 underline text-xs">↗</a>
-                          )}
-                        </>
-                      ) : "—"}
+                      {item?.href ? (
+                        <Link href={item.href} className="underline">{item.name}</Link>
+                      ) : (
+                        item?.name ?? "—"
+                      )}
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{r.ip_address ?? "—"}</td>
                   </tr>
                   {isExpanded && (
                     <tr className="bg-muted/20 border-t">
                       <td colSpan={6} className="px-4 py-2">
-                        <div className="text-xs space-y-1">
-                          {r.entity_id && (
-                            <div><span className="text-muted-foreground">entity_id:</span> <span className="font-mono">{r.entity_id}</span></div>
-                          )}
-                          {r.user_agent && (
-                            <div><span className="text-muted-foreground">user_agent:</span> <span className="text-xs">{r.user_agent}</span></div>
-                          )}
-                          <div className="text-muted-foreground">metadata:</div>
-                          <pre className="text-xs bg-background border rounded p-2 overflow-x-auto">{JSON.stringify(r.metadata ?? {}, null, 2)}</pre>
-                        </div>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+                          {[
+                            ...Object.entries(r.metadata ?? {}).map(([k, v]) => [words(k), typeof v === "string" ? v : JSON.stringify(v)]),
+                            ["Reference", r.entity_id],
+                            ["Browser", r.user_agent],
+                          ]
+                            .filter(([, v]) => v)
+                            .map(([k, v]) => (
+                              <React.Fragment key={k}>
+                                <dt className="text-muted-foreground">{k}</dt>
+                                <dd className="min-w-0 break-words">{v}</dd>
+                              </React.Fragment>
+                            ))}
+                        </dl>
                       </td>
                     </tr>
                   )}
@@ -139,7 +137,6 @@ export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialAc
             })}
           </tbody>
         </table>
-      </div>
     </div>
   );
 }
