@@ -320,7 +320,7 @@ export function BayTimeline({
     const durStr = b.durationMinutes >= 60
       ? `${Math.floor(b.durationMinutes / 60)}h${b.durationMinutes % 60 ? ` ${b.durationMinutes % 60}m` : ""}`
       : `${b.durationMinutes}m`;
-    const tooltipSide = baseLeft > TIMELINE_W * 0.55 ? { right: 0 } : { left: 0 };
+    const tooltipSide = baseLeft > TIMELINE_W * 0.55 ? "right-0" : "left-0";
     const canDrag = interactive && b.status === "scheduled";
     const canResize = interactive && (b.status === "scheduled" || b.status === "in_progress");
 
@@ -397,7 +397,7 @@ export function BayTimeline({
 
         {/* CSS-only tooltip (suppressed mid-drag) */}
         {!isDragging && (
-          <div className="booking-tooltip" style={tooltipSide}>
+          <div className={`booking-tooltip ${tooltipSide}`}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {b.registration && (
                 <span className="whitespace-nowrap rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">

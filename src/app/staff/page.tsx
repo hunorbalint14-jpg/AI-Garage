@@ -12,6 +12,7 @@ import { WeeklyChart } from "@/components/staff/dashboard/weekly-chart";
 import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
 import { AttentionQueue } from "@/components/staff/dashboard/attention-queue";
 import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
+import { KeepFresh } from "@/components/staff/dashboard/keep-fresh";
 import { MyDay } from "@/components/staff/dashboard/my-day";
 import { visitSlot } from "./bookings/booking-display";
 import { loadSetupChecklist, type SetupChecklist } from "@/lib/setup-checklist";
@@ -297,6 +298,7 @@ async function DashboardContent() {
 
   return (
     <div className="text-foreground">
+      <KeepFresh loadedAt={now.toISOString()} />
       <div className="mb-6 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="m-0 text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground">
