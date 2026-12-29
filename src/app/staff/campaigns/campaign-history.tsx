@@ -38,8 +38,8 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="phone-cards w-full min-w-[760px] text-sm">
+    <div className="@container/list overflow-x-auto rounded-lg border">
+      <table className="phone-cards w-full text-sm">
         <thead className="bg-muted/50 text-left">
           <tr>
             <th className="w-8 px-2 py-2" />
@@ -63,7 +63,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   className="border-t cursor-pointer hover:bg-muted/30"
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
                 >
-                  <td className="px-2 py-2 text-muted-foreground max-sm:flex-none max-sm:self-center">
+                  <td className="px-2 py-2 text-muted-foreground narrow:flex-none narrow:self-center">
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
                     ) : (
@@ -76,7 +76,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   >
                     {formatDateTime(c.lastSentAt)}
                   </td>
-                  <td className="px-4 py-2 max-w-[260px] truncate max-sm:order-1 max-sm:flex-1" title={c.subject}>
+                  <td className="px-4 py-2 narrow:order-1 narrow:flex-1">
                     {c.subject}
                   </td>
                   <td
@@ -133,7 +133,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                 {isOpen && (
                   <tr className="border-t bg-muted/20">
                     <td />
-                    <td colSpan={7} className="px-4 py-4 max-sm:basis-full">
+                    <td colSpan={7} className="px-4 py-4 narrow:basis-full">
                       <div className="flex flex-col gap-4">
                         <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-3">
                           <div>

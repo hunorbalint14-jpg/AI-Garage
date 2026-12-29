@@ -143,8 +143,8 @@ export default async function FinancePage({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="phone-cards w-full min-w-[760px] text-sm">
+        <div className="@container overflow-x-auto rounded-lg border">
+          <table className="phone-cards w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-4 py-2 font-medium">Started</th>
@@ -178,7 +178,7 @@ export default async function FinancePage({
                       )}
                     </td>
                     <td className="px-4 py-2">{enrich?.customer ?? "—"}</td>
-                    <td className="px-4 py-2 text-right font-medium tabular-nums max-sm:order-1">{fmt(Number(a.amount))}</td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums narrow:order-1">{fmt(Number(a.amount))}</td>
                     <td className="px-4 py-2">
                       <WorkshopBadge tone={STATUS_TONE[a.status] ?? "neutral"}>
                         {a.status.replace("_", " ")}

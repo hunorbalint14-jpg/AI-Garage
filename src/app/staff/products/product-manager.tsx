@@ -98,8 +98,8 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
 
       {showAdd && canEdit && <AddProductForm onDone={() => setShowAdd(false)} />}
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="phone-cards w-full min-w-[800px] text-sm">
+      <div className="@container/list overflow-x-auto rounded-lg border">
+        <table className="phone-cards w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
               <th className="px-3 py-2 font-medium">Name</th>
@@ -221,8 +221,8 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
   return (
     <tr className="border-t">
       <td className="px-3 py-2">{product.name}</td>
-      <td data-label="Category" className="px-3 py-2 text-xs text-muted-foreground max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">{product.category}</td>
-      <td data-label="SKU" className="px-3 py-2 max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">
+      <td data-label="Category" className="px-3 py-2 text-xs text-muted-foreground max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">{product.category}</td>
+      <td data-label="SKU" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         {canEdit ? (
           <input
             aria-label={`SKU for ${product.name}`}
@@ -237,7 +237,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           <span className="font-mono text-xs">{product.sku ?? "—"}</span>
         )}
       </td>
-      <td data-label="Cost" className="px-3 py-2 text-right max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">
+      <td data-label="Cost" className="px-3 py-2 text-right max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         {canEdit ? (
           <input
             aria-label={`Cost price of ${product.name}`}
@@ -253,7 +253,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           <span className="tabular-nums">{fmt(product.cost_price ?? 0)}</span>
         )}
       </td>
-      <td data-label="Price" className="px-3 py-2 text-right max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">
+      <td data-label="Price" className="px-3 py-2 text-right max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         {canEdit ? (
           <input
             aria-label={`Sale price of ${product.name}`}
@@ -269,28 +269,28 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           <span className="tabular-nums font-medium">{fmt(product.unit_price)}</span>
         )}
       </td>
-      <td data-label="Stock" className="px-3 py-2 text-right max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">
+      <td data-label="Stock" className="px-3 py-2 text-right max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         {canEdit ? (
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
               onClick={() => handleStock(-1)}
               disabled={pending || product.stock_qty === 0}
-              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 max-sm:size-8"
+              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 narrow:size-8"
             >−</button>
             <span className={`tabular-nums w-8 text-center ${stockClass}`}>{product.stock_qty}</span>
             <button
               type="button"
               onClick={() => handleStock(1)}
               disabled={pending}
-              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 max-sm:size-8"
+              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 narrow:size-8"
             >+</button>
           </div>
         ) : (
           <span className={`tabular-nums ${stockClass}`}>{product.stock_qty}</span>
         )}
       </td>
-      <td data-label="Reorder at" className="px-3 py-2 text-right max-sm:flex max-sm:basis-[calc(50%-0.5rem)] max-sm:flex-col max-sm:items-start">
+      <td data-label="Reorder at" className="px-3 py-2 text-right max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         <div className="inline-flex items-center gap-1.5">
           {low && (
             <span className="rounded-full bg-ws-amber-bg px-1.5 py-0.5 text-xs font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-400">
@@ -312,7 +312,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           )}
         </div>
       </td>
-      <td className="px-3 py-2 max-sm:ml-auto">
+      <td className="px-3 py-2 narrow:order-1">
         <button
           ref={orderBtnRef}
           type="button"
@@ -349,7 +349,7 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           )}
       </td>
       {canEdit && (
-        <td className="px-3 py-2 text-right max-sm:order-1">
+        <td className="px-3 py-2 text-right narrow:order-1">
           <button
             type="button"
             onClick={handleDelete}

@@ -134,8 +134,8 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
         {vehicles.length === 0 ? (
           <p className="text-sm text-muted-foreground">No vehicles — add customers to the fleet first.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="phone-cards w-full min-w-[700px] text-sm">
+          <div className="@container overflow-x-auto rounded-lg border">
+            <table className="phone-cards w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-4 py-2 font-medium">Reg</th>
@@ -203,8 +203,8 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
         {customers.length === 0 ? (
           <p className="text-sm text-muted-foreground">No customers assigned. Add existing customers above.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="phone-cards w-full min-w-[700px] text-sm">
+          <div className="@container overflow-x-auto rounded-lg border">
+            <table className="phone-cards w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-4 py-2 font-medium">Name</th>
@@ -223,7 +223,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
                     <td className="px-4 py-2 text-muted-foreground">{c.email ?? "—"}</td>
                     <td className="px-4 py-2 text-muted-foreground">{c.phone ? <PhoneLink phone={c.phone} /> : "—"}</td>
                     <td data-label="Vehicles" className="px-4 py-2">{vehicles.filter((v) => v.customer_id === c.id).length}</td>
-                    <td className="px-4 py-2 text-right max-sm:order-1">
+                    <td className="px-4 py-2 text-right narrow:order-1">
                       <button type="button" onClick={() => handleRemoveCustomer(c.id)} disabled={pending}
                         className="text-xs text-muted-foreground hover:text-ws-red transition-colors">
                         Remove
