@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { draftWinBackPreview, sendWinBack, dismissWinBack } from "./actions";
@@ -44,7 +45,7 @@ function formatDate(d: string | null): string {
 export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
   const [composer, setComposer] = useState<ComposerState | null>(null);
   const [channels, setChannels] = useState<Set<"email" | "sms" | "whatsapp">>(new Set(["email"]));
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; failed?: boolean } | null>(null);
   const [, startTransition] = useTransition();
 
   if (vehicles.length === 0) {
@@ -109,7 +110,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
         setComposer((prev) => (prev ? { ...prev, phase: "ready", error: result.error } : prev));
       } else {
         setComposer(null);
-        setNotice(`Win-back sent via ${result.channels.join(", ")}.`);
+        setNotice({ text: `Message sent by ${result.channels.join(", ")}.` });
       }
     });
   }
@@ -118,7 +119,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
     setNotice(null);
     startTransition(async () => {
       const result = await dismissWinBack(vehicleId);
-      if ("error" in result) setNotice(result.error);
+      if ("error" in result) setNotice({ text: result.error, failed: true });
     });
   }
 
@@ -131,11 +132,24 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
     });
   }
 
+  const composing = composer && vehicles.find((v) => v.vehicleId === composer.vehicleId);
+  const allowed = {
+    email: !!composing?.hasEmail && composing.emailConsent,
+    sms: !!composing?.hasPhone && composing.smsConsent,
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {notice && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">
-          {notice}
+        <p
+          role={notice.failed ? "alert" : "status"}
+          className={`rounded-md border px-3 py-2 text-sm ${
+            notice.failed
+              ? "border-ws-red-border bg-ws-red-bg text-ws-red"
+              : "border-ws-green-border bg-ws-green-bg"
+          }`}
+        >
+          {notice.text}
         </p>
       )}
 
@@ -160,12 +174,16 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
               return (
                 <tr key={v.vehicleId} className="border-b last:border-b-0 align-top">
                   <td className="px-3 py-2">
-                    <span className="font-medium">{v.registration}</span>
+                    <span className="font-mono font-medium">{v.registration}</span>
                     <span className="block text-xs text-muted-foreground">
                       {[v.year, v.make, v.model].filter(Boolean).join(" ") || "—"}
                     </span>
                   </td>
-                  <td className="px-3 py-2 narrow:order-1">{v.customerName ?? "—"}</td>
+                  <td className="px-3 py-2 narrow:order-1">
+                    <Link href={`/staff/customers/${v.customerId}`} className="underline">
+                      {v.customerName ?? "Unnamed customer"}
+                    </Link>
+                  </td>
                   <td data-label="MOT tested" className="px-3 py-2 tabular-nums">{formatDate(v.lastMotTestDate)}</td>
                   <td data-label="New expiry" className="px-3 py-2 tabular-nums">{formatDate(v.motExpiry)}</td>
                   <td data-label="Flagged" className="px-3 py-2 tabular-nums">{formatDate(v.flaggedAt)}</td>
@@ -196,23 +214,25 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
       </div>
 
       {composer && (
-        <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+        <div key={composer.vehicleId} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">
               Win-back message —{" "}
-              {vehicles.find((v) => v.vehicleId === composer.vehicleId)?.registration}
+              <span className="font-mono">{composing?.registration}</span>
             </h2>
             <Button size="sm" variant="ghost" onClick={() => setComposer(null)}>
               Close
             </Button>
           </div>
 
-          {composer.error && <p className="text-sm text-destructive">{composer.error}</p>}
+          {composer.error && <p role="alert" className="text-sm text-destructive">{composer.error}</p>}
 
           <label className="text-xs font-medium text-muted-foreground">
             Subject (email)
             <input
               className="mt-1 w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+              // The form opens below the whole list: bring it into view.
+              autoFocus
               value={composer.subject}
               onChange={(e) => setComposer({ ...composer, subject: e.target.value })}
               placeholder="Leave blank to use the standard subject"
@@ -275,7 +295,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
                   type="checkbox"
                   checked={channels.has(ch)}
                   onChange={() => toggleChannel(ch)}
-                  disabled={composer.phase === "sending"}
+                  disabled={composer.phase === "sending" || !allowed[ch === "email" ? "email" : "sms"]}
                 />
                 {ch === "sms" ? "SMS" : ch === "whatsapp" ? "WhatsApp" : "Email"}
               </label>
@@ -297,8 +317,9 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Channels without marketing consent are skipped automatically. Sending removes the
-            vehicle from this list.
+            {!(allowed.email && allowed.sms) &&
+              `This customer hasn't agreed to marketing by ${allowed.email ? "text" : "email"}, or we don't have their ${allowed.email ? "number" : "address"}. `}
+            Sending takes the car off this list.
           </p>
         </div>
       )}

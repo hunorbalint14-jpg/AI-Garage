@@ -16,6 +16,7 @@ type Vehicle = {
   year: number | null;
   mot_expiry: string | null;
   service_due: string | null;
+  tax_due_date: string | null;
 };
 
 type RecallInfo = { makeModel: string; recallNumber: string; defectDescription: string; remedyDescription: string; recallDate: string };
@@ -38,7 +39,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
   const [year, setYear] = useState(vehicle.year ? String(vehicle.year) : "");
   const [motExpiry, setMotExpiry] = useState(vehicle.mot_expiry ?? "");
   const [serviceDue, setServiceDue] = useState(vehicle.service_due ?? "");
-  const [taxDueDate, setTaxDueDate] = useState((vehicle as typeof vehicle & { tax_due_date?: string | null }).tax_due_date ?? "");
+  const [taxDueDate, setTaxDueDate] = useState(vehicle.tax_due_date ?? "");
   // VED lookup is best-effort enrichment: a hint on success, silence on failure
   // (the tax date field stays editable either way).
   const [vedHint, setVedHint] = useState<string | null>(null);

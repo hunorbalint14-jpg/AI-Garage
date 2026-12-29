@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { InsightAction } from "@/lib/customer-insights";
 import { LABEL_CLASS } from "../customers-ui";
+import { notSent } from "@/lib/send-outcome";
 import { sendReminder } from "../actions";
 
 // The full-width copilot band at the top of a customer record: what the numbers
@@ -46,7 +47,10 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
       const result = await sendReminder(action.vehicleId, action.reminderType);
       setRunning(null);
       if ("error" in result) setError(result.error);
-      else setDone(`Sent — ${result.channels.join(" + ")}`);
+      else {
+        setDone(`Sent by ${result.channels.join(" + ")}`);
+        if (result.failed.length > 0) setError(notSent(result.failed));
+      }
     });
   }
 
@@ -78,8 +82,8 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
         </div>
       )}
 
-      {done && <p className="animate-cd-fade-up mt-2.5 text-sm text-ws-green">✓ {done}</p>}
-      {error && <p className="mt-2.5 text-sm text-ws-red">{error}</p>}
+      {done && <p role="status" className="animate-cd-fade-up mt-2.5 text-sm text-ws-green">✓ {done}</p>}
+      {error && <p role="alert" className="mt-2.5 text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

@@ -57,7 +57,8 @@ type WinBackVehicleRow = {
   } | null;
 };
 
-async function loadWinBackVehicle(vehicleId: string, locationId: string) {
+// The list covers every branch, so this does too.
+async function loadWinBackVehicle(vehicleId: string, organizationId: string) {
   const admin = createAdminClient();
   const { data } = await admin
     .from("vehicles")
@@ -65,7 +66,7 @@ async function loadWinBackVehicle(vehicleId: string, locationId: string) {
       "id, registration, make, model, year, moted_elsewhere_at, customer:customers(id, full_name, email, phone, marketing_email_consent, marketing_sms_consent, anonymized_at)",
     )
     .eq("id", vehicleId)
-    .eq("location_id", locationId)
+    .eq("organization_id", organizationId)
     .maybeSingle();
   return data as unknown as WinBackVehicleRow | null;
 }
@@ -90,7 +91,7 @@ export async function draftWinBackPreview(vehicleId: string): Promise<WinBackPre
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "campaigns")) return { error: "Permission denied." };
 
-  const vehicle = await loadWinBackVehicle(vehicleId, ctx.location.id);
+  const vehicle = await loadWinBackVehicle(vehicleId, ctx.organization.id);
   if (!vehicle || !vehicle.customer) return { error: "Vehicle or customer not found." };
   if (vehicle.customer.anonymized_at) return { error: "Customer has been anonymised." };
 
@@ -182,7 +183,7 @@ export async function sendWinBack(
   if (!hasPermission(ctx, "campaigns")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const vehicle = await loadWinBackVehicle(vehicleId, ctx.location.id);
+  const vehicle = await loadWinBackVehicle(vehicleId, ctx.organization.id);
   if (!vehicle || !vehicle.customer) return { error: "Vehicle or customer not found." };
   if (vehicle.customer.anonymized_at) return { error: "Customer has been anonymised." };
 
@@ -293,7 +294,7 @@ export async function dismissWinBack(vehicleId: string): Promise<DismissWinBackR
   if (!hasPermission(ctx, "campaigns")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const vehicle = await loadWinBackVehicle(vehicleId, ctx.location.id);
+  const vehicle = await loadWinBackVehicle(vehicleId, ctx.organization.id);
   if (!vehicle) return { error: "Vehicle not found." };
 
   await admin.from("vehicles").update({ moted_elsewhere_at: null }).eq("id", vehicle.id);

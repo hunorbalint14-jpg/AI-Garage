@@ -41,7 +41,7 @@ export default async function EditVehiclePage({
   const [vehicleRes, tyresRes, profileRes, eventsRes, mileage] = await Promise.all([
     admin
       .from("vehicles")
-      .select("id, registration, make, model, year, mot_expiry, service_due")
+      .select("id, registration, make, model, year, mot_expiry, service_due, tax_due_date")
       .eq("id", vehicleId)
       .eq("customer_id", id)
       .eq("organization_id", ctx.organization.id)

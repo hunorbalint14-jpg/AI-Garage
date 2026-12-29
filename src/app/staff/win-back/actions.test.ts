@@ -37,7 +37,7 @@ it("every win-back message says how to stop them", async () => {
     id: "c_1", full_name: "Sam", email: "sam@example.test", phone: "07700900000",
     marketing_email_consent: true, marketing_sms_consent: true, anonymized_at: null,
   };
-  const db = createTableFake({ vehicles: [{ id: "v1", location_id: ctx.location.id, registration: "AB12CDE", make: "Ford", customer }] });
+  const db = createTableFake({ vehicles: [{ id: "v1", organization_id: ctx.organization.id, location_id: "another-branch", registration: "AB12CDE", make: "Ford", customer }] });
   vi.mocked(requireStaffContext).mockResolvedValue(ctx);
   vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
   vi.mocked(sendEmail).mockResolvedValue({ success: true, messageId: "m" });

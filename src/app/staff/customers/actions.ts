@@ -2,6 +2,7 @@
 
 import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
+import { sendOutcome, type SendOutcome } from "@/lib/send-outcome";
 import { requireStaffContext } from "@/lib/staff-context";
 import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -211,7 +212,7 @@ export async function addVehicle(customerId: string, formData: FormData): Promis
   return { vehicleId, customerId };
 }
 
-export type SendReminderResult = { error: string } | { success: true; channels: string[] };
+export type SendReminderResult = SendOutcome;
 
 export async function sendReminder(
   vehicleId: string,
@@ -289,6 +290,7 @@ export async function sendReminder(
   };
 
   const sentChannels: string[] = [];
+  const failed: string[] = [];
   const bookingUrl = tenantBookingUrl(ctx.organization.slug);
   const bookingCta = { url: bookingUrl, label: "Book your appointment" };
   const withLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
@@ -320,7 +322,8 @@ export async function sendReminder(
       resend_email_id: emailResult.success ? emailResult.messageId : null,
     });
 
-    sentChannels.push(emailResult.success ? "email" : `email (failed: ${emailResult.error})`);
+    if (emailResult.success) sentChannels.push("email");
+    else failed.push(`email (${emailResult.error})`);
   }
 
   // SMS channel
@@ -348,7 +351,8 @@ export async function sendReminder(
       error_message: smsResult.success ? null : smsResult.error,
     });
 
-    sentChannels.push(smsResult.success ? "SMS" : `SMS (failed: ${smsResult.error})`);
+    if (smsResult.success) sentChannels.push("SMS");
+    else failed.push(`SMS (${smsResult.error})`);
   }
 
   // WhatsApp channel (uses SMS text — short, personal)
@@ -376,7 +380,8 @@ export async function sendReminder(
       error_message: waResult.success ? null : waResult.error,
     });
 
-    sentChannels.push(waResult.success ? "WhatsApp" : `WhatsApp (failed: ${waResult.error})`);
+    if (waResult.success) sentChannels.push("WhatsApp");
+    else failed.push(`WhatsApp (${waResult.error})`);
   }
 
   await logAudit({
@@ -391,12 +396,13 @@ export async function sendReminder(
       reminder_type: reminderType,
       registration: vehicle.registration,
       channels: sentChannels,
+      failed,
     },
   });
 
   revalidatePath(`/staff/customers/${customer.id}`);
   revalidatePath("/staff/reminders");
-  return { success: true, channels: sentChannels };
+  return sendOutcome(sentChannels, failed);
 }
 
 export type DraftMessagePreviewResult =

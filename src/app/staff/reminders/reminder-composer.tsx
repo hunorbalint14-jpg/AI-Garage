@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 import { dueLabel } from "@/lib/dashboard";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
+import { notSent } from "@/lib/send-outcome";
 import { draftReminderPreview, sendReminderDraft } from "./actions";
 
 export type QueueVehicle = {
@@ -51,7 +52,7 @@ const PAGE = 100;
 type DraftState =
   | { type: "compose" }
   | { type: "sending" }
-  | { type: "sent"; channels: string[] };
+  | { type: "sent"; channels: string[]; failed: string[] };
 
 type Tone = "friendly" | "direct" | "warm";
 
@@ -127,8 +128,16 @@ export function ReminderComposer({
   const [tone, setTone] = useState<Tone>("friendly");
   const [draft, setDraft] = useState<DraftState>({ type: "compose" });
   const [actionError, setActionError] = useState<string | null>(null);
-  const [editEmail, setEditEmail] = useState("");
-  const [editSms, setEditSms] = useState("");
+  // Kept per car, so looking at another car doesn't lose what was typed.
+  const [texts, setTexts] = useState<Record<string, { email: string; sms: string }>>({});
+  const { email: editEmail, sms: editSms } = (selected && texts[selected.vehicleId]) ?? { email: "", sms: "" };
+  function setText(channel: "email" | "sms", text: string) {
+    if (!selected) return;
+    const id = selected.vehicleId;
+    setTexts((prev) => ({ ...prev, [id]: { ...(prev[id] ?? { email: "", sms: "" }), [channel]: text } }));
+  }
+  const setEditEmail = (text: string) => setText("email", text);
+  const setEditSms = (text: string) => setText("sms", text);
   const [channels, setChannels] = useState<{ email: boolean; sms: boolean; whatsapp: boolean }>({
     email: true,
     sms: true,
@@ -140,8 +149,7 @@ export function ReminderComposer({
   const [sendPending, startSend] = useTransition();
 
   const composerRef = useRef<HTMLElement>(null);
-  // Guards the async draft callback: a reply for vehicle A must not fill the
-  // fields after the user has moved on to vehicle B.
+  // A failed draft for one car must not show its error on the next one.
   const selectedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -156,10 +164,8 @@ export function ReminderComposer({
     setSelected(v);
     selectedIdRef.current = v.vehicleId;
     setTone("friendly");
-    // Compose-first: empty editable fields straight away. No AI call — the
-    // assist menu is strictly opt-in, so opening a record never spends tokens.
-    setEditEmail("");
-    setEditSms("");
+    // Compose-first: no AI call, the assist menu is strictly opt-in, so opening
+    // a record never spends tokens.
     setActionError(null);
     setDraft({ type: "compose" });
     setChannels({
@@ -173,13 +179,11 @@ export function ReminderComposer({
     setActionError(null);
     startDraft(async () => {
       const result = await draftReminderPreview(v.vehicleId, v.primaryReminderType, t);
-      if (selectedIdRef.current !== v.vehicleId) return;
-      if ("error" in result) {
-        setActionError(result.error);
-      } else {
+      if (!("error" in result)) {
         // "Draft reminder for me" fills both channels, overwriting what's there.
-        setEditEmail(result.email);
-        setEditSms(result.sms);
+        setTexts((prev) => ({ ...prev, [v.vehicleId]: { email: result.email, sms: result.sms } }));
+      } else if (selectedIdRef.current === v.vehicleId) {
+        setActionError(result.error);
       }
     });
   }
@@ -202,30 +206,21 @@ export function ReminderComposer({
         setDraft({ type: "compose" });
         setActionError(result.error);
       } else {
-        setDraft({ type: "sent", channels: result.channels });
+        setDraft({ type: "sent", channels: result.channels, failed: result.failed });
         setSentVehicleIds((prev) => new Set([...prev, selected.vehicleId]));
       }
     });
   }
 
-  function handleSkip() {
+  // The next car down the list, back to the top after the last one.
+  function goToNext() {
     if (!selected) return;
-    const remaining = queue.filter(
-      (v) => !sentVehicleIds.has(v.vehicleId) && v.vehicleId !== selected.vehicleId,
+    const at = queue.findIndex((v) => v.vehicleId === selected.vehicleId);
+    const next = [...queue.slice(at + 1), ...queue.slice(0, Math.max(at, 0))].find(
+      (v) => !sentVehicleIds.has(v.vehicleId),
     );
-    if (remaining.length > 0) {
-      selectVehicle(remaining[0]);
-    } else {
-      setSelected(null);
-      setActionError(null);
-      setDraft({ type: "compose" });
-    }
-  }
-
-  function handleNextAfterSent() {
-    const remaining = queue.filter((v) => !sentVehicleIds.has(v.vehicleId));
-    if (remaining.length > 0) {
-      selectVehicle(remaining[0]);
+    if (next) {
+      selectVehicle(next);
     } else {
       setSelected(null);
       setActionError(null);
@@ -611,9 +606,11 @@ export function ReminderComposer({
           <div style={{ padding: "24px 32px", flex: 1 }}>
             {/* Draft header */}
             <div style={{ marginBottom: 4 }}>
-              <span style={{ fontSize: 12, color: "var(--foreground)", letterSpacing: "0.04em" }}>
-                Message {draftIndex} of {pendingQueue.length}
-              </span>
+              {draftIndex > 0 && (
+                <span style={{ fontSize: 12, color: "var(--foreground)", letterSpacing: "0.04em" }}>
+                  Message {draftIndex} of {pendingQueue.length}
+                </span>
+              )}
               {" "}
               <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                 {draft.type === "sent" ? "Sent" : "Not sent yet"}
@@ -718,6 +715,7 @@ export function ReminderComposer({
                 {/* Error (draft or send) */}
                 {actionError && (
                   <div
+                    role="alert"
                     style={{
                       padding: "12px 16px",
                       background: "var(--color-ws-red-bg)",
@@ -910,7 +908,7 @@ export function ReminderComposer({
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
                       type="button"
-                      onClick={handleSkip}
+                      onClick={goToNext}
                       disabled={isSending}
                       style={{
                         fontSize: 12,
@@ -931,13 +929,10 @@ export function ReminderComposer({
                       disabled={
                         isSending ||
                         isDrafting ||
-                        // At least one enabled channel must have text — hand-written is fine.
-                        !(
-                          (channels.email && !!selected.customerEmail && editEmail.trim().length > 0) ||
-                          ((channels.sms || channels.whatsapp) &&
-                            !!selected.customerPhone &&
-                            editSms.trim().length > 0)
-                        )
+                        !(channels.email || channels.sms || channels.whatsapp) ||
+                        // Every ticked channel must have its message, never silently skip one.
+                        (channels.email && !editEmail.trim()) ||
+                        ((channels.sms || channels.whatsapp) && !editSms.trim())
                       }
                       style={{
                         fontSize: 12,
@@ -980,13 +975,15 @@ export function ReminderComposer({
                   Sent ✓
                 </div>
                 <div style={{ fontSize: 14, color: "var(--foreground)" }}>
-                  Reminder sent via{" "}
-                  {draft.channels.length > 0 ? draft.channels.join(" + ") : "selected channels"}.
+                  Reminder sent by {draft.channels.join(" + ")}.
                 </div>
+                {draft.failed.length > 0 && (
+                  <p role="alert" className="mt-2 text-sm text-ws-red">{notSent(draft.failed)}</p>
+                )}
                 <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
                   <button
                     type="button"
-                    onClick={handleNextAfterSent}
+                    onClick={goToNext}
                     style={{
                       fontSize: 12,
                       fontWeight: 600,
