@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { sendInspectionReport } from "./actions";
 import type { CaptureItem } from "./inspection-capture";
 
@@ -53,7 +54,7 @@ export function InspectionSendPanel({
     }
     setBusy(true);
     setError(null);
-    const res = await sendInspectionReport(inspectionId, { whatsapp });
+    const res = await trySave(() => sendInspectionReport(inspectionId, { whatsapp }));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setSentUrl(res.url);
@@ -80,7 +81,7 @@ export function InspectionSendPanel({
       <div className="flex flex-col gap-3 px-4 py-3">
         {sentUrl ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-ws-green">
+            <p role="status" className="text-sm text-ws-green">
               Report sent{sentChannels.length > 0 ? ` via ${sentChannels.join(" + ")}` : ""}.
             </p>
             <div className="flex items-center gap-2">
@@ -104,7 +105,7 @@ export function InspectionSendPanel({
             </p>
             {!sent && unquotedAdvisories > 0 && hasQuote && (
               <p className="text-xs text-ws-amber">
-                {unquotedAdvisories} advisory finding{unquotedAdvisories === 1 ? " isn&apos;t" : "s aren&apos;t"} on the quote —
+                {unquotedAdvisories} advisory finding{unquotedAdvisories === 1 ? " isn't" : "s aren't"} on the quote —
                 they&apos;ll show without a price.
               </p>
             )}
@@ -125,7 +126,7 @@ export function InspectionSendPanel({
             </div>
           </>
         )}
-        {error && <p className="text-sm text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       </div>
     </section>
   );

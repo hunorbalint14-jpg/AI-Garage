@@ -172,14 +172,14 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   await expect(page.getByText(/57 items still need a mark, or a reason they weren't checked/)).toBeVisible();
 
   const clutch = item(page, "Clutch");
-  await clutch.getByRole("radio", { name: "Can't check" }).click();
+  await clutch.getByRole("button", { name: "Can't check" }).click();
   await clutch.getByRole("textbox").fill("Automatic gearbox");
   const pads = item(page, "Front pads and discs");
-  await pads.getByRole("radio", { name: "Urgent" }).click();
+  await pads.getByRole("button", { name: "Urgent" }).click();
   await pads.locator("textarea").fill("Front pads down to 2 mm and the discs are lipped. Replace both before driving far.");
   await pads.getByRole("spinbutton").fill("240");
   const tyre = item(page, "Rear left tyre condition and tread");
-  await tyre.getByRole("radio", { name: "Advise" }).click();
+  await tyre.getByRole("button", { name: "Advise" }).click();
   await tyre.locator("textarea").fill("3 mm left. Will need replacing within the year.");
   await tyre.locator("textarea").blur();
   // The note saves itself a moment after typing.
@@ -237,7 +237,7 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   await page.reload();
   await expect(page.getByRole("heading", { name: `${BUYER} bought this car` })).toBeVisible();
   await page.getByRole("button", { name: "Quote the red & amber items" }).click();
-  await page.getByPlaceholder("0.00").first().fill("200");
+  for (const price of await page.getByLabel(/^Price for/).all()) await price.fill("200");
   await page.getByRole("button", { name: "Create draft quote" }).click();
   await page.getByRole("link", { name: "Review & send" }).click();
   await expect(page.getByText("Repairs from your pre-purchase inspection").first()).toBeVisible();

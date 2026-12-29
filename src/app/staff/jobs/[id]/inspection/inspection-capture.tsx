@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Camera, Plus, Sparkles, Trash2, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { InspectionQuotePanel } from "./quote-panel";
 import { InspectionSendPanel } from "./send-panel";
 import {
@@ -47,6 +49,8 @@ export type CaptureItem = {
   adhoc: boolean;
   media: { id: string; url: string; path: string }[];
 };
+
+type SaveResult = { error: string } | { success: true };
 
 const RAG_OPTIONS: { value: Rag; label: string; on: string; off: string }[] = [
   { value: "green", label: "OK", on: "bg-green-500/25 text-ws-green border-green-500/50", off: "text-muted-foreground border-transparent" },
@@ -110,8 +114,14 @@ export function InspectionCapture({
   const [completing, setCompleting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newFinding, setNewFinding] = useState("");
-  const noteTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const summaryTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const [saving, setSaving] = useState(0);
+  const [saved, setSaved] = useState(false);
+  // Typed text the server doesn't have yet, by box. It stays here until a save
+  // works, so a dropped connection never loses it.
+  const unsent = useRef(new Map<string, () => Promise<SaveResult>>());
+  const [hasUnsent, setHasUnsent] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const router = useRouter();
 
   const readOnly = status === "sent";
   const complete = status === "complete";
@@ -144,17 +154,73 @@ export function InspectionCapture({
     setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, ...patch } : i)));
   }
 
+  function save(action: () => Promise<SaveResult>, onFail?: () => void) {
+    setError(null);
+    setSaving((n) => n + 1);
+    startTransition(async () => {
+      const result = await trySave(action);
+      setSaving((n) => n - 1);
+      setSaved(true);
+      if ("error" in result) {
+        onFail?.();
+        setError(result.error);
+      }
+    });
+  }
+
+  function sendText() {
+    clearTimeout(typingTimer.current);
+    for (const [key, action] of [...unsent.current]) {
+      unsent.current.delete(key);
+      save(action, () => {
+        // Newer text for the same box wins.
+        if (!unsent.current.has(key)) unsent.current.set(key, action);
+        setHasUnsent(true);
+      });
+    }
+    setHasUnsent(false);
+  }
+
+  function queueText(key: string, action: () => Promise<SaveResult>) {
+    unsent.current.set(key, action);
+    setHasUnsent(true);
+    clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(sendText, 800);
+  }
+
+  // Leaving within the app: send what's still waiting, and drop the browser's
+  // copy of this page, or Back would show it as it was before any of this.
+  const leave = useRef(() => {});
+  useEffect(() => {
+    leave.current = () => {
+      sendText();
+      if (saved || saving > 0) router.refresh();
+    };
+  });
+  useEffect(() => () => leave.current(), []);
+
+  // Leaving the app or closing the page.
+  const unsaved = hasUnsent || saving > 0;
+  useEffect(() => {
+    if (!unsaved) return;
+    const onHide = () => document.visibilityState === "hidden" && leave.current();
+    const warn = (e: BeforeUnloadEvent) => {
+      leave.current();
+      e.preventDefault();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [unsaved]);
+
   function setRag(itemId: string, rag: Rag) {
     if (readOnly) return;
     const prev = items.find((i) => i.id === itemId)?.rag;
     patchLocal(itemId, { rag });
-    startTransition(async () => {
-      const result = await updateInspectionItem(itemId, { rag });
-      if ("error" in result) {
-        patchLocal(itemId, { rag: prev });
-        setError(result.error);
-      }
-    });
+    save(() => updateInspectionItem(itemId, { rag }), () => patchLocal(itemId, { rag: prev }));
   }
 
   function cantCheck(item: CaptureItem) {
@@ -162,37 +228,26 @@ export function InspectionCapture({
     if (item.rag !== "not_checked") setRag(item.id, "not_checked");
   }
 
-  function saveField(itemId: string, patch: { notCheckedReason?: string; repairEstimate?: number | null }) {
-    startTransition(async () => {
-      const result = await updateInspectionItem(itemId, patch);
-      if ("error" in result) setError(result.error);
-    });
-  }
-
   function chooseVerdict(next: Verdict) {
     const prev = verdict;
     setVerdict(next);
-    startTransition(async () => {
-      const result = await setInspectionVerdict(inspectionId, next);
-      if ("error" in result) {
-        setVerdict(prev);
-        setError(result.error);
-      }
-    });
+    save(() => setInspectionVerdict(inspectionId, next), () => setVerdict(prev));
   }
 
   function setNote(itemId: string, note: string) {
     patchLocal(itemId, { note });
-    const timers = noteTimers.current;
-    clearTimeout(timers.get(itemId));
-    timers.set(
-      itemId,
-      setTimeout(() => {
-        startTransition(async () => {
-          const result = await updateInspectionItem(itemId, { note });
-          if ("error" in result) setError(result.error);
-        });
-      }, 800),
+    queueText(`note:${itemId}`, () => updateInspectionItem(itemId, { note }));
+  }
+
+  function setReason(itemId: string, notCheckedReason: string) {
+    patchLocal(itemId, { notCheckedReason });
+    queueText(`reason:${itemId}`, () => updateInspectionItem(itemId, { notCheckedReason }));
+  }
+
+  function setEstimate(itemId: string, repairEstimate: string) {
+    patchLocal(itemId, { repairEstimate });
+    queueText(`estimate:${itemId}`, () =>
+      updateInspectionItem(itemId, { repairEstimate: repairEstimate === "" ? null : Number(repairEstimate) }),
     );
   }
 
@@ -201,12 +256,13 @@ export function InspectionCapture({
     setError(null);
     try {
       const { blob, mime } = await resizePhoto(file);
-      const prep = await prepareInspectionPhoto(itemId, { mime, sizeBytes: blob.size });
+      const prep = await trySave(() => prepareInspectionPhoto(itemId, { mime, sizeBytes: blob.size }));
       if ("error" in prep) throw new Error(prep.error);
-      const put = await fetch(prep.url, { method: "PUT", body: blob, headers: { "content-type": mime } });
-      if (!put.ok) throw new Error("Upload failed — check your connection and try again.");
-      const attach = await attachInspectionMedia(itemId, { path: prep.path, mime, sizeBytes: blob.size });
+      const put = await fetch(prep.url, { method: "PUT", body: blob, headers: { "content-type": mime } }).catch(() => null);
+      if (!put?.ok) throw new Error("Upload failed — check your connection and try again.");
+      const attach = await trySave(() => attachInspectionMedia(itemId, { path: prep.path, mime, sizeBytes: blob.size }));
       if ("error" in attach) throw new Error(attach.error);
+      setSaved(true);
       const objectUrl = URL.createObjectURL(blob);
       setItems((prev) =>
         prev.map((i) =>
@@ -220,22 +276,32 @@ export function InspectionCapture({
     }
   }
 
-  function removePhoto(itemId: string, mediaId: string) {
-    setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, media: i.media.filter((m) => m.id !== mediaId) } : i)));
-    startTransition(async () => {
+  async function removePhoto(item: CaptureItem, mediaId: string) {
+    const ok = await confirm({ title: `Delete this photo of ${item.label}?`, confirmLabel: "Delete photo", destructive: true });
+    if (!ok) return;
+    save(async () => {
       const result = await removeInspectionMedia(mediaId);
-      if ("error" in result) setError(result.error);
+      if (!("error" in result)) {
+        setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, media: i.media.filter((m) => m.id !== mediaId) } : i)));
+      }
+      return result;
     });
   }
 
   async function handleSweep() {
     setError(null);
-    const result = await sweepRemainingGreen(inspectionId);
-    if ("error" in result) return setError(result.error);
+    const result = await trySave(() => sweepRemainingGreen(inspectionId));
+    if ("error" in result) {
+      setError(result.error);
+      return false;
+    }
+    setSaved(true);
     setItems((prev) => prev.map((i) => (i.rag === "not_checked" ? { ...i, rag: "green" } : i)));
+    return true;
   }
 
   async function handleComplete() {
+    sendText();
     setError(null);
     if (counts.unchecked > 0 && !prePurchase) {
       const ok = await confirm({
@@ -244,10 +310,10 @@ export function InspectionCapture({
         confirmLabel: "Mark OK & complete",
       });
       if (!ok) return;
-      await handleSweep();
+      if (!(await handleSweep())) return;
     }
     setCompleting(true);
-    const result = await completeInspection(inspectionId);
+    const result = await trySave(() => completeInspection(inspectionId));
     setCompleting(false);
     if ("error" in result) return setError(result.error);
     // Stay on the page: the customer-wording review appears below. AI drafting
@@ -262,7 +328,7 @@ export function InspectionCapture({
     setGenerating(true);
     setError(null);
     setNotice(null);
-    const res = await generateInspectionSummaries(inspectionId);
+    const res = await trySave(() => generateInspectionSummaries(inspectionId));
     setGenerating(false);
     if ("error" in res) return setError(res.error);
     if (res.items.length > 0) {
@@ -283,7 +349,7 @@ export function InspectionCapture({
   async function handleRewrite(itemId: string) {
     setRewriting(itemId);
     setError(null);
-    const res = await rewriteInspectionFinding(itemId);
+    const res = await trySave(() => rewriteInspectionFinding(itemId));
     setRewriting(null);
     if ("error" in res) return setError(res.error);
     patchLocal(itemId, {
@@ -295,25 +361,16 @@ export function InspectionCapture({
 
   function setSummary(itemId: string, text: string) {
     patchLocal(itemId, { customerSummary: text });
-    const timers = summaryTimers.current;
-    clearTimeout(timers.get(itemId));
-    timers.set(
-      itemId,
-      setTimeout(() => {
-        startTransition(async () => {
-          const result = await updateInspectionSummary(itemId, text);
-          if ("error" in result) setError(result.error);
-        });
-      }, 800),
-    );
+    queueText(`summary:${itemId}`, () => updateInspectionSummary(itemId, text));
   }
 
   async function handleAddFinding() {
     const label = newFinding.trim();
     if (!label) return;
     setError(null);
-    const result = await addInspectionFinding(inspectionId, { label });
+    const result = await trySave(() => addInspectionFinding(inspectionId, { label }));
     if ("error" in result) return setError(result.error);
+    setSaved(true);
     setItems((prev) => [
       ...prev,
       {
@@ -336,13 +393,22 @@ export function InspectionCapture({
     setAdding(false);
   }
 
-  function removeFinding(itemId: string) {
-    setItems((prev) => prev.filter((i) => i.id !== itemId));
-    startTransition(async () => {
-      const result = await removeInspectionFinding(itemId);
-      if ("error" in result) setError(result.error);
+  async function removeFinding(item: CaptureItem) {
+    const ok = await confirm({
+      title: `Remove "${item.label}"?`,
+      description: "Its note and photos go too.",
+      confirmLabel: "Remove finding",
+      destructive: true,
+    });
+    if (!ok) return;
+    save(async () => {
+      const result = await removeInspectionFinding(item.id);
+      if (!("error" in result)) setItems((prev) => prev.filter((i) => i.id !== item.id));
+      return result;
     });
   }
+
+  const done = items.length - counts.unchecked;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -353,13 +419,32 @@ export function InspectionCapture({
             Job card →
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground mt-1">
-          {vehicleLine}
-          {customerName ? ` — ${customerName}` : ""}
-        </p>
+        {customerName && <p className="mt-1 text-sm text-muted-foreground">{customerName}</p>}
         {(complete || readOnly) && (
           <p className="mt-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-ws-green">
             {readOnly ? "Report sent to the customer — read-only." : "Check complete. Review the customer wording below — grades and wording stay editable until the report is sent."}
+          </p>
+        )}
+      </div>
+
+      {/* Stays in view, so a failed save is seen where it happens. The negative
+          top undoes the page's own padding, as on the job card. */}
+      <div className="sticky -top-6 z-[5] -mx-6 border-b border-ws-border bg-ws-page px-6 py-2.5 sm:-top-14">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="min-w-0 truncate font-medium">{vehicleLine}</span>
+          <span className="flex shrink-0 gap-2 tabular-nums text-muted-foreground">
+            <span role="status">{saving > 0 || (hasUnsent && !error) ? "Saving…" : error ? "" : saved ? "Saved" : ""}</span>
+            {done} of {items.length} done
+          </span>
+        </div>
+        {error && (
+          <p role="alert" className="mt-1 text-sm text-ws-red">
+            {error}{" "}
+            {hasUnsent && (
+              <button type="button" onClick={sendText} className="font-medium underline underline-offset-2 pointer-coarse:py-2">
+                Save the text again
+              </button>
+            )}
           </p>
         )}
       </div>
@@ -382,24 +467,23 @@ export function InspectionCapture({
                       {item.adhoc && !readOnly && (
                         <button
                           type="button"
-                          aria-label="Remove finding"
-                          onClick={() => removeFinding(item.id)}
-                          className="ml-2 inline-flex align-middle text-muted-foreground hover:text-ws-red"
+                          aria-label={`Remove ${item.label}`}
+                          onClick={() => removeFinding(item)}
+                          className="-my-3 ml-1 inline-grid size-9 place-items-center align-middle text-muted-foreground hover:text-ws-red pointer-coarse:size-11"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </span>
-                    <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`${item.label} grade`}>
+                    <div className="flex shrink-0 gap-1" role="group" aria-label={`${item.label} grade`}>
                       {RAG_OPTIONS.map((opt) => (
                         <button
                           key={opt.value}
                           type="button"
-                          role="radio"
-                          aria-checked={item.rag === opt.value}
+                          aria-pressed={item.rag === opt.value}
                           disabled={readOnly}
                           onClick={() => setRag(item.id, item.rag === opt.value ? "not_checked" : opt.value)}
-                          className={`min-w-[58px] rounded-md border px-2 py-2 text-xs font-semibold transition-colors ${
+                          className={`min-w-[58px] pointer-coarse:min-h-11 rounded-md border px-2 py-2 text-xs font-semibold transition-colors ${
                             item.rag === opt.value ? opt.on : opt.off
                           } ${readOnly ? "opacity-60" : "hover:border-current/40"}`}
                         >
@@ -409,11 +493,10 @@ export function InspectionCapture({
                       {prePurchase && (
                         <button
                           type="button"
-                          role="radio"
-                          aria-checked={skipped}
+                          aria-pressed={skipped}
                           disabled={readOnly}
                           onClick={() => cantCheck(item)}
-                          className={`rounded-md border px-2 py-2 text-xs font-semibold transition-colors ${
+                          className={`rounded-md border px-2 py-2 text-xs font-semibold transition-colors pointer-coarse:min-h-11 ${
                             skipped ? "border-current/40 bg-muted" : "border-transparent text-muted-foreground"
                           } ${readOnly ? "opacity-60" : "hover:border-current/40"}`}
                         >
@@ -426,13 +509,13 @@ export function InspectionCapture({
                   {prePurchase && skipped && (
                     <input
                       value={item.notCheckedReason}
-                      onChange={(e) => patchLocal(item.id, { notCheckedReason: e.target.value })}
-                      onBlur={(e) => saveField(item.id, { notCheckedReason: e.target.value })}
+                      onChange={(e) => setReason(item.id, e.target.value)}
+                      onBlur={sendText}
                       aria-label={`Why ${item.label} wasn't checked`}
                       placeholder="Why not? The buyer sees this, e.g. 'not fitted' or 'engine was already warm'"
                       disabled={readOnly}
                       maxLength={300}
-                      className="mt-3 w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="mt-3 w-full rounded-md border bg-transparent px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   )}
 
@@ -441,10 +524,12 @@ export function InspectionCapture({
                       <textarea
                         value={item.note}
                         onChange={(e) => setNote(item.id, e.target.value)}
+                        onBlur={sendText}
+                        aria-label={`Note on ${item.label}`}
                         placeholder="Shorthand is fine — e.g. 'osf lower arm bush split'"
                         rows={2}
                         disabled={readOnly}
-                        className="w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+                        className="w-full rounded-md border bg-transparent px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
                       />
                       {prePurchase && (
                         <label className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -455,34 +540,34 @@ export function InspectionCapture({
                             min={0}
                             step="1"
                             value={item.repairEstimate}
-                            onChange={(e) => patchLocal(item.id, { repairEstimate: e.target.value })}
-                            onBlur={(e) => saveField(item.id, { repairEstimate: e.target.value === "" ? null : Number(e.target.value) })}
+                            onChange={(e) => setEstimate(item.id, e.target.value)}
+                            onBlur={sendText}
                             placeholder="optional"
                             disabled={readOnly}
                             className="w-28 rounded-md border bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           />
                         </label>
                       )}
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-4">
                         {item.media.map((m) => (
                           <span key={m.id} className="relative">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={m.url} alt="Finding photo" className="h-16 w-16 rounded-md border object-cover" />
+                            <img src={m.url} alt={`Photo of ${item.label}`} className="h-16 w-16 rounded-md border object-cover" />
                             {!readOnly && (
                               <button
                                 type="button"
                                 aria-label="Remove photo"
-                                onClick={() => removePhoto(item.id, m.id)}
-                                className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 text-muted-foreground hover:text-ws-red"
+                                onClick={() => removePhoto(item, m.id)}
+                                className="absolute -right-4 -top-4 grid size-9 place-items-center text-muted-foreground hover:text-ws-red"
                               >
-                                <X className="h-3 w-3" />
+                                <X className="size-5 rounded-full border bg-background p-0.5" />
                               </button>
                             )}
                           </span>
                         ))}
                         {!readOnly && (
                           <label
-                            className={`flex h-16 w-16 cursor-pointer items-center justify-center rounded-md border border-dashed text-muted-foreground hover:text-foreground ${
+                            className={`relative flex h-16 w-16 cursor-pointer has-focus-visible:ring-1 has-focus-visible:ring-ring items-center justify-center rounded-md border border-dashed text-muted-foreground hover:text-foreground ${
                               busyItem === item.id ? "animate-pulse" : ""
                             }`}
                           >
@@ -491,7 +576,8 @@ export function InspectionCapture({
                               type="file"
                               accept="image/*"
                               capture="environment"
-                              className="hidden"
+                              aria-label={`Add a photo of ${item.label}`}
+                              className="sr-only"
                               disabled={busyItem === item.id}
                               onChange={(e) => {
                                 const f = e.target.files?.[0];
@@ -520,8 +606,9 @@ export function InspectionCapture({
                 value={newFinding}
                 onChange={(e) => setNewFinding(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleAddFinding()}
+                aria-label="New finding"
                 placeholder="Describe the finding — e.g. 'oil leak from rocker cover'"
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={handleAddFinding}>Add finding</Button>
@@ -540,8 +627,7 @@ export function InspectionCapture({
         </div>
       )}
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
-      {notice && <p className="text-sm text-ws-amber">{notice}</p>}
+      {notice && <p role="status" className="text-sm text-ws-amber">{notice}</p>}
 
       {/* Action card at the end of the checklist — the tech finishes at the
           bottom anyway, and the staff shell's mobile tab bar owns the fixed
@@ -625,10 +711,12 @@ export function InspectionCapture({
                     <textarea
                       value={item.customerSummary}
                       onChange={(e) => setSummary(item.id, e.target.value)}
+                      onBlur={sendText}
+                      aria-label={`Customer wording for ${item.label}`}
                       placeholder="Customer-friendly wording — what was found, why it matters, what you recommend"
                       rows={3}
                       disabled={readOnly || generating}
-                      className="w-full rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+                      className="w-full rounded-md border bg-transparent px-3 py-2 text-base md:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {item.suggestedRepair ? (

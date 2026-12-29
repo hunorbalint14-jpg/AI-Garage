@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 import type { BuyersCar } from "@/lib/pre-purchase-server";
 import { confirmNewOwner } from "./actions";
+import { trySave } from "@/lib/try-save";
 
 export function NewOwner({ inspectionId, car, canConfirm }: { inspectionId: string; car: BuyersCar; canConfirm: boolean }) {
   const confirm = useConfirm();
@@ -24,7 +25,7 @@ export function NewOwner({ inspectionId, car, canConfirm }: { inspectionId: stri
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await confirmNewOwner(inspectionId);
+      const result = await trySave(() => confirmNewOwner(inspectionId));
       if ("error" in result) setError(result.error);
     });
   }
@@ -57,7 +58,7 @@ export function NewOwner({ inspectionId, car, canConfirm }: { inspectionId: stri
           {oldOwner ? " You can create it here once the car is theirs." : " Price up the findings below, then send it from Quotes."}
         </p>
       )}
-      {error && <p className="text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-ws-red">{error}</p>}
     </section>
   );
 }

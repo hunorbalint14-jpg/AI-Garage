@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { generateInspectionQuote } from "./actions";
 import type { CaptureItem } from "./inspection-capture";
 
@@ -90,9 +91,11 @@ export function InspectionQuotePanel({
   async function handleCreate() {
     const sel = eligible.filter((e) => selected.has(e.id)).map((e) => ({ itemId: e.id, price: parsePrice(e.id) }));
     if (sel.length === 0) return setError("Select at least one finding.");
+    const unpriced = eligible.find((e) => selected.has(e.id) && !prices.get(e.id)?.trim());
+    if (unpriced) return setError(`Enter a price for "${unpriced.label}", or 0 if it's free.`);
     setBusy(true);
     setError(null);
-    const res = await generateInspectionQuote(inspectionId, sel);
+    const res = await trySave(() => generateInspectionQuote(inspectionId, sel));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setOpen(false);
@@ -122,8 +125,8 @@ export function InspectionQuotePanel({
       <ul>
         {eligible.map((item) => (
           <li key={item.id} className="border-b px-4 py-3 last:border-b-0">
-            <label className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2.5 text-sm leading-snug">
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2.5 text-sm leading-snug">
                 <input
                   type="checkbox"
                   checked={selected.has(item.id)}
@@ -136,7 +139,7 @@ export function InspectionQuotePanel({
                     <span className="block text-xs text-muted-foreground">{item.suggestedRepair}</span>
                   )}
                 </span>
-              </span>
+              </label>
               <span className="flex shrink-0 items-center gap-1 text-sm">
                 £
                 <input
@@ -147,15 +150,15 @@ export function InspectionQuotePanel({
                   value={prices.get(item.id) ?? ""}
                   onChange={(e) => setPrices((prev) => new Map(prev).set(item.id, e.target.value))}
                   disabled={!selected.has(item.id)}
-                  placeholder="0.00"
-                  className="w-24 rounded-md border bg-transparent px-2 py-1.5 text-right text-sm tabular-nums placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                  aria-label={`Price for ${item.label}`}
+                  className="w-24 rounded-md border bg-transparent px-2 py-1.5 text-right text-base md:text-sm tabular-nums placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
                 />
               </span>
-            </label>
+            </div>
           </li>
         ))}
       </ul>
-      {error && <p className="px-4 pt-3 text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="px-4 pt-3 text-sm text-ws-red">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="text-sm tabular-nums text-muted-foreground">
           Subtotal (ex VAT): <span className="font-semibold text-foreground">£{total.toFixed(2)}</span>
