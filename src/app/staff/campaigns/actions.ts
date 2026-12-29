@@ -220,6 +220,7 @@ export async function sendBroadcast(
       ? sendEmailBatch(
           emailRecipients.map((c) => ({
             to: c.email!,
+            organizationId: ctx.organization.id,
             subject,
             text: emailWithSignature(emailText),
             cta: bookingCta,

@@ -162,14 +162,14 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
     const { data: locRow } = locationId
       ? await admin
           .from("locations")
-          .select("name, address, organization:organizations!organization_id(name, logo_url, primary_color)")
+          .select("name, address, organization:organizations!organization_id(id, name, logo_url, primary_color)")
           .eq("id", locationId)
           .maybeSingle()
       : { data: null };
     const loc = locRow as unknown as {
       name: string;
       address: string | null;
-      organization: { name: string; logo_url: string | null; primary_color: string | null } | null;
+      organization: { id: string; name: string; logo_url: string | null; primary_color: string | null } | null;
     } | null;
     const garageName = loc?.organization?.name ?? loc?.name ?? "your garage";
     const brandColor = loc?.organization?.primary_color ?? "#22c55e";
@@ -205,6 +205,7 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
 
     const sent = await sendEmail({
       to: cust.email,
+      organizationId: loc?.organization?.id,
       subject: `Your ${planName} membership at ${where}`,
       text,
       html,

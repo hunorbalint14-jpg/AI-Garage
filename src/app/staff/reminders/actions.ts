@@ -231,7 +231,7 @@ export async function sendReminderDraft(
   const bookingCta = { url: bookingUrl, label: "Book your appointment" };
 
   if (sendChannels.email && emailText && customer.email) {
-    const result = await sendEmail({ to: customer.email, subject, text: emailText, cta: bookingCta });
+    const result = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, subject, text: emailText, cta: bookingCta });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,

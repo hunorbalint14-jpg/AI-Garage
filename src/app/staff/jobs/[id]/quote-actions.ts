@@ -295,6 +295,7 @@ export async function sendQuoteWithToken(
     const text = `Hi ${firstName},\n\nWhile working on ${reg}, we found extra work that needs your approval before we continue.\n\n${quote.title ? quote.title + "\n\n" : ""}${quote.description ? quote.description + "\n\n" : ""}Total (inc. VAT): ${totalFmt}\n\nWatch a short video showing what we found, then approve or decline.`;
     const result = await sendEmail({
       to: customer.email,
+      organizationId: ctx.organization.id,
       subject,
       text,
       cta: { url, label: "View video & quote" },
