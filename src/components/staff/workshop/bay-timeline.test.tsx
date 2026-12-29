@@ -14,7 +14,7 @@ import { BayTimeline } from "./bay-timeline";
 
 const at = "2026-07-06T10:00:00.000Z";
 
-function show() {
+function show(startsAt = at) {
   return render(
     <ConfirmProvider>
       <BayTimeline
@@ -25,7 +25,7 @@ function show() {
         bookings={[
           {
             id: "b1",
-            scheduledAt: at,
+            scheduledAt: startsAt,
             durationMinutes: 60,
             type: "mot",
             status: "scheduled",
@@ -102,8 +102,19 @@ describe("BayTimeline", () => {
 });
 
 it.each([
+  ["before opening", "2026-07-06T05:15:00.000Z", "06:00–19:00", "22.5px"],
+  ["after closing", "2026-07-06T19:30:00.000Z", "07:00–21:00", "1215px"],
+])("shows a booking %s at its own time", (_name, startsAt, range, left) => {
+  cleanup();
+  show(startsAt);
+  expect(screen.getByText(/Day schedule/).textContent).toContain(range);
+  expect(block().style.left).toBe(left);
+});
+
+it.each([
   ["a phone, where the now line is off the edge", 327, true],
-  ["a desktop, where it already shows", 1400, false],
+  ["a laptop, where the next two hours are off the edge", 900, true],
+  ["a desktop, where they already show", 1400, false],
 ])("scrolls to the current time only when needed: %s", (_name, width, scrolls) => {
   cleanup();
   vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(600);
