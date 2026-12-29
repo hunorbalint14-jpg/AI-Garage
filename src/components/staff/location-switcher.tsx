@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { setActiveLocation } from "@/app/staff/active-location-actions";
 import { isPrelive, PRELIVE_BADGE_LABEL } from "@/lib/prelive";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 // Marks a branch that isn't live yet, so an owner running several sites can see
 // at a glance which ones are still silenced (#585).
@@ -23,35 +30,20 @@ type Location = { id: string; slug: string; name: string; live_at: string | null
 export function LocationSwitcher({
   locations,
   currentId,
-  dark = true,
 }: {
   locations: Location[];
   currentId: string;
-  dark?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const current = locations.find((l) => l.id === currentId);
   const others = locations.filter((l) => l.id !== currentId);
 
-  const textCls = dark ? "text-gray-400" : "text-gray-500";
-  const btnCls = dark
-    ? "border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
-    : "border border-ws-border bg-ws-card text-ws-text-2 hover:bg-ws-hover";
-  const dropdownCls = dark
-    ? "border border-ws-border bg-ws-card shadow-xl"
-    : "border border-ws-border bg-ws-card shadow-md";
-  const dropItemCls = dark
-    ? "text-gray-300 hover:bg-white/10 hover:text-white"
-    : "text-ws-text-2 hover:bg-ws-hover hover:text-ws-text";
-
   if (locations.length <= 1) {
-    return <p className={`px-1 text-sm ${textCls}`}>{current?.name ?? "—"}</p>;
+    return <p className="px-1 text-sm text-gray-400">{current?.name ?? "—"}</p>;
   }
 
   function switchTo(id: string) {
-    setOpen(false);
     startTransition(async () => {
       await setActiveLocation(id);
       router.refresh();
@@ -59,36 +51,28 @@ export function LocationSwitcher({
   }
 
   return (
-    <div className="relative">
-      <button
-        type="button"
+    <DropdownMenu>
+      <DropdownMenuTrigger
         disabled={pending}
-        onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm transition-colors disabled:opacity-50 ${btnCls}`}
+        className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 pointer-coarse:min-h-11 text-sm text-gray-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
       >
         {/* Chip sits OUTSIDE the truncating span — a long branch name must not
             clip the one badge that says nothing is being sent. */}
         <span className="flex min-w-0 items-center">
+          <span className="sr-only">Branch: </span>
           <span className="truncate">{current?.name ?? "Select branch"}</span>
           {current && isPrelive(current) && <PreliveDot />}
         </span>
-        <span className="ml-1 opacity-50">{open ? "▲" : "▼"}</span>
-      </button>
-      {open && (
-        <div className={`absolute left-0 right-0 top-full z-20 mt-1 rounded-lg ${dropdownCls}`}>
-          {others.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              onClick={() => switchTo(l.id)}
-              className={`block w-full px-3 py-2 text-left text-sm transition-colors ${dropItemCls}`}
-            >
-              {l.name}
-              {isPrelive(l) && <PreliveDot />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+        <ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-(--anchor-width)">
+        {others.map((l) => (
+          <DropdownMenuItem key={l.id} onClick={() => switchTo(l.id)} className="whitespace-normal">
+            {l.name}
+            {isPrelive(l) && <PreliveDot />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

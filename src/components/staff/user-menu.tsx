@@ -80,7 +80,7 @@ export function UserMenu({
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ws-text-2 transition-colors hover:bg-white/[0.04] hover:text-ws-text"
+              className="flex items-center gap-2 rounded px-3 py-2 pointer-coarse:py-3 text-sm text-ws-text-2 transition-colors hover:bg-white/[0.04] hover:text-ws-text"
             >
               <Icon className="h-4 w-4" /> {label}
             </Link>

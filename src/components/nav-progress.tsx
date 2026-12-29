@@ -63,11 +63,12 @@ export function TrackedLink({ children, ...props }: React.ComponentProps<typeof 
 export function NavProgressOverlay() {
   const { active } = useContext(NavProgressContext);
   if (!active) return null;
+  // The delay keeps a page that opens at once from flashing.
   return (
     <div
       role="status"
       aria-label="Loading"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#070b12]/55 backdrop-blur-[3px]"
+      className="fixed inset-0 z-[9999] flex animate-in fade-in delay-200 fill-mode-backwards items-center justify-center bg-[#070b12]/55 backdrop-blur-[3px]"
     >
       <AigMark />
     </div>

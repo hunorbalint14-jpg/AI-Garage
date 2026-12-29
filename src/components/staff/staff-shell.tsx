@@ -139,7 +139,7 @@ export function StaffShell({
   return (
     <NavProgressProvider>
     {/* print: only the page itself, at full length: a fixed-height shell prints one sheet and cuts off the rest. */}
-    <div ref={shell} className="flex h-screen overflow-hidden bg-ws-page text-ws-text dark print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
+    <div ref={shell} className="flex h-dvh overflow-hidden bg-ws-page text-ws-text dark print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
       {/* ─────────────────────────── RAIL ─────────────────────────── */}
       <aside aria-label="Menu and account" className="hidden sm:flex print:hidden w-[64px] shrink-0 flex-col items-center border-r border-ws-border bg-ws-rail py-3 z-20">
         <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} />
@@ -159,7 +159,7 @@ export function StaffShell({
 
         <nav aria-label="Main menu" className="flex flex-1 flex-col items-center gap-1 w-full">
           {modules.map((m) => {
-            const isActive = m.key === activeModule.key;
+            const isActive = !!activeItem && m.key === activeModule.key;
             // First item in module is the "module home" we navigate to when
             // clicked from the rail. Pane shows full sub-list.
             const moduleHome = m.items[0].href;
@@ -202,7 +202,7 @@ export function StaffShell({
       <PaneWrapper drawer={drawer} drawerOpen={drawerOpen}>
         <ContextPane
           module={activeModule}
-          activeItemKey={activeItem.key}
+          activeItemKey={activeItem?.key}
           brandColor={brandColor}
           orgName={orgName}
           role={role}
@@ -251,9 +251,15 @@ export function StaffShell({
                 )}
               </div>
               <div className="flex items-center gap-1 truncate text-[15px] font-bold leading-tight">
-                <span>{activeModule.label}</span>
-                <span className="text-ws-text-3">·</span>
-                <span className="font-medium text-ws-text-2">{activeItem.label}</span>
+                {activeItem ? (
+                  <>
+                    <span>{activeModule.label}</span>
+                    <span className="text-ws-text-3">·</span>
+                    <span className="font-medium text-ws-text-2">{activeItem.label}</span>
+                  </>
+                ) : (
+                  "All pages"
+                )}
                 <ChevronDown className="h-3 w-3 text-ws-text-3" />
               </div>
             </div>
@@ -270,7 +276,7 @@ export function StaffShell({
         {/* Mobile sub-page strip */}
         <nav aria-label={`${activeModule.label} pages`} className="sm:hidden print:hidden flex gap-1.5 overflow-x-auto border-b border-ws-border px-3 bg-ws-page">
           {activeModule.items.map((s) => {
-            const isActive = s.key === activeItem.key;
+            const isActive = s.key === activeItem?.key;
             const Icon = s.icon;
             return (
               <Link
@@ -305,7 +311,7 @@ export function StaffShell({
         {/* Mobile bottom tab bar */}
         <nav aria-label="Main menu" className="sm:hidden print:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-ws-border bg-ws-card/95 backdrop-blur px-1 pb-3 pt-1.5">
           {modules.map((m) => {
-            const isActive = m.key === activeModule.key;
+            const isActive = !!activeItem && m.key === activeModule.key;
             const Icon = m.icon;
             return (
               <Link
@@ -337,7 +343,7 @@ export function StaffShell({
           container={shell}
           modules={modules}
           activeModuleKey={activeModule.key}
-          activeItemKey={activeItem.key}
+          activeItemKey={activeItem?.key}
           brandColor={brandColor}
           onBrand={onBrand}
           orgName={orgName}
@@ -405,7 +411,7 @@ function ContextPane({
   onCloseDrawer,
 }: {
   module: NavModule;
-  activeItemKey: string;
+  activeItemKey?: string;
   brandColor: string;
   orgName: string;
   role: string;
@@ -426,7 +432,7 @@ function ContextPane({
         </div>
         <button
           onClick={onCloseDrawer}
-          className="lg:hidden grid h-7 w-7 place-items-center rounded text-ws-text-3 hover:bg-ws-hover"
+          className="lg:hidden grid h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded text-ws-text-3 hover:bg-ws-hover"
           aria-label="Close menu"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -437,7 +443,6 @@ function ContextPane({
         <LocationSwitcher
           locations={locations}
           currentId={currentLocationId}
-          dark={true}
         />
       </div>
 
@@ -451,7 +456,7 @@ function ContextPane({
               href={s.href}
               aria-current={isActive ? "page" : undefined}
               className={
-                "flex items-center gap-2.5 rounded px-2.5 py-2 text-sm transition-colors " +
+                "flex items-center gap-2.5 rounded px-2.5 py-2 pointer-coarse:py-3 text-sm transition-colors " +
                 (isActive
                   ? "bg-ws-hover text-ws-text font-semibold"
                   : "text-ws-text-2 hover:bg-white/[0.04] hover:text-ws-text font-medium")
@@ -551,7 +556,7 @@ function ModuleSheet({
   container: React.RefObject<HTMLDivElement | null>;
   modules: NavModule[];
   activeModuleKey: string;
-  activeItemKey: string;
+  activeItemKey?: string;
   brandColor: string;
   onBrand: string;
   orgName: string;
@@ -589,7 +594,7 @@ function ModuleSheet({
             <div className="mb-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-3">
               Branch
             </div>
-            <LocationSwitcher locations={locations} currentId={currentLocationId} dark={true} />
+            <LocationSwitcher locations={locations} currentId={currentLocationId} />
           </div>
         )}
         <nav aria-label="All pages">
@@ -616,7 +621,7 @@ function ModuleSheet({
                       href={s.href}
                       onClick={onClose}
                       aria-current={isActive ? "page" : undefined}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm"
+                      className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm"
                       style={
                         isActive
                           ? { background: brandColor, color: onBrand, fontWeight: 700 }

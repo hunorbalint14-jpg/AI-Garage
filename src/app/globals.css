@@ -247,6 +247,19 @@
   }
 }
 
+/* Touch screens. An iPhone zooms the page when you tap a box whose text is under 16px,
+   and a box needs 44px to be easy to tap. Outside any layer, so it wins over the
+   text-sm and heights on the box itself. */
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: 1rem;
+  }
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]) {
+    min-height: 2.75rem;
+  }
+}
+
 /* ── Animation keyframes ──────────────────────────────── */
 @keyframes blob {
   0%   { transform: translate(0, 0) scale(1); }
