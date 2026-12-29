@@ -15,6 +15,7 @@ import { PriorityActions } from "@/components/staff/dashboard/priority-actions";
 import { MyDay } from "@/components/staff/dashboard/my-day";
 import { visitSlot } from "./bookings/booking-display";
 import { loadSetupChecklist, type SetupChecklist } from "@/lib/setup-checklist";
+import { TileChooser } from "@/components/staff/dashboard/tile-chooser";
 import { SetupChecklistCard } from "@/components/staff/dashboard/setup-checklist";
 import {
   anyWidgetVisible,
@@ -26,6 +27,7 @@ import {
   overdueCarsLabel,
   type BookingSlot,
   type DashboardStatsV2,
+  type DashboardTileKey,
 } from "@/lib/dashboard";
 import { ukInstant, ukDateTime, weekdayOfLocalDate } from "@/lib/business-hours";
 import { addDays } from "@/lib/slots";
@@ -63,6 +65,16 @@ async function DashboardContent() {
 
   const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(ctx, key);
   const widgets = dashboardWidgets(ctx.orgRole, can);
+
+  // Read on its own so the page still loads before migration 20261229113000
+  // runs. If it can't be read, every tile shows.
+  const { data: tileRow } = await admin
+    .from("organizations")
+    .select("dashboard_hidden_tiles")
+    .eq("id", ctx.organization.id)
+    .maybeSingle();
+  const hiddenTiles: string[] = tileRow?.dashboard_hidden_tiles ?? [];
+  const shown = (key: DashboardTileKey) => !hiddenTiles.includes(key);
 
   const now = new Date();
   const todayStr = ukDateTime(now).slice(0, 10);
@@ -199,37 +211,38 @@ async function DashboardContent() {
   // A few figures, each opening the list behind it. Zero stock or loan cars is
   // nothing to act on, so those only show when there are some.
   const tiles = [
-    widgets.revenue && {
+    widgets.revenue && shown("revenue_month") && {
       label: stats.finance ? "Revenue this month" : "Revenue this week",
       value: fmtGBP(stats.finance ? Number(stats.finance.revenue_month) : weekRevenue),
       note: "paid, after refunds",
       href: "/staff/revenue",
     },
-    widgets.invoices && {
+    widgets.invoices && shown("unpaid_invoices") && {
       label: "Unpaid invoices",
       value: fmtGBP(openInvoicesValue),
       note: `${stats.invoices_open.sent_count} sent, ${stats.invoices_open.draft_count} not sent yet`,
       href: "/staff/invoices",
     },
-    widgets.bookingsOps && {
+    widgets.bookingsOps && shown("open_jobs") && {
       label: "Open jobs",
       value: String(activeJobs),
       note: stats.wip ? `${fmtGBP(Number(stats.wip.total))} of work so far` : "in the workshop",
       href: "/staff/jobs",
     },
-    widgets.quotesPending && {
+    widgets.quotesPending && shown("quotes") && {
       label: "Quotes waiting for a reply",
       value: String(stats.quotes_pending.count),
       note: `${fmtGBP(Number(stats.quotes_pending.total))} in total`,
       href: "/staff/quotes?status=pending",
     },
-    deferredOpen > 0 && {
+    deferredOpen > 0 && shown("deferred") && {
       label: "Deferred work",
       value: fmtGBP(deferredOpen),
       note: "advised but not booked yet",
       href: "/staff/deferred",
     },
     widgets.lowStock &&
+      shown("low_stock") &&
       stats.low_stock > 0 && {
         label: "Low stock",
         value: String(stats.low_stock),
@@ -237,6 +250,7 @@ async function DashboardContent() {
         href: "/staff/products",
       },
     widgets.bookingsOps &&
+      shown("courtesy_cars") &&
       stats.courtesy.out_count > 0 && {
         label: "Courtesy cars out",
         value: String(stats.courtesy.out_count),
@@ -259,7 +273,12 @@ async function DashboardContent() {
       myDay.jobs.length > 0 ||
       myDay.open_entry !== null);
 
-  const showEmptyHint = !anyWidgetVisible(widgets) && !showMyDay;
+  const showSchedule = widgets.bookingsOps && shown("schedule");
+  const showPriority = Object.values(priorityGates).some(Boolean) && shown("priority");
+  const showRevenueWeek = widgets.revenue && shown("revenue_week");
+  const showAttention = widgets.reminders && shown("attention");
+  const showEmptyHint =
+    !showMyDay && !showSchedule && !showPriority && !showRevenueWeek && !showAttention && tiles.length === 0;
 
   // Setup checklist (#506): owners/admins of not-yet-set-up orgs. Dismissal
   // short-circuits inside the loader before any counting.
@@ -278,32 +297,37 @@ async function DashboardContent() {
 
   return (
     <div className="text-foreground">
-      <div className="mb-6">
-        <h1 className="m-0 text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground">
-          {greeting}, {firstName}
-        </h1>
-        {widgets.bookingsOps && (
-          <p className="mt-1.5 mb-0 text-sm text-muted-foreground pointer-coarse:mt-0 pointer-coarse:-mb-2">
-            <Link href="/staff/bookings" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">{todayBookings} booked today</Link>
-            {" · "}
-            <Link href="/staff/jobs" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
-              {activeJobs} open job{activeJobs !== 1 ? "s" : ""}
-            </Link>
-            {widgets.reminders && overdue.length > 0 && (
-              <>
-                {" · "}
-                <Link href="/staff/reminders" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
-                  {overdueCarsLabel(overdue.length)}
-                </Link>
-              </>
-            )}
-          </p>
-        )}
+      <div className="mb-6 flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="m-0 text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground">
+            {greeting}, {firstName}
+          </h1>
+          {widgets.bookingsOps && (
+            <p className="mt-1.5 mb-0 text-sm text-muted-foreground pointer-coarse:mt-0 pointer-coarse:-mb-2">
+              <Link href="/staff/bookings" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">{todayBookings} booked today</Link>
+              {" · "}
+              <Link href="/staff/jobs" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
+                {activeJobs} open job{activeJobs !== 1 ? "s" : ""}
+              </Link>
+              {widgets.reminders && overdue.length > 0 && (
+                <>
+                  {" · "}
+                  <Link href="/staff/reminders" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
+                    {overdueCarsLabel(overdue.length)}
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        {can("org_settings") && <TileChooser hidden={hiddenTiles} />}
       </div>
 
       {showEmptyHint && (
         <div className="rounded-md border border-border bg-card px-[22px] py-8 text-center text-sm text-muted-foreground">
-          Nothing to show for your role yet. Ask your manager to change what you can see.
+          {anyWidgetVisible(widgets)
+            ? "Nothing to show here right now."
+            : "Nothing to show for your role yet. Ask your manager to change what you can see."}
         </div>
       )}
 
@@ -311,7 +335,7 @@ async function DashboardContent() {
 
       {showMyDay && myDay && <MyDay data={myDay} visits={visits} now={now} />}
 
-      {widgets.bookingsOps && (
+      {showSchedule && (
         <div className="mb-5">
           <BayTimeline
             bookings={todaySchedule}
@@ -337,10 +361,10 @@ async function DashboardContent() {
         </div>
       )}
 
-      {Object.values(priorityGates).some(Boolean) && (
-        <div className={`mb-5 grid grid-cols-1 gap-4 ${widgets.revenue ? "md:grid-cols-2" : ""}`}>
-          <PriorityActions items={priorityItems} />
-          {widgets.revenue && (
+      {(showPriority || showRevenueWeek) && (
+        <div className={`mb-5 grid grid-cols-1 gap-4 ${showPriority && showRevenueWeek ? "md:grid-cols-2" : ""}`}>
+          {showPriority && <PriorityActions items={priorityItems} />}
+          {showRevenueWeek && (
             <div className="rounded-md border border-border bg-card p-[22px]">
               <h2 className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 Revenue · this week
@@ -371,7 +395,7 @@ async function DashboardContent() {
 
       {inUse && checklistCard}
 
-      {widgets.reminders && (
+      {showAttention && (
         <AttentionQueue
           vehicles={attentionVehicles}
           overdueCount={overdue.length}

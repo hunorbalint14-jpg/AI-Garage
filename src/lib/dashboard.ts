@@ -159,6 +159,23 @@ export function anyWidgetVisible(w: DashboardWidgets): boolean {
   return Object.values(w).some(Boolean);
 }
 
+/** The tiles a garage can take off its dashboard, in page order. Keys are stored in organizations.dashboard_hidden_tiles. */
+export const DASHBOARD_TILES = [
+  { key: "schedule", label: "Day schedule" },
+  { key: "priority", label: "Where to focus now" },
+  { key: "revenue_week", label: "Revenue this week" },
+  { key: "revenue_month", label: "Revenue this month" },
+  { key: "unpaid_invoices", label: "Unpaid invoices" },
+  { key: "open_jobs", label: "Open jobs" },
+  { key: "quotes", label: "Quotes waiting for a reply" },
+  { key: "deferred", label: "Deferred work", note: "Only appears when there is some" },
+  { key: "low_stock", label: "Low stock", note: "Only appears when something needs reordering" },
+  { key: "courtesy_cars", label: "Courtesy cars out", note: "Only appears when one is out" },
+  { key: "attention", label: "Attention queue", note: "Cars due an MOT or service" },
+] as const;
+
+export type DashboardTileKey = (typeof DASHBOARD_TILES)[number]["key"];
+
 export function dueDays(d: string, nowMs: number = Date.now()): number {
   return Math.ceil((new Date(d).getTime() - nowMs) / (1000 * 60 * 60 * 24));
 }
