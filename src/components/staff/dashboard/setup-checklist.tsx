@@ -109,7 +109,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
             onClick={handleDismiss}
             disabled={pending}
             aria-label="Hide the setup checklist"
-            className="rounded p-1 text-muted-foreground hover:text-foreground"
+            className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:grid pointer-coarse:place-items-center pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <X className="h-4 w-4" />
           </button>
@@ -132,7 +132,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 {s.href && !s.done ? (
-                  <Link href={s.href} className="text-sm font-semibold text-foreground underline-offset-2 hover:underline">
+                  <Link href={s.href} className="text-sm font-semibold text-foreground underline-offset-2 hover:underline pointer-coarse:relative pointer-coarse:-my-3 pointer-coarse:py-3">
                     {s.label}
                   </Link>
                 ) : (
@@ -144,12 +144,12 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                 )}
               </div>
               <div className="mt-[2px] text-xs leading-normal text-muted-foreground">{s.detail}</div>
-              <div className="mt-1 flex items-center gap-3">
+              <div className="mt-1 flex items-center gap-3 pointer-coarse:not-empty:-mb-2.5 pointer-coarse:not-empty:-mt-1.5">
                 {s.key === "booking" && checklist.bookingLive && (
                   <button
                     type="button"
                     onClick={copyBookingUrl}
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
                   >
                     <Copy className="h-3 w-3" /> {copied ? "Copied!" : "Copy link"}
                   </button>
@@ -157,7 +157,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                 {!s.done && (
                   <Link
                     href={`/staff?assist=${encodeURIComponent(s.ask)}`}
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
                   >
                     <Sparkles className="h-3 w-3" /> Ask AI
                   </Link>
@@ -174,7 +174,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
             type="button"
             onClick={() => void handleSeed()}
             disabled={seeding}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-60 pointer-coarse:min-h-11"
           >
             <FlaskConical className="h-3.5 w-3.5" />
             {seeding ? "Loading sample data…" : "Explore with sample data"}
