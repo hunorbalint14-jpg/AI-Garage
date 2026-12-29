@@ -471,6 +471,8 @@
   74%, 100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping,
   .aig-spin-inline path,
   .aig-mark * { animation: none !important; }
   .aig-spin-inline path,
