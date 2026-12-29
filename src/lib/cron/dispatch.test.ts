@@ -59,7 +59,7 @@ describe("dispatchCron", () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
     const r = await dispatchCron("https://ai-garage.co.uk/api/cron/reminders", "s3cret");
-    expect(r).toEqual({ ok: true, status: 200 });
+    expect(r).toEqual({ ok: true, status: 200, body: {} });
     expect(fetchMock).toHaveBeenCalledWith(
       "https://ai-garage.co.uk/api/cron/reminders",
       expect.objectContaining({ redirect: "manual", headers: { authorization: "Bearer s3cret" } }),

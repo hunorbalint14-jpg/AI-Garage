@@ -57,8 +57,18 @@ export default async function CampaignsPage() {
 
   const admin = createAdminClient();
 
-  const [customersRes, rows] = await Promise.all([
-    admin.from("customers").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organization.id),
+  // The same people sendBroadcast picks: this home branch, with consent.
+  const reachable = () =>
+    admin
+      .from("customers")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ctx.organization.id)
+      .eq("preferred_location_id", ctx.location.id)
+      .is("anonymized_at", null);
+
+  const [emailRes, textRes, rows] = await Promise.all([
+    reachable().eq("marketing_email_consent", true).neq("email", ""),
+    reachable().eq("marketing_sms_consent", true).neq("phone", ""),
     // shortcut: counts cover the latest 5,000 messages; count in SQL when garages send more.
     allRows<CampaignRow>(
       (from, to) =>
@@ -75,8 +85,6 @@ export default async function CampaignsPage() {
       5000,
     ),
   ]);
-
-  const hasCustomers = (customersRes.count ?? 0) > 0;
 
   const map = new Map<string, CampaignDetail>();
   for (const row of rows) {
@@ -150,12 +158,12 @@ export default async function CampaignsPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Campaigns"
-        description="Send marketing messages, promotions, and announcements to all customers at this location."
+        description="Send news and offers to this branch's customers who have agreed to marketing."
       />
 
       {!entitledTo(ctx.tenantBilling, "campaigns") && <FeatureGateBanner message={UPGRADE_MESSAGE.campaigns} />}
 
-      <BroadcastForm hasCustomers={hasCustomers} />
+      <BroadcastForm reach={{ email: emailRes.count ?? 0, text: textRes.count ?? 0 }} branch={ctx.location.name} />
 
       {rows.length >= 500 && (
         <p className="text-xs text-muted-foreground">

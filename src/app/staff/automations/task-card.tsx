@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toggleTask, updateTaskSettings, updateSchedule, runTaskNow, updateDeferredFollowupDays, updateTyreThresholds, type TaskType, type TaskSettings } from "./actions";
+import { useConfirm } from "@/components/confirm-provider";
 import { formatSchedule, type Frequency } from "@/lib/cron/schedule";
 
 const CHANNELS = ["email", "sms", "whatsapp"] as const;
@@ -72,6 +73,8 @@ export function TaskCard({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [running, setRunning] = useState(false);
+  const [ran, setRan] = useState<string | null>(null);
+  const confirm = useConfirm();
   const [, startTransition] = useTransition();
 
   function handleToggle() {
@@ -126,10 +129,20 @@ export function TaskCard({
 
   async function handleRunNow() {
     if (!canEdit || running) return;
-    setRunning(true);
     setError(null);
+    setRan(null);
+    if (meta.audience === "customer") {
+      const ok = await confirm({
+        title: `Send ${meta.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} now?`,
+        description: "Every customer of this branch who is due one gets a real message straight away.",
+        confirmLabel: "Send now",
+      });
+      if (!ok) return;
+    }
+    setRunning(true);
     const res = await runTaskNow(task.task_type);
     if ("error" in res) setError(res.error);
+    else setRan(res.message);
     setRunning(false);
   }
 
@@ -196,6 +209,7 @@ export function TaskCard({
         </div>
       </div>
 
+      {ran && <p role="status" className="px-4 pb-3 text-xs text-foreground">{ran}</p>}
       {error && <p role="alert" className="px-4 pb-3 text-xs text-ws-red">{error}</p>}
 
       {expanded && (
@@ -365,11 +379,12 @@ export function TaskCard({
               </button>
               <button
                 onClick={handleRunNow}
-                disabled={running}
+                disabled={running || !enabled}
                 className="rounded border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 {running ? "Running…" : "Run now"}
               </button>
+              {!enabled && <span className="self-center text-xs text-muted-foreground">Switch it on to run it.</span>}
             </div>
           )}
         </div>
