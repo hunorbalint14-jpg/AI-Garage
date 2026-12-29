@@ -1056,7 +1056,7 @@ const staff: Section[] = [
     steps: [
       "Invite staff by email and set an org role (owner, admin, accountant) or a per-branch role.",
       "Grant permissions by group — operational, financial, quotes, catalogue, sensitive, MOT.",
-      "'Add location access' gives an existing member another branch.",
+      "'Add a branch' gives an existing member another branch.",
       "Flag MOT testers / QC reviewers and EV (SERMI) certification where relevant.",
     ],
     notes: ["Accountant is an org-wide, finance-read-only role — handy for a bookkeeper who shouldn't touch operations."],
