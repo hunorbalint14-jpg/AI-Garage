@@ -277,6 +277,7 @@ export default async function BookingWidgetPage({
           {prefill ? (
             <a
               href="/dashboard"
+              target="_top"
               className="text-xs text-gray-400 underline hover:text-white"
             >
               My account →
@@ -284,6 +285,7 @@ export default async function BookingWidgetPage({
           ) : (
             <a
               href="/login?next=/book"
+              target="_top"
               className="text-xs text-gray-400 underline hover:text-white"
             >
               Sign in →

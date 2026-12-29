@@ -183,8 +183,8 @@ export function BookingWidgetForm({
         // The fee may have changed since it was shown.
         if (visit.visit) visit.lookUp(String(formData.get("visitPostcode")));
       } else if ("paymentUrl" in result && result.paymentUrl) {
-        // Redirect to Stripe Checkout for prepayment.
-        window.location.href = result.paymentUrl;
+        // _top: on a garage's own website this form is in a frame, and Stripe refuses to open in one.
+        window.open(result.paymentUrl, "_top");
       } else {
         setSuccess({ paid: false });
       }
@@ -212,6 +212,7 @@ export function BookingWidgetForm({
         {!prefill && (
           <a
             href="/register"
+            target="_top"
             className="text-sm font-semibold underline"
           >
             Create an account to track this booking →
@@ -262,7 +263,7 @@ export function BookingWidgetForm({
           ) : (
             <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300">
               Already a customer?{" "}
-              <a href="/login?next=/book" className="font-semibold underline">
+              <a href="/login?next=/book" target="_top" className="font-semibold underline">
                 Sign in
               </a>{" "}
               to skip filling these in.
