@@ -6,7 +6,7 @@ import {
   NavProgressOverlay,
   TrackedLink as Link,
 } from "@/components/nav-progress";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Search, ChevronLeft, ChevronDown, MapPin, X } from "lucide-react";
 import { LocationSwitcher } from "@/components/staff/location-switcher";
@@ -108,6 +108,19 @@ export function StaffShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
+  const drawerOpener = useRef<HTMLElement | null>(null);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    drawerOpener.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawerOpen, closeDrawer]);
 
   // Auto-close overlays on navigation so the user lands on the new page
   // without anything in the way. React docs recommend this "compare prop
@@ -158,9 +171,10 @@ export function StaffShell({
                     ? { background: brandColor, color: onBrand }
                     : undefined
                 }
-                onClick={() => {
+                onClick={(e) => {
                   // On tablet, opening a module also reveals its pane
                   if (window.matchMedia("(max-width: 1023px)").matches) {
+                    drawerOpener.current = e.currentTarget;
                     setDrawerOpen(true);
                   }
                 }}
@@ -193,7 +207,7 @@ export function StaffShell({
           currentLocationId={currentLocationId}
           userName={userName}
           userEmail={userEmail}
-          onCloseDrawer={() => setDrawerOpen(false)}
+          onCloseDrawer={closeDrawer}
         />
       </PaneWrapper>
 
@@ -201,7 +215,7 @@ export function StaffShell({
       {drawerOpen && (
         <button
           aria-label="Close menu"
-          onClick={() => setDrawerOpen(false)}
+          onClick={closeDrawer}
           className="lg:hidden fixed inset-0 z-10 bg-black/40 cursor-default"
         />
       )}

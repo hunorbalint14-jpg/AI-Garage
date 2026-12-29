@@ -54,7 +54,10 @@ it("refreshes an old copy brought back by the Back button", async () => {
   show();
   cleanup();
   await vi.advanceTimersByTimeAsync(60 * MIN);
-  render(<KeepFresh loadedAt={`page ${page}`} />);
+  const dashboard = page;
+  show(); // Bookings, which keeps itself fresh too
+  cleanup();
+  render(<KeepFresh loadedAt={`page ${dashboard}`} />);
   await vi.advanceTimersByTimeAsync(0.5 * MIN);
   expect(router.refresh).toHaveBeenCalledTimes(1);
 });
