@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { brandTextOnWhite, DEFAULT_BRAND_COLOR, onBrandColor, safeBrandColor } from "./brand-color";
+import { buildInvoiceHtml } from "./invoice-html";
 import { buildInvoicePrintHtml } from "./invoice-print-html";
 import { buildQuotePrintHtml } from "./quote-print-html";
 
@@ -74,6 +75,21 @@ describe("a garage's colour stays readable", () => {
   it("uses the colour as text on white only when it is dark enough", () => {
     expect(brandTextOnWhite(NAVY)).toBe(NAVY);
     expect(brandTextOnWhite(YELLOW)).toBe("#0e1014");
+  });
+
+  it("keeps the amount to pay readable in the invoice email", () => {
+    const email = (brandColor: string) =>
+      buildInvoiceHtml({
+        invoiceNumber: "INV-1", issuedAt: "2026-12-01", dueAt: "2026-12-15", garageName: "Smith Motors",
+        garagePhone: null, garageEmail: null, logoUrl: null, brandColor, customerName: "Jo Bloggs", items: [],
+        subtotal: 100, vatRate: 20, vatAmount: 20, total: 120, notes: null, payUrl: "https://pay.example",
+      });
+    const pale = email("#22c55e");
+    expect(pale).toContain("background:#22c55e");
+    expect(pale).not.toMatch(/[; ]color:#(22c55e|ffffff)/);
+    expect(email(NAVY)).toMatch(new RegExp(`[; ]color:${NAVY}">£120.00`));
+    // The garage's name sits on the coloured band, so it is never in a fixed dark colour.
+    expect(email(NAVY).match(/color:(#\w+)[^>]*>Smith Motors</g)).toEqual([expect.stringContaining("color:#ffffff")]);
   });
 
   // The red demo garage hides both mistakes: white looks fine on it, and so does red text.
