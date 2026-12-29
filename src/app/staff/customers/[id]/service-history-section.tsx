@@ -35,8 +35,8 @@ export function ServiceHistorySection({
           imported
         </span>
       </div>
-      <div className="overflow-x-auto rounded-[10px] border border-ws-border">
-        <table className="phone-cards w-full min-w-[560px] text-sm">
+      <div className="@container overflow-x-auto rounded-[10px] border border-ws-border">
+        <table className="phone-cards w-full text-sm">
           <thead className="bg-ws-rail text-left text-xs uppercase tracking-[0.04em] text-ws-text-3">
             <tr>
               <th className="px-3 py-2 font-semibold">Date</th>
@@ -55,7 +55,7 @@ export function ServiceHistorySection({
                 <td data-label="Mileage" className="px-3 py-2 text-right tabular-nums text-ws-text-2">
                   {e.mileage !== null ? e.mileage.toLocaleString("en-GB") : "—"}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ws-text max-sm:order-1">
+                <td className="px-3 py-2 text-right tabular-nums text-ws-text narrow:order-1">
                   {e.total !== null ? fmtGBP(e.total) : "—"}
                 </td>
               </tr>
