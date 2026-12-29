@@ -191,7 +191,7 @@ export default async function StaffMembersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Team"
-        description="Invite staff, set permissions, and control location access."
+        description="Invite staff, set permissions, and choose which branches they can use."
       />
       <StaffManager
         entries={entries}

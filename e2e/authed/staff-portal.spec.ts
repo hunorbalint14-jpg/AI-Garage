@@ -90,3 +90,18 @@ test("a printed page has no menu and is not cut off", async ({ page }) => {
   });
   expect(clippedBy).toEqual([]);
 });
+
+test("inviting staff opens in view, and Escape goes back to the button", async ({ page }) => {
+  await page.goto("/staff/staff-members");
+  const invite = page.getByRole("button", { name: "Invite team member" });
+  const dialog = page.getByRole("dialog", { name: "Invite team member" });
+  // The click does nothing until the page's code has loaded.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await invite.click();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByLabel("Email address")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(invite).toBeFocused();
+});

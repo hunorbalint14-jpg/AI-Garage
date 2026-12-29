@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { MoreVertical } from "lucide-react";
 import { upsertService, toggleServiceActive, deleteService } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormDialog } from "@/components/staff/form-dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { VAT_TREATMENTS, VAT_TREATMENT_LABELS, isVatTreatment, treatmentForCategory, type VatTreatment } from "@/lib/vat";
 
@@ -44,6 +45,7 @@ function fmt(n: number | null) {
 type FormOptions = { offerPrePurchase: boolean; vatRegistered: boolean };
 
 function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormOptions & { service?: ServiceRow; onDone: () => void }) {
+  const id = useId();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [treatment, setTreatment] = useState<VatTreatment>(isVatTreatment(service?.vat_treatment) ? service.vat_treatment : "standard");
@@ -64,22 +66,26 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5 col-span-2">
-          <Label>Service name *</Label>
-          <Input aria-label="Service name" name="name" required defaultValue={service?.name ?? ""} placeholder="e.g. Full Service, MOT Test" disabled={pending} />
+          <Label htmlFor={`${id}-name`}>Service name *</Label>
+          <Input id={`${id}-name`} name="name" required defaultValue={service?.name ?? ""} placeholder="e.g. Full Service, MOT Test" disabled={pending} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label>Category</Label>
-          <NativeSelect aria-label="Category" name="category" defaultValue={service?.category ?? "general"} onChange={(e) => setTreatment(treatmentForCategory(e.target.value, treatment))} disabled={pending}>
+          <Label htmlFor={`${id}-category`}>Category</Label>
+          <NativeSelect id={`${id}-category`} name="category" defaultValue={service?.category ?? "general"} onChange={(e) => setTreatment(treatmentForCategory(e.target.value, treatment))} disabled={pending}>
+            {/* A category from an import or the setup copilot can be outside the list: keep it. */}
+            {service && !CATEGORIES.some((c) => c.toLowerCase() === service.category) && (
+              <option value={service.category}>{service.category}</option>
+            )}
             {CATEGORIES.map((c) => <option key={c} value={c.toLowerCase()}>{c}</option>)}
           </NativeSelect>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label>Duration (min)</Label>
-          <Input aria-label="Duration (min)" name="durationMinutes" type="number" min="5" step="5" defaultValue={service?.duration_minutes ?? 60} disabled={pending} />
+          <Label htmlFor={`${id}-durationMinutes`}>Duration (min)</Label>
+          <Input id={`${id}-durationMinutes`} name="durationMinutes" type="number" min="5" step="5" defaultValue={service?.duration_minutes ?? 60} disabled={pending} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label>Price (£)</Label>
-          <Input aria-label="Price (£)" name="price" type="number" min="0" step="0.01" placeholder="0.00" defaultValue={service?.price ?? ""} disabled={pending} />
+          <Label htmlFor={`${id}-price`}>Price (£)</Label>
+          <Input id={`${id}-price`} name="price" type="number" min="0" step="0.01" placeholder="0.00" defaultValue={service?.price ?? ""} disabled={pending} />
         </div>
         {/* Kept when hidden, so the prices are right if the garage registers later. */}
         <input type="hidden" name="vatIncluded" value={String(vatIncluded)} />
@@ -107,8 +113,8 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
           </div>
         )}
         <div className="flex flex-col gap-1.5 col-span-2">
-          <Label>Description</Label>
-          <Input aria-label="Description" name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
+          <Label htmlFor={`${id}-description`}>Description</Label>
+          <Input id={`${id}-description`} name="description" placeholder="Optional description for customers" defaultValue={service?.description ?? ""} disabled={pending} />
         </div>
         {offerPrePurchase ? (
           <label className="col-span-2 flex items-start gap-2 text-sm">
@@ -125,7 +131,7 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
         )}
       </div>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       <div className="flex gap-2">
         <Button type="submit" variant={service ? "outline" : "default"} loading={pending}>{service ? "Save changes" : "Add service"}</Button>
@@ -139,9 +145,14 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
-  function handleToggle() {
-    startTransition(async () => { await toggleServiceActive(service.id, !service.active); });
+  function run(change: () => Promise<{ error: string } | { success: true }>) {
+    setError(null);
+    startTransition(async () => {
+      const result = await change();
+      if ("error" in result) setError(result.error);
+    });
   }
 
   async function handleDelete() {
@@ -152,7 +163,7 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
       destructive: true,
     });
     if (!ok) return;
-    startTransition(async () => { await deleteService(service.id); });
+    run(() => deleteService(service.id));
   }
 
   if (editing) {
@@ -171,7 +182,7 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
             <p className="font-semibold">{service.name}</p>
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{service.category}</span>
             {service.pre_purchase && <span className="rounded-full bg-muted px-2 py-0.5 text-xs">For car buyers</span>}
-            {!service.active && <span className="rounded-full bg-ws-hover text-gray-500 px-2 py-0.5 text-xs">Inactive</span>}
+            {!service.active && <span className="rounded-full bg-ws-hover text-ws-text-2 px-2 py-0.5 text-xs">Inactive</span>}
           </div>
           {service.description && <p className="text-xs text-muted-foreground mt-0.5">{service.description}</p>}
         </div>
@@ -191,12 +202,13 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
             <MoreVertical />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem onClick={handleToggle}>{service.active ? "Deactivate" : "Activate"}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => run(() => toggleServiceActive(service.id, !service.active))}>{service.active ? "Deactivate" : "Activate"}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={handleDelete}>Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
@@ -204,14 +216,14 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
 export function AddServiceButton(options: FormOptions) {
   const [open, setOpen] = useState(false);
 
-  if (!open) return <Button onClick={() => setOpen(true)}>+ Add service</Button>;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-background border shadow-xl p-6">
-        <h2 className="text-lg font-bold mb-4">New service</h2>
-        <ServiceForm {...options} onDone={() => setOpen(false)} />
-      </div>
-    </div>
+    <>
+      <Button onClick={() => setOpen(true)}>+ Add service</Button>
+      {open && (
+        <FormDialog title="New service" onClose={() => setOpen(false)}>
+          <ServiceForm {...options} onDone={() => setOpen(false)} />
+        </FormDialog>
+      )}
+    </>
   );
 }
