@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LegalPage } from "@/components/legal-page";
 import { CURRENT_DPA_VERSION, CURRENT_DPA_EFFECTIVE_DATE } from "@/lib/dpa";
 
 export const metadata = {
@@ -8,24 +8,12 @@ export const metadata = {
 
 export default function DpaPage() {
   return (
-    <div className="min-h-screen bg-white text-gray-900">
-      <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="flex items-center justify-between">
-          <Link href="/" aria-label="AI Garage">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo/aigarage-logo-horizontal-on-light.svg" alt="AI Garage" className="h-8 w-auto" />
-          </Link>
-          <Link href="/" className="text-sm text-gray-500 hover:text-gray-900">← Back</Link>
-        </div>
-
-        <h1 className="mt-10 text-3xl font-bold tracking-tight">Data Processing Agreement</h1>
-        <p className="mt-2 text-sm text-gray-500">Version {CURRENT_DPA_VERSION} · Effective {CURRENT_DPA_EFFECTIVE_DATE}</p>
-
-        <div className="prose prose-sm mt-8 max-w-none text-gray-700 space-y-6">
-          <DpaBody />
-        </div>
-      </div>
-    </div>
+    <LegalPage
+      title="Data Processing Agreement"
+      updated={`Version ${CURRENT_DPA_VERSION} · Effective ${CURRENT_DPA_EFFECTIVE_DATE}`}
+    >
+      <DpaBody />
+    </LegalPage>
   );
 }
 
@@ -33,19 +21,19 @@ export function DpaBody() {
   return (
     <>
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">1. Parties and roles</h2>
+        <h2>1. Parties and roles</h2>
         <p>
           This Data Processing Agreement (&ldquo;DPA&rdquo;) forms part of the agreement between AI Garage
           (&ldquo;Processor&rdquo;) and the garage business using the platform (&ldquo;Controller&rdquo;).
         </p>
-        <ul className="list-disc pl-5 space-y-1">
+        <ul>
           <li><strong>Controller</strong> — your garage business — determines purposes and means of processing personal data of your customers</li>
           <li><strong>Processor</strong> — AI Garage — processes personal data on your documented instructions</li>
         </ul>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">2. Subject matter and duration</h2>
+        <h2>2. Subject matter and duration</h2>
         <p>
           AI Garage processes personal data of your customers (name, contact details, vehicle information,
           service history, communications) for as long as you remain an active subscriber and for any
@@ -54,8 +42,8 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">3. Nature and purpose of processing</h2>
-        <ul className="list-disc pl-5 space-y-1">
+        <h2>3. Nature and purpose of processing</h2>
+        <ul>
           <li>Storing customer and vehicle records</li>
           <li>Scheduling bookings and creating job cards</li>
           <li>Generating invoices and managing payments tracking</li>
@@ -66,15 +54,15 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">4. Categories of data subjects and personal data</h2>
+        <h2>4. Categories of data subjects and personal data</h2>
         <p><strong>Data subjects:</strong> your customers, their employees (for fleet accounts), and your staff users.</p>
         <p><strong>Personal data:</strong> name, email, phone, vehicle registration plate, MOT/service/tax dates, service history, payment status, message history, IP addresses (technical logs).</p>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">5. Processor obligations</h2>
+        <h2>5. Processor obligations</h2>
         <p>AI Garage will:</p>
-        <ul className="list-disc pl-5 space-y-1">
+        <ul>
           <li>Process personal data only on your documented instructions</li>
           <li>Ensure personnel with access are bound by confidentiality</li>
           <li>Implement appropriate technical and organisational security measures (encryption at rest and in transit, access controls, regular backups)</li>
@@ -86,10 +74,10 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">6. Sub-processors</h2>
+        <h2>6. Sub-processors</h2>
         <p>You authorise AI Garage to engage the following sub-processors:</p>
-        <table className="w-full text-sm border border-gray-200">
-          <thead className="bg-gray-50">
+        <table className="w-full border text-sm">
+          <thead className="bg-muted text-foreground">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Sub-processor</th>
               <th className="px-3 py-2 text-left font-semibold">Purpose</th>
@@ -114,7 +102,7 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">7. Data subject rights</h2>
+        <h2>7. Data subject rights</h2>
         <p>
           The platform provides built-in tools for you to fulfil data subject requests: data export (JSON),
           consent management, PII anonymisation, and hard deletion (where no legal retention obligation exists).
@@ -123,8 +111,8 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">8. Security measures</h2>
-        <ul className="list-disc pl-5 space-y-1">
+        <h2>8. Security measures</h2>
+        <ul>
           <li>TLS encryption for all data in transit</li>
           <li>Encryption at rest for database storage (Supabase/AES-256)</li>
           <li>Role-based access control with least-privilege defaults</li>
@@ -137,7 +125,7 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">9. Return and deletion on termination</h2>
+        <h2>9. Return and deletion on termination</h2>
         <p>
           On termination, AI Garage will, at your choice, return all personal data or delete it within 30 days,
           unless retention is required by law (e.g., HMRC requires invoice records for 6 years). You may export
@@ -146,7 +134,7 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">10. International transfers</h2>
+        <h2>10. International transfers</h2>
         <p>
           Where personal data is transferred outside the UK or EEA (e.g., to sub-processors in the US),
           AI Garage relies on UK Adequacy Regulations or Standard Contractual Clauses approved by the UK
@@ -155,7 +143,7 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">11. Liability</h2>
+        <h2>11. Liability</h2>
         <p>
           Each party&apos;s liability under this DPA is subject to the limitations and exclusions set out in
           the main service agreement between you and AI Garage.
@@ -163,14 +151,14 @@ export function DpaBody() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-900">12. Governing law</h2>
+        <h2>12. Governing law</h2>
         <p>
           This DPA is governed by the laws of England and Wales. Disputes are subject to the exclusive
           jurisdiction of the English courts.
         </p>
       </section>
 
-      <section className="border-t pt-6 text-sm text-gray-500">
+      <section className="border-t pt-6 text-sm">
         <p>
           By accepting this DPA in the platform settings, the accepting user confirms they have authority
           to bind the garage business. The acceptance is recorded with the user identity and timestamp for
