@@ -46,21 +46,22 @@ export function OrgSlugEditor({
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-lg border border-[#4a3a13] bg-[#2a2110] px-3 py-2 text-xs text-[#e8c97a]">
-        ⚠ This is the organisation&apos;s web address (subdomain). Changing it permanently redirects the old
-        address to the new one, and the old slug can never be reused. Do this only on the client&apos;s request.
+        Only change this when the garage asks. The old address will send people to the new one, and
+        nobody can ever use the old one again.
       </p>
 
       <form onSubmit={onSubmit} className="rounded-lg border border-[#23272f] bg-[#15181d] p-3">
-        <div className="mb-2 text-sm font-medium text-white">Subdomain</div>
+        <label htmlFor="org-slug" className="mb-2 block text-sm font-medium text-white">Address</label>
         <div className="flex flex-wrap items-center gap-2">
           <input
+            id="org-slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             spellCheck={false}
             autoCapitalize="none"
-            className="w-44 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-sm text-white focus:border-white/30 focus:outline-none"
+            className="w-44 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-[#22c55e] focus:outline-none"
           />
-          {ROOT && <span className="font-mono text-xs text-[#5a6170]">.{ROOT}</span>}
+          {ROOT && <span className="font-mono text-xs text-[#8b93a1]">.{ROOT}</span>}
           <button
             type="submit"
             disabled={!dirty || pending}
@@ -69,18 +70,18 @@ export function OrgSlugEditor({
             {pending && <AigSpinner />}
             Save
           </button>
-          {msg && <span className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
+          {msg && <span role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
         </div>
       </form>
 
       {branches.length > 0 && (
         <div className="rounded-lg border border-[#23272f] bg-[#15181d] p-3">
-          <div className="mb-2 text-xs font-medium text-[#9aa1ad]">Branches (internal identifiers — not web addresses)</div>
+          <div className="mb-2 text-xs font-medium text-[#9aa1ad]">Branch codes (not web addresses)</div>
           <ul className="flex flex-col gap-1">
             {branches.map((b) => (
               <li key={b.id} className="flex items-center justify-between text-sm text-white">
                 <span>{b.name}</span>
-                <span className="font-mono text-xs text-[#5a6170]">{b.slug}</span>
+                <span className="font-mono text-xs text-[#8b93a1]">{b.slug}</span>
               </li>
             ))}
           </ul>

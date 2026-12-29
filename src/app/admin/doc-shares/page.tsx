@@ -13,9 +13,9 @@ export default async function AdminDocSharesPage() {
   return (
     <div className="flex flex-col gap-6">
       <p className="max-w-3xl text-[12.5px] text-[#9aa1ad]">
-        Mint signed links that let external reviewers open internal AIGarage documents
-        (technical reference, user manual) without a login. Links serve from the apex domain.
-        Tokens are stored hashed — copy the URL when it appears; it cannot be retrieved later.
+        Make a link that lets someone outside open an AI Garage document (the technical
+        reference or the user manual) without signing in. Copy the link when it appears: it is
+        shown once and can&apos;t be looked up later.
       </p>
 
       <ShareManager shares={shares} />

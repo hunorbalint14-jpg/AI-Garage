@@ -117,11 +117,12 @@ export function TicketControls({
       <form ref={formRef} action={submitReply} className="flex flex-col gap-2.5">
         <textarea
           name="body"
+          aria-label={internal ? "Internal note" : "Reply to the garage"}
           required
           rows={4}
           maxLength={10000}
-          placeholder={internal ? "Internal note — never visible to the garage…" : "Reply to the garage…"}
-          className="rounded-md border border-[#2a2f37] bg-[#15181d] px-3 py-2 text-[13px] text-[#e6e8eb] placeholder:text-[#5a6170]"
+          placeholder={internal ? "Internal note. The garage never sees it." : "Reply to the garage…"}
+          className="rounded-md border border-[#2a2f37] bg-[#15181d] px-3 py-2 text-[13px] text-[#e6e8eb] placeholder:text-[#8b93a1]"
         />
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-[#9aa1ad]">
@@ -135,9 +136,9 @@ export function TicketControls({
           </label>
           {!internal && (
             <label className="flex items-center gap-1.5 text-[12px] text-[#9aa1ad]">
-              Set status on send
+              Then set status to
               <select name="status" defaultValue="" className={selectClass}>
-                <option value="">— keep {STATUS_LABELS[currentStatus]}</option>
+                <option value="">Keep {STATUS_LABELS[currentStatus]}</option>
                 {statuses
                   .filter((s) => s !== currentStatus)
                   .map((s) => (
@@ -158,7 +159,7 @@ export function TicketControls({
             {pending ? "Sending…" : internal ? "Add internal note" : "Send reply"}
           </button>
         </div>
-        {error && <p className="text-[12px] text-[#ff7b7b]">{error}</p>}
+        {error && <p role="alert" className="text-[12px] text-[#ff7b7b]">{error}</p>}
       </form>
     </div>
   );

@@ -20,11 +20,17 @@ const fontVars = `${sans.variable} ${mono.variable}`;
 // the design fonts here without touching the global theme. globals.css uses
 // `@theme inline`, so font-sans → var(--font-sans) and font-mono →
 // var(--font-geist-mono); override exactly those within the subtree.
-const fontScope = { "--font-sans": "var(--font-admin-sans)", "--font-geist-mono": "var(--font-admin-mono)" } as React.CSSProperties;
+// phone-cards labels use --muted-foreground, which is too dark on these pages.
+const fontScope = { "--muted-foreground": "#8b93a1", "--font-sans": "var(--font-admin-sans)", "--font-geist-mono": "var(--font-admin-mono)" } as React.CSSProperties;
+
+// Fingers need more room than a mouse: every button and box on these pages grows
+// on a touch screen, tick boxes too. Switches keep their shape.
+const TOUCH_SIZES =
+  "pointer-coarse:[&_button:not([role=switch])]:min-h-10 pointer-coarse:[&_input:not([type=checkbox])]:min-h-10 pointer-coarse:[&_select]:min-h-10 pointer-coarse:[&_input[type=checkbox]]:size-5";
 
 const STATUS_META: Record<AdminStatusSummary["status"], { label: string; dot: string; box: string }> = {
-  operational: { label: "All systems operational", dot: "bg-[#5fdd9d]", box: "border-[#2a5a3a] bg-gradient-to-b from-[#13301f] to-[#171b21]" },
-  degraded: { label: "Partial degradation", dot: "bg-[#f5c451]", box: "border-[#5a4a1f] bg-gradient-to-b from-[#2e2410] to-[#171b21]" },
+  operational: { label: "Everything is working", dot: "bg-[#5fdd9d]", box: "border-[#2a5a3a] bg-gradient-to-b from-[#13301f] to-[#171b21]" },
+  degraded: { label: "Some problems", dot: "bg-[#f5c451]", box: "border-[#5a4a1f] bg-gradient-to-b from-[#2e2410] to-[#171b21]" },
   down: { label: "Major incident", dot: "bg-[#ff7b7b]", box: "border-[#5a2424] bg-gradient-to-b from-[#3a1a1a] to-[#171b21]" },
 };
 
@@ -93,7 +99,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight">AI Garage</span>
-            <span className="mt-0.5 text-[10.5px] font-medium tracking-wide text-[#5a6170]">Platform · Operations</span>
+            <span className="mt-0.5 text-[11px] font-medium text-[#8b93a1]">Platform admin</span>
           </span>
         </Link>
 
@@ -102,8 +108,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <span className={`h-2 w-2 shrink-0 rounded-full ${sm.dot}`} />
           <div className="min-w-0">
             <div className="text-[12px] font-semibold leading-tight">{sm.label}</div>
-            <div className="mt-0.5 text-[10.5px] text-[#9aa1ad]">
-              {summary.tenantsHealthy}/{summary.tenantsTotal} tenants healthy
+            <div className="mt-0.5 text-[11px] text-[#9aa1ad]">
+              {summary.tenantsHealthy}/{summary.tenantsTotal} garages healthy
             </div>
           </div>
         </div>
@@ -112,24 +118,34 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         {/* Footer */}
         <div className="mt-auto border-t border-[#23272f] px-1 pt-3">
-          <div className="truncate font-mono text-[11px] text-[#9aa1ad]">{user.email}</div>
-          <div className="mt-0.5 font-mono text-[9.5px] tracking-[0.08em] text-[#5a6170]">PLATFORM_ADMIN</div>
+          <div className="truncate text-[11px] text-[#9aa1ad]">{user.email}</div>
         </div>
       </aside>
 
       {/* Main */}
       <div className="flex min-h-0 min-w-0 flex-col">
-        <AdminTopbar statusUrl={statusPageUrl()} statusDot={sm.dot}>
+        <AdminTopbar
+          statusUrl={statusPageUrl()}
+          statusDot={sm.dot}
+          menu={
+            <>
+              <AdminNav activeIncidents={summary.activeIncidents} openTickets={openTickets} />
+              <a href={statusPageUrl()} target="_blank" rel="noopener noreferrer" className="block px-2.5 py-3 text-sm font-medium text-[#9aa1ad] hover:text-white sm:hidden">
+                Status page <span aria-hidden>↗</span>
+              </a>
+            </>
+          }
+        >
           <form action={signOutPlatformAdmin}>
             <button
               type="submit"
-              className="rounded-lg border border-[#2a2f37] px-2.5 py-1.5 text-xs text-[#9aa1ad] transition-colors hover:bg-white/[0.04] hover:text-white"
+              className="rounded-lg border border-[#2a2f37] whitespace-nowrap px-2.5 py-1.5 text-xs text-[#9aa1ad] pointer-coarse:py-2.5 transition-colors hover:bg-white/[0.04] hover:text-white"
             >
               Sign out
             </button>
           </form>
         </AdminTopbar>
-        <main className="min-h-0 flex-1 overflow-y-auto p-[18px]">{children}</main>
+        <main className={`min-h-0 flex-1 overflow-y-auto p-[18px] ${TOUCH_SIZES}`}>{children}</main>
       </div>
     </div>
   );

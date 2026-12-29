@@ -60,7 +60,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
       setMsg({ ok: false, text: res.error });
       return;
     }
-    setMsg({ ok: true, text: `Provisioned ${res.phoneNumber}.` });
+    setMsg({ ok: true, text: `Bought ${res.phoneNumber}.` });
     setResults(null);
     setSearchOpen(false);
     router.refresh();
@@ -70,7 +70,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
     const ok = await confirm({
       title: `Release ${loc.twilioNumber} from ${loc.name}?`,
       description:
-        "The number is returned to Twilio (stops billing) and the receptionist is disabled for this location.",
+        "The number goes back to Twilio, we stop paying for it, and the receptionist is switched off at this branch.",
       confirmLabel: "Release number",
       destructive: true,
     });
@@ -83,7 +83,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
       setMsg({ ok: false, text: res.error });
       return;
     }
-    setMsg({ ok: true, text: "Released." });
+    setMsg({ ok: true, text: "Number given back." });
     router.refresh();
   }
 
@@ -95,12 +95,12 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
           {loc.twilioNumber ? (
             <div className="mt-0.5 flex items-center gap-2 font-mono text-xs">
               <span className="text-[#5fdd9d]">{loc.twilioNumber}</span>
-              <span className={loc.enabled ? "text-[#5fdd9d]" : "text-[#5a6170]"}>
-                {loc.enabled ? "enabled" : "not enabled"}
+              <span className={loc.enabled ? "text-[#5fdd9d]" : "text-[#8b93a1]"}>
+                {loc.enabled ? "On" : "Off"}
               </span>
             </div>
           ) : (
-            <div className="mt-0.5 text-xs text-[#5a6170]">No number provisioned</div>
+            <div className="mt-0.5 text-xs text-[#8b93a1]">No number yet</div>
           )}
         </div>
 
@@ -113,7 +113,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
               disabled={busy}
               className="rounded-lg border border-[#5a2a2a] px-3 py-1.5 text-xs font-semibold text-[#e58b8b] transition-colors hover:bg-red-500/10 disabled:opacity-50"
             >
-              Release
+              Give back
             </button>
           ) : (
             <button
@@ -122,7 +122,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
               disabled={busy}
               className="rounded-lg border border-[#2a2f37] px-3 py-1.5 text-xs font-semibold text-[#e6e8eb] transition-colors hover:bg-white/[0.04] disabled:opacity-50"
             >
-              {searchOpen ? "Cancel" : "Provision number"}
+              {searchOpen ? "Cancel" : "Get a number"}
             </button>
           )}
         </div>
@@ -136,9 +136,9 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as NumberType)}
-                className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-white focus:border-white/30 focus:outline-none"
+                className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-white focus:border-[#22c55e] focus:outline-none"
               >
-                <option value="mobile">Mobile (+447 — best for SMS)</option>
+                <option value="mobile">Mobile (+447, best for texts)</option>
                 <option value="local">Local (+441/+442)</option>
               </select>
             </label>
@@ -148,7 +148,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
                 value={areaCode}
                 onChange={(e) => setAreaCode(e.target.value)}
                 placeholder="optional"
-                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-white focus:border-white/30 focus:outline-none"
+                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-white focus:border-[#22c55e] focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-1 text-[#9aa1ad]">
@@ -157,7 +157,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
                 value={contains}
                 onChange={(e) => setContains(e.target.value)}
                 placeholder="digits"
-                className="w-28 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-white focus:border-white/30 focus:outline-none"
+                className="w-28 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-white focus:border-[#22c55e] focus:outline-none"
               />
             </label>
             <button
@@ -180,7 +180,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
                   <span className="font-mono text-xs text-white">
                     {n.phoneNumber}
                     {(n.locality || n.region) && (
-                      <span className="ml-2 text-[#5a6170]">{[n.locality, n.region].filter(Boolean).join(", ")}</span>
+                      <span className="ml-2 text-[#8b93a1]">{[n.locality, n.region].filter(Boolean).join(", ")}</span>
                     )}
                   </span>
                   <button
@@ -189,7 +189,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
                     disabled={busy}
                     className="rounded-lg border border-[#2a5a3a] bg-[#13301f] px-3 py-1 text-xs font-semibold text-[#5fdd9d] transition-colors hover:bg-[#163a26] disabled:opacity-50"
                   >
-                    Buy &amp; assign
+                    Buy
                   </button>
                 </li>
               ))}
@@ -198,7 +198,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
         </div>
       )}
 
-      {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-2 text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
     </div>
   );
 }
@@ -207,13 +207,13 @@ export function ReceptionistNumbers({ locations }: { locations: ReceptionistLoc[
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-lg border border-[#4a3a13] bg-[#2a2110] px-3 py-2 text-xs text-[#e8c97a]">
-        ⚠ Buying a number charges the platform Twilio account and starts monthly billing. Webhooks are wired
-        automatically; the garage still sets a forward number and enables the receptionist from their portal.
+        Buying a number charges our Twilio account every month. Calls are connected for you; the
+        garage then sets where to forward them and switches the receptionist on.
       </p>
       {locations.map((loc) => (
         <ReceptionistRow key={loc.id} loc={loc} />
       ))}
-      {locations.length === 0 && <p className="text-sm text-[#5a6170]">No locations.</p>}
+      {locations.length === 0 && <p className="text-sm text-[#8b93a1]">No branches.</p>}
     </div>
   );
 }

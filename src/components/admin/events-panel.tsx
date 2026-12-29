@@ -26,22 +26,24 @@ export function EventsPanel({ events }: { events: PlatformEvent[] }) {
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold">Live events</h2>
-        <span className="text-[11px] text-[#5a6170]">cron · webhooks · incidents · alerts · last 24h</span>
+        <h2 className="text-sm font-semibold">What happened</h2>
+        <span className="text-[11px] text-[#8b93a1]">last 24 hours</span>
       </div>
       <div className="overflow-hidden rounded-xl border border-[#23272f] bg-[#15181d]">
         {events.length === 0 ? (
-          <div className="px-4 py-8 text-center text-sm text-[#5a6170]">
-            No activity in the last 24h. Cron runs, webhook deliveries, incident updates and alert fires land here as they happen.
+          <div className="px-4 py-8 text-center text-sm text-[#8b93a1]">
+            Nothing in the last 24 hours.
           </div>
         ) : (
           events.map((e) => (
-            <div key={e.id} className="flex items-center gap-3 border-t border-[#23272f] px-4 py-2 first:border-t-0">
-              <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-[#5a6170]">{clock(e.at)}</span>
-              <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[e.severity]}`} />
-              <span className={`w-16 shrink-0 font-mono text-[10.5px] uppercase tracking-wide ${SRC_TEXT[e.source]}`}>{e.source}</span>
-              <span className="min-w-0 flex-1 truncate text-[12.5px] text-[#c7ccd4]">{e.message}</span>
-              {e.tenant && <span className="shrink-0 font-mono text-[10.5px] text-[#5a6170]">{e.tenant}</span>}
+            <div key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-[#23272f] px-4 py-2 first:border-t-0">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#8b93a1]">{clock(e.at)}</span>
+              <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[e.severity]}`}>
+                <span className="sr-only">{e.severity}</span>
+              </span>
+              <span className={`w-16 shrink-0 text-[11px] ${SRC_TEXT[e.source]}`}>{e.source}</span>
+              <span className="min-w-0 break-words sm:flex-1 max-sm:order-last max-sm:basis-full text-[12.5px] text-[#c7ccd4]">{e.message}</span>
+              {e.tenant && <span className="shrink-0 text-[11px] text-[#8b93a1]">{e.tenant}</span>}
             </div>
           ))
         )}

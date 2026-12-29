@@ -48,7 +48,7 @@ export const BETA_SURFACES: BetaSurface[] = [
   {
     key: "support_assist",
     label: "Support assistant (widget)",
-    chip: { note: "BETA chip in the support widget header" },
+    chip: { note: "Beta label at the top of the support panel" },
     launchedOn: "2026-07-06",
     auditActions: [],
     aiFeatures: ["support_assist"],
@@ -56,7 +56,7 @@ export const BETA_SURFACES: BetaSurface[] = [
   {
     key: "evhc",
     label: "eVHC — vehicle health checks",
-    chip: { note: "feature-flag rollout (evhc); release note titled (beta)" },
+    chip: { note: "Feature flag, and a beta label in the release note" },
     launchedOn: "2026-07-10",
     auditActions: ["inspection.start", "inspection.complete", "inspection.verdict", "inspection.send", "inspection.respond"],
     aiFeatures: ["inspection_rewrite"],

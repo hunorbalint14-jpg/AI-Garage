@@ -30,12 +30,13 @@ export function InviteForm() {
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <input
         type="email"
+        aria-label="Email address to invite"
         name="email"
         required
-        placeholder="operator@example.com"
-        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-white/30 focus:outline-none"
+        placeholder="name@example.com"
+        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-[#22c55e] focus:outline-none"
       />
-      {msg && <p className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
       <button
         type="submit"
         disabled={pending}
@@ -71,13 +72,14 @@ export function SetPasswordForm() {
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <input
         type="password"
+        aria-label="New password"
         name="password"
         required
         autoComplete="new-password"
         placeholder="New password"
-        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-white/30 focus:outline-none"
+        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-[#22c55e] focus:outline-none"
       />
-      {msg && <p className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
       <button
         type="submit"
         disabled={pending}

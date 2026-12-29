@@ -59,15 +59,15 @@ export function IncidentsPanel({ incidents }: { incidents: Incident[] }) {
         </div>
       ) : (
         <div
-          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm max-sm:flex-wrap ${
             sevTone(top.severity) === "bad" ? "border-[#5a2424] bg-gradient-to-r from-[#3a1a1a] to-[#15181d]" : "border-[#5a4a1f] bg-gradient-to-r from-[#2e2410] to-[#15181d]"
           }`}
         >
-          <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${TONE_BADGE[sevTone(top.severity)]}`}>
+          <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${TONE_BADGE[sevTone(top.severity)]}`}>
             {top.severity}
           </span>
           <b>{top.title}</b>
-          <span className="font-mono text-xs text-[#9aa1ad]">· {top.status}</span>
+          <span className="text-xs text-[#9aa1ad]">· {top.status}</span>
           {incidents.length > 1 && (
             <span className="ml-auto text-xs text-[#9aa1ad]">+{incidents.length - 1} other active</span>
           )}
@@ -128,17 +128,17 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
   return (
     <div className={`rounded-xl border border-l-[3px] border-[#23272f] bg-[#15181d] p-4 ${TONE_BORDER[tone]}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${TONE_BADGE[tone]}`}>{inc.severity}</span>
+        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${TONE_BADGE[tone]}`}>{inc.severity}</span>
         <span className="font-semibold">{inc.title}</span>
-        {inc.auto_declared && <span className="font-mono text-[10px] text-[#9aa1ad]">auto</span>}
-        {inc.published && <span className="font-mono text-[10px] text-[#7aa2ff]">published</span>}
-        <span className="ml-auto font-mono text-[11px] text-[#5a6170]">{inc.ref}</span>
+        {inc.auto_declared && <span className="text-[11px] text-[#9aa1ad]">auto</span>}
+        {inc.published && <span className="font-mono text-[11px] text-[#7aa2ff]">published</span>}
+        <span className="ml-auto font-mono text-[11px] text-[#8b93a1]">{inc.ref}</span>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#9aa1ad]">
-        <span className={`rounded border px-1.5 py-0.5 text-[10px] ${TONE_BADGE[inc.status === "Monitoring" ? "warn" : tone]}`}>{inc.status}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-[#9aa1ad]">
+        <span className={`rounded border px-1.5 py-0.5 text-[11px] ${TONE_BADGE[inc.status === "Monitoring" ? "warn" : tone]}`}>{inc.status}</span>
         <span>started {new Date(inc.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
         {inc.components.map((c) => (
-          <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-[10px] text-[#c7ccd4]">
+          <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-[11px] text-[#c7ccd4]">
             {c}
           </span>
         ))}
@@ -164,7 +164,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
             Acknowledge
           </button>
         )}
-        {inc.acked_at && <span className="font-mono text-[11px] text-[#5fdd9d]">acked</span>}
+        {inc.acked_at && <span className="text-[11px] text-[#5fdd9d]">acked</span>}
         <button
           type="button"
           disabled={pending}
@@ -188,7 +188,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
           <div key={u.id} className="grid grid-cols-[92px_1fr] gap-3 border-t border-[#23272f] py-2 first:border-t-0">
             <div>
               <div className="text-[11px] font-semibold text-[#c7ccd4]">{u.status}</div>
-              <div className="font-mono text-[11px] text-[#5a6170]">
+              <div className="font-mono text-[11px] text-[#8b93a1]">
                 {new Date(u.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                 {u.public && <span className="ml-1 text-[#7aa2ff]">·public</span>}
               </div>
@@ -201,6 +201,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
       {/* Composer */}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#23272f] pt-3">
         <select
+          aria-label="Status after this update"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="rounded border border-[#2a2f37] bg-[#171b21] px-2 py-1.5 text-xs text-white outline-none"
@@ -212,10 +213,11 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
           ))}
         </select>
         <input
+          aria-label="Update"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Post an update…"
-          className="min-w-[200px] flex-1 rounded border border-[#2a2f37] bg-[#171b21] px-3 py-1.5 text-sm text-white placeholder:text-[#5a6170] focus:border-[#22c55e] focus:outline-none"
+          className="min-w-[200px] flex-1 rounded border border-[#2a2f37] bg-[#171b21] px-3 py-1.5 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
         />
         <label
           className="flex items-center gap-1.5 text-xs text-[#9aa1ad]"
@@ -234,7 +236,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
           Add
         </button>
       </div>
-      {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
+      {err && <p role="alert" className="mt-2 text-xs text-red-400">{err}</p>}
     </div>
   );
 }
@@ -275,23 +277,23 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
       >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold">Declare incident</h3>
-          <button type="button" onClick={onClose} className="text-[#9aa1ad] hover:text-white">
+          <button type="button" onClick={onClose} className="text-[#9aa1ad] hover:text-white" aria-label="Close">
             ✕
           </button>
         </div>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5a6170]">Title</span>
+          <span className="text-[11px] font-semibold text-[#8b93a1]">Title</span>
           <input
             name="title"
             required
             placeholder="Short summary"
-            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#5a6170] focus:border-[#22c55e] focus:outline-none"
+            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
           />
         </label>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5a6170]">Severity</span>
+          <span className="text-[11px] font-semibold text-[#8b93a1]">Severity</span>
           <div className="flex gap-2">
             {SEVERITIES.map((s) => {
               const on = severity === s;
@@ -300,8 +302,9 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
                 <button
                   key={s}
                   type="button"
+                  aria-pressed={on}
                   onClick={() => setSeverity(s)}
-                  className={`flex-1 rounded-lg border px-2 py-2 font-mono text-xs font-semibold ${on ? TONE_BADGE[tone] : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
+                  className={`flex-1 rounded-lg border px-2 py-2 text-xs font-semibold ${on ? TONE_BADGE[tone] : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
                 >
                   {s}
                 </button>
@@ -311,7 +314,7 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5a6170]">Affected components</span>
+          <span className="text-[11px] font-semibold text-[#8b93a1]">Affected components</span>
           <div className="flex flex-wrap gap-2">
             {PLATFORM_COMPONENTS.map((c) => {
               const on = components.includes(c);
@@ -319,6 +322,7 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
                 <button
                   key={c}
                   type="button"
+                  aria-pressed={on}
                   onClick={() => toggleComp(c)}
                   className={`rounded-md border px-2.5 py-1 text-[11.5px] ${on ? "border-[#2c3c63] bg-[#1c2740] text-[#7aa2ff]" : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
                 >
@@ -330,13 +334,13 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
         </div>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5a6170]">Initial update</span>
+          <span className="text-[11px] font-semibold text-[#8b93a1]">Initial update</span>
           <textarea
             name="body"
             required
             rows={3}
             placeholder="What's happening + what's the impact?"
-            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#5a6170] focus:border-[#22c55e] focus:outline-none"
+            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
           />
         </label>
 
@@ -345,7 +349,7 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
           Publish to the public status page now
         </label>
 
-        {err && <p className="text-xs text-red-400">{err}</p>}
+        {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-[#2a2f37] px-3 py-2 text-sm text-[#9aa1ad] hover:text-white">
