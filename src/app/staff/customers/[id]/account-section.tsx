@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { saveAccountSettings } from "./account-actions";
 import { raiseConsolidatedInvoice } from "./consolidated-actions";
 import { recordPayment, emailStatement } from "./payment-actions";
-import { LABEL_CLASS } from "../customers-ui";
+import { LABEL_CLASS, TAP_CLASS } from "../customers-ui";
 
 // Default billing period: the previous calendar month.
 function lastMonthValue(): string {
@@ -147,7 +147,7 @@ export function AccountSection({
           disabled={!canManage || pending}
           aria-label={on ? "Disable account billing" : "Enable account billing"}
           aria-pressed={on}
-          className={`relative inline-flex h-[18px] w-8 flex-none items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`relative inline-flex h-[18px] w-8 flex-none after:absolute after:-inset-x-2 after:-inset-y-3.5 items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             on ? "bg-ws-green" : "bg-ws-border"
           }`}
         >
@@ -220,7 +220,7 @@ export function AccountSection({
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href={`/staff/customers/${customerId}/statement`}
-            className="text-sm text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+            className={`${TAP_CLASS} text-sm text-ws-text-2 underline underline-offset-2 hover:text-ws-text`}
           >
             Statement →
           </Link>

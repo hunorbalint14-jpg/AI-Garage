@@ -233,7 +233,7 @@ export function WheelCareSection({
                         type="button"
                         onClick={() => handleDelete(ev.id)}
                         disabled={pending}
-                        className="text-xs text-muted-foreground hover:text-ws-red transition-colors"
+                        className="text-xs text-muted-foreground hover:text-ws-red transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         Delete
                       </button>

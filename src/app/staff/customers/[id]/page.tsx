@@ -1,3 +1,4 @@
+import { reminderName } from "@/lib/reminder-templates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mail, MapPin, Phone } from "lucide-react";
@@ -27,6 +28,7 @@ import { ImportedInvoicesSection, type ImportedInvoiceRow } from "./imported-inv
 import { computeInsight, daysUntil, scanClock } from "@/lib/customer-insights";
 import {
   DuePill,
+  TAP_CLASS,
   HealthAvatar,
   HealthRing,
   PlateChip,
@@ -99,7 +101,7 @@ const DOT_CLASS: Record<ActivityTone, string> = {
 };
 
 const fmtDay = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase() : "—";
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—";
 
 const fmtLongDate = (d: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -359,7 +361,7 @@ export default async function CustomerDetailPage({
     const channels = group.channels.map((c) => (c.channel === "sms" ? "SMS" : c.channel === "whatsapp" ? "WhatsApp" : "email"));
     const opened = group.channels.some((c) => c.openedAt);
     const failed = group.channels.every((c) => c.status !== "sent");
-    const label = group.type === "custom" ? "Message" : `${group.type.toUpperCase()} reminder`;
+    const label = group.type === "custom" ? "Message" : group.type === "campaign" ? "Campaign" : `${reminderName(group.type)} reminder`;
     activity.push({
       key: `rem-${group.groupKey}`,
       at: group.sentAt,
@@ -449,7 +451,7 @@ export default async function CustomerDetailPage({
               {customer.phone ? <PhoneLink phone={customer.phone} className="hover:underline" /> : "no phone on file"}
             </ContactChip>
             {multiBranch ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-xs text-ws-text-2">
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-ws-border bg-ws-page px-2.5 py-[3px] text-xs text-ws-text-2">
                 <MapPin className="h-3 w-3 flex-none" />
                 <HomeGarageSelect
                   branches={ctx.accessibleLocations.map((l) => ({ id: l.id, name: l.name }))}
@@ -474,9 +476,9 @@ export default async function CustomerDetailPage({
             <p className="mt-1 text-ws-text-3">Health</p>
             <p className="text-ws-text-2">{insight.healthReason}</p>
           </div>
-          <Kpi label="LIFETIME VALUE" value={fmtGBP0(lifetimeValue)} />
-          <Kpi label="VISITS" value={String(completedJobs.length)} />
-          <Kpi label="ON ACCOUNT" value={openBalance > 0 ? fmtGBP(openBalance) : "£0"} />
+          <Kpi label="Lifetime value" value={fmtGBP0(lifetimeValue)} />
+          <Kpi label="Visits" value={String(completedJobs.length)} />
+          <Kpi label="On account" value={openBalance > 0 ? fmtGBP(openBalance) : "£0"} />
         </div>
       </section>
 
@@ -490,7 +492,7 @@ export default async function CustomerDetailPage({
               <SectionLabel>Vehicles</SectionLabel>
               <Link
                 href={`/staff/customers/${customer.id}/vehicles/new`}
-                className="text-xs text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+                className={`${TAP_CLASS} text-xs text-ws-text-2 underline underline-offset-2 hover:text-ws-text`}
               >
                 + Add vehicle
               </Link>
@@ -514,19 +516,19 @@ export default async function CustomerDetailPage({
                       <span className="flex flex-wrap items-center gap-2.5 text-xs">
                         <Link
                           href={`/staff/bookings/new?customer=${customer.id}&vehicle=${v.id}`}
-                          className="text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+                          className={`${TAP_CLASS} text-ws-text-2 underline underline-offset-2 hover:text-ws-text`}
                         >
                           Book in
                         </Link>
                         <Link
                           href={`/staff/jobs?q=${encodeURIComponent(v.registration)}`}
-                          className="text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+                          className={`${TAP_CLASS} text-ws-text-2 underline underline-offset-2 hover:text-ws-text`}
                         >
                           History
                         </Link>
                         <Link
                           href={`/staff/customers/${customer.id}/vehicles/${v.id}/edit`}
-                          className="text-ws-text-2 underline underline-offset-2 hover:text-ws-text"
+                          className={`${TAP_CLASS} text-ws-text-2 underline underline-offset-2 hover:text-ws-text`}
                         >
                           Edit
                         </Link>
@@ -536,8 +538,8 @@ export default async function CustomerDetailPage({
 
                     <div className="flex flex-wrap gap-2">
                       <DuePill label="MOT" days={daysUntil(v.mot_expiry, now)} />
-                      <DuePill label="SERVICE" days={daysUntil(v.service_due, now)} />
-                      <DuePill label="TAX" days={daysUntil(v.tax_due_date, now)} />
+                      <DuePill label="Service" days={daysUntil(v.service_due, now)} />
+                      <DuePill label="Road tax" days={daysUntil(v.tax_due_date, now)} />
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap gap-2 border-t border-ws-border pt-2.5">
@@ -559,8 +561,8 @@ export default async function CustomerDetailPage({
 
             <p className="mt-2.5 text-xs text-ws-text-3">
               Dates: <span className="font-semibold text-ws-red">red</span> = overdue,{" "}
-              <span className="font-medium text-ws-amber">amber</span> = due within 30 days, grey = later. Reminders send to every
-              channel on file (email + SMS + WhatsApp) and need a date plus contact details.
+              <span className="font-medium text-ws-amber">amber</span> = due within 30 days, grey = later. Reminders go by
+              email, SMS and WhatsApp, whichever you have for them, and need a date.
             </p>
           </section>
 
@@ -601,8 +603,7 @@ export default async function CustomerDetailPage({
             <section className={`${SECTION_CLASS} px-5 py-4`}>
               <SectionLabel className="mb-2">Reminder history</SectionLabel>
               <p className="mb-3 text-xs text-ws-text-3">
-                One row per send. Expand to read the message per channel — the channel icon is green when it
-                went out, red when it failed.
+                Open a row to read what was sent. Green means it went out, red means it failed.
               </p>
               <ReminderHistory items={reminderItems} />
             </section>
@@ -675,7 +676,7 @@ export default async function CustomerDetailPage({
               <SectionLabel>Membership</SectionLabel>
               {liveMembership && (
                 <span className="flex-none rounded-full border border-ws-green-border bg-ws-green-bg px-2.5 py-0.5 text-xs font-semibold text-ws-green">
-                  ACTIVE
+                  Active
                 </span>
               )}
             </div>

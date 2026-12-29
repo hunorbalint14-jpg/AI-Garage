@@ -1,5 +1,6 @@
 "use server";
 
+import { reminderName } from "@/lib/reminder-templates";
 import { revalidatePath } from "next/cache";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
@@ -101,7 +102,7 @@ export async function draftReminderPreview(
   });
   const garageName = org?.name ?? ctx.organization.name;
   const garagePhone = org?.phone ?? null;
-  const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
+  const subject = `${reminderName(reminderType)} reminder — ${vehicle.registration} due ${formattedDate}`;
   const toneNote = TONE_NOTES[tone];
   const briefBlock = aiBriefSystemBlock(org?.ai_brief);
 
@@ -214,7 +215,6 @@ export async function sendReminderDraft(
   if (!vehicle || !vehicle.customer) return { error: "Vehicle or customer not found." };
 
   const customer = vehicle.customer;
-  const label = reminderType === "mot" ? "MOT" : "service";
   const dueDate = reminderType === "mot" ? vehicle.mot_expiry : vehicle.service_due;
   const formattedDate = dueDate
     ? new Date(dueDate).toLocaleDateString("en-GB", {
@@ -223,7 +223,7 @@ export async function sendReminderDraft(
         year: "numeric",
       })
     : "soon";
-  const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
+  const subject = `${reminderName(reminderType)} reminder — ${vehicle.registration} due ${formattedDate}`;
   const sentChannels: string[] = [];
   const failed: string[] = [];
 

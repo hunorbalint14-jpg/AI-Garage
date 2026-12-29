@@ -8,6 +8,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
 
 type Company = { id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null };
@@ -28,11 +29,10 @@ function dueBadge(d: string | null) {
   );
 }
 
-export function FleetDetail({ company, customers, vehicles, unassignedCustomers }: {
+export function FleetDetail({ company, customers, vehicles }: {
   company: Company;
   customers: Customer[];
   vehicles: Vehicle[];
-  unassignedCustomers: { id: string; full_name: string | null; email: string | null }[];
 }) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
@@ -60,13 +60,20 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
       destructive: true,
     });
     if (!ok) return;
-    startTransition(async () => { await deleteFleetCompany(company.id); });
+    setError(null);
+    startTransition(async () => {
+      // Goes to the fleet list when it works, so an answer is always a problem.
+      const result = await deleteFleetCompany(company.id);
+      if (result && "error" in result) setError(result.error);
+    });
   }
 
   function handleAddCustomer() {
     if (!selectedCustomerId) return;
+    setError(null);
     startTransition(async () => {
-      await assignCustomerToFleet(selectedCustomerId, company.id);
+      const result = await assignCustomerToFleet(selectedCustomerId, company.id);
+      if ("error" in result) return setError(result.error);
       setAddingCustomer(false);
       setSelectedCustomerId("");
     });
@@ -79,7 +86,11 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
       confirmLabel: "Remove from fleet",
     });
     if (!ok) return;
-    startTransition(async () => { await assignCustomerToFleet(customerId, null); });
+    setError(null);
+    startTransition(async () => {
+      const result = await assignCustomerToFleet(customerId, null);
+      if ("error" in result) setError(result.error);
+    });
   }
 
   return (
@@ -91,12 +102,15 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
           {company.contact_name && <p className="text-sm text-muted-foreground">{company.contact_name}</p>}
           {company.contact_phone && <p className="text-sm text-muted-foreground"><PhoneLink phone={company.contact_phone} /></p>}
           {company.contact_email && <p className="text-sm text-muted-foreground">{company.contact_email}</p>}
+          {company.notes && <p className="mt-2 max-w-prose whitespace-pre-line text-sm">{company.notes}</p>}
         </div>
         <div className="flex gap-2 shrink-0">
           <Button size="sm" variant="outline" onClick={() => setEditing(!editing)}>Edit</Button>
           <Button size="sm" variant="destructive" onClick={handleDelete} disabled={pending}>Delete</Button>
         </div>
       </div>
+
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       {/* Edit form */}
       {editing && (
@@ -108,7 +122,6 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
           </div>
           <div className="flex flex-col gap-1.5"><Label>Email</Label><Input aria-label="Email" name="contactEmail" type="email" defaultValue={company.contact_email ?? ""} disabled={pending} /></div>
           <div className="flex flex-col gap-1.5"><Label>Notes</Label><Input aria-label="Notes" name="notes" defaultValue={company.notes ?? ""} disabled={pending} /></div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" size="sm" loading={pending}>Save</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
@@ -174,27 +187,17 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
       <section>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-semibold">Drivers / contacts</h2>
-          <button type="button" onClick={() => setAddingCustomer(!addingCustomer)} className="text-sm underline text-muted-foreground">
+          <button type="button" onClick={() => setAddingCustomer(!addingCustomer)} className="text-sm underline text-muted-foreground pointer-coarse:min-h-11">
             {addingCustomer ? "Cancel" : "+ Add customer"}
           </button>
         </div>
 
         {addingCustomer && (
-          <div className="flex gap-2 mb-3">
-            <select
-              aria-label="Customer"
-              value={selectedCustomerId}
-              onChange={(e) => setSelectedCustomerId(e.target.value)}
-              className="flex-1 rounded-md border border-black/20 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="">— Select customer —</option>
-              {unassignedCustomers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.full_name ?? "Unnamed"} {c.email ? `(${c.email})` : ""}
-                </option>
-              ))}
-            </select>
-            <Button size="sm" variant="outline" onClick={handleAddCustomer} disabled={!selectedCustomerId} loading={pending}>
+          <div className="mb-3 flex max-w-xl items-end gap-2">
+            <div className="flex-1">
+              <CustomerVehiclePicker hideVehicle disabled={pending} onCustomerChange={(c) => setSelectedCustomerId(c?.id ?? "")} />
+            </div>
+            <Button variant="outline" size="lg" onClick={handleAddCustomer} disabled={!selectedCustomerId} loading={pending}>
               Add
             </Button>
           </div>
@@ -225,7 +228,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
                     <td data-label="Vehicles" className="px-4 py-2">{vehicles.filter((v) => v.customer_id === c.id).length}</td>
                     <td className="px-4 py-2 text-right narrow:order-1">
                       <button type="button" onClick={() => handleRemoveCustomer(c.id)} disabled={pending}
-                        className="text-xs text-muted-foreground hover:text-ws-red transition-colors">
+                        className="text-xs text-muted-foreground hover:text-ws-red transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11">
                         Remove
                       </button>
                     </td>

@@ -29,15 +29,15 @@ type Task = {
 };
 
 const TASK_META: Record<TaskType, { label: string; description: string; audience: "customer" | "staff"; hasRemindDays: boolean; hasChannels: boolean; hasWindowDays: boolean; hasHoursBefore: boolean; hasFollowupDays?: boolean; hasTyreThresholds?: boolean }> = {
-  mot_reminders:     { label: "MOT reminders",      description: "Send customers a personalised AI reminder before their MOT expires.",          audience: "customer", hasRemindDays: true,  hasChannels: true,  hasWindowDays: false, hasHoursBefore: false },
+  mot_reminders:     { label: "MOT reminders",      description: "Remind customers before their MOT runs out. AI writes each message.",          audience: "customer", hasRemindDays: true,  hasChannels: true,  hasWindowDays: false, hasHoursBefore: false },
   service_reminders: { label: "Service reminders",  description: "Remind customers when their vehicle service is due.",                          audience: "customer", hasRemindDays: true,  hasChannels: true,  hasWindowDays: false, hasHoursBefore: false },
   tax_reminders:     { label: "Road tax reminders", description: "Alert customers when their road tax is due.",                    audience: "customer", hasRemindDays: true,  hasChannels: true,  hasWindowDays: false, hasHoursBefore: false },
   booking_confirmations: { label: "Booking confirmations", description: "The day before each booking, ask the customer to confirm or request a new time with one tap — fewer no-shows, earlier warning when plans change.", audience: "customer", hasRemindDays: false, hasChannels: true, hasWindowDays: false, hasHoursBefore: true },
   invoice_dunning:   { label: "Overdue invoice reminders", description: "Email customers an escalating reminder (with a Pay-now link) when an invoice is overdue, until it's paid.", audience: "customer", hasRemindDays: false, hasChannels: false, hasWindowDays: false, hasHoursBefore: false },
-  review_requests:   { label: "Feedback pulse & reviews", description: "After a job completes, ask the customer for a one-tap rating. 4–5★ goes straight to your Google review page; 1–3★ is intercepted privately with a staff alert before any public ask. One pulse per customer per 30 days.", audience: "customer", hasRemindDays: false, hasChannels: true, hasWindowDays: false, hasHoursBefore: false },
-  deferred_followups: { label: "Deferred work follow-ups", description: "After a customer declines or defers advised work, send a friendly nudge naming the exact items with a one-tap booking link. Capped at one message per customer per week across all reminders.", audience: "customer", hasRemindDays: false, hasChannels: true, hasWindowDays: false, hasHoursBefore: false, hasFollowupDays: true },
+  review_requests:   { label: "Feedback and reviews", description: "After a job completes, ask the customer for a one-tap rating. 4–5★ goes straight to your Google review page; 1–3★ comes to you privately instead, with an alert. Each customer is asked once in 30 days at most.", audience: "customer", hasRemindDays: false, hasChannels: true, hasWindowDays: false, hasHoursBefore: false },
+  deferred_followups: { label: "Deferred work follow-ups", description: "After a customer declines or defers advised work, send a friendly nudge naming the exact items with a one-tap booking link. Each customer gets one message a week at most, counting all reminders.", audience: "customer", hasRemindDays: false, hasChannels: true, hasWindowDays: false, hasHoursBefore: false, hasFollowupDays: true },
   tyre_care:         { label: "Tyre-care recommendations", description: "Each night, work out which customers' tyres are genuinely due a rotation or alignment — from mileage, tread readings, MOT advisories and recent work — and add them to the Tyre care review queue with the evidence. Nothing is ever sent without staff approval.", audience: "staff", hasRemindDays: false, hasChannels: false, hasWindowDays: false, hasHoursBefore: false, hasTyreThresholds: true },
-  weekly_digest:     { label: "Weekly staff digest","description": "Email org owners/admins a summary of upcoming MOTs and services.",            audience: "staff",    hasRemindDays: false, hasChannels: false, hasWindowDays: true,  hasHoursBefore: false },
+  weekly_digest:     { label: "Weekly staff digest","description": "Email the garage's owners and admins a summary of upcoming MOTs and services.",            audience: "staff",    hasRemindDays: false, hasChannels: false, hasWindowDays: true,  hasHoursBefore: false },
 };
 
 export function TaskCard({
@@ -191,7 +191,7 @@ export function TaskCard({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-label={`${expanded ? "Close" : "Configure"} ${meta.label}`}
-              className="text-xs text-muted-foreground underline hover:text-foreground"
+              className="text-xs text-muted-foreground underline hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-2"
             >
               {expanded ? "Close" : "Configure"}
             </button>
@@ -203,7 +203,7 @@ export function TaskCard({
               role="switch"
               aria-checked={enabled}
               aria-label={meta.label}
-              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
+              className={`relative inline-flex h-5 w-9 shrink-0 after:absolute after:-inset-x-1 after:-inset-y-3 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed ${enabled ? "bg-primary" : "bg-muted"}`}
             >
               <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-ws-card shadow-sm transition-transform ${enabled ? "translate-x-4" : "translate-x-0"}`} />
             </button>
@@ -313,7 +313,7 @@ export function TaskCard({
                 placeholder="14, 30"
                 className="w-28 rounded border bg-background px-2 py-1 text-sm disabled:opacity-50"
               />
-              <span className="text-xs text-muted-foreground">days (1–3 stages, org-wide)</span>
+              <span className="text-xs text-muted-foreground">days (up to three, for all your branches)</span>
             </div>
           )}
           {meta.hasTyreThresholds && (
@@ -349,7 +349,7 @@ export function TaskCard({
                 <span className="text-xs text-muted-foreground">miles</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Org-wide. Electric and hybrid cars automatically use a shorter interval (80% and 90%).
+                For all your branches. Electric and hybrid cars automatically use a shorter interval (80% and 90%).
               </p>
             </>
           )}
@@ -364,7 +364,7 @@ export function TaskCard({
                     disabled={!canEdit}
                     aria-pressed={channels.includes(ch)}
                     onClick={() => toggleChannel(ch)}
-                    className={`rounded px-2.5 py-1 text-xs font-medium border transition-colors disabled:opacity-50 ${channels.includes(ch) ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}
+                    className={`rounded px-2.5 py-1 text-xs font-medium border transition-colors pointer-coarse:min-h-11 disabled:opacity-50 ${channels.includes(ch) ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}
                   >
                     {ch === "sms" ? "SMS" : ch === "whatsapp" ? "WhatsApp" : "Email"}
                   </button>
@@ -376,14 +376,14 @@ export function TaskCard({
             <div className="flex gap-2 pt-1">
               <button
                 onClick={handleSaveSettings}
-                className="rounded border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                className="rounded border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted pointer-coarse:min-h-11"
               >
                 {saved ? "Saved" : "Save settings"}
               </button>
               <button
                 onClick={handleRunNow}
                 disabled={running || !enabled}
-                className="rounded border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="rounded border px-3 py-1.5 text-xs font-medium text-muted-foreground pointer-coarse:min-h-11 hover:text-foreground disabled:opacity-50"
               >
                 {running ? "Running…" : "Run now"}
               </button>

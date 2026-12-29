@@ -196,7 +196,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
           {recallResult && (
             recallResult.hasRecall ? (
               <div className="rounded-lg border border-ws-red-border bg-ws-red-bg p-3 flex flex-col gap-2">
-                <p className="text-sm font-semibold text-ws-red">⚠️ Outstanding safety recall on this vehicle</p>
+                <p className="text-sm font-semibold text-ws-red">Outstanding safety recall on this vehicle</p>
                 <p className="text-xs text-ws-red">DVSA has flagged an outstanding recall for {registration}. The customer&apos;s vehicle should not be returned until the recall is addressed.</p>
                 <a
                   href={`https://www.check-mot.service.gov.uk/results?registration=${encodeURIComponent(registration)}&checkRecalls=true`}

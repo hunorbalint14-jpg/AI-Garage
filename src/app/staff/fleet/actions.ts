@@ -102,14 +102,18 @@ export async function assignCustomerToFleet(
     if (!company) return { error: "Fleet company not found." };
   }
 
-  const { data: updated, error } = await admin.from("customers")
+  let update = admin.from("customers")
     .update({ fleet_company_id: fleetCompanyId })
     .eq("id", customerId)
-    .eq("organization_id", ctx.organization.id)
-    .select("id");
+    .eq("organization_id", ctx.organization.id);
+  // Adding never takes someone out of another fleet unseen.
+  if (fleetCompanyId) update = update.is("fleet_company_id", null);
+  const { data: updated, error } = await update.select("id");
 
   if (error) return { error: error.message };
-  if (!updated?.length) return { error: "Customer not found." };
+  if (!updated?.length) {
+    return { error: fleetCompanyId ? "This customer can't be added. If they are in another fleet, remove them there first." : "Customer not found." };
+  }
 
   revalidatePath("/staff/fleet");
   revalidatePath("/staff/customers");

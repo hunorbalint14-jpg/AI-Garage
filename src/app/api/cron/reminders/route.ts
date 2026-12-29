@@ -13,6 +13,7 @@ import {
   fallbackReminderEmailTemplate,
   fallbackSmsReminderTemplate,
   combinedReminder,
+  reminderName,
 } from "@/lib/reminder-templates";
 import { garageLabel, addressOneLine } from "@/lib/garage-identity";
 import { isPrelive } from "@/lib/prelive";
@@ -399,7 +400,7 @@ export async function GET(request: NextRequest) {
         dueDate: formattedDate,
       });
       return {
-        subject: `${REMINDERS[type].label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`,
+        subject: `${reminderName(type)} reminder — ${vehicle.registration} due ${formattedDate}`,
         text: isEmail ? text + locationFooter : smsWithLink(text),
         cta: bookingCta,
       };

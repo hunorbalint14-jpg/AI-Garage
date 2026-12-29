@@ -54,8 +54,15 @@ describe("assignCustomerToFleet scope", () => {
 
   it("refuses another garage's customer", async () => {
     const db = fake();
-    expect(await assignCustomerToFleet("c_foreign", "f_own")).toEqual({ error: "Customer not found." });
+    expect(await assignCustomerToFleet("c_foreign", "f_own")).toHaveProperty("error");
     expect(db.tables.customers.find((c) => c.id === "c_foreign")?.fleet_company_id).toBeNull();
+  });
+
+  it("leaves a customer in the fleet they are already in", async () => {
+    const db = fake();
+    db.tables.customers[0].fleet_company_id = "f_other";
+    expect(await assignCustomerToFleet("c_own", "f_own")).toHaveProperty("error");
+    expect(db.tables.customers[0].fleet_company_id).toBe("f_other");
   });
 
   it("files this garage's customer under this branch's fleet, and takes them off again", async () => {

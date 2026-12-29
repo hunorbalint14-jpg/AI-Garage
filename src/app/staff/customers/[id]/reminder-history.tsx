@@ -92,7 +92,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                 >
                   <td className="px-2 py-2 text-muted-foreground narrow:flex-none narrow:self-center">
                     {/* The click bubbles to the row, which opens it. */}
-                    <button type="button" aria-expanded={isOpen} aria-label={`Show message: ${item.subject}`} className="grid h-8 w-8 place-items-center">
+                    <button type="button" aria-expanded={isOpen} aria-label={`Show message: ${item.subject}`} className="grid h-8 w-8 place-items-center pointer-coarse:h-11 pointer-coarse:w-11">
                       {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                     </button>
                   </td>

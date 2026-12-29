@@ -1,5 +1,6 @@
 "use server";
 
+import { reminderName } from "@/lib/reminder-templates";
 import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { sendOutcome, type SendOutcome } from "@/lib/send-outcome";
@@ -270,7 +271,6 @@ export async function sendReminder(
   const firstName = customer.full_name?.split(" ")[0] ?? "there";
   const vehicleDescription = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ");
   const formattedDate = new Date(dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const label = reminderType === "mot" ? "MOT" : "service";
 
   const draftInput = {
     garageName: org?.name ?? ctx.organization.name,
@@ -304,7 +304,7 @@ export async function sendReminder(
       messageText = fallbackReminderMessage(draftInput);
     }
 
-    const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
+    const subject = `${reminderName(reminderType)} reminder — ${vehicle.registration} due ${formattedDate}`;
     const emailResult = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, subject, text: messageText, cta: bookingCta });
 
     await admin.from("reminders").insert({
@@ -345,7 +345,7 @@ export async function sendReminder(
       channel: "sms",
       recipient_email: null,
       recipient_phone: customer.phone,
-      subject: `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`,
+      subject: `${reminderName(reminderType)} reminder — ${vehicle.registration} due ${formattedDate}`,
       message_text: smsText,
       status: smsResult.success ? "sent" : "failed",
       error_message: smsResult.success ? null : smsResult.error,
@@ -374,7 +374,7 @@ export async function sendReminder(
       channel: "whatsapp",
       recipient_email: null,
       recipient_phone: customer.phone,
-      subject: `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`,
+      subject: `${reminderName(reminderType)} reminder — ${vehicle.registration} due ${formattedDate}`,
       message_text: waText,
       status: waResult.success ? "sent" : "failed",
       error_message: waResult.success ? null : waResult.error,

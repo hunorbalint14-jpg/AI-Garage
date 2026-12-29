@@ -71,7 +71,7 @@ export async function anonymizeCustomer(
     return { error: "Customer not found." };
   }
   if (customer.anonymized_at) {
-    return { error: "Customer already anonymized." };
+    return { error: "This customer's details are already erased." };
   }
 
   const emailHash = customer.email

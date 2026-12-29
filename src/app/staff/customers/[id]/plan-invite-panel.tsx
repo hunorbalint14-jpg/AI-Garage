@@ -75,7 +75,7 @@ export function PlanInvitePanel({
               ))}
             </select>
           </div>
-          <label className={`mb-1.5 flex items-center gap-1.5 text-sm text-ws-text-2 ${hasEmail ? "" : "opacity-50"}`}>
+          <label className={`mb-1.5 flex items-center gap-1.5 text-sm text-ws-text-2 pointer-coarse:min-h-11 ${hasEmail ? "" : "opacity-50"}`}>
             <input
               type="checkbox"
               checked={email}
@@ -84,7 +84,7 @@ export function PlanInvitePanel({
             />
             Email
           </label>
-          <label className={`mb-1.5 flex items-center gap-1.5 text-sm text-ws-text-2 ${hasPhone ? "" : "opacity-50"}`}>
+          <label className={`mb-1.5 flex items-center gap-1.5 text-sm text-ws-text-2 pointer-coarse:min-h-11 ${hasPhone ? "" : "opacity-50"}`}>
             <input
               type="checkbox"
               checked={sms}

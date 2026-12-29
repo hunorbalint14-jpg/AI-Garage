@@ -9,6 +9,7 @@ export type CampaignDetail = {
   lastSentAt: string;
   emailSent: number;
   smsSent: number;
+  whatsappSent: number;
   failed: number;
   delivered: number;
   opened: number;
@@ -54,7 +55,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
         </thead>
         <tbody>
           {campaigns.map((c, idx) => {
-            const sent = c.emailSent + c.smsSent;
+            const sent = c.emailSent + c.smsSent + c.whatsappSent;
             const openBase = c.delivered || c.emailSent;
             const isOpen = openIdx === idx;
             return (
@@ -65,7 +66,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                 >
                   <td className="px-2 py-2 text-muted-foreground narrow:flex-none narrow:self-center">
                     {/* The click bubbles to the row, which opens it. */}
-                    <button type="button" aria-expanded={isOpen} aria-label={`Show campaign: ${c.subject}`} className="grid h-8 w-8 place-items-center">
+                    <button type="button" aria-expanded={isOpen} aria-label={`Show campaign: ${c.subject}`} className="grid h-8 w-8 place-items-center pointer-coarse:h-11 pointer-coarse:w-11">
                       {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                     </button>
                   </td>
@@ -81,7 +82,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                   <td
                     data-label="Sent"
                     className="px-4 py-2 text-right tabular-nums"
-                    title={`${c.emailSent} email · ${c.smsSent} SMS`}
+                    title={`${c.emailSent} email · ${c.smsSent} SMS · ${c.whatsappSent} WhatsApp`}
                   >
                     {sent || "—"}
                   </td>
@@ -152,7 +153,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                         {c.emailBody && (
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">
-                              Email body
+                              Email
                             </p>
                             <pre className="whitespace-pre-wrap rounded-md border bg-background px-3 py-2 text-sm font-sans">
                               {c.emailBody}
@@ -163,7 +164,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                         {c.smsBody && (
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">
-                              SMS body
+                              SMS
                             </p>
                             <pre className="whitespace-pre-wrap rounded-md border bg-background px-3 py-2 text-sm font-sans">
                               {c.smsBody}
@@ -174,7 +175,7 @@ export function CampaignHistory({ campaigns }: { campaigns: CampaignDetail[] }) 
                         {c.failures.length > 0 && (
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1 text-ws-red">
-                              Failures ({c.failures.length})
+                              Didn&apos;t go out ({c.failures.length})
                             </p>
                             <ul className="space-y-1 text-xs">
                               {c.failures.map((f, i) => (
