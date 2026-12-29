@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
+import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
+import { PhoneLink } from "@/components/phone-link";
 import { respondToReauth } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
 
@@ -33,10 +36,10 @@ export function ReauthResponse({
 
   if (done) {
     return (
-      <section className="rounded-lg border border-white/10 bg-white/[0.03] p-6 text-center">
-        <div className="mb-2 text-4xl">{done === "approved" ? "✓" : "🙏"}</div>
+      <section role="status" className="rounded-lg border border-white/10 bg-white/[0.03] p-6 text-center">
+        {done === "approved" && <Check className="mx-auto mb-2 h-10 w-10 text-green-400" aria-hidden />}
         <h2 className="text-lg font-semibold">
-          {done === "approved" ? "Work authorised — thank you" : "No problem"}
+          {done === "approved" ? "Thank you, the work is approved" : "You declined the extra work"}
         </h2>
         <p className="mt-1 text-sm text-gray-300">
           {done === "approved"
@@ -48,8 +51,8 @@ export function ReauthResponse({
   }
 
   async function submit(approve: boolean) {
-    if (approve && !signedName.trim()) return setError("Please type your name to authorise the work.");
-    if (approve && !ticked) return setError("Please tick the authorisation box to continue.");
+    const missing = approve && authoriseError(signedName, ticked);
+    if (missing) return setError(missing);
     setBusy(true);
     setError(null);
     const res = await respondToReauth(
@@ -66,36 +69,23 @@ export function ReauthResponse({
     <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3">
       {!declining ? (
         <>
-          <input
-            value={signedName}
-            onChange={(e) => setSignedName(e.target.value)}
-            placeholder="Type your full name to authorise"
-            autoComplete="name"
-            className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-gray-400"
+          <AuthoriseFields
+            work="the work at the updated total shown"
+            name={signedName}
+            onName={setSignedName}
+            ticked={ticked}
+            onTicked={setTicked}
             disabled={busy}
           />
-          <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={ticked}
-              onChange={(e) => setTicked(e.target.checked)}
-              className="mt-0.5 h-4 w-4"
-              disabled={busy}
-            />
-            <span>
-              I authorise the work at the updated total shown. My name, the date and time, and my device
-              details are recorded with this authorisation.
-            </span>
-          </label>
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
           <button
             type="button"
             onClick={() => submit(true)}
-            disabled={busy || !signedName.trim() || !ticked}
+            disabled={busy}
             className="w-full rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50"
             style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
           >
-            {busy ? "Sending…" : `Approve updated total — ${formatGBP(total)}`}
+            {busy ? "Sending…" : `Approve new total of ${formatGBP(total)}`}
           </button>
           <button
             type="button"
@@ -103,20 +93,21 @@ export function ReauthResponse({
             disabled={busy}
             className="w-full rounded-lg border px-4 py-2.5 text-sm text-gray-300 hover:bg-white/10"
           >
-            Decline the increase
+            Decline the extra work
           </button>
         </>
       ) : (
         <>
+          <label htmlFor="decline-reason" className="text-sm font-medium">Why are you declining? (optional)</label>
           <textarea
+            id="decline-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
-            placeholder="Optional — tell the garage why (they'll call to talk it through)"
-            className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400"
+            className="w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
             disabled={busy}
           />
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -141,10 +132,10 @@ export function ReauthResponse({
         Questions first? Call the garage
         {garagePhone ? (
           <>
-            {" "}on <a href={`tel:${garagePhone}`} className="underline">{garagePhone}</a>
+            {" "}on <PhoneLink phone={garagePhone} className="whitespace-nowrap underline" />
           </>
         ) : null}
-        {" "}— nothing extra happens until you decide.
+        . Nothing extra happens until you decide.
       </p>
     </section>
   );

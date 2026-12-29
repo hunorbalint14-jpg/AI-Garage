@@ -1,5 +1,7 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { GarageMessage } from "@/components/link-message";
+import { PayLink } from "../../pay-link";
+import { getPayInvoice } from "../../invoice";
 
 export const metadata: Metadata = {
   title: "Payment received",
@@ -12,33 +14,38 @@ export const metadata: Metadata = {
   },
 };
 
+const gbp = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
+
 export default async function PayDonePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ session_id?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { session_id }] = await Promise.all([params, searchParams]);
+  const inv = await getPayInvoice(id);
+  if (!inv) return <GarageMessage title="Invoice not found">Check you have the whole link from your invoice email.</GarageMessage>;
+
+  const paid = inv.status === "paid";
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0b0d11] text-white px-6">
-      <div className="max-w-md w-full text-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-10">
-        <div className="mx-auto mb-6 inline-flex h-14 w-14 items-center justify-center rounded-full bg-green-500/20 text-green-300 text-3xl">
-          ✓
-        </div>
-        <h1 className="text-2xl font-bold">Payment received</h1>
-        <p className="mt-3 text-sm text-gray-400">
-          Thanks — the garage has been notified that invoice{" "}
-          <span className="font-mono text-gray-200">{id.slice(0, 8)}</span> is paid.
-        </p>
-        <p className="mt-6 text-xs text-gray-400">
-          If a receipt was requested, Stripe will email it to you shortly.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 inline-block text-sm text-green-300 underline"
-        >
-          Return home
-        </Link>
-      </div>
-    </div>
+    <GarageMessage
+      garage={inv.garage}
+      phone={inv.phone}
+      title={paid ? "Payment received" : session_id ? "Thank you" : "This invoice isn't paid yet"}
+    >
+      <p>
+        Invoice <span className="font-mono text-white">{inv.number}</span> for{" "}
+        <span className="font-semibold tabular-nums text-white">{gbp(inv.total)}</span>
+        {paid && " is paid"}.
+      </p>
+      {paid ? (
+        session_id && <p className="mt-2">Your receipt is on its way by email.</p>
+      ) : session_id ? (
+        <p className="mt-2">Your payment is being confirmed, which usually takes a minute. You don&apos;t need to pay again.</p>
+      ) : (
+        <PayLink id={id}>Pay now</PayLink>
+      )}
+    </GarageMessage>
   );
 }

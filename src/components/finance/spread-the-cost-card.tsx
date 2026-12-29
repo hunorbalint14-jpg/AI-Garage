@@ -12,7 +12,7 @@ import { onBrandColor } from "@/lib/brand-color";
 // sent to Bumper's hosted checkout.
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0";
+  "w-full rounded-md border border-white/15 bg-white/5 px-3 py-2 text-base sm:text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0";
 
 type Props = {
   start: (address: FinanceAddressInput) => Promise<StartFinanceResult>;
@@ -47,23 +47,24 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className="w-full px-4 py-3 flex items-center justify-between text-left"
       >
         <span>
           <span className="block text-sm font-semibold">Spread the cost</span>
           <span className="block text-xs text-gray-400">
-            Pay {totalFormatted} in interest-free monthly instalments with Bumper. Soft credit
-            check — no impact on your credit score.
+            Pay {totalFormatted} in interest-free monthly instalments with Bumper. A soft credit
+            check, which doesn&apos;t affect your credit score.
           </span>
         </span>
-        <span className="text-gray-400 text-sm">{open ? "−" : "+"}</span>
+        <span aria-hidden className="text-gray-400 text-sm">{open ? "−" : "+"}</span>
       </button>
 
       {open && (
         <div className="border-t px-4 py-4 flex flex-col gap-3">
           <p className="text-xs text-gray-400">
-            Bumper needs your address to run a soft eligibility check. We don&apos;t store it —
-            it goes straight to Bumper.
+            Bumper needs your address to run a soft eligibility check. We don&apos;t store it.
+            It goes straight to Bumper.
           </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-gray-300">
@@ -108,7 +109,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
             </label>
           </div>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
           <button
             type="button"
@@ -119,7 +120,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
           >
             {pending ? "Starting…" : "Check eligibility with Bumper"}
           </button>
-          <p className="text-[11px] text-gray-400 text-center">
+          <p className="text-xs text-gray-400 text-center">
             Finance is provided by Bumper International Ltd, authorised and regulated by the FCA.
             Subject to status; terms apply.
           </p>

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { Check } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCheckAccess, type CheckVerifyReason } from "@/lib/inspection-links";
 import { createInspectionReadUrls } from "@/lib/inspection-media";
@@ -10,6 +11,8 @@ import type { VehicleFacts, Verdict } from "@/lib/pre-purchase";
 import { loadBuyersCar } from "@/lib/pre-purchase-server";
 import { BoughtCar } from "./bought-car";
 import { AnimatedBackground } from "@/components/animated-background";
+import { LinkMessage } from "@/components/link-message";
+import { PhoneLink } from "@/components/phone-link";
 
 export const metadata = { title: "Your vehicle check" };
 
@@ -24,8 +27,8 @@ export const dynamic = "force-dynamic";
 type Org = { id: string; name: string; logo_url: string | null; primary_color: string | null; phone: string | null };
 
 const REASON_COPY: Record<CheckVerifyReason, { title: string; body: string }> = {
-  not_found: { title: "Report not found", body: "This link doesn't point to a valid health check report. Check the link or contact the garage." },
-  bad_token: { title: "Invalid link", body: "This link is invalid or has been tampered with. Contact the garage for a new one." },
+  not_found: { title: "Report not found", body: "This link doesn't open a health check. Check you have the whole link, or contact the garage." },
+  bad_token: { title: "Link not valid", body: "Check you have the whole link, or ask the garage for a new one." },
   wrong_status: { title: "Report unavailable", body: "This report isn't available yet. Contact the garage if you were expecting it." },
 };
 
@@ -46,14 +49,7 @@ export default async function CheckPage({
   const verify = await verifyCheckAccess(slug, token ?? null, ["sent"]);
   if (!verify.ok) {
     const { title, body } = REASON_COPY[verify.reason];
-    return (
-      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
-        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">{title}</h1>
-          <p className="text-sm text-gray-300">{body}</p>
-        </div>
-      </main>
-    );
+    return <LinkMessage title={title}>{body}</LinkMessage>;
   }
 
   const admin = createAdminClient();
@@ -93,14 +89,7 @@ export default async function CheckPage({
   };
   const inspection = data as unknown as Row | null;
   if (!inspection) {
-    return (
-      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
-        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">Report not found</h1>
-          <p className="text-sm text-gray-300">Contact the garage for a new link.</p>
-        </div>
-      </main>
-    );
+    return <LinkMessage title={REASON_COPY.not_found.title}>{REASON_COPY.not_found.body}</LinkMessage>;
   }
 
   const org = inspection.location?.organization ?? null;
@@ -153,6 +142,7 @@ export default async function CheckPage({
   const red = items.filter((i) => i.rag === "red");
   const amber = items.filter((i) => i.rag === "amber");
   const green = items.filter((i) => i.rag === "green");
+  const notChecked = items.filter((i) => i.rag === "not_checked");
   const advisories = items.filter((i) => i.rag === "red" || i.rag === "amber");
 
   const allPaths = advisories.flatMap((it) => it.media.map((m) => m.storage_path));
@@ -246,7 +236,7 @@ export default async function CheckPage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
+              <PhoneLink phone={org.phone} className="inline-block py-1 text-sm text-gray-300 underline" />
             )}
           </div>
         </div>
@@ -260,8 +250,10 @@ export default async function CheckPage({
             {vehicle?.registration && <span className="ml-2 inline-block whitespace-nowrap align-middle rounded-[3px] border border-[#c9a435] bg-[#f4d35e] px-2 py-0.5 text-base font-mono text-[#0e1014]">{vehicle.registration}</span>}
           </h1>
           <p className="text-sm text-gray-300 mt-1">
-            Hi {customerName} — here&apos;s what our technician found{checkedDate ? ` on ${checkedDate}` : ""}. Every item was
-            checked and graded; photos show anything that needs attention.
+            Hi {customerName}, here&apos;s what our technician found{checkedDate ? ` on ${checkedDate}` : ""}.{" "}
+            {notChecked.length === 0
+              ? "Every item was checked."
+              : `${notChecked.length} item${notChecked.length === 1 ? "" : "s"} couldn't be checked and ${notChecked.length === 1 ? "is" : "are"} listed below.`}
           </p>
         </section>
 
@@ -311,7 +303,7 @@ export default async function CheckPage({
                   )}
                   {priced && (
                     <p className="mt-3 text-sm font-semibold tabular-nums">
-                      {formatGBP(priced.price)} <span className="font-normal text-gray-400">ex VAT — approve or decline below</span>
+                      {formatGBP(priced.price)} <span className="font-normal text-gray-400">before VAT{quote?.status === "pending" && ", approve or decline below"}</span>
                     </p>
                   )}
                 </article>
@@ -348,7 +340,7 @@ export default async function CheckPage({
                   <ul className="flex flex-col gap-1">
                     {greens.map((i) => (
                       <li key={i.id} className="flex items-center gap-2 text-sm">
-                        <span className="text-green-400">✓</span> {i.label}
+                        <Check className="h-4 w-4 shrink-0 text-green-400" aria-hidden /> {i.label}
                       </li>
                     ))}
                   </ul>
@@ -358,11 +350,27 @@ export default async function CheckPage({
           </ul>
         </section>
 
+        {notChecked.length > 0 && (
+          <section className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.03]">
+            <h2 className="border-b bg-white/[0.03] px-4 py-2 text-sm font-medium text-gray-300">
+              Not checked ({notChecked.length})
+            </h2>
+            <ul className="divide-y">
+              {notChecked.map((i) => (
+                <li key={i.id} className="px-4 py-2.5 text-sm">
+                  {i.label}
+                  {i.not_checked_reason && <span className="block text-gray-400">{i.not_checked_reason}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <p className="text-center text-xs text-gray-400">
           Questions about this report? Contact {garageName}
           {org?.phone ? (
             <>
-              {" "}on <a href={`tel:${org.phone}`} className="underline">{org.phone}</a>
+              {" "}on <PhoneLink phone={org.phone} className="whitespace-nowrap underline" />
             </>
           ) : null}
           .

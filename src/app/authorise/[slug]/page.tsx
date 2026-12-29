@@ -2,6 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReauthAccess, latestAuthorisation, type ReauthVerifyReason } from "@/lib/work-auth";
 import { ReauthResponse } from "./reauth-response";
 import { AnimatedBackground } from "@/components/animated-background";
+import { LinkMessage } from "@/components/link-message";
+import { PhoneLink } from "@/components/phone-link";
 
 export const metadata = { title: "Approve extra work" };
 
@@ -13,9 +15,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const REASON_COPY: Record<ReauthVerifyReason, { title: string; body: string }> = {
-  not_found: { title: "Request not found", body: "This link doesn't point to a valid authorisation request. Contact the garage." },
-  bad_token: { title: "Invalid link", body: "This link is invalid or has been superseded by a newer request. Contact the garage." },
-  responded: { title: "Already answered", body: "You've already responded to this request — thank you! Contact the garage with any questions." },
+  not_found: { title: "Request not found", body: "This link doesn't open a request. Check you have the whole link, or contact the garage." },
+  bad_token: { title: "Link not valid", body: "The garage may have sent you a newer one. Check your messages, or contact them." },
+  responded: { title: "Already answered", body: "The garage has your answer. Contact them with any questions." },
 };
 
 function formatGBP(n: number): string {
@@ -34,15 +36,10 @@ export default async function ReauthPage({
 
   const verify = await verifyReauthAccess(slug, token ?? null);
   if (!verify.ok) {
-    const { title, body } = REASON_COPY[verify.reason];
-    return (
-      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
-        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">{title}</h1>
-          <p className="text-sm text-gray-300">{body}</p>
-        </div>
-      </main>
-    );
+    const { body, ...copy } = REASON_COPY[verify.reason];
+    const title =
+      verify.status === "authorised" ? "You approved this work" : verify.status === "declined" ? "You declined this work" : copy.title;
+    return <LinkMessage title={title}>{body}</LinkMessage>;
   }
   const auth = verify.auth;
 
@@ -70,6 +67,8 @@ export default async function ReauthPage({
 
   const prevTotal = previous ? Number(previous.authorised_total) : null;
   const delta = prevTotal !== null ? Math.round((auth.authorised_total - prevTotal) * 100) / 100 : null;
+  const subtotal = auth.items_snapshot.reduce((sum, it) => sum + it.quantity * it.unit_price, 0);
+  const vat = Math.round((auth.authorised_total - subtotal) * 100) / 100;
   // New-item flagging: anything not in the previously authorised snapshot.
   const prevDescriptions = new Set<string>();
   if (previous) {
@@ -94,7 +93,7 @@ export default async function ReauthPage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
+              <PhoneLink phone={org.phone} className="inline-block py-1 text-sm text-gray-300 underline" />
             )}
           </div>
         </div>
@@ -102,10 +101,10 @@ export default async function ReauthPage({
 
       <div className="relative z-10 max-w-2xl mx-auto px-4 py-6 flex flex-col gap-5">
         <section>
-          <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Updated authorisation needed</div>
+          <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Extra work</div>
           <h1 className="text-2xl font-bold">The work needs your OK to continue</h1>
           <p className="text-sm text-gray-300 mt-1">
-            Hi {firstName} — the job needs more than first authorised. Nothing extra happens until you decide.
+            Hi {firstName}, the job needs more work than you first approved. Nothing extra happens until you decide.
           </p>
         </section>
 
@@ -114,7 +113,7 @@ export default async function ReauthPage({
             <div>
               {prevTotal !== null && (
                 <p className="text-sm text-gray-400">
-                  Previously authorised <span className="tabular-nums line-through">{formatGBP(prevTotal)}</span>
+                  You approved <span className="tabular-nums line-through">{formatGBP(prevTotal)}</span>
                 </p>
               )}
               <p className="text-2xl font-bold tabular-nums">
@@ -131,7 +130,7 @@ export default async function ReauthPage({
 
         <section className="rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden">
           <div className="px-4 py-2 bg-white/[0.03] border-b text-xs font-medium uppercase tracking-wide text-gray-400">
-            Updated itemised total
+            The work
           </div>
           <table className="w-full text-sm">
             <tbody>
@@ -142,19 +141,32 @@ export default async function ReauthPage({
                     <td className="px-4 py-2">
                       {it.description}
                       {isNew && (
-                        <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
+                        <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-300">
                           New
                         </span>
                       )}
+                      <span className="block text-xs text-gray-400">{it.quantity} × {formatGBP(it.unit_price)}</span>
                     </td>
                     <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap">
-                      {it.quantity} × {formatGBP(it.unit_price)}
+                      {formatGBP(it.quantity * it.unit_price)}
                     </td>
                   </tr>
                 );
               })}
+              {vat > 0 && (
+                <>
+                  <tr className="text-gray-300">
+                    <td className="px-4 pt-2">Subtotal</td>
+                    <td className="px-4 pt-2 text-right tabular-nums">{formatGBP(subtotal)}</td>
+                  </tr>
+                  <tr className="text-gray-300">
+                    <td className="px-4 pb-2 pt-1">VAT</td>
+                    <td className="px-4 pb-2 pt-1 text-right tabular-nums">{formatGBP(vat)}</td>
+                  </tr>
+                </>
+              )}
               <tr className="bg-white/[0.03] font-semibold">
-                <td className="px-4 py-2">Total (inc. VAT)</td>
+                <td className="px-4 py-2">Total</td>
                 <td className="px-4 py-2 text-right tabular-nums">{formatGBP(auth.authorised_total)}</td>
               </tr>
             </tbody>

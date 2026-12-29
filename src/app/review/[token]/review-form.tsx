@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Star } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { submitReview } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+
+const RATINGS = ["Poor", "Not great", "OK", "Good", "Excellent"];
 
 export function ReviewForm({ token, accent }: { token: string; accent: string }) {
   const [score, setScore] = useState(0);
@@ -37,12 +40,11 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
 
   if (done) {
     return (
-      <div className="text-center">
-        <div className="mb-3 text-4xl">{done === "low" ? "🙏" : "⭐"}</div>
+      <div role="status" className="text-center">
         <h2 className="text-lg font-semibold text-white">Thank you for your feedback</h2>
         <p className="mt-2 text-sm text-gray-300">
           {done === "low"
-            ? "We're sorry it wasn't perfect — the team has been notified and will look into it."
+            ? "We're sorry it wasn't perfect. The garage has your comments and will look into it."
             : "We really appreciate you taking the time."}
         </p>
       </div>
@@ -53,36 +55,47 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex justify-center gap-1.5" role="radiogroup" aria-label="Rating">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-label={`${n} star${n > 1 ? "s" : ""}`}
-            aria-checked={score === n}
-            role="radio"
-            onMouseEnter={() => setHover(n)}
-            onMouseLeave={() => setHover(0)}
-            onClick={() => setScore(n)}
-            className="text-4xl leading-none transition-transform hover:scale-110"
-            style={{ color: n <= active ? "#fbbf24" : "#6b7280" }}
-          >
-            ★
-          </button>
-        ))}
-      </div>
+      <fieldset>
+        <legend className="sr-only">Your rating</legend>
+        <div className="flex justify-center gap-1.5">
+          {RATINGS.map((word, i) => (
+            <label key={word} onMouseEnter={() => setHover(i + 1)} onMouseLeave={() => setHover(0)} className="cursor-pointer">
+              <input
+                type="radio"
+                name="rating"
+                checked={score === i + 1}
+                onChange={() => {
+                  setScore(i + 1);
+                  setError(null);
+                }}
+                aria-label={`${i + 1} out of 5, ${word}`}
+                className="peer sr-only"
+              />
+              <Star
+                aria-hidden
+                className={`h-11 w-11 rounded-md p-1 peer-focus-visible:ring-2 peer-focus-visible:ring-white ${i < active ? "fill-amber-400 text-amber-400" : "text-gray-400"}`}
+              />
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 min-h-5 text-center text-sm text-gray-300">
+          {active > 0 ? `${active} out of 5, ${RATINGS[active - 1].toLowerCase()}` : "Choose from 1 to 5 stars"}
+        </p>
+      </fieldset>
 
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Anything you&apos;d like to add? (optional)
       <textarea
         value={feedback}
         onChange={(e) => setFeedback(e.target.value)}
         rows={3}
         maxLength={2000}
-        placeholder="Anything you'd like to add? (optional)"
-        className="w-full rounded-lg border border-white/15 p-3 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2"
+        className="w-full rounded-lg border border-white/15 p-3 text-base font-normal text-white sm:text-sm focus:outline-none focus:ring-2"
         style={{ ["--tw-ring-color" as string]: accent }}
       />
+      </label>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
       <button
         type="button"

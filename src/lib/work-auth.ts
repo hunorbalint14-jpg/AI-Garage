@@ -179,7 +179,7 @@ export type ReauthRecord = {
 export async function verifyReauthAccess(
   slug: string,
   rawToken: string | null,
-): Promise<{ ok: true; auth: ReauthRecord } | { ok: false; reason: ReauthVerifyReason }> {
+): Promise<{ ok: true; auth: ReauthRecord } | { ok: false; reason: ReauthVerifyReason; status?: string }> {
   if (!rawToken || rawToken.length < 16) return { ok: false, reason: "bad_token" };
   if (!slug.startsWith("wa-")) return { ok: false, reason: "not_found" };
 
@@ -200,7 +200,7 @@ export async function verifyReauthAccess(
   if (a.length !== b.length || a.length === 0 || !crypto.timingSafeEqual(a, b)) {
     return { ok: false, reason: "bad_token" };
   }
-  if (row.status !== "pending") return { ok: false, reason: "responded" };
+  if (row.status !== "pending") return { ok: false, reason: "responded", status: row.status };
 
   return {
     ok: true,

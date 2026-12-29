@@ -66,7 +66,7 @@ describe("pay link", () => {
 
   it("doesn't take the money again while the first payment is on its way to us", async () => {
     const res = await again({ status: "complete", payment_status: "paid" });
-    expect(res.headers.get("location")).toBe("https://app.test/pay/i_1/done");
+    expect(res.headers.get("location")).toBe("https://app.test/pay/i_1/done?session_id=cs_0");
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
