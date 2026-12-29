@@ -68,7 +68,7 @@ export function InspectionCard({ jobId, summary, prePurchase }: { jobId: string;
   return (
     <section className="rounded-lg border p-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <ClipboardCheck className="h-5 w-5 text-muted-foreground" />
+        <ClipboardCheck className="h-5 w-5 shrink-0 text-muted-foreground" />
         <div>
           <h2 className="text-sm font-semibold">
             {prePurchase ? "Pre-purchase inspection" : "Vehicle health check"}
@@ -97,7 +97,7 @@ export function InspectionCard({ jobId, summary, prePurchase }: { jobId: string;
             <p className="text-xs text-muted-foreground mt-0.5">
               {prePurchase
                 ? "The customer is thinking of buying this car. Check it, choose an overall result and send them the report."
-                : "RAG-grade the vehicle with photos — findings become a quote the customer approves item by item."}
+                : "Mark each item OK, Advise or Urgent, with photos. The customer can approve the repairs one by one."}
             </p>
           )}
         </div>
