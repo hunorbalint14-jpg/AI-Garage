@@ -84,6 +84,13 @@ describe("BayTimeline", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("announces the change in a status box that was already there", async () => {
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    await drag(edge(), "mouse", 45);
+    expect(status.textContent).toBe("Duration → 90mUndo");
+  });
+
   it("opens the booking on a tap or click", () => {
     fireEvent.click(block());
     expect(push).toHaveBeenCalledWith("/staff/bookings/b1");
