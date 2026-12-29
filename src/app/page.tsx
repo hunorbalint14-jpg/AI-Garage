@@ -15,10 +15,10 @@ import { onBrandColor } from "@/lib/brand-color";
 
 // Tenant metadata (#507 PR 3): published orgs get real local-business
 // metadata + canonical; unpublished tenant splashes are noindexed; the apex
-// marketing page inherits the layout defaults untouched.
+// marketing page only adds a fuller tab title.
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getCurrentTenant();
-  if (!tenant) return {};
+  if (!tenant) return { title: { absolute: "AI Garage: garage management software for UK garages" } };
   const site = await loadMiniSite(tenant.organization.id);
   if (!site) return { robots: { index: false, follow: false } };
   const base = tenantBaseUrl(site.org.slug);
