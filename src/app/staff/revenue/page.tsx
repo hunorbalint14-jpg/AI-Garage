@@ -34,16 +34,6 @@ type RevenueStats = {
   monthly_revenue: { month_start: string; revenue: number }[];
 };
 
-const EMPTY_STATS: RevenueStats = {
-  revenue_this_month: 0,
-  revenue_ytd: 0,
-  total_paid: 0,
-  paid_count: 0,
-  outstanding: 0,
-  overdue: 0,
-  monthly_revenue: [],
-};
-
 function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
@@ -110,7 +100,11 @@ export default async function RevenuePage({
       .gte("completed_at", monthStart),
   ]);
 
-  const stats = (statsRes.data ?? EMPTY_STATS) as RevenueStats;
+  // Zeros here would look like a garage that took nothing, so show the error page instead.
+  const failed = statsRes.error ?? recentInvoicesRes.error ?? jobsThisMonthRes.error;
+  if (failed) throw new Error(`Revenue figures: ${failed.message}`);
+
+  const stats = statsRes.data as RevenueStats;
   const recentInvoices = (recentInvoicesRes.data ?? []) as unknown as InvoiceRow[];
   const jobsThisMonth = jobsThisMonthRes.count ?? 0;
 

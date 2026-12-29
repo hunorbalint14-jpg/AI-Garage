@@ -1,6 +1,7 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { bookedWork, fetchVehicleBookings } from "@/lib/booked-work";
 import { ReminderComposer, type QueueVehicle, type SentReminder } from "./reminder-composer";
 
@@ -10,6 +11,20 @@ function dueDays(d: string): number {
   return Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
+const soonestDue = (v: QueueVehicle) => Math.min(v.motDays ?? Infinity, v.svcDays ?? Infinity);
+
+type VehicleRow = {
+  id: string;
+  registration: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  mot_expiry: string | null;
+  service_due: string | null;
+  customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
+  reminders: { sent_at: string }[];
+};
+
 export default async function RemindersPage() {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
@@ -17,18 +32,24 @@ export default async function RemindersPage() {
   const in60 = new Date();
   in60.setDate(in60.getDate() + 60);
 
-  const [vehiclesRes, remindersRes] = await Promise.all([
-    admin
-      .from("vehicles")
-      .select(
-        "id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(id, full_name, email, phone)",
-      )
-      .eq("organization_id", ctx.organization.id)
-      .or(
-        `mot_expiry.lte.${in60.toISOString().split("T")[0]},service_due.lte.${in60.toISOString().split("T")[0]}`,
-      )
-      .order("mot_expiry", { ascending: true })
-      .limit(40),
+  const cutoff = in60.toISOString().split("T")[0];
+
+  const [rawVehicles, remindersRes] = await Promise.all([
+    allRows<VehicleRow>((from, to) =>
+      admin
+        .from("vehicles")
+        .select(
+          "id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(id, full_name, email, phone), reminders(sent_at)",
+        )
+        .eq("organization_id", ctx.organization.id)
+        .or(`mot_expiry.lte.${cutoff},service_due.lte.${cutoff}`)
+        // Only the last reminder that reached them.
+        .eq("reminders.status", "sent")
+        .order("sent_at", { referencedTable: "reminders", ascending: false })
+        .limit(1, { referencedTable: "reminders" })
+        .order("id")
+        .range(from, to),
+    ),
     admin
       .from("reminders")
       .select(
@@ -39,16 +60,7 @@ export default async function RemindersPage() {
       .limit(300),
   ]);
 
-  type VehicleRow = {
-    id: string;
-    registration: string;
-    make: string | null;
-    model: string | null;
-    year: number | null;
-    mot_expiry: string | null;
-    service_due: string | null;
-    customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
-  };
+  if (remindersRes.error) throw new Error(`reminders: ${remindersRes.error.message}`);
 
   type ReminderRow = {
     id: string;
@@ -62,17 +74,7 @@ export default async function RemindersPage() {
     vehicle: { id: string; registration: string } | null;
   };
 
-  const rawVehicles = (vehiclesRes.data ?? []) as unknown as VehicleRow[];
   const rawReminders = (remindersRes.data ?? []) as unknown as ReminderRow[];
-
-  // Last reminder per vehicle
-  const lastReminderByVehicle = new Map<string, string>();
-  for (const r of rawReminders) {
-    if (!r.vehicle?.id) continue;
-    if (!lastReminderByVehicle.has(r.vehicle.id)) {
-      lastReminderByVehicle.set(r.vehicle.id, r.sent_at);
-    }
-  }
 
   const bookings = await fetchVehicleBookings(admin, rawVehicles.map((v) => v.id));
 
@@ -104,13 +106,13 @@ export default async function RemindersPage() {
         motDays,
         svcDays,
         primaryReminderType,
-        lastReminderAt: lastReminderByVehicle.get(v.id) ?? null,
+        lastReminderAt: v.reminders[0]?.sent_at ?? null,
         bookedAt: visits[0]?.at ?? null,
         allBooked,
       };
     })
-    // Nobody needs a nudge about work that's already in the diary.
-    .sort((a, b) => Number(a.allBooked) - Number(b.allBooked));
+    // Longest overdue first. Nobody needs a nudge about work that's already in the diary, so those go last.
+    .sort((a, b) => Number(a.allBooked) - Number(b.allBooked) || soonestDue(a) - soonestDue(b));
 
   // Group reminders into sent history
   const groupMap = new Map<string, SentReminder>();
