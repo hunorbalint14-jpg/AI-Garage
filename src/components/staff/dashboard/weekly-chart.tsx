@@ -22,8 +22,9 @@ export function WeeklyChart({
               {shortGBP.format(day.revenue).toLowerCase()}
             </span>
           )}
+          {/* High-contrast mode drops normal backgrounds, so name a system colour. */}
           <div
-            className={`w-full rounded-[2px] ${day.isToday ? "bg-ws-plate" : day.isFuture ? "bg-ws-border" : "bg-ws-border-2"}`}
+            className={`w-full rounded-[2px] forced-colors:bg-[CanvasText] ${day.isToday ? "bg-ws-plate" : day.isFuture ? "bg-ws-border" : "bg-ws-border-2"}`}
             style={{ height: Math.max((day.revenue / maxRev) * chartH, day.revenue > 0 ? 4 : 2) }}
           />
           <span className={day.isToday ? "font-semibold text-foreground" : ""}>{day.label}</span>
