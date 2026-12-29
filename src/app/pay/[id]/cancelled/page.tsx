@@ -1,5 +1,8 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { GarageMessage } from "@/components/link-message";
+import { PayLink } from "../../pay-link";
+import { getPayInvoice } from "../../invoice";
 
 export const metadata: Metadata = {
   title: "Payment cancelled",
@@ -12,27 +15,22 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function PayCancelledPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+const gbp = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
+
+export default async function PayCancelledPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const inv = await getPayInvoice(id);
+  if (!inv) return <GarageMessage title="Invoice not found">Check you have the whole link from your invoice email.</GarageMessage>;
+  if (inv.status === "paid") redirect(`/pay/${id}/done`);
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0b0d11] text-white px-6">
-      <div className="max-w-md w-full text-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-10">
-        <h1 className="text-2xl font-bold">Payment cancelled</h1>
-        <p className="mt-3 text-sm text-gray-400">
-          No charge was made. You can return to your invoice email and try
-          again at any time.
-        </p>
-        <Link
-          href={`/pay/${id}`}
-          className="mt-6 inline-block rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-green-400 transition-colors"
-        >
-          Try again
-        </Link>
-      </div>
-    </div>
+    <GarageMessage garage={inv.garage} phone={inv.phone} title="You haven't paid yet">
+      <p>
+        You left the payment page, so nothing was charged. Invoice{" "}
+        <span className="font-mono text-white">{inv.number}</span> still has{" "}
+        <span className="font-semibold tabular-nums text-white">{gbp(inv.due)}</span> to pay.
+      </p>
+      <PayLink id={id}>Try again</PayLink>
+    </GarageMessage>
   );
 }

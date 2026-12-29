@@ -2,6 +2,7 @@ import { verifyReviewAccess } from "@/lib/review-links";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReviewForm } from "./review-form";
 import { onBrandColor } from "@/lib/brand-color";
+import { LinkMessage } from "@/components/link-message";
 
 export const metadata = { title: "Leave a review" };
 
@@ -27,16 +28,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
   if (!verify.ok) {
     const responded = verify.reason === "already_responded";
     return (
-      <Shell accent="#22c55e">
-        <h1 className="text-lg font-semibold text-white">
-          {responded ? "Thanks — feedback already received" : "Link unavailable"}
-        </h1>
-        <p className="mt-2 text-sm text-gray-300">
-          {responded
-            ? "You've already left feedback for this visit. We appreciate it!"
-            : "This feedback link is invalid or has expired. If you'd still like to get in touch, please contact the garage directly."}
-        </p>
-      </Shell>
+      <LinkMessage title={responded ? "Thank you, we have your feedback" : "Link not valid"}>
+        {responded
+          ? "You've already left feedback for this visit."
+          : "This feedback link is wrong or has expired. You can still contact the garage directly."}
+      </LinkMessage>
     );
   }
 

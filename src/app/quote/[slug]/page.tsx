@@ -12,6 +12,8 @@ import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
 import { AnimatedBackground } from "@/components/animated-background";
+import { LinkMessage } from "@/components/link-message";
+import { PhoneLink } from "@/components/phone-link";
 
 export const metadata = { title: "Your quote" };
 
@@ -57,11 +59,21 @@ function formatGBP(n: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-const REASON_COPY: Record<QuoteVerifyReason, { code: number; title: string; body: string }> = {
-  not_found: { code: 404, title: "Quote not found", body: "This link doesn't point to a valid quote. Check the link or contact the garage." },
-  bad_token: { code: 401, title: "Invalid link", body: "This link is invalid or has been tampered with. Contact the garage for a new one." },
-  expired: { code: 410, title: "Link expired", body: "This quote has expired. Contact the garage if you'd still like to go ahead." },
-  wrong_status: { code: 410, title: "Already responded", body: "You've already responded to this quote. Contact the garage for further questions." },
+const REASON_COPY: Record<QuoteVerifyReason, { title: string; body: string }> = {
+  not_found: { title: "Quote not found", body: "This link doesn't open a quote. Check you have the whole link, or contact the garage." },
+  bad_token: { title: "Link not valid", body: "Check you have the whole link, or ask the garage for a new one." },
+  expired: { title: "This quote has expired", body: "Contact the garage if you'd still like to go ahead." },
+  wrong_status: { title: "Quote closed", body: "This quote can't be answered any more. Contact the garage with any questions." },
+};
+
+// A quote that is no longer waiting: say what happened to it.
+const ANSWERED_COPY: Record<string, { title: string; body: string }> = {
+  approved: { title: "You approved this quote", body: "The garage has your answer, so there's nothing more to do here." },
+  approved_after_close: { title: "You approved this quote", body: "The garage will contact you to arrange the work." },
+  declined: { title: "You declined this quote", body: "Contact the garage if you change your mind." },
+  rebooked: { title: "You chose to book this separately", body: "Contact the garage if you still need a time." },
+  cancelled: { title: "The garage withdrew this quote", body: "Contact them if you were expecting it." },
+  expired: REASON_COPY.expired,
 };
 
 export default async function QuotePage({
@@ -88,7 +100,8 @@ export default async function QuotePage({
       const deposit = approved.ok ? await unpaidDeposit(approved.quote.id) : null;
       if (deposit) return renderDepositDue(deposit, slug, token ?? "", depositOutcome === "failed");
     }
-    return renderGate(verify.reason);
+    const { title, body } = ANSWERED_COPY[verify.status ?? ""] ?? REASON_COPY[verify.reason];
+    return <LinkMessage title={title}>{body}</LinkMessage>;
   }
 
   const admin = createAdminClient();
@@ -96,7 +109,7 @@ export default async function QuotePage({
     ? await loadStandalone(admin, verify.quote.id)
     : await loadJobQuote(admin, verify.quote.id);
 
-  if (!quote) return renderGate("not_found");
+  if (!quote) return <LinkMessage title={REASON_COPY.not_found.title}>{REASON_COPY.not_found.body}</LinkMessage>;
 
   // View counter + audit log. NB: supabase-js builders are
   // lazy — they only execute once .then() is called, so a bare `rpc(...)`
@@ -133,8 +146,8 @@ export default async function QuotePage({
   const isStandalone = quote.source === "standalone";
   const eyebrow = isStandalone ? "Quote" : "Additional work found";
   const lede = isStandalone
-    ? `Hi ${customerName} — here's the quote ${vehicleDesc ? `for ${vehicleDesc}` : ""} from ${garageName}. Review the items, then approve or decline below.`
-    : `Hi ${customerName} — while working on ${vehicleDesc ?? "your vehicle"} we found extra work that needs your approval before we continue.`;
+    ? `Hi ${customerName}, here's the quote ${vehicleDesc ? `for ${vehicleDesc}` : ""} from ${garageName}. Review the items, then approve or decline below.`
+    : `Hi ${customerName}, while working on ${vehicleDesc ?? "your vehicle"} we found extra work that needs your approval before we continue.`;
 
   return (
     <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:bg-white print:text-black">
@@ -148,7 +161,7 @@ export default async function QuotePage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
+              <PhoneLink phone={org.phone} className="inline-block py-1 text-sm text-gray-300 underline" />
             )}
           </div>
         </div>
@@ -276,7 +289,7 @@ export default async function QuotePage({
             href={`/quote/${slug}/print?t=${encodeURIComponent(token ?? "")}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline"
+            className="inline-block py-1 underline"
           >
             Download PDF
           </a>
@@ -433,21 +446,9 @@ function renderDepositDue(deposit: UnpaidDeposit, slug: string, token: string, f
         </a>
         {deposit.org.phone && (
           <p className="mt-4 text-xs text-gray-400">
-            Any questions? <a href={`tel:${deposit.org.phone}`} className="underline">{deposit.org.phone}</a>
+            Any questions? <PhoneLink phone={deposit.org.phone} />
           </p>
         )}
-      </div>
-    </main>
-  );
-}
-
-function renderGate(reason: QuoteVerifyReason) {
-  const { title, body } = REASON_COPY[reason];
-  return (
-    <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
-      <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
-        <h1 className="text-2xl font-bold mb-2">{title}</h1>
-        <p className="text-sm text-gray-300">{body}</p>
       </div>
     </main>
   );

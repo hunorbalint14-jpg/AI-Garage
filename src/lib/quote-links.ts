@@ -26,7 +26,7 @@ export type QuoteRecord = {
 
 export type QuoteVerifyResult =
   | { ok: true; quote: QuoteRecord }
-  | { ok: false; reason: QuoteVerifyReason };
+  | { ok: false; reason: QuoteVerifyReason; status?: string };
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token, "utf8").digest("hex");
@@ -115,13 +115,13 @@ export async function verifyQuoteAccess(
       console.warn("[verifyQuoteAccess] standalone token hash mismatch", { slug, status: row.status });
       return { ok: false, reason: "bad_token" };
     }
+    if (!allowedStatuses.includes(row.status)) {
+      console.warn("[verifyQuoteAccess] standalone wrong_status", { slug, status: row.status, allowed: allowedStatuses });
+      return { ok: false, reason: "wrong_status", status: row.status };
+    }
     if (!row.expires_at || new Date(row.expires_at) <= new Date()) {
       console.warn("[verifyQuoteAccess] standalone expired", { slug, expires_at: row.expires_at });
       return { ok: false, reason: "expired" };
-    }
-    if (!allowedStatuses.includes(row.status)) {
-      console.warn("[verifyQuoteAccess] standalone wrong_status", { slug, status: row.status, allowed: allowedStatuses });
-      return { ok: false, reason: "wrong_status" };
     }
 
     return {
@@ -167,13 +167,13 @@ export async function verifyQuoteAccess(
     console.warn("[verifyQuoteAccess] job token hash mismatch", { slug, status: row.status });
     return { ok: false, reason: "bad_token" };
   }
+  if (!allowedStatuses.includes(row.status)) {
+    console.warn("[verifyQuoteAccess] job wrong_status", { slug, status: row.status, allowed: allowedStatuses });
+    return { ok: false, reason: "wrong_status", status: row.status };
+  }
   if (new Date(row.expires_at) <= new Date()) {
     console.warn("[verifyQuoteAccess] job expired", { slug, expires_at: row.expires_at });
     return { ok: false, reason: "expired" };
-  }
-  if (!allowedStatuses.includes(row.status)) {
-    console.warn("[verifyQuoteAccess] job wrong_status", { slug, status: row.status, allowed: allowedStatuses });
-    return { ok: false, reason: "wrong_status" };
   }
 
   return {

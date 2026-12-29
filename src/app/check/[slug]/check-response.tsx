@@ -7,6 +7,8 @@ import { useMemo, useState } from "react";
 // priced findings start approved — the customer unticks what they don't
 // want, exactly like the quote page's per-item flow.
 
+import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
+import { PhoneLink } from "@/components/phone-link";
 import { computeTotals } from "@/lib/quote-service-shared";
 import { respondToCheck } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
@@ -25,8 +27,8 @@ function formatGBP(n: number): string {
 }
 
 const STATUS_BANNER: Record<string, string> = {
-  approved: "You've approved this work — the garage has been notified and will be in touch.",
-  approved_after_close: "You approved this work after the job closed — the garage will contact you to arrange it.",
+  approved: "You've approved this work. The garage has been told and will be in touch.",
+  approved_after_close: "You approved this work after the job closed. The garage will contact you to arrange it.",
   declined: "You declined this work. Contact the garage if you change your mind.",
   expired: "The approval window for this work has expired. Contact the garage to go ahead.",
   cancelled: "This quote was withdrawn by the garage. Contact them for details.",
@@ -79,7 +81,7 @@ export function CheckResponse({
       : STATUS_BANNER[quoteStatus] ?? null;
     if (!text) return null;
     return (
-      <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
+      <section role="status" className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
         <p className="text-sm">
           {text}
           {respondedAt && !done && (
@@ -104,8 +106,8 @@ export function CheckResponse({
   }
 
   async function submitApprove() {
-    if (!signedName.trim()) return setError("Please type your name to authorise the work.");
-    if (!authTicked) return setError("Please tick the authorisation box to continue.");
+    const missing = selected.size === 0 ? "Tick at least one item to approve." : authoriseError(signedName, authTicked);
+    if (missing) return setError(missing);
     setBusy(true);
     setError(null);
     const res = await respondToCheck(slug, token, { approvedQuoteItemIds: [...selected], signedName: signedName.trim() });
@@ -147,7 +149,7 @@ export function CheckResponse({
                 />
                 <span>
                   {f.label}
-                  <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${f.rag === "red" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-300"}`}>
+                  <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${f.rag === "red" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-300"}`}>
                     {f.rag === "red" ? "Urgent" : "Advisory"}
                   </span>
                 </span>
@@ -172,40 +174,26 @@ export function CheckResponse({
         </div>
       </div>
 
-      {error && <p className="px-4 pt-3 text-sm text-red-400">{error}</p>}
-
       <div className="px-4 py-4 flex flex-col gap-3">
         {!declining ? (
           <>
-            <input
-              value={signedName}
-              onChange={(e) => setSignedName(e.target.value)}
-              placeholder="Type your full name to authorise"
-              autoComplete="name"
-              className="w-full rounded-lg border px-3 py-2.5 text-sm placeholder:text-gray-400"
+            <AuthoriseFields
+              work="the ticked work at the total shown"
+              name={signedName}
+              onName={setSignedName}
+              ticked={authTicked}
+              onTicked={setAuthTicked}
               disabled={busy}
             />
-            <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={authTicked}
-                onChange={(e) => setAuthTicked(e.target.checked)}
-                className="mt-0.5 h-4 w-4"
-                disabled={busy}
-              />
-              <span>
-                I authorise the ticked work at the total shown. My name, the date and time, and my
-                device details are recorded with this authorisation.
-              </span>
-            </label>
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
             <button
               type="button"
               onClick={submitApprove}
-              disabled={busy || selected.size === 0 || !signedName.trim() || !authTicked}
+              disabled={busy}
               className="w-full rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50"
               style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
             >
-              {busy ? "Sending…" : `Approve ${selected.size} of ${findings.length} item${findings.length === 1 ? "" : "s"} — ${formatGBP(totals.total)}`}
+              {busy ? "Sending…" : `Approve ${selected.size} of ${findings.length} item${findings.length === 1 ? "" : "s"} for ${formatGBP(totals.total)}`}
             </button>
             <button
               type="button"
@@ -218,14 +206,16 @@ export function CheckResponse({
           </>
         ) : (
           <>
+            <label htmlFor="decline-reason" className="text-sm font-medium">Why are you declining? (optional)</label>
             <textarea
+              id="decline-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
-              placeholder="Optional — tell the garage why (helps them help you next time)"
-              className="w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400"
+              className="w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
               disabled={busy}
             />
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -250,10 +240,10 @@ export function CheckResponse({
           {expiresAt && (
             <>Respond by {new Date(expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. </>
           )}
-          Unticked items are recorded as declined — you can arrange them later
+          Unticked items are recorded as declined. You can arrange them later
           {garagePhone ? (
             <>
-              {" "}on <a href={`tel:${garagePhone}`} className="underline">{garagePhone}</a>
+              {" "}on <PhoneLink phone={garagePhone} className="whitespace-nowrap underline" />
             </>
           ) : null}
           .

@@ -6,6 +6,7 @@ import { Check, X, Calendar } from "lucide-react";
 import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { depositPctForTotal } from "@/lib/deposit-policy";
+import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
 import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
 import { onBrandColor } from "@/lib/brand-color";
 
@@ -79,12 +80,9 @@ export function QuoteResponse({
       setError("Tick at least one item to approve.");
       return;
     }
-    if (!signedName.trim()) {
-      setError("Please type your name to authorise the work.");
-      return;
-    }
-    if (!authTicked) {
-      setError("Please tick the authorisation box to continue.");
+    const missing = authoriseError(signedName, authTicked);
+    if (missing) {
+      setError(missing);
       return;
     }
     const partial = !allSelected;
@@ -92,7 +90,7 @@ export function QuoteResponse({
       title: partial ? "Approve the ticked items?" : "Approve this quote?",
       description:
         depositPct > 0
-          ? `A ${depositPct}% deposit (${formatGBP(depositAmount)}) is payable now — you'll be taken to the payment page.`
+          ? `A ${depositPct}% deposit (${formatGBP(depositAmount)}) is payable now. We'll take you to the payment page.`
           : beforeWork
             ? "The garage will get in touch to arrange a time. You pay when the work is done."
             : "The work will be added to your job and invoiced when complete.",
@@ -139,7 +137,7 @@ export function QuoteResponse({
       title: beforeWork ? "Book a time for this work?" : "Book this work separately?",
       description: beforeWork
         ? "You'll be taken to the booking page to pick a time that suits you."
-        : "Skips it for now — you'll be taken to the booking page to pick a time that suits you.",
+        : "We'll take you to the booking page to pick a time that suits you.",
       confirmLabel: beforeWork ? "Pick a time" : "Book separately",
     });
     if (!ok) return;
@@ -158,7 +156,7 @@ export function QuoteResponse({
 
   if (stage === "approved") {
     return (
-      <section className="rounded-lg border bg-green-500/10 p-6 text-center">
+      <section role="status" className="rounded-lg border bg-green-500/10 p-6 text-center">
         <Check className="h-10 w-10 mx-auto text-green-400 mb-2" />
         <h2 className="text-lg font-semibold">Quote approved</h2>
         <p className="text-sm text-gray-300 mt-1">
@@ -172,7 +170,7 @@ export function QuoteResponse({
 
   if (stage === "declined") {
     return (
-      <section className="rounded-lg border bg-white/5 p-6 text-center">
+      <section role="status" className="rounded-lg border bg-white/5 p-6 text-center">
         <X className="h-10 w-10 mx-auto text-gray-300 mb-2" />
         <h2 className="text-lg font-semibold">Quote declined</h2>
         <p className="text-sm text-gray-300 mt-1">
@@ -196,14 +194,15 @@ export function QuoteResponse({
   if (stage === "decline-form") {
     return (
       <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3">
-        <h2 className="text-sm font-medium">Why are you declining? (optional)</h2>
+        <label htmlFor="decline-reason" className="text-sm font-medium">Why are you declining? (optional)</label>
         <textarea
+          id="decline-reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="e.g. Too expensive right now, or I want a second opinion."
           rows={3}
           disabled={pending}
-          className="w-full rounded-md border px-3 py-2 text-sm placeholder:text-gray-400"
+          className="w-full rounded-md border px-3 py-2 text-base placeholder:text-gray-400 sm:text-sm"
         />
         <div className="flex gap-2">
           <button
@@ -224,7 +223,7 @@ export function QuoteResponse({
             Back
           </button>
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       </section>
     );
   }
@@ -240,7 +239,7 @@ export function QuoteResponse({
             <button
               type="button"
               onClick={() => setSelectedIds(allSelected ? [] : items.map((it) => it.id))}
-              className="text-xs underline text-gray-400"
+              className="py-1 text-sm underline text-gray-300"
             >
               {allSelected ? "Untick all" : "Tick all"}
             </button>
@@ -249,13 +248,13 @@ export function QuoteResponse({
             {items.map((it) => {
               const checked = selectedIds.includes(it.id);
               return (
-                <li key={it.id} className="py-2">
-                  <label className="flex gap-2 items-start cursor-pointer">
+                <li key={it.id}>
+                  <label className="flex gap-3 py-2.5 items-start cursor-pointer">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleItem(it.id)}
-                      className="mt-1 h-4 w-4"
+                      className="mt-0.5 h-5 w-5 shrink-0"
                     />
                     <div className="flex-1 text-sm">
                       <div className={checked ? "" : "line-through text-gray-400"}>{it.description}{noVatLabel(it)}</div>
@@ -287,45 +286,34 @@ export function QuoteResponse({
       )}
 
       <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 flex flex-col gap-2.5">
-        <input
-          value={signedName}
-          onChange={(e) => setSignedName(e.target.value)}
-          placeholder="Type your full name to authorise"
-          autoComplete="name"
-          className="w-full rounded-md border px-3 py-2.5 text-sm placeholder:text-gray-400"
+        <AuthoriseFields
+          work="this work at the total shown"
+          name={signedName}
+          onName={setSignedName}
+          ticked={authTicked}
+          onTicked={setAuthTicked}
           disabled={pending}
         />
-        <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={authTicked}
-            onChange={(e) => setAuthTicked(e.target.checked)}
-            className="mt-0.5 h-4 w-4"
-            disabled={pending}
-          />
-          <span>
-            I authorise this work at the total shown. My name, the date and time, and my device details are
-            recorded with this authorisation.
-          </span>
-        </label>
       </div>
+
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
       <button
         type="button"
         onClick={handleApprove}
-        disabled={pending || noneSelected || !signedName.trim() || !authTicked}
+        disabled={pending}
         className="w-full rounded-md px-4 py-4 text-base font-semibold disabled:opacity-50"
         style={{ background: primaryColor, color: onBrandColor(primaryColor) }}
       >
         {pending && stage === "submitting"
           ? "Sending…"
           : depositPct > 0
-            ? `✓ Approve & pay ${depositPct}% deposit (${formatGBP(depositAmount)})`
+            ? `Approve and pay ${depositPct}% deposit (${formatGBP(depositAmount)})`
             : items.length > 1 && !allSelected
-              ? `✓ Approve ${selectedIds.length} item${selectedIds.length === 1 ? "" : "s"}`
+              ? `Approve ${selectedIds.length} item${selectedIds.length === 1 ? "" : "s"}`
               : beforeWork
-                ? "✓ Approve quote"
-                : "✓ Approve & continue work"}
+                ? "Approve quote"
+                : "Approve and continue work"}
       </button>
 
       <button
@@ -334,19 +322,17 @@ export function QuoteResponse({
         disabled={pending}
         className="w-full rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-gray-300 disabled:opacity-50 flex items-center justify-center gap-2"
       >
-        <Calendar className="h-4 w-4" /> {beforeWork ? "Book a time online instead" : "Skip for now — book a separate appointment"}
+        <Calendar className="h-4 w-4" /> {beforeWork ? "Book a time online instead" : "Skip for now and book a separate visit"}
       </button>
 
       <button
         type="button"
         onClick={() => setStage("decline-form")}
         disabled={pending}
-        className="w-full rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-gray-400 disabled:opacity-50"
+        className="w-full rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-gray-300 disabled:opacity-50"
       >
-        {beforeWork ? "Decline this quote" : "Decline — don’t do the extra work"}
+        {beforeWork ? "Decline this quote" : "Decline the extra work"}
       </button>
-
-      {error && <p className="text-sm text-red-400 text-center">{error}</p>}
     </section>
   );
 }

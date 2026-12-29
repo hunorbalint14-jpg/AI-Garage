@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyQuoteAccess } from "@/lib/quote-links";
+import { LinkMessage } from "@/components/link-message";
+import { PhoneLink } from "@/components/phone-link";
 
 export const metadata = { title: "Deposit paid" };
 
@@ -23,12 +24,9 @@ export default async function DepositSuccessPage({
   const verify = await verifyQuoteAccess(slug, token ?? null, ["approved"]);
   if (!verify.ok) {
     return (
-      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
-        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">Link expired</h1>
-          <p className="text-sm text-gray-300">If you completed payment, the garage has been notified. Otherwise, contact them directly.</p>
-        </div>
-      </main>
+      <LinkMessage title="Link expired">
+        If you paid, the garage has been told. If you&apos;re not sure, contact them.
+      </LinkMessage>
     );
   }
 
@@ -57,10 +55,10 @@ export default async function DepositSuccessPage({
         <p className="text-sm text-gray-300 mb-4">
           {row?.deposit_paid_at
             ? `Your ${row.deposit_amount ? formatGBP(row.deposit_amount) + " " : ""}deposit has been received and ${garageName} is continuing the work.`
-            : `Your payment is processing. ${garageName} will be notified once Stripe confirms — typically within a minute.`}
+            : `Your payment is processing. ${garageName} will be told once Stripe confirms it, usually within a minute.`}
         </p>
         {row?.location?.organization?.phone && (
-          <p className="text-xs text-gray-400">Any questions? <Link href={`tel:${row.location.organization.phone}`} className="underline">{row.location.organization.phone}</Link></p>
+          <p className="text-xs text-gray-400">Any questions? <PhoneLink phone={row.location.organization.phone} /></p>
         )}
       </div>
     </main>

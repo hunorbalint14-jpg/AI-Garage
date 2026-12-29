@@ -1,30 +1,13 @@
-import { Repeat } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPlanInviteAccess } from "@/lib/plan-invites";
+import { AnimatedBackground } from "@/components/animated-background";
+import { LinkMessage } from "@/components/link-message";
 import { SubscribeButtons } from "./subscribe-buttons";
 
 export const metadata = { title: "Service plan" };
 
 const fmt = (pence: number | null) =>
   pence == null ? null : new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
-
-function Shell({ color, children }: { color?: string; children: React.ReactNode }) {
-  return (
-    <div className="relative min-h-screen bg-[#050c1a] text-white">
-      <main className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 py-12">
-        <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
-          <div
-            className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${color ?? "#6265f1"}25` }}
-          >
-            <Repeat className="h-5 w-5" />
-          </div>
-          {children}
-        </div>
-      </main>
-    </div>
-  );
-}
 
 export default async function PlanInvitePage({
   params,
@@ -39,12 +22,9 @@ export default async function PlanInvitePage({
   const verified = await verifyPlanInviteAccess(slug, t ?? null);
   if (!verified.ok) {
     return (
-      <Shell>
-        <h1 className="text-xl font-bold">Link no longer valid</h1>
-        <p className="mt-2 text-sm text-gray-400">
-          This plan invite has expired or already been used. Ask the garage to send a new one.
-        </p>
-      </Shell>
+      <LinkMessage title="Link no longer valid">
+        This plan invitation has expired or was already used. Ask the garage for a new one.
+      </LinkMessage>
     );
   }
 
@@ -82,12 +62,7 @@ export default async function PlanInvitePage({
   const org = loc?.organization;
 
   if (!plan || !plan.active || !org) {
-    return (
-      <Shell color={org?.primary_color}>
-        <h1 className="text-xl font-bold">Plan unavailable</h1>
-        <p className="mt-2 text-sm text-gray-400">This plan is no longer offered. Please contact the garage.</p>
-      </Shell>
-    );
+    return <LinkMessage title="Plan not available">The garage no longer offers this plan. Contact them to ask about others.</LinkMessage>;
   }
 
   const { data: itemRows } = await admin
@@ -109,25 +84,31 @@ export default async function PlanInvitePage({
         : null;
 
   return (
-    <Shell color={color}>
-      <p className="text-xs uppercase tracking-wider text-gray-400">{org.name}</p>
+    <div className="dark relative min-h-screen overflow-x-hidden bg-[#050c1a] text-white">
+      <AnimatedBackground brandColor={color} />
+      <main className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 py-12">
+        <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-8 shadow-2xl backdrop-blur-md">
+      {org.logo_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={org.logo_url} alt="" className="mb-4 h-10 w-auto object-contain" />
+      )}
+      <p className="text-sm font-semibold text-gray-300">{org.name}</p>
       <h1 className="mt-1 text-2xl font-bold">{plan.name}</h1>
       {plan.description && <p className="mt-2 text-sm text-gray-400">{plan.description}</p>}
       {perk && <p className="mt-2 text-sm font-medium">{perk}</p>}
       {included.length > 0 && (
-        <p className="mt-2 text-sm text-gray-400">Includes {included.join(", ")} per period</p>
+        <p className="mt-2 text-sm text-gray-400">Each payment covers {included.join(", ")}</p>
       )}
 
-      <div className="mt-4 mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-300">
-        {monthly && <span>{monthly} / month</span>}
-        {annual && <span>{annual} / year</span>}
-      </div>
+      <p className="mb-3 mt-6 text-sm font-medium">How would you like to pay?</p>
 
       <SubscribeButtons slug={slug} token={t ?? ""} orgColor={color} monthly={monthly} annual={annual} />
 
       <p className="mt-6 text-xs text-gray-400">
-        Secure card payment via Stripe. You can cancel anytime from your account.
+        Secure card payment via Stripe. You can cancel at any time.
       </p>
-    </Shell>
+        </div>
+      </main>
+    </div>
   );
 }

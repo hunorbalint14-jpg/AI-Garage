@@ -84,7 +84,7 @@ export async function GET(
       ? await stripe.checkout.sessions.retrieve(inv.stripe_checkout_session_id, {}, account).catch(() => null)
       : null;
     if (earlier?.payment_status === "paid") {
-      return NextResponse.redirect(new URL(`/pay/${id}/done`, request.url));
+      return NextResponse.redirect(new URL(`/pay/${id}/done?session_id=${earlier.id}`, request.url));
     }
     if (earlier?.status === "open") {
       if (earlier.url && earlier.amount_total === amountPence) return NextResponse.redirect(earlier.url);
