@@ -8,7 +8,7 @@ import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
 import { BuyerAgreement } from "@/components/buyer-agreement";
 import { useVisit, VisitFields, type VisitPlace } from "@/components/visit-fields";
 import type { WeeklyHours, SpecialHours } from "@/lib/business-hours";
-import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
+import { onBrandColor } from "@/lib/brand-color";
 
 // Public booking widget as a 3-step flow (UX review §1h): the two decisions
 // that matter — what service, when — each get a step, and step 3 only offers
@@ -59,7 +59,7 @@ type Props = {
 };
 
 const INPUT =
-  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
+  "w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors disabled:opacity-50";
 
 function fmtGbp(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -77,14 +77,14 @@ function Stepper({ current }: { current: number }) {
     <div className="flex items-center gap-2" aria-label={`Step ${current + 1} of 3`}>
       {STEPS.map((label, i) => (
         <div key={label} className="flex items-center gap-2">
-          {i > 0 && <span className="h-px w-5 bg-gray-200 sm:w-8" aria-hidden />}
+          {i > 0 && <span className="h-px w-5 bg-white/15 sm:w-8" aria-hidden />}
           <span
             className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
               i < current
-                ? "text-green-700"
+                ? "text-green-400"
                 : i === current
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-500"
+                  ? "bg-white text-black"
+                  : "text-gray-400"
             }`}
           >
             {i + 1} {label}
@@ -200,8 +200,8 @@ export function BookingWidgetForm({
         >
           ✓
         </div>
-        <h2 className="text-xl font-bold text-gray-900">Booking confirmed!</h2>
-        <p className="text-sm text-gray-500 max-w-xs">
+        <h2 className="text-xl font-bold text-white">Booking confirmed!</h2>
+        <p className="text-sm text-gray-400 max-w-xs">
           Your appointment is confirmed. Check your email for details.{" "}
           {visit.feeUnknown
             ? "We'll be in touch to confirm the call-out fee."
@@ -213,7 +213,6 @@ export function BookingWidgetForm({
           <a
             href="/register"
             className="text-sm font-semibold underline"
-            style={{ color: brandTextOnWhite(orgColor) }}
           >
             Create an account to track this booking →
           </a>
@@ -255,13 +254,13 @@ export function BookingWidgetForm({
         {/* ── Step 1 · Vehicle ─────────────────────────────────────────── */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
           {prefill ? (
-            <div className="rounded-lg border border-black/10 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300">
               Booking as{" "}
-              <span className="font-semibold text-gray-900">{prefill.fullName || prefill.email}</span>
-              {prefill.email && <span className="text-gray-500"> · {prefill.email}</span>}
+              <span className="font-semibold text-white">{prefill.fullName || prefill.email}</span>
+              {prefill.email && <span className="text-gray-400"> · {prefill.email}</span>}
             </div>
           ) : (
-            <p className="rounded-lg border border-black/10 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+            <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300">
               Already a customer?{" "}
               <a href="/login?next=/book" className="font-semibold underline">
                 Sign in
@@ -272,7 +271,7 @@ export function BookingWidgetForm({
 
           {locations.length > 1 && (
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-600">Branch *</label>
+              <label className="text-xs font-semibold text-gray-300">Branch *</label>
               <select
                 required
                 disabled={pending}
@@ -291,7 +290,7 @@ export function BookingWidgetForm({
 
           {/* Reg first — least typing, instant "we know your car" trust signal */}
           <div className="flex flex-col gap-1">
-            <label htmlFor="booking-reg" className="text-xs font-semibold text-gray-600">
+            <label htmlFor="booking-reg" className="text-xs font-semibold text-gray-300">
               {forBuyer ? "Registration of the car you want inspected *" : "Vehicle registration"}
             </label>
             <div className="flex gap-2">
@@ -318,7 +317,7 @@ export function BookingWidgetForm({
                 type="button"
                 onClick={runLookup}
                 disabled={pending || looking || reg.replace(/\s+/g, "").length < 2}
-                className="shrink-0 rounded-lg border border-black/15 px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 disabled:opacity-50"
               >
                 {looking ? <AigSpinner /> : "Find my car"}
               </button>
@@ -329,21 +328,21 @@ export function BookingWidgetForm({
                   {vehicle.registration}
                 </span>
                 <span
-                  className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-gray-900"
-                  style={{ borderColor: `${orgColor}40`, backgroundColor: `${orgColor}10` }}
+                  className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-white"
+                  style={{ borderColor: `${orgColor}55`, backgroundColor: `${orgColor}18` }}
                 >
                   {vehicleDesc} ✓ DVLA
                 </span>
                 {vehicle.motExpiry && motDueDays !== null && (
-                  <span className="text-xs text-gray-600">
+                  <span className="text-xs text-gray-300">
                     MOT due in {motDueDays < 0 ? "the past — book now" : `${motDueDays}d`}
                   </span>
                 )}
               </div>
             )}
-            {lookupError && <p className="text-xs text-gray-500">{lookupError}</p>}
+            {lookupError && <p className="text-xs text-gray-400">{lookupError}</p>}
             {!forBuyer && services.some((s) => s.pre_purchase) && (
-              <p className="text-xs text-gray-500">Buying a car and want it checked first? Enter that car&apos;s registration.</p>
+              <p className="text-xs text-gray-400">Buying a car and want it checked first? Enter that car&apos;s registration.</p>
             )}
           </div>
 
@@ -360,13 +359,13 @@ export function BookingWidgetForm({
         {/* ── Step 2 · Service ─────────────────────────────────────────── */}
         <div className={step === 1 ? "flex flex-col gap-2" : "hidden"}>
           {services.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-500">
+            <p className="py-6 text-center text-sm text-gray-400">
               No services are bookable online right now — please call {garageName}.
             </p>
           ) : (
             [...new Set(services.map((s) => s.category))].map((cat) => (
               <div key={cat} className="flex flex-col gap-1.5">
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                   {cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </p>
                 {services
@@ -384,20 +383,20 @@ export function BookingWidgetForm({
                           setStep(s.pre_purchase && !hasReg ? 0 : 2);
                         }}
                         aria-pressed={active}
-                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-gray-50"
+                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/10"
                         style={
                           active
-                            ? { borderColor: orgColor, backgroundColor: `${orgColor}10` }
-                            : { borderColor: "rgba(0,0,0,0.12)" }
+                            ? { borderColor: "currentColor", backgroundColor: `${orgColor}30` }
+                            : { borderColor: "rgba(255,255,255,0.15)" }
                         }
                       >
-                        <span className="font-medium text-gray-900">
+                        <span className="font-medium text-white">
                           {s.name}
                           {s.pre_purchase && (
-                            <span className="block text-xs font-normal text-gray-500">For a car you&apos;re thinking of buying</span>
+                            <span className="block text-xs font-normal text-gray-400">For a car you&apos;re thinking of buying</span>
                           )}
                         </span>
-                        <span className="shrink-0 text-gray-600">
+                        <span className="shrink-0 text-gray-300">
                           {s.price ? fmtGbp(s.price) : "Quote on arrival"}
                         </span>
                       </button>
@@ -409,7 +408,7 @@ export function BookingWidgetForm({
           <button
             type="button"
             onClick={() => setStep(0)}
-            className="mt-1 self-start text-xs text-gray-500 underline hover:text-gray-700"
+            className="mt-1 self-start text-xs text-gray-400 underline hover:text-white"
           >
             ← Back
           </button>
@@ -422,9 +421,9 @@ export function BookingWidgetForm({
             disabled={pending}
             classes={{
               input: INPUT,
-              label: "text-xs font-semibold text-gray-600",
-              text: "text-xs text-gray-600",
-              panel: "rounded-lg border border-black/10 bg-gray-50 px-3 py-2 text-xs text-gray-700",
+              label: "text-xs font-semibold text-gray-300",
+              text: "text-xs text-gray-300",
+              panel: "rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300",
             }}
           />
 
@@ -438,7 +437,7 @@ export function BookingWidgetForm({
               durationMinutes={selectedService?.duration_minutes || 60}
               value={scheduledAt}
               onChange={setScheduledAt}
-              theme="light"
+              theme="dark"
               primaryColor={orgColor}
             />
           )}
@@ -447,7 +446,7 @@ export function BookingWidgetForm({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-600">Full name *</label>
+                  <label className="text-xs font-semibold text-gray-300">Full name *</label>
                   <input
                     name="fullName"
                     required
@@ -458,7 +457,7 @@ export function BookingWidgetForm({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-600">Email *</label>
+                  <label className="text-xs font-semibold text-gray-300">Email *</label>
                   <input
                     name="email"
                     type="email"
@@ -471,7 +470,7 @@ export function BookingWidgetForm({
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-600">Phone</label>
+                <label className="text-xs font-semibold text-gray-300">Phone</label>
                 <input
                   name="phone"
                   type="tel"
@@ -492,7 +491,7 @@ export function BookingWidgetForm({
           )}
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-600">Notes</label>
+            <label className="text-xs font-semibold text-gray-300">Notes</label>
             <textarea
               name="notes"
               rows={2}
@@ -505,17 +504,17 @@ export function BookingWidgetForm({
           {willPayNow && selectedService && (
             <div
               className="rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: `${orgColor}40`, backgroundColor: `${orgColor}10` }}
+              style={{ borderColor: `${orgColor}55`, backgroundColor: `${orgColor}18` }}
             >
-              <p className="font-semibold" style={{ color: brandTextOnWhite(orgColor) }}>
+              <p className="font-semibold">
                 Pay {fmtGbp(total)} now to confirm
               </p>
               {visit.feePence > 0 && (
-                <p className="mt-0.5 text-xs text-gray-700">
+                <p className="mt-0.5 text-xs text-gray-300">
                   {selectedService.name} {fmtGbp(selectedService.price ?? 0)}, call-out fee {fmtGbp(visit.feePence / 100)}
                 </p>
               )}
-              <p className="text-xs text-gray-600 mt-0.5">
+              <p className="text-xs text-gray-300 mt-0.5">
                 Secure card payment via Stripe. Your booking is held once payment succeeds.
               </p>
             </div>
@@ -526,17 +525,17 @@ export function BookingWidgetForm({
               motExpiry={vehicle?.motExpiry ?? null}
               visit={visit.visit}
               appointment={scheduledAt ?? new Date().toISOString()}
-              className="text-xs text-gray-600"
-              warningClassName="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900"
+              className="text-xs text-gray-300"
+              warningClassName="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-300"
             />
           )}
 
           {!prefill && (
-            <label className="flex items-start gap-2 text-xs text-gray-600">
+            <label className="flex items-start gap-2 text-xs text-gray-300">
               <input
                 type="checkbox"
                 name="marketingConsent"
-                className="mt-0.5 h-4 w-4 rounded border-gray-300"
+                className="mt-0.5 h-4 w-4 rounded border-white/15"
               />
               <span>
                 Send me offers and news from {garageName}. You can opt out anytime — booking
@@ -545,7 +544,7 @@ export function BookingWidgetForm({
             </label>
           )}
 
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-400">
             By submitting, you agree to our{" "}
             <a
               href={privacyPolicyUrl || "/privacy"}
@@ -560,7 +559,7 @@ export function BookingWidgetForm({
 
           {/* Server rejections (e.g. a slot taken in a race) land here, right
               by the grid, instead of a paragraph-long scolding. */}
-          {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+          {error && <p className="text-sm font-medium text-red-400">{error}</p>}
 
           {/* The CTA always repeats the choice — never a generic "Request
               appointment"; disabled until a slot is picked. */}
@@ -587,14 +586,14 @@ export function BookingWidgetForm({
           <button
             type="button"
             onClick={() => setStep(1)}
-            className="self-start text-xs text-gray-500 underline hover:text-gray-700"
+            className="self-start text-xs text-gray-400 underline hover:text-white"
           >
             ← Back
           </button>
         </div>
       </div>
 
-      <p className="text-center text-xs text-gray-500">
+      <p className="text-center text-xs text-gray-400">
         Powered by <span className="font-medium">AI Garage</span>
       </p>
     </form>

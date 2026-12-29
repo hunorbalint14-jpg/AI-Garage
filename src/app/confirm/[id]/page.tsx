@@ -12,8 +12,8 @@ type OrgBrand = { name: string; primary_color: string | null; logo_url: string |
 
 function Shell({ accent, children }: { accent: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+    <div className="dark min-h-screen bg-[#0b0d11] text-white flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8">
         <div className="mb-6 h-1 w-12 rounded-full" style={{ backgroundColor: accent }} />
         {children}
       </div>
@@ -35,8 +35,8 @@ export default async function ConfirmBookingPage({
   if (!verify.ok) {
     return (
       <Shell accent="#22c55e">
-        <h1 className="text-lg font-semibold text-gray-900">Link unavailable</h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <h1 className="text-lg font-semibold text-white">Link unavailable</h1>
+        <p className="mt-2 text-sm text-gray-300">
           This confirmation link is invalid, or the booking has already taken place or changed.
           If you need to check your appointment, please contact the garage directly.
         </p>
@@ -87,28 +87,28 @@ export default async function ConfirmBookingPage({
             {garageName.charAt(0)}
           </div>
         )}
-        <span className="text-sm font-medium text-gray-700">{garageName}</span>
+        <span className="text-sm font-medium text-gray-300">{garageName}</span>
       </div>
 
-      <h1 className="text-lg font-semibold text-gray-900">Your upcoming booking</h1>
+      <h1 className="text-lg font-semibold text-white">Your upcoming booking</h1>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between gap-4">
-          <dt className="text-gray-500">When</dt>
-          <dd className="text-right font-medium text-gray-900">{when}</dd>
+          <dt className="text-gray-400">When</dt>
+          <dd className="text-right font-medium text-white">{when}</dd>
         </div>
         {booking.visit_postcode && (
           <div className="flex justify-between gap-4">
-            <dt className="shrink-0 text-gray-500">We&apos;ll come to</dt>
-            <dd className="text-right font-medium text-gray-900">{visitAddressLine(booking)}</dd>
+            <dt className="shrink-0 text-gray-400">We&apos;ll come to</dt>
+            <dd className="text-right font-medium text-white">{visitAddressLine(booking)}</dd>
           </div>
         )}
         {vehicle && (
           <div className="flex justify-between gap-4">
-            <dt className="text-gray-500">Vehicle</dt>
-            <dd className="text-right font-medium text-gray-900">
+            <dt className="text-gray-400">Vehicle</dt>
+            <dd className="text-right font-medium text-white">
               {vehicle.registration}
               {(vehicle.make || vehicle.model) && (
-                <span className="block text-xs font-normal text-gray-500">
+                <span className="block text-xs font-normal text-gray-400">
                   {[vehicle.make, vehicle.model].filter(Boolean).join(" ")}
                 </span>
               )}
@@ -116,8 +116,8 @@ export default async function ConfirmBookingPage({
           </div>
         )}
         <div className="flex justify-between gap-4">
-          <dt className="text-gray-500">Type</dt>
-          <dd className="text-right font-medium text-gray-900">
+          <dt className="text-gray-400">Type</dt>
+          <dd className="text-right font-medium text-white">
             {booking.type === "mot" ? "MOT" : booking.type.charAt(0).toUpperCase() + booking.type.slice(1)}
           </dd>
         </div>

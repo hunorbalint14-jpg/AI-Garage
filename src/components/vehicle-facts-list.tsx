@@ -60,12 +60,12 @@ export function VehicleFactsList({
         {rows.map((r) => (
           <div key={r.label} className="flex flex-col sm:flex-row sm:gap-3">
             <dt className="shrink-0 opacity-70 sm:w-48">{r.label}</dt>
-            <dd className={r.warn ? "font-semibold text-red-600" : ""}>{r.value}</dd>
+            <dd className={r.warn ? "font-semibold text-red-400 print:text-red-600" : ""}>{r.value}</dd>
           </div>
         ))}
       </dl>
       {mot && mot.tests.length > 0 && (
-        <ul className="flex flex-col gap-3 border-t pt-3">
+        <ul className="flex flex-col gap-3 border-t border-current/15 pt-3">
           {mot.tests.map((t, i) => (
             <li key={`${t.date}-${i}`} className="break-inside-avoid">
               <p>
