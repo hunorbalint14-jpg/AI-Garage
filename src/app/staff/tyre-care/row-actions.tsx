@@ -39,7 +39,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
         <Button variant="outline" size="sm" onClick={() => run(() => reopenTyreRecommendation(id))} loading={busy}>
           Reopen
         </Button>
-        {error && <p className="text-xs text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       </div>
     );
   }
@@ -76,7 +76,7 @@ export function TyreCareRowActions({ id, status }: { id: string; status: string 
           Dismiss
         </Button>
       )}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

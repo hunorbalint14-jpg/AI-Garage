@@ -81,7 +81,7 @@ export function PlansManager({ plans, services }: { plans: PlanRow[]; services: 
         )}
       </div>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       {plans.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">

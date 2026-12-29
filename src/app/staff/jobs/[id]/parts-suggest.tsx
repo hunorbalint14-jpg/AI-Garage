@@ -55,7 +55,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
           <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Suggest parts (AI)
         </Button>
         <span className="text-xs text-muted-foreground">From the job description &amp; vehicle — priced from your catalogue.</span>
-        {error && <span className="text-xs text-ws-red">{error}</span>}
+        {error && <span role="alert" className="text-xs text-ws-red">{error}</span>}
       </div>
 
       {parts && parts.length > 0 && (

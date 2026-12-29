@@ -96,7 +96,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               For MOT, service, road tax and booking reminders. If the one you pick can&apos;t be used, we try another.
             </p>
           </div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
           <Button type="submit" loading={pending} className="self-start">
             Save changes
           </Button>

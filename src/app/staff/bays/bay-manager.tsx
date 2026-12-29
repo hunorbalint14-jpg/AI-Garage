@@ -98,7 +98,7 @@ export function BayManager({ bays }: { bays: Bay[] }) {
             />
           </div>
         </div>
-        {error && <p className="text-sm text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         <div>
           <Button type="submit" size="sm" loading={pending}>
             Add bay

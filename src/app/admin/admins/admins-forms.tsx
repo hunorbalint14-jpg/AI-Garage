@@ -35,7 +35,7 @@ export function InviteForm() {
         placeholder="operator@example.com"
         className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-white/30 focus:outline-none"
       />
-      {msg && <p className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role="alert" className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
       <button
         type="submit"
         disabled={pending}
@@ -77,7 +77,7 @@ export function SetPasswordForm() {
         placeholder="New password"
         className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-white/30 focus:outline-none"
       />
-      {msg && <p className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role="alert" className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
       <button
         type="submit"
         disabled={pending}

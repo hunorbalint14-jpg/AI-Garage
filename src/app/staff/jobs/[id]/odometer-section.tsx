@@ -89,7 +89,7 @@ export function OdometerSection({
           No odometer recorded for this visit yet — grab it while the car is in the bay.
         </p>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

@@ -376,7 +376,7 @@ export function BookingWidgetForm({
                 )}
               </div>
             )}
-            {lookupError && <p className="text-sm text-gray-300">{lookupError}</p>}
+            {lookupError && <p role="alert" className="text-sm text-gray-300">{lookupError}</p>}
             </div>
             {!forBuyer && services.some((s) => s.pre_purchase) && (
               <p className="text-xs text-gray-400">Buying a car and want it checked first? Enter that car&apos;s registration.</p>

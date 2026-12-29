@@ -59,7 +59,7 @@ export function GoLiveButton({
       {!canGoLive && (
         <p className="text-xs text-muted-foreground">Only the account owner can take a branch live.</p>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

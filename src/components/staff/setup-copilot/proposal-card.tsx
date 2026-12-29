@@ -116,7 +116,7 @@ export function ProposalCardView({
           </div>
         ))}
       </dl>
-      {p.error && <p className="mt-2 text-xs text-red-400">Couldn&apos;t save automatically: {p.error}</p>}
+      {p.error && <p role="alert" className="mt-2 text-xs text-red-400">Couldn&apos;t save automatically: {p.error}</p>}
       <div className="mt-3 flex gap-2">
         {p.status === "pending" && (
           <>
@@ -230,7 +230,7 @@ function PriceListCard({
           </li>
         ))}
       </ul>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
       <div className="mt-3 flex gap-2">
         <button
           type="button"
@@ -419,7 +419,7 @@ function InvitesCard({
                 ) : (
                   <span className="text-xs text-ws-text-2">{d.status === "sent" ? "Invite sent" : d.status === "skipped" ? "Skipped" : "Not sent"}</span>
                 )}
-                {d.error && <span className="text-xs text-red-400">{d.error}</span>}
+                {d.error && <span role="alert" className="text-xs text-red-400">{d.error}</span>}
               </div>
             </li>
           );

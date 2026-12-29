@@ -39,7 +39,7 @@ export function StartBenefitsNowButton({ subscriptionId }: { subscriptionId: str
       >
         {pending ? "Starting…" : "Start benefits now"}
       </button>
-      {error && <p className="mt-1 text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

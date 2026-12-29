@@ -108,7 +108,7 @@ export default async function AutomationsPage() {
         </div>
       )}
 
-      {error && <p className="text-sm text-ws-red">Failed to load: {error.message}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">Failed to load: {error.message}</p>}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">

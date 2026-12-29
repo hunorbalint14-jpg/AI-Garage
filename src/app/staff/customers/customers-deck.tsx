@@ -222,7 +222,7 @@ export function CustomersDeck({
         </div>
       </div>
 
-      {error && <p className="text-sm text-ws-red">Failed to load: {error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">Failed to load: {error}</p>}
 
       {/* AI segments */}
       <div className={`${CARD_CLASS} px-4 py-3`}>

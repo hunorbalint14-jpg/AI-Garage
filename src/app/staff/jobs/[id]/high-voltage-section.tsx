@@ -70,7 +70,7 @@ export function HighVoltageSection({
           EV readiness.
         </p>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

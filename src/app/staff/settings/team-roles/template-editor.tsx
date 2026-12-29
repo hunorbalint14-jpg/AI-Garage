@@ -135,7 +135,7 @@ export function TemplateEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       {success && <p className="text-sm text-ws-green">{success}</p>}
 
       <section className="flex flex-col gap-3">

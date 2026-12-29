@@ -257,7 +257,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
             {!canSend && missing.length > 0 && (emailText.trim() || smsText.trim()) && (
               <span className="text-sm text-muted-foreground">To send: {missing.join("; ")}.</span>
             )}
-            {error && <span className="text-sm text-ws-red">{error}</span>}
+            {error && <span role="alert" className="text-sm text-ws-red">{error}</span>}
           </div>
         </>
       )}

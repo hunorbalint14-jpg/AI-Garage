@@ -69,7 +69,7 @@ export function OrgSlugEditor({
             {pending && <AigSpinner />}
             Save
           </button>
-          {msg && <span className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
+          {msg && <span role="alert" className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
         </div>
       </form>
 

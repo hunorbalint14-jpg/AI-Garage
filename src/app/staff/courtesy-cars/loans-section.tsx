@@ -431,7 +431,7 @@ export function LoansSection({
                         )}
                       </label>
 
-                      {error && <p className="text-xs text-ws-red">{error}</p>}
+                      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
 
                       <div className="flex items-center gap-2">
                         <Button type="submit" variant="outline" size="sm" disabled={pending}>

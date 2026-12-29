@@ -93,7 +93,7 @@ export function FirstRunForm({
           {saved && <span className="text-xs text-ws-green">Saved</span>}
         </div>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

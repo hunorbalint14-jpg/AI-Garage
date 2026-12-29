@@ -200,7 +200,7 @@ export function AuthorisePanel({
         </p>
       )}
       {notice && <p className="text-xs text-ws-green">{notice}</p>}
-      {error && !open && <p className="text-xs text-ws-red">{error}</p>}
+      {error && !open && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       {items.length === 0 && !auth && (
         <p className="text-xs text-muted-foreground">Add the estimate items first — authorisation covers an itemised estimate.</p>
       )}
@@ -269,7 +269,7 @@ export function AuthorisePanel({
               />
             </div>
 
-            {error && <p className="text-sm text-ws-red">{error}</p>}
+            {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>

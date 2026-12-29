@@ -31,7 +31,7 @@ export function PayBalanceButton({ amountLabel, accent }: { amountLabel: string;
         {pending ? "Opening secure payment…" : `Pay ${amountLabel} by card`}
       </button>
       <span className="text-xs text-gray-400">Secure card payment via Stripe · spreads across your oldest invoices first</span>
-      {error && <span className="text-xs text-red-400">{error}</span>}
+      {error && <span role="alert" className="text-xs text-red-400">{error}</span>}
     </div>
   );
 }

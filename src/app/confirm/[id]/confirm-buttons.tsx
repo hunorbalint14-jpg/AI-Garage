@@ -76,7 +76,7 @@ export function ConfirmButtons({
 
   return (
     <div className="mt-6 flex flex-col gap-2">
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <button
         onClick={handleConfirm}
         disabled={pending}

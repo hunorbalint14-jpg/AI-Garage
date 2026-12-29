@@ -164,7 +164,7 @@ export function BusinessHoursForm({
             </Button>
           </div>
         )}
-        {error && <p className="text-sm text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         {saved && <p className="text-sm text-ws-green">Saved.</p>}
       </form>
     </section>

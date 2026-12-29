@@ -398,7 +398,7 @@ export function QuoteBuilder({
             <Button type="button" variant="outline" size="sm" onClick={addItem} disabled={pending} className="self-start">
               <Plus className="mr-1 h-4 w-4" /> Add item
             </Button>
-            {aiError && <p className="text-sm text-ws-red">{aiError}</p>}
+            {aiError && <p role="alert" className="text-sm text-ws-red">{aiError}</p>}
           </div>
 
           <div className="rounded-md border bg-muted/20 p-3 text-sm">
@@ -417,7 +417,7 @@ export function QuoteBuilder({
               Save draft
             </Button>
           </div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         </div>
       )}
 
@@ -442,7 +442,7 @@ export function QuoteBuilder({
           <p className="text-sm text-ws-green dark:text-green-400 flex items-center gap-2">
             <Check className="h-4 w-4" /> {error ? "Quote created." : "Quote sent — customer notified via email + SMS."}
           </p>
-          {error && <p className="text-sm text-ws-amber">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-amber">{error}</p>}
           {customerUrl && (
             <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
               <span className="text-xs text-muted-foreground shrink-0">Customer link:</span>

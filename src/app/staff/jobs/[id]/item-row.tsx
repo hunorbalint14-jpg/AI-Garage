@@ -107,7 +107,7 @@ export function ItemRow({
       <td className="col-start-4 row-start-1 text-right tabular-nums font-medium sm:px-4 sm:py-2">
         {fmt(total)}
         {saved && <span className="ml-1 text-xs text-ws-green">✓</span>}
-        {error && <div className="text-xs text-ws-red">{error}</div>}
+        {error && <div role="alert" className="text-xs text-ws-red">{error}</div>}
       </td>
       <td className="col-start-4 row-start-2 text-right sm:px-4 sm:py-2">
         <button

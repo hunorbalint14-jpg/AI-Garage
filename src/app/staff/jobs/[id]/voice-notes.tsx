@@ -292,7 +292,7 @@ export function VoiceNotes({ jobId }: { jobId: string }) {
       )}
 
       {error && (
-        <div className="mt-3 flex flex-col gap-2">
+        <div role="alert" className="mt-3 flex flex-col gap-2">
           <p className="text-sm text-ws-red">{error}</p>
           {phase === "error" && (
             <Button variant="outline" onClick={reset} className="self-start">

@@ -136,7 +136,7 @@ export function JobTimeTracking({
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-ws-red">{error}</p>}
 
       {entries.length > 0 && (
         <ul className="mt-4 flex flex-col gap-1 border-t pt-3 text-sm">

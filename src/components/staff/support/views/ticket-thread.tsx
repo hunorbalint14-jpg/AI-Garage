@@ -141,7 +141,7 @@ export function TicketThread({
               <Send className="h-[15px] w-[15px]" />
             </button>
           </div>
-          {error && <p className="mb-0 mt-1.5 text-xs text-ws-red">{error}</p>}
+          {error && <p role="alert" className="mb-0 mt-1.5 text-xs text-ws-red">{error}</p>}
         </div>
       )}
     </>

@@ -411,7 +411,7 @@ export function QuoteBuilder({
             </p>
           </div>
         )}
-        {aiError && <p className="text-sm text-ws-red">{aiError}</p>}
+        {aiError && <p role="alert" className="text-sm text-ws-red">{aiError}</p>}
       </div>
 
       {/* Title + message */}
@@ -632,7 +632,7 @@ export function QuoteBuilder({
         </Button>
       </div>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

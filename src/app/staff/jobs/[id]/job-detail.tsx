@@ -653,7 +653,7 @@ export function JobDetail({
               </p>
             )}
             <input type="hidden" name="labourSource" value={labourFrom ?? ""} />
-            {labourError && <p className="text-xs text-ws-red">{labourError}</p>}
+            {labourError && <p role="alert" className="text-xs text-ws-red">{labourError}</p>}
             {labourTimes && (
               <LabourTimeOptions
                 times={labourTimes}
@@ -701,7 +701,7 @@ export function JobDetail({
           )}
         </div>
         {reviewSuccess && <p className="text-sm text-ws-green">{reviewSuccess}</p>}
-        {error && <p className="text-sm text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       </div>
     </div>
   );

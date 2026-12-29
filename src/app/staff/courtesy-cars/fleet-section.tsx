@@ -618,7 +618,7 @@ export function FleetSection({
           </div>
         </div>
 
-        {error && <p className="mt-3 text-xs text-ws-red">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-xs text-ws-red">{error}</p>}
 
         {manageOpen && (
           <div className="mt-3 flex flex-col gap-3 rounded-[10px] border border-ws-border bg-ws-page p-3">
@@ -652,7 +652,7 @@ export function FleetSection({
                   </Button>
                 </div>
                 {lookupHint && <span className="mt-1 block text-xs text-ws-green">{lookupHint}</span>}
-                {lookupError && <span className="mt-1 block text-xs text-ws-red">{lookupError}</span>}
+                {lookupError && <span role="alert" className="mt-1 block text-xs text-ws-red">{lookupError}</span>}
               </label>
               <label className="text-xs text-ws-text-2">
                 Make
@@ -1077,7 +1077,7 @@ export function FleetSection({
               </div>
 
               <div className="flex flex-col gap-2 border-t border-ws-border px-5 py-3.5">
-                {wizError && <p className="text-xs text-ws-red">{wizError}</p>}
+                {wizError && <p role="alert" className="text-xs text-ws-red">{wizError}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-xs text-ws-text-3">
                     {(wizCar?.registration ?? "PICK A CAR") +

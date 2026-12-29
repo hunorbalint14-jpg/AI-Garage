@@ -326,7 +326,7 @@ export function ReviseForm({
         </div>
       </div>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       <div className="flex gap-2">
         <Button type="submit" loading={pending}>

@@ -276,7 +276,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
                         minute: "2-digit",
                       })}
                     </span>
-                    {f.error && <span className="break-words">{f.error}</span>}
+                    {f.error && <span role="alert" className="break-words">{f.error}</span>}
                   </li>
                 ))}
               </ul>
