@@ -64,12 +64,12 @@ export function TicketThread({
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <button
           onClick={onBack}
-          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
         >
           ← ALL TICKETS
         </button>
         <div>
-          <div className="text-sm font-semibold text-[#e6e8eb]">{ticket.subject}</div>
+          <div className="text-sm font-semibold text-ws-text">{ticket.subject}</div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(ticket.id)}</span>
             <StatusPill status={ticket.status} />
@@ -97,7 +97,7 @@ export function TicketThread({
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span
                   className="text-xs font-semibold"
-                  style={{ color: fromPlatform ? "#e6e8eb" : "#9aa1ad" }}
+                  style={{ color: fromPlatform ? "var(--color-ws-text)" : "var(--color-ws-text-2)" }}
                 >
                   {fromPlatform ? "AI Garage Support" : m.author_name ?? "Team member"}
                 </span>
@@ -129,7 +129,7 @@ export function TicketThread({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendReply()}
               placeholder="Reply to the team…"
-              className="flex-1 rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-[#e6e8eb] outline-none placeholder:text-ws-text-3 sm:text-sm"
+              className="flex-1 rounded-lg border border-ws-border bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-ws-text outline-none placeholder:text-ws-text-3 sm:text-sm"
             />
             <button
               onClick={sendReply}

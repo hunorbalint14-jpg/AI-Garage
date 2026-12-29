@@ -23,7 +23,7 @@ export function WeeklyChart({
             </span>
           )}
           <div
-            className={`w-full rounded-[2px] ${day.isToday ? "bg-[#f4d35e]" : day.isFuture ? "bg-muted" : "bg-border"}`}
+            className={`w-full rounded-[2px] ${day.isToday ? "bg-ws-plate" : day.isFuture ? "bg-muted" : "bg-border"}`}
             style={{ height: Math.max((day.revenue / maxRev) * chartH, day.revenue > 0 ? 4 : 2) }}
           />
           <span className={day.isToday ? "font-semibold text-foreground" : ""}>{day.label}</span>

@@ -25,7 +25,7 @@ export async function StreamedNotificationsBell({
 export function NotificationsBellFallback() {
   return (
     <div
-      className="grid h-10 w-10 place-items-center rounded-full border border-[#2a2f37] bg-[#15181d] text-[#e6e8eb]"
+      className="grid h-10 w-10 place-items-center rounded-full border border-ws-border bg-ws-card text-ws-text"
       aria-hidden="true"
     >
       <Bell className="h-4 w-4 opacity-50" />

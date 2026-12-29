@@ -786,7 +786,7 @@ export function FleetSection({
                   <div
                     className="relative h-[34px] overflow-hidden rounded-[6px] bg-[#101317]"
                     style={{
-                      backgroundImage: "linear-gradient(90deg,#1c2026 1px,transparent 1px)",
+                      backgroundImage: "linear-gradient(90deg,var(--color-ws-hover) 1px,transparent 1px)",
                       backgroundSize: "calc(100%/7) 100%",
                     }}
                   >

@@ -22,7 +22,7 @@ export function StaffLoginForm({
   const pending = pendingAction !== null;
   const [error, setError] = useState<string | null>(initialError);
 
-  const btnColor = accentColor ?? "#6366f1";
+  const btnColor = accentColor ?? "#6265f1";
 
   async function handlePasskey() {
     setError(null);

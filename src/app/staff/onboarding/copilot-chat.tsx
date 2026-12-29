@@ -181,7 +181,7 @@ export function CopilotChat({
   const byId = new Map(proposals.map((p) => [p.id, p]));
 
   return (
-    <div className="min-h-screen bg-[#0e1014] text-[#e6e8eb] dark">
+    <div className="min-h-screen bg-ws-page text-ws-text dark">
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-10">
         <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-[0.04em] text-ws-text-3">
           <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
@@ -191,19 +191,19 @@ export function CopilotChat({
           {onboarded ? "Edit your AI setup" : <>Let&apos;s set up {branch?.name ?? orgName}</>}
         </h1>
         {branch ? (
-          <p className="mt-1.5 text-sm text-[#9aa1ad]">
+          <p className="mt-1.5 text-sm text-ws-text-2">
             A few questions about this branch only. Your other branches don&apos;t change, and automatic messages to its
             customers stay off until you go live there.{" "}
-            <a href="/staff/settings?tab=booking" className="underline hover:text-[#e6e8eb]">
+            <a href="/staff/settings?tab=booking" className="underline hover:text-ws-text">
               Use Settings instead
             </a>
             {" · "}
-            <a href="/staff" className="underline hover:text-[#e6e8eb]">
+            <a href="/staff" className="underline hover:text-ws-text">
               Finish later
             </a>
           </p>
         ) : (
-          <p className="mt-1.5 text-sm text-[#9aa1ad]">
+          <p className="mt-1.5 text-sm text-ws-text-2">
             {view === "answers" ? (
               <>
                 These answers make messages written by AI sound like you and only offer what you actually do.
@@ -217,11 +217,11 @@ export function CopilotChat({
               </>
             )}{" "}
             {onboarded ? (
-              <a href="/staff/settings" className="underline hover:text-[#e6e8eb]">
+              <a href="/staff/settings" className="underline hover:text-ws-text">
                 Back to Settings
               </a>
             ) : chatAvailable ? (
-              <button type="button" onClick={skip} disabled={cardPending} className="underline hover:text-[#e6e8eb]">
+              <button type="button" onClick={skip} disabled={cardPending} className="underline hover:text-ws-text">
                 Skip to dashboard
               </button>
             ) : null}
@@ -239,7 +239,7 @@ export function CopilotChat({
                 onClick={() => setView(v)}
                 className={
                   "rounded-full border px-3 py-1.5 text-sm disabled:opacity-50 " +
-                  (view === v ? "border-white/70 bg-white/[0.14] text-white" : "border-white/15 text-[#e6e8eb] hover:border-white/40")
+                  (view === v ? "border-white/70 bg-white/[0.14] text-white" : "border-white/15 text-ws-text hover:border-white/40")
                 }
               >
                 {v === "chat" ? "Guided chat" : "Your answers"}
@@ -341,7 +341,7 @@ export function CopilotChat({
             Go to your dashboard
           </button>
         ) : (
-          <form onSubmit={submit} className="sticky bottom-0 mt-5 flex gap-2 bg-[#0e1014] py-2">
+          <form onSubmit={submit} className="sticky bottom-0 mt-5 flex gap-2 bg-ws-page py-2">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -390,7 +390,7 @@ function QuestionView({
 
   return (
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
-      <p className="text-sm font-semibold text-[#e6e8eb]">{q.prompt}</p>
+      <p className="text-sm font-semibold text-ws-text">{q.prompt}</p>
       {open && (
         <>
           <div className="mt-3 flex flex-wrap gap-2" role={q.mode === "multi" ? "group" : "radiogroup"} aria-label={q.prompt}>
@@ -409,7 +409,7 @@ function QuestionView({
                   style={
                     on
                       ? { backgroundColor: "rgba(255,255,255,0.14)", borderColor: "rgba(255,255,255,0.7)", color: "#fff" }
-                      : { borderColor: "rgba(255,255,255,0.15)", color: "#e6e8eb" }
+                      : { borderColor: "rgba(255,255,255,0.15)", color: "var(--color-ws-text)" }
                   }
                 >
                   {on && <Check className="-ml-0.5 mr-1 inline h-3.5 w-3.5" />}
@@ -431,7 +431,7 @@ function QuestionView({
           )}
         </>
       )}
-      {open && q.help && <p className="mt-3 text-xs leading-relaxed text-[#9aa1ad]">{q.help}</p>}
+      {open && q.help && <p className="mt-3 text-xs leading-relaxed text-ws-text-2">{q.help}</p>}
     </div>
   );
 }

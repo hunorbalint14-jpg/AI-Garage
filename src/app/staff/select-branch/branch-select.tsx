@@ -40,7 +40,7 @@ export function BranchSelect({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0e1014] px-4 py-10 text-[#e6e8eb] dark">
+    <div className="flex min-h-screen items-center justify-center bg-ws-page px-4 py-10 text-ws-text dark">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-3">
           {logoUrl ? (
@@ -62,7 +62,7 @@ export function BranchSelect({
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight">Choose a branch</h1>
-        <p className="mt-1.5 text-sm text-[#9aa1ad]">
+        <p className="mt-1.5 text-sm text-ws-text-2">
           You have access to {branches.length} branches. Pick which one to work in — you can switch
           anytime from the menu.
         </p>

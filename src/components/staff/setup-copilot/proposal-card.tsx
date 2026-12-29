@@ -108,10 +108,10 @@ export function ProposalCardView({
       <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-sm">
         {p.card.lines.map((l) => (
           <div key={l.label} className="contents">
-            <dt className="text-[#9aa1ad]">{l.label}</dt>
-            <dd className="text-[#e6e8eb]">
+            <dt className="text-ws-text-2">{l.label}</dt>
+            <dd className="text-ws-text">
               {l.value}
-              {l.was !== undefined && <span className="block text-xs text-[#9aa1ad]">was {l.was}</span>}
+              {l.was !== undefined && <span className="block text-xs text-ws-text-2">was {l.was}</span>}
             </dd>
           </div>
         ))}
@@ -129,7 +129,7 @@ export function ProposalCardView({
           </>
         )}
         {p.status === "applied" && !UNDOABLE_KINDS.has(p.kind) && (
-          <p className="text-xs text-[#9aa1ad]">
+          <p className="text-xs text-ws-text-2">
             {onSetUpBranch
               ? "Added. It stays prelive until you press Go live for it."
               : "Once this setup is done, set up each new branch from Settings > Locations."}
@@ -195,7 +195,7 @@ function PriceListCard({
         <span className="text-sm font-semibold">{title}</span>
         <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">Add prices and apply</span>
       </div>
-      <p className="mb-3 text-xs text-[#9aa1ad]">
+      <p className="mb-3 text-xs text-ws-text-2">
         Type what you charge{pricesIncludeVat === null ? "" : pricesIncludeVat ? ", including VAT" : ", before VAT"}. Leave a
         price blank for work you quote per job. You can change times and prices later on the Services page.
       </p>
@@ -210,11 +210,11 @@ function PriceListCard({
                 disabled={disabled}
                 className="h-3.5 w-3.5 accent-white"
               />
-              <span className="truncate text-[#e6e8eb]">{it.name}</span>
+              <span className="truncate text-ws-text">{it.name}</span>
               <span className="shrink-0 text-xs text-ws-text-3">{formatDuration(it.durationMinutes)}</span>
             </label>
             <div className="flex items-center gap-1">
-              <span className="text-sm text-[#9aa1ad]">£</span>
+              <span className="text-sm text-ws-text-2">£</span>
               <input
                 inputMode="decimal"
                 value={rows[i].price}
@@ -306,7 +306,7 @@ function HandoffCard({
           aria-label="Logo file"
           disabled={disabled}
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mt-3 block w-full text-xs text-[#9aa1ad] file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-transparent file:px-2.5 file:py-1 file:text-xs file:text-[#e6e8eb]"
+          className="mt-3 block w-full text-xs text-ws-text-2 file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-transparent file:px-2.5 file:py-1 file:text-xs file:text-ws-text"
         />
       )}
       {pending && (
@@ -363,7 +363,7 @@ function InvitesCard({
   return (
     <div className={cardBox}>
       <CardHeader title={title} tag={status === "applied" ? "Done" : status === "dismissed" ? "Dismissed" : "Send each one"} />
-      <p className="mb-3 text-xs text-[#9aa1ad]">Nothing is emailed until you press Send. Each person gets a link to set their own password.</p>
+      <p className="mb-3 text-xs text-ws-text-2">Nothing is emailed until you press Send. Each person gets a link to set their own password.</p>
       <ul className="flex flex-col gap-3">
         {invites.map((d, i) => {
           const editable = open && d.status === "draft";
@@ -417,7 +417,7 @@ function InvitesCard({
                     </button>
                   </>
                 ) : (
-                  <span className="text-xs text-[#9aa1ad]">{d.status === "sent" ? "Invite sent" : d.status === "skipped" ? "Skipped" : "Not sent"}</span>
+                  <span className="text-xs text-ws-text-2">{d.status === "sent" ? "Invite sent" : d.status === "skipped" ? "Skipped" : "Not sent"}</span>
                 )}
                 {d.error && <span className="text-xs text-red-400">{d.error}</span>}
               </div>

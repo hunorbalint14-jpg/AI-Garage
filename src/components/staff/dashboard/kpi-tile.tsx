@@ -20,7 +20,7 @@ export function KpiTile({
       <div className="mt-1.5 text-[26px] font-semibold tracking-[-0.01em] text-foreground tabular-nums">
         {value}
       </div>
-      <div className={`mt-0.5 text-xs ${alert ? "text-[#ff5b5b]" : "text-muted-foreground"}`}>{note}</div>
+      <div className={`mt-0.5 text-xs ${alert ? "text-ws-red" : "text-muted-foreground"}`}>{note}</div>
     </Link>
   );
 }

@@ -47,9 +47,9 @@ export function UserMenu({
   return (
     <div ref={ref} className="relative">
       {open && (
-        <div className="absolute bottom-0 left-full z-50 ml-2 w-56 rounded-lg border border-[#2a2f37] bg-[#15181d] p-1 shadow-xl">
+        <div className="absolute bottom-0 left-full z-50 ml-2 w-56 rounded-lg border border-ws-border bg-ws-card p-1 shadow-xl">
           <div className="px-3 py-2">
-            <p className="truncate text-sm font-semibold text-[#e6e8eb]" title={name}>
+            <p className="truncate text-sm font-semibold text-ws-text" title={name}>
               {name}
             </p>
             {email && (
@@ -58,18 +58,18 @@ export function UserMenu({
               </p>
             )}
           </div>
-          <div className="my-1 h-px bg-[#2a2f37]" />
+          <div className="my-1 h-px bg-ws-border" />
           {MENU_ITEMS.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded px-3 py-2 text-sm text-[#9aa1ad] transition-colors hover:bg-white/[0.04] hover:text-[#e6e8eb]"
+              className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ws-text-2 transition-colors hover:bg-white/[0.04] hover:text-ws-text"
             >
               <Icon className="h-4 w-4" /> {label}
             </Link>
           ))}
-          <div className="my-1 h-px bg-[#2a2f37]" />
+          <div className="my-1 h-px bg-ws-border" />
           <div className="px-1 pb-1 pt-0.5">
             <SignOutButton dark />
           </div>
@@ -83,7 +83,7 @@ export function UserMenu({
         aria-label="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
-        style={{ background: `${brandColor}22`, color: "#e6e8eb" }}
+        style={{ background: `${brandColor}22`, color: "var(--color-ws-text)" }}
         className="mb-1 grid h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 place-items-center rounded-full text-xs font-bold transition-shadow hover:ring-2 hover:ring-white/10"
       >
         {initials}

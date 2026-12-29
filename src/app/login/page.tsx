@@ -15,7 +15,7 @@ export default async function CustomerLoginPage({ searchParams }: Props) {
   const linkError = loginLinkError((await searchParams).error, "Ask for a new link and open the newest email.");
   const tenant = await getCurrentTenant();
   const orgName = tenant?.organization.name ?? "AI Garage";
-  const primaryColor = tenant?.organization.primary_color ?? "#6366f1";
+  const primaryColor = tenant?.organization.primary_color ?? "#6265f1";
   const logoUrl = tenant?.organization.logo_url ?? null;
 
   return (

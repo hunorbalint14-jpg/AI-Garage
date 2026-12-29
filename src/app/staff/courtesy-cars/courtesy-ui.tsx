@@ -41,7 +41,7 @@ export const FUEL_LABELS = ["Empty", "1/8", "1/4", "3/8", "1/2", "5/8", "3/4", "
 /** Segmented-control glyphs for the same 0–8 eighths scale. */
 export const FUEL_SHORT = ["E", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞", "F"];
 
-export const DEFAULT_BRAND = "#6366f1";
+export const DEFAULT_BRAND = "#6265f1";
 
 export function fuelLabel(v: number | null): string {
   return v == null ? "—" : (FUEL_LABELS[v] ?? String(v));

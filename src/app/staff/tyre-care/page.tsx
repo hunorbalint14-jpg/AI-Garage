@@ -218,7 +218,7 @@ export default async function TyreCarePage({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-bold">
             Tyre care
-            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle text-xs tracking-[0.04em] text-[#ffb020]">
+            <span className="ml-2 rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px align-middle text-xs tracking-[0.04em] text-ws-amber">
               BETA
             </span>
           </h1>
