@@ -61,7 +61,7 @@ export default async function BookingCancelledPage({
           {canRetry && (
             <a
               href={`${tenantOrigin(orgSlug!)}/book/${b!.id}/pay`}
-              className="inline-block rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-500 transition-colors"
+              className="inline-block rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-green-400 transition-colors"
             >
               Complete payment →
             </a>
@@ -71,7 +71,7 @@ export default async function BookingCancelledPage({
             className={
               canRetry
                 ? "text-xs text-gray-400 underline hover:text-white"
-                : "inline-block rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-500 transition-colors"
+                : "inline-block rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-green-400 transition-colors"
             }
           >
             Back to booking

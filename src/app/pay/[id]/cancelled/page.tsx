@@ -28,7 +28,7 @@ export default async function PayCancelledPage({
         </p>
         <Link
           href={`/pay/${id}`}
-          className="mt-6 inline-block rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-500 transition-colors"
+          className="mt-6 inline-block rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-green-400 transition-colors"
         >
           Try again
         </Link>

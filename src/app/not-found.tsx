@@ -20,7 +20,7 @@ export default function NotFound() {
         <div className="mt-6 flex justify-center gap-4 text-sm">
           <a
             href="/dashboard"
-            className="rounded-lg bg-green-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-green-500"
+            className="rounded-lg bg-green-500 px-5 py-2.5 font-semibold text-black transition-colors hover:bg-green-400"
           >
             Customer portal
           </a>

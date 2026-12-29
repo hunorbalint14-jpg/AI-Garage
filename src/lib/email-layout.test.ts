@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { renderEmail, emailDetails, emailButton, paragraphsToHtml } from "./email-layout";
+import { ACCENT_DEFAULT, renderEmail, emailDetails, emailButton, paragraphsToHtml } from "./email-layout";
 
 const base = { brandName: "Smith Motors", bodyHtml: "<p>hi</p>", publicOrigin: "https://ai-garage.co.uk" };
 
@@ -59,7 +59,8 @@ describe("emailButton", () => {
     const dark = emailButton({ url: "u", label: "Go" }, "#0b0d11");
     expect(dark).toContain("#ffffff"); // white text on a dark accent
     const light = emailButton({ url: "u", label: "Go" }, "#e6e8eb");
-    expect(light).toContain("#0b0d11"); // dark text on a light accent
+    expect(light).toContain("color:#0e1014"); // dark text on a light accent
+    expect(emailButton({ url: "u", label: "Go" }, ACCENT_DEFAULT)).toContain("color:#0e1014"); // white is too faint on our green
   });
 });
 

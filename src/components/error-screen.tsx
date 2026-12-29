@@ -38,7 +38,7 @@ export function ErrorScreen({
       <button
         type="button"
         onClick={retry}
-        className="mt-6 inline-block rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-500"
+        className="mt-6 inline-block rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-green-400"
       >
         Try again
       </button>
