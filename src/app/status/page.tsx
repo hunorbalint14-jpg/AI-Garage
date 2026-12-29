@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -130,23 +131,27 @@ export default async function StatusPage() {
 
   return (
     <div className="min-h-screen bg-[#0f1115] text-[#e6e8eb]">
-      <div className="mx-auto max-w-[760px] px-6 pb-20 pt-12">
-        <div className="mb-9 flex items-center gap-3">
-          <div className="text-[17px] font-bold leading-tight">
-            AI Garage
-            <span className="block text-[11px] font-medium text-[#9aa1ad]">System status</span>
-          </div>
+      <main className="mx-auto max-w-[760px] px-6 pb-20 pt-8 sm:pt-12">
+        <div className="mb-8 flex items-center justify-between">
+          <Link href="/">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-8 w-auto" />
+          </Link>
+          <Link href="/" className="py-2 text-sm text-[#c7ccd4] hover:text-white">
+            Home page
+          </Link>
         </div>
+        <h1 className="mb-6 text-3xl font-bold tracking-tight">System status</h1>
 
         <div className={`mb-8 flex items-center gap-4 rounded-2xl border bg-gradient-to-r to-[#15181d] px-5 py-5 ${overall.border} ${overall.from}`}>
-          <div className={`grid h-9 w-9 place-items-center rounded-full text-lg ${overall.color}`}>{overall.icon}</div>
+          <div className={`grid h-9 w-9 place-items-center rounded-full text-lg ${overall.color}`} aria-hidden>{overall.icon}</div>
           <div>
             <div className="text-lg font-semibold">{overall.title}</div>
             <div className="mt-0.5 text-sm text-[#9aa1ad]">{overall.sub}</div>
           </div>
         </div>
 
-        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">Active incidents</h2>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9aa1ad]">Active incidents</h2>
         {unavailable ? (
           <div className="mb-9 flex items-center gap-2.5 rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-4 text-sm text-[#9aa1ad]">
             <span className="h-2 w-2 rounded-full bg-[#9aa1ad]" />
@@ -168,7 +173,7 @@ export default async function StatusPage() {
                 >
                   <div className="mb-1 flex items-center gap-2.5">
                     <span className="text-base font-semibold">{inc.title}</span>
-                    <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${tone === "bad" ? "border-[#5a2424] bg-[#3a1a1a] text-[#ff7b7b]" : "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]"}`}>
+                    <span className={`rounded border px-2 py-0.5 font-mono text-xs font-bold ${tone === "bad" ? "border-[#5a2424] bg-[#3a1a1a] text-[#ff7b7b]" : "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]"}`}>
                       {tone === "bad" ? "Major" : "Minor"}
                     </span>
                   </div>
@@ -179,10 +184,10 @@ export default async function StatusPage() {
                   {inc.updates.map((u, i) => (
                     <div key={i} className="grid grid-cols-[108px_1fr] gap-3.5 border-t border-[#23272f] py-2.5">
                       <div>
-                        <div className={`text-[11px] font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
-                        <div className="mt-0.5 font-mono text-[11px] text-[#9aa1ad]">{ukTime(u.created_at)}</div>
+                        <div className={`text-xs font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
+                        <div className="mt-0.5 font-mono text-xs text-[#9aa1ad]">{ukTime(u.created_at)}</div>
                       </div>
-                      <div className="text-[13.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
+                      <div className="text-sm leading-relaxed text-[#c7ccd4]">{u.body}</div>
                     </div>
                   ))}
                 </div>
@@ -191,9 +196,9 @@ export default async function StatusPage() {
           </div>
         )}
 
-        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">Current status</h2>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9aa1ad]">Current status</h2>
         {!unavailable && summary.unmapped && (
-          <p className="mb-3 text-[13px] text-[#9aa1ad]">
+          <p className="mb-3 text-sm text-[#9aa1ad]">
             We&apos;re still confirming which services an active incident affects — see Active incidents above.
           </p>
         )}
@@ -204,9 +209,9 @@ export default async function StatusPage() {
               <div key={c} className="flex items-center gap-3 border-t border-[#23272f] px-[18px] py-3.5 first:border-t-0">
                 <span className="text-sm font-medium">{c}</span>
                 {unavailable ? (
-                  <span className="ml-auto text-[12.5px] font-semibold text-[#9aa1ad]">Unknown</span>
+                  <span className="ml-auto text-sm font-semibold text-[#9aa1ad]">Unknown</span>
                 ) : (
-                  <span className={`ml-auto flex items-center gap-2 text-[12.5px] font-semibold ${textFor(t)}`}>
+                  <span className={`ml-auto flex items-center gap-2 text-sm font-semibold ${textFor(t)}`}>
                     <span className={`h-2.5 w-2.5 rounded-full ${dotFor(t)}`} />
                     {labelFor(t)}
                   </span>
@@ -216,7 +221,7 @@ export default async function StatusPage() {
           })}
         </div>
 
-        <h2 className="mb-3 mt-10 text-[13px] font-semibold uppercase tracking-wide text-[#9aa1ad]">
+        <h2 className="mb-3 mt-10 text-sm font-semibold uppercase tracking-wide text-[#9aa1ad]">
           Past incidents <span className="font-normal normal-case tracking-normal">· last {PAST_INCIDENT_DAYS} days</span>
         </h2>
         {pastError ? (
@@ -240,14 +245,14 @@ export default async function StatusPage() {
                         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1 [&::-webkit-details-marker]:hidden">
                           <span className="text-[14.5px] font-semibold">{inc.title}</span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tone === "bad" ? "border-[#5a2424] bg-[#3a1a1a] text-[#ff7b7b]" : "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]"}`}
+                            className={`rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${tone === "bad" ? "border-[#5a2424] bg-[#3a1a1a] text-[#ff7b7b]" : "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]"}`}
                           >
                             {tone === "bad" ? "Major" : "Minor"}
                           </span>
-                          <span className="rounded border border-[#2a5a3a] bg-[#13301f] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#5fdd9d]">
+                          <span className="rounded border border-[#2a5a3a] bg-[#13301f] px-1.5 py-0.5 font-mono text-xs font-bold text-[#5fdd9d]">
                             Resolved
                           </span>
-                          <span className="ml-auto font-mono text-[11px] text-[#9aa1ad] group-open:hidden">
+                          <span className="ml-auto font-mono text-xs text-[#9aa1ad] group-open:hidden">
                             {inc.updates.length > 0 ? `${inc.updates.length} update${inc.updates.length === 1 ? "" : "s"} ▾` : ""}
                           </span>
                           <span className="basis-full font-mono text-xs text-[#9aa1ad]">
@@ -260,10 +265,10 @@ export default async function StatusPage() {
                             {inc.updates.map((u, i) => (
                               <div key={i} className="grid grid-cols-[108px_1fr] gap-3.5 border-t border-[#23272f] py-2.5">
                                 <div>
-                                  <div className={`text-[11px] font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
-                                  <div className="mt-0.5 font-mono text-[11px] text-[#9aa1ad]">{ukDayTime(u.created_at)}</div>
+                                  <div className={`text-xs font-bold uppercase tracking-wide ${UPDATE_TONE[u.status] ?? "text-[#c7ccd4]"}`}>{u.status}</div>
+                                  <div className="mt-0.5 font-mono text-xs text-[#9aa1ad]">{ukDayTime(u.created_at)}</div>
                                 </div>
-                                <div className="text-[13.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
+                                <div className="text-sm leading-relaxed text-[#c7ccd4]">{u.body}</div>
                               </div>
                             ))}
                           </div>
@@ -280,7 +285,7 @@ export default async function StatusPage() {
         <div className="mt-12 border-t border-[#23272f] pt-6 text-xs text-[#9aa1ad]">
           Updated <span className="font-mono">{ukTimeWithZone(new Date())}</span> · all times UK time
         </div>
-      </div>
+      </main>
     </div>
   );
 }

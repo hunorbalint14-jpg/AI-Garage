@@ -48,7 +48,7 @@ export default function GlobalError({
             Try again
           </button>
           {error.digest && (
-            <p style={{ marginTop: 24, fontSize: 12, color: "#6b7280" }}>
+            <p style={{ marginTop: 24, fontSize: 12, color: "#9ca3af" }}>
               Error reference: <code>{error.digest}</code>
             </p>
           )}
