@@ -284,16 +284,16 @@ async function DashboardContent() {
           {greeting}, {firstName}
         </h1>
         {widgets.bookingsOps && (
-          <p className="mt-1.5 mb-0 text-sm text-muted-foreground">
-            <Link href="/staff/bookings" className="hover:text-foreground">{todayBookings} booked today</Link>
+          <p className="mt-1.5 mb-0 text-sm text-muted-foreground pointer-coarse:mt-0 pointer-coarse:-mb-2">
+            <Link href="/staff/bookings" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">{todayBookings} booked today</Link>
             {" · "}
-            <Link href="/staff/jobs" className="hover:text-foreground">
+            <Link href="/staff/jobs" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
               {activeJobs} open job{activeJobs !== 1 ? "s" : ""}
             </Link>
             {widgets.reminders && overdue.length > 0 && (
               <>
                 {" · "}
-                <Link href="/staff/reminders" className="hover:text-foreground">
+                <Link href="/staff/reminders" className="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-2">
                   {overdueCarsLabel(overdue.length)}
                 </Link>
               </>
@@ -329,7 +329,7 @@ async function DashboardContent() {
                     Set up bays →
                   </Link>
                 )}
-                <ChipButton variant="primary" href="/staff/bookings/new">
+                <ChipButton variant="primary" href="/staff/bookings/new" className="pointer-coarse:h-11">
                   + New booking
                 </ChipButton>
               </>

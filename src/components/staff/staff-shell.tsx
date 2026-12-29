@@ -207,11 +207,11 @@ export function StaffShell({
         {/* Mobile header (sm and below) */}
         {/* pr reserves space for the fixed support-launcher + bell cluster the
             layout floats over the header's right side. */}
-        <header className="sm:hidden flex items-center gap-2 border-b border-[#2a2f37] bg-[#15181d] py-2.5 pl-3 pr-[104px]">
+        <header className="sm:hidden flex items-center gap-2 border-b border-[#2a2f37] bg-[#15181d] py-1.5 pl-3 pr-[104px]">
           <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} size={28} />
           <button
             onClick={() => setSheetOpen(true)}
-            className="flex flex-1 min-w-0 items-center gap-1.5 text-left"
+            className="flex min-h-11 flex-1 min-w-0 items-center gap-1.5 text-left"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1 truncate font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
@@ -236,7 +236,7 @@ export function StaffShell({
           </button>
           <button
             onClick={openCommandPalette}
-            className="grid h-9 w-9 place-items-center rounded-lg bg-[#1c2026]"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1c2026]"
             aria-label="Search"
           >
             <Search className="h-4 w-4" />
@@ -244,7 +244,7 @@ export function StaffShell({
         </header>
 
         {/* Mobile sub-page strip */}
-        <nav className="sm:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 py-2 bg-[#0e1014]">
+        <nav className="sm:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 bg-[#0e1014]">
           {activeModule.items.map((s) => {
             const isActive = s.key === activeItem.key;
             const Icon = s.icon;
@@ -253,15 +253,19 @@ export function StaffShell({
                 key={s.key}
                 ref={isActive ? scrollIntoStrip : undefined}
                 href={s.href}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap"
-                style={
-                  isActive
-                    ? { background: brandColor, color: onBrand, fontWeight: 700 }
-                    : { background: "#1c2026", color: "#9aa1ad" }
-                }
+                className="flex min-h-11 shrink-0 items-center"
               >
-                <Icon className="h-3 w-3" />
-                {s.label}
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap"
+                  style={
+                    isActive
+                      ? { background: brandColor, color: onBrand, fontWeight: 700 }
+                      : { background: "#1c2026", color: "#9aa1ad" }
+                  }
+                >
+                  <Icon className="h-3 w-3" />
+                  {s.label}
+                </span>
               </Link>
             );
           })}

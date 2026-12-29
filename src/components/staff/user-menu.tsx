@@ -84,7 +84,7 @@ export function UserMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         style={{ background: `${brandColor}22`, color: "#e6e8eb" }}
-        className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold font-mono transition-shadow hover:ring-2 hover:ring-white/10"
+        className="mb-1 grid h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 place-items-center rounded-full text-xs font-bold font-mono transition-shadow hover:ring-2 hover:ring-white/10"
       >
         {initials}
       </button>

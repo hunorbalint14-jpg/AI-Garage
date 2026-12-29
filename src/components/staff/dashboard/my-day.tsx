@@ -57,15 +57,18 @@ export function MyDay({
           </div>
         </div>
         {entry && (
-          <div className="flex items-center gap-2 rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5">
+          <Link
+            href={`/staff/jobs/${entry.job_id}`}
+            className="flex items-center gap-2 rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline pointer-coarse:min-h-11"
+          >
             <span
-              className={`h-2 w-2 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
+              className={`h-2 w-2 shrink-0 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
             />
-            <Link href={`/staff/jobs/${entry.job_id}`} className="font-mono text-xs text-[#ffb020] no-underline">
+            <span>
               {entry.status === "running" ? "Clocked on" : "Paused"} · {formatMinutes(entryMinutes)}
               {entry.registration ? ` · ${entry.registration}` : ""} →
-            </Link>
-          </div>
+            </span>
+          </Link>
         )}
       </div>
 
