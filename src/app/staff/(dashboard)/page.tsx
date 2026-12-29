@@ -306,7 +306,7 @@ export default async function StaffDashboard() {
             workEnd={businessHoursEnd}
             headerActions={
               <>
-                {locationBays.length === 0 && (
+                {locationBays.length === 0 && can("bays") && (
                   <Link href="/staff/bays" className="rounded-[2px] border border-border px-3 py-1.5 text-xs text-muted-foreground no-underline">
                     Set up bays →
                   </Link>

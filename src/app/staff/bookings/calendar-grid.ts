@@ -73,10 +73,3 @@ export function instantTimeLabel(iso: string, tz: string = APP_TZ): string {
     hour12: false,
   });
 }
-
-export function formatMonthLabel(year: number, month: number): string {
-  return new Date(year, month, 1).toLocaleDateString("en-GB", {
-    month: "long",
-    year: "numeric",
-  });
-}

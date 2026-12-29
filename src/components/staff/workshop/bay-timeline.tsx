@@ -228,7 +228,19 @@ export function BayTimeline({
       }
     }
     startSaving(async () => {
-      const result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer });
+      let result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer });
+      if ("timeWarning" in result) {
+        const ok = await confirm({
+          title: "Move the booking there anyway?",
+          description: result.timeWarning,
+          confirmLabel: "Move booking",
+        });
+        if (!ok) {
+          setOverrides((o) => ({ ...o, [b.id]: prev }));
+          return;
+        }
+        result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer, confirmTime: true });
+      }
       if ("error" in result) {
         setOverrides((o) => ({ ...o, [b.id]: prev }));
         showSnack({ text: result.error });
@@ -249,6 +261,7 @@ export function BayTimeline({
         bayId: prev.bayId,
         durationMinutes: prev.durationMinutes,
         notifyCustomer: prev.notifyCustomer,
+        confirmTime: true,
       });
       if ("error" in result) showSnack({ text: result.error });
       else router.refresh();

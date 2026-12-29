@@ -6,7 +6,6 @@ import {
   buildMonthGrid,
   dayKey,
   instantDayKey,
-  formatMonthLabel,
 } from "./calendar-grid";
 
 describe("parseMonthParam", () => {
@@ -84,11 +83,5 @@ describe("instantDayKey (Europe/London)", () => {
   });
   it("is stable regardless of the host timezone (matches grid keys)", () => {
     expect(instantDayKey("2026-06-09T10:00:00Z")).toBe("2026-06-09");
-  });
-});
-
-describe("formatMonthLabel", () => {
-  it("renders month + year", () => {
-    expect(formatMonthLabel(2026, 5)).toBe("June 2026");
   });
 });

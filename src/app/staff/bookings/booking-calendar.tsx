@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, CalendarPlus } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   type BookingRow,
@@ -17,12 +16,9 @@ import { visitAddressLine } from "@/lib/visits";
 import {
   parseMonthParam,
   buildMonthGrid,
-  addMonths,
-  toMonthParam,
   dayKey,
   instantDayKey,
   instantTimeLabel,
-  formatMonthLabel,
 } from "./calendar-grid";
 import { resolveHoursForDate, type WeeklyHours, type SpecialHours } from "@/lib/business-hours";
 
@@ -38,6 +34,12 @@ function fullDayLabel(key: string): string {
   });
 }
 
+// Cancelled bookings don't count, as in the other views.
+function bookingCount(bookings: BookingRow[]): string {
+  const n = bookings.filter((b) => b.status !== "cancelled").length;
+  return `${n} booking${n === 1 ? "" : "s"}`;
+}
+
 export function BookingCalendar({
   bookings,
   monthParam,
@@ -51,7 +53,6 @@ export function BookingCalendar({
   weekly: WeeklyHours;
   specialHours: SpecialHours[];
 }) {
-  const router = useRouter();
   const { year, month } = parseMonthParam(monthParam);
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
 
@@ -75,11 +76,6 @@ export function BookingCalendar({
     todayKey.startsWith(monthPrefix) ? todayKey : `${monthPrefix}-01`,
   );
 
-  function navMonth(delta: number) {
-    const { year: y, month: m } = addMonths(year, month, delta);
-    router.push(`/staff/bookings?view=calendar&month=${toMonthParam(y, m)}`);
-  }
-
   const selectedBookings = byDay.get(selected) ?? [];
   const selectedClosed = !resolveHoursForDate(weekly, specialHours, selected).open;
 
@@ -87,39 +83,6 @@ export function BookingCalendar({
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       {/* Calendar */}
       <div className="rounded-lg border">
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">{formatMonthLabel(year, month)}</h2>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => navMonth(-1)}
-              aria-label="Previous month"
-              className="rounded-md p-2 hover:bg-muted"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                router.push(
-                  `/staff/bookings?view=calendar&month=${todayKey.slice(0, 7)}`,
-                )
-              }
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => navMonth(1)}
-              aria-label="Next month"
-              className="rounded-md p-2 hover:bg-muted"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
         <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-medium text-muted-foreground">
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-2">
@@ -143,6 +106,8 @@ export function BookingCalendar({
                 key={key}
                 onClick={() => setSelected(key)}
                 title={isClosed ? "Closed" : undefined}
+                aria-pressed={isSelected}
+                aria-label={[fullDayLabel(key), bookingCount(dayBookings), isClosed && "closed"].filter(Boolean).join(", ")}
                 className={cn(
                   "flex min-h-[58px] flex-col items-start gap-1 border-b border-r p-1 text-left transition-colors sm:min-h-[76px] sm:p-1.5",
                   "hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/40",
@@ -164,20 +129,19 @@ export function BookingCalendar({
                 )}
                 {dayBookings.length > 0 && (
                   <span className="flex flex-wrap items-center gap-1">
+                    <span className="text-xs font-semibold leading-none">
+                      {dayBookings.filter((b) => b.status !== "cancelled").length}
+                    </span>
                     {dayBookings.slice(0, 3).map((b) => (
                       <span
                         key={b.id}
+                        title={statusLabel(b.status)}
                         className={cn(
                           "h-1.5 w-1.5 rounded-full",
                           STATUS_DOT[b.status] ?? "bg-foreground/40",
                         )}
                       />
                     ))}
-                    {dayBookings.length > 3 && (
-                      <span className="text-xs leading-none text-muted-foreground">
-                        +{dayBookings.length - 3}
-                      </span>
-                    )}
                   </span>
                 )}
               </button>
@@ -190,15 +154,9 @@ export function BookingCalendar({
       <div className="rounded-lg border lg:sticky lg:top-4 lg:self-start">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-sm font-semibold">{fullDayLabel(selected)}</h2>
-          {selectedClosed ? (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Closed
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              {selectedBookings.length} booking{selectedBookings.length === 1 ? "" : "s"}
-            </span>
-          )}
+          <span className="text-xs text-muted-foreground">
+            {[bookingCount(selectedBookings), selectedClosed && "closed"].filter(Boolean).join(" · ")}
+          </span>
         </div>
 
         <div className="flex flex-col">

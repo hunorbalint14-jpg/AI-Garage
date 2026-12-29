@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { CreditCard, TriangleAlert } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBooking } from "../actions";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export function BookingForm({
   activeLocationName,
   locationNamesById,
   inspectionPlace,
+  cancelHref,
 }: {
   services: Service[];
   bays: Bay[];
@@ -65,6 +67,7 @@ export function BookingForm({
   locationNamesById: Record<string, string>;
   /** Where this branch does pre-purchase inspections. */
   inspectionPlace: VisitSettings["place"];
+  cancelHref: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -86,7 +89,7 @@ export function BookingForm({
   const homeLocationName = homeLocationId ? locationNamesById[homeLocationId] ?? null : null;
   const firstService = services[0];
   const [type, setType] = useState(firstService?.name ?? "service");
-  const [duration, setDuration] = useState(firstService?.duration_minutes ?? 90);
+  const [duration, setDuration] = useState<number | "">(firstService?.duration_minutes ?? 90);
 
   // The Type <select> carries the service name; the booking also needs the
   // service id so startBooking can seed it as the first job line item (#2).
@@ -96,7 +99,7 @@ export function BookingForm({
   const forBuyer = selectedService?.pre_purchase ?? false;
   const [visitChosen, setVisitChosen] = useState(inspectionPlace === "seller");
   const visit = forBuyer && inspectionPlace !== "garage" && visitChosen;
-  const slotMinutes = Math.min(480, Math.max(15, duration));
+  const slotMinutes = Math.min(480, Math.max(15, duration || 60));
   const [carFound, setCarFound] = useState<string | null>(null);
 
   // Shows which car the plate belongs to, so a typo is caught before the visit.
@@ -183,7 +186,7 @@ export function BookingForm({
 
       {bookingElsewhere && (
         <div className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-          <span aria-hidden className="mt-0.5">⚠️</span>
+          <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             {customer?.full_name ?? "This customer"}&apos;s home branch is{" "}
             <span className="font-medium">{homeLocationName ?? "another branch"}</span>. This booking
@@ -218,7 +221,7 @@ export function BookingForm({
             step={15}
             value={duration}
             onChange={(e) => {
-              setDuration(parseInt(e.target.value, 10) || 60);
+              setDuration(e.target.value === "" ? "" : Number(e.target.value));
               setTimeWarning(null);
             }}
             required
@@ -317,33 +320,33 @@ export function BookingForm({
       </label>
 
       {timeWarning && (
-        <div className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-          <span aria-hidden className="mt-0.5">⚠️</span>
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            {timeWarning} Submit again to create it anyway, or pick a different time.
+            {timeWarning} Press Create anyway to book it, or pick a different time.
           </p>
         </div>
       )}
 
       {creditWarning && (
-        <div className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-          <span aria-hidden className="mt-0.5">💳</span>
-          <p>{creditWarning} Submit again to book anyway.</p>
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-sm text-ws-amber dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <CreditCard aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{creditWarning} Press Create anyway to book it.</p>
         </div>
       )}
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       <div className="flex gap-2 pt-2">
         <Button type="submit" disabled={!customerId} loading={pending}>
-          {timeWarning ? "Create anyway" : "Create booking"}
+          {timeWarning || creditWarning ? "Create anyway" : "Create booking"}
         </Button>
         <Button
           type="button"
           variant="outline"
           disabled={pending}
           nativeButton={false}
-          render={<Link href="/staff/bookings">Cancel</Link>}
+          render={<Link href={cancelHref}>Cancel</Link>}
         />
       </div>
     </form>

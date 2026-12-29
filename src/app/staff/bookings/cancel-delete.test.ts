@@ -10,11 +10,12 @@ vi.mock("@/lib/service-plans", () => ({ releaseCoverage: vi.fn() }));
 vi.mock("@/lib/booking-messages", () => ({ tellCustomer: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/bay-availability", () => ({ bayCapacityAt: vi.fn().mockResolvedValue({ available: true, totalBays: 3 }), isBayFreeAt: vi.fn(async () => true), visitSlotFree: vi.fn(async () => true) }));
-vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn(async () => ({ message: null })) }));
+vi.mock("@/lib/location-hours-check", () => ({ checkLocationHoursAt: vi.fn(async () => ({ status: "open" })) }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { tellCustomer } = await import("@/lib/booking-messages");
+const { bayCapacityAt } = await import("@/lib/bay-availability");
 const { logAudit } = await import("@/lib/audit");
 const { cancelBooking, deleteBooking, moveBooking } = await import("./actions");
 
@@ -73,5 +74,16 @@ describe("moveBooking", () => {
     // They confirmed the old time.
     expect(tables.bookings[0].confirmed_at === null).toBe(scheduledAt !== "2027-01-05T10:00");
     expect(tellCustomer).toHaveBeenCalledTimes(told);
+  });
+
+  it("asks before moving to a time when every bay is busy, then does it", async () => {
+    vi.mocked(bayCapacityAt).mockResolvedValue({ available: false, totalBays: 3, occupiedBays: 3, freeBays: 0 });
+    const tables = setUp();
+    const move = { bookingId: "b_1", scheduledAt: "2027-01-05T12:00", notifyCustomer: true };
+    expect(await moveBooking(move)).toEqual({ timeWarning: "All 3 bays are already busy then." });
+    expect(bayCapacityAt).toHaveBeenCalledWith(expect.objectContaining({ excludeBookingId: "b_1" }));
+    expect(tables.bookings[0].scheduled_at).toBe("2027-01-05T10:00:00+00:00");
+    expect(tellCustomer).not.toHaveBeenCalled();
+    expect(await moveBooking({ ...move, confirmTime: true })).toEqual({ success: true });
   });
 });

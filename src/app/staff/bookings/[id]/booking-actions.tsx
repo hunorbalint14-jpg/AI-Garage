@@ -94,11 +94,16 @@ export function BookingActions({
     const form = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const result = await moveBooking({
+      const move = {
         bookingId,
         scheduledAt: String(form.get("scheduledAt")),
         notifyCustomer: form.get("tell") === "on",
-      });
+      };
+      let result = await moveBooking(move);
+      if ("timeWarning" in result) {
+        if (!(await confirm({ title: "Move the booking there anyway?", description: result.timeWarning, confirmLabel: "Move booking" }))) return;
+        result = await moveBooking({ ...move, confirmTime: true });
+      }
       if ("error" in result) setError(result.error);
       else setChanging(null);
     });
@@ -270,8 +275,8 @@ export function BookingActions({
           No card on file for this booking — the no-show fee can&apos;t be charged.
         </p>
       )}
-      {chargeInfo && <p className="text-sm text-ws-green">{chargeInfo}</p>}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      <div role="status">{chargeInfo && <p className="text-sm text-ws-green">{chargeInfo}</p>}</div>
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

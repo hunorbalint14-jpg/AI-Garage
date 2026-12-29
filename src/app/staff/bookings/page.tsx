@@ -17,6 +17,8 @@ import { WeekColumns } from "./week-columns";
 import {
   parseMonthParam,
   buildMonthGrid,
+  addMonths,
+  toMonthParam,
   instantDayKey,
 } from "./calendar-grid";
 import {
@@ -133,14 +135,18 @@ export default async function BookingsPage({
 
   // Date nav steps by view: day ±1, week ±7, month ±1 month.
   const navStep = view === "week" ? 7 : 1;
-  const monthParam = `${year}-${String(monthIdx + 1).padStart(2, "0")}`;
+  const monthFrom = (delta: number) => {
+    const m = addMonths(year, monthIdx, delta);
+    return toMonthParam(m.year, m.month);
+  };
+  const monthParam = monthFrom(0);
   const prevHref =
     view === "month"
-      ? hrefWith(params, { month: `${monthIdx === 0 ? year - 1 : year}-${String((monthIdx === 0 ? 12 : monthIdx)).padStart(2, "0")}` })
+      ? hrefWith(params, { month: monthFrom(-1) })
       : hrefWith(params, { date: addDays(theDate, -navStep) });
   const nextHref =
     view === "month"
-      ? hrefWith(params, { month: `${monthIdx === 11 ? year + 1 : year}-${String((monthIdx === 11 ? 1 : monthIdx + 2)).padStart(2, "0")}` })
+      ? hrefWith(params, { month: monthFrom(1) })
       : hrefWith(params, { date: addDays(theDate, navStep) });
   const todayHref =
     view === "month" ? hrefWith(params, { month: undefined }) : hrefWith(params, { date: undefined });
@@ -154,12 +160,12 @@ export default async function BookingsPage({
           <MicroLabel>Schedule · {ctx.organization.name}</MicroLabel>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.01em] text-ws-text">{title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {view !== "list" && (
             <span className="inline-flex overflow-hidden rounded-[4px] border border-ws-border divide-x divide-ws-border">
-              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">‹</Link>
-              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
-              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">›</Link>
+              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline pointer-coarse:px-4 pointer-coarse:py-2.5 transition-colors hover:text-ws-text">‹</Link>
+              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 text-xs font-semibold pointer-coarse:py-2.5 uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
+              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline pointer-coarse:px-4 pointer-coarse:py-2.5 transition-colors hover:text-ws-text">›</Link>
             </span>
           )}
           <Segmented
@@ -171,9 +177,11 @@ export default async function BookingsPage({
               { value: "list", label: "List", href: hrefWith(params, { view: "list" }) },
             ]}
           />
-          <StatusFilter current={status} />
-          <AssigneeFilter staff={staff} current={assignee} />
-          <ChipButton variant="primary" href="/staff/bookings/new">
+          <div className="flex gap-2 max-sm:w-full">
+            <StatusFilter current={status} />
+            <AssigneeFilter staff={staff} current={assignee} />
+          </div>
+          <ChipButton variant="primary" href={view === "day" && theDate > todayKey ? `/staff/bookings/new?date=${theDate}` : "/staff/bookings/new"}>
             + New booking
           </ChipButton>
         </div>
@@ -420,7 +428,7 @@ async function renderListView({
           <Link
             key={f.key}
             href={hrefWith(params, { filter: f.key })}
-            className={`rounded-[3px] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
+            className={`rounded-[3px] px-3 py-1.5 pointer-coarse:py-2.5 text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
               filter === f.key ? "bg-ws-amber-bg text-ws-amber" : "text-ws-text-2 hover:text-ws-text"
             }`}
           >
@@ -431,7 +439,14 @@ async function renderListView({
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-ws-border p-12 text-center">
-          <p className="text-xs text-ws-text-3">No bookings to show</p>
+          <p className="text-sm text-ws-text-2">
+            {assignee || status ? "No bookings match these filters" : filter === "all" ? "No bookings yet" : `No ${{ today: "bookings today", past: "past bookings" }[filter] ?? "upcoming bookings"}`}
+          </p>
+          {(assignee || status || filter !== "all") && (
+            <Link href={hrefWith(params, { filter: "all", assignee: "", status: "" })} className="mt-2 inline-block text-sm text-ws-text underline">
+              Show all bookings
+            </Link>
+          )}
         </div>
       ) : (
         <>

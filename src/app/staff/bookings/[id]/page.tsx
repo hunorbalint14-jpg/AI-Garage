@@ -11,6 +11,8 @@ import { PhoneLink } from "@/components/phone-link";
 import { assignBookingTechnician } from "../actions";
 import { BookingActions } from "./booking-actions";
 import { BaySelector } from "./bay-selector";
+import { hasPermission } from "@/lib/permissions";
+import { instantDayKey } from "../calendar-grid";
 import { STATUS_TONE, statusLabel, typeLabel } from "../booking-display";
 import { WorkshopBadge } from "@/components/staff/workshop";
 import { VISIT_COLUMNS, VisitDetails, type VisitInfo } from "@/components/staff/visit-details";
@@ -109,7 +111,7 @@ export default async function BookingDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/staff/bookings" className="text-sm text-muted-foreground underline">
+        <Link href={`/staff/bookings?date=${instantDayKey(booking.scheduled_at)}`} className="text-sm text-muted-foreground underline">
           ← Back to bookings
         </Link>
       </div>
@@ -247,7 +249,7 @@ export default async function BookingDetailPage({
             <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
               Bay assignment
             </h2>
-            <BaySelector bookingId={booking.id} bays={bays} currentBayId={booking.bay_id} />
+            <BaySelector bookingId={booking.id} bays={bays} currentBayId={booking.bay_id} canSetUpBays={hasPermission(ctx, "bays")} />
           </section>
         )}
 
