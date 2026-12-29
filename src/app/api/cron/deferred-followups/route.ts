@@ -251,6 +251,7 @@ export async function GET(request: NextRequest) {
       if (channels.includes("email") && customer.email) {
         const res = await sendEmail({
           to: customer.email,
+          organizationId: org.id,
           subject: `Still outstanding for ${reg} — ${label}`,
           text: emailBody,
           cta: { url: bookUrl, label: "Book it in" },

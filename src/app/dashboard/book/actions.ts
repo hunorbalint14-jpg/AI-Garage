@@ -279,6 +279,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   if (cust.email) {
     await sendEmail({
       to: cust.email,
+      organizationId: location.organization.id,
       subject: `Booking request received — ${typeLabel} at ${orgName}`,
       text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.${visit ? `\n\nWe'll come to the car at: ${visitAddressLine(visit)}\n${visitFeeNote(visit.visit_fee)}` : ""}${forBuyer ? `\n\n${buyerTermsNote(!!visit)}` : ""}\n\nThank you,\n${orgName}`,
     });

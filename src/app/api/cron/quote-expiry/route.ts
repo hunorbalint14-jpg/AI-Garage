@@ -210,6 +210,7 @@ async function processQuoteReminders(
       vehicleReg: (q.quote_type === "job" ? q.job?.vehicle : q.vehicle)?.registration ?? null,
       title: q.title,
       total: Number(q.total ?? 0),
+      organizationId: q.organization_id,
       garageName: org.name,
       locationName: q.location.name,
       address: q.location.address,

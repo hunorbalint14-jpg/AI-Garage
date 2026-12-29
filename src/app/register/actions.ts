@@ -131,6 +131,7 @@ export async function registerCustomer(
   await sendCustomerConfirmationEmail({
     to: email,
     fullName,
+    organizationId: org.id,
     garage: { orgName: org.name, locationName: homeLocation.name, address: homeLocation.address },
     primaryColor: org.primary_color,
     logoUrl: org.logo_url,

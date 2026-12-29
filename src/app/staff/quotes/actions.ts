@@ -325,6 +325,7 @@ export async function sendStandaloneQuoteDraft(
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -417,6 +418,7 @@ export async function sendQuoteDraft(quoteId: string): Promise<SendStandaloneRes
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg,
     title: q.title,
@@ -496,6 +498,7 @@ export async function sendFreshStandaloneQuote(
 
   const url = tenantQuoteUrl(ctx.organization.slug, q.slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -535,6 +538,7 @@ async function dispatchStandaloneNotification(args: {
   vehicleReg: string | null;
   title: string | null;
   total: number;
+  organizationId: string;
   garageName: string;
   locationName: string | null;
   address: string | null;
@@ -545,7 +549,7 @@ async function dispatchStandaloneNotification(args: {
   // customer-facing note, and warns that the previous link no longer works.
   revision?: { number: number; note: string };
 }): Promise<{ channels: string[] }> {
-  const { customer, vehicleReg, title, total, garageName, locationName, address, url, revision } = args;
+  const { customer, vehicleReg, title, total, organizationId, garageName, locationName, address, url, revision } = args;
   const wanted = new Set<QuoteNotifyChannel>(args.channels ?? ["email", "sms"]);
   const firstName = customer.full_name?.split(" ")[0] ?? "there";
   const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(total);
@@ -565,6 +569,7 @@ async function dispatchStandaloneNotification(args: {
       : `Hi ${firstName},\n\n${title ? title + "\n\n" : ""}Here's your quote${refSuffix}: ${totalFmt} (inc. VAT).\n\nReview the line items and approve or decline online.\n\n${garageLocationBlock(identity)}`;
     const result = await sendEmail({
       to: customer.email,
+      organizationId,
       subject,
       text,
       cta: { url, label: revision ? "View updated quote" : "View quote" },
@@ -741,6 +746,7 @@ export async function reviseQuote(args: {
 
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
+    organizationId: ctx.organization.id,
     customer,
     vehicleReg,
     title: args.title !== undefined ? args.title.trim() || null : q.title,
@@ -844,6 +850,7 @@ export async function sendManualReminder(args: {
     garageName: (org as { name?: string } | null)?.name ?? ctx.organization.name,
     locationName: ctx.location.name,
     address: (locRow as { address: string | null } | null)?.address ?? null,
+    organizationId: ctx.organization.id,
     expiresAt: q.expires_at,
     url,
     channels: args.channels,

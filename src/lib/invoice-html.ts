@@ -45,7 +45,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
   const due = outstandingOf({ total, amount_paid: args.amountPaid });
   const partPaid = due > 0 && due < total;
   const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
-  const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   // Issuing branch + address block (HTML-escaped). The branch name is only
   // shown when it differs from the org/brand; the address always prints when set.
@@ -85,18 +85,18 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
   const rows = items.map((it, idx) => `
     <tr${idx % 2 === 1 ? ' style="background:#fafafa"' : ""}>
       <td data-label="Item" style="padding:14px 16px;border-bottom:1px solid #f1f5f9;color:#111827">
-        <div style="font-weight:600">${it.description}</div>
-        <div style="font-size:12px;color:#6b7280;text-transform:capitalize;margin-top:2px">${it.type}</div>
+        <div style="font-weight:600">${escapeHtml(it.description)}</div>
+        <div style="font-size:12px;color:#6b7280;text-transform:capitalize;margin-top:2px">${escapeHtml(it.type)}</div>
       </td>
       <td data-label="Qty" style="padding:14px 16px;border-bottom:1px solid #f1f5f9;text-align:right;color:#374151;white-space:nowrap">${it.quantity}</td>
       <td data-label="Unit" style="padding:14px 16px;border-bottom:1px solid #f1f5f9;text-align:right;color:#374151;white-space:nowrap">${fmt(it.unit_price)}</td>
       <td data-label="Total" style="padding:14px 16px;border-bottom:1px solid #f1f5f9;text-align:right;color:#111827;font-weight:600;white-space:nowrap">${fmt(it.quantity * it.unit_price)}</td>
     </tr>`).join("");
 
-  const contactLine = [garagePhone, garageEmail].filter(Boolean).join(" · ");
+  const contactLine = escapeHtml([garagePhone, garageEmail].filter(Boolean).join(" · "));
 
   const logoBlock = logoUrl
-    ? `<div style="margin-bottom:12px"><img src="${logoUrl}" alt="${garageName}" height="48" style="display:block;max-height:48px;width:auto;border:0;outline:none"></div>`
+    ? `<div style="margin-bottom:12px"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(garageName)}" height="48" style="display:block;max-height:48px;width:auto;border:0;outline:none"></div>`
     : "";
 
   return `<!DOCTYPE html>
@@ -120,7 +120,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     .items thead { display:none; }
     .items tr { padding:12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:10px; }
     .items td { border:none !important; padding:4px 0 !important; text-align:left !important; }
-    .items td:before { content: attr(data-label) ": "; font-weight:600; color:#6b7280; text-transform:uppercase; font-size:11px; letter-spacing:.04em; }
+    .items td:before { content: attr(data-label) ": "; font-weight:600; color:#6b7280; font-size:12px; }
     .totals { padding:16px !important; }
     .meta-grid td { display:block !important; width:100% !important; padding:6px 0 !important; }
   }
@@ -135,13 +135,13 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
         <tr>
           <td valign="top" style="padding:0">
             ${logoBlock}
-            <div class="hero-name" style="font-size:20px;font-weight:600;color:${onBrand};opacity:0.95">${garageName}</div>
-            ${locationLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.85">${locationLine}</div>` : ""}
-            ${contactLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.8">${contactLine}</div>` : ""}
-            ${vatNumber?.trim() ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.8">VAT No: ${escapeHtml(vatNumber.trim())}</div>` : ""}
+            <div class="hero-name" style="font-size:20px;font-weight:600;color:${onBrand};opacity:0.95">${escapeHtml(garageName)}</div>
+            ${locationLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.95">${locationLine}</div>` : ""}
+            ${contactLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.95">${contactLine}</div>` : ""}
+            ${vatNumber?.trim() ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.95">VAT No: ${escapeHtml(vatNumber.trim())}</div>` : ""}
           </td>
           <td valign="top" align="right" style="padding:0;white-space:nowrap">
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.12em;opacity:0.75;color:${onBrand}">Invoice</div>
+            <div style="font-size:12px;opacity:0.9;color:${onBrand}">Invoice</div>
             <div style="font-size:15px;font-family:'SF Mono',Menlo,Consolas,monospace;margin-top:4px;color:${onBrand};opacity:0.95">${invoiceNumber}</div>
             <div class="hero-amount" style="font-size:28px;font-weight:700;margin-top:16px;color:${onBrand}">${fmt(partPaid ? due : total)}</div>
           </td>
@@ -153,15 +153,15 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
       <table role="presentation" class="meta-grid" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td valign="top" style="padding:0 12px 0 0;width:40%">
-            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;margin-bottom:6px">Bill to</div>
-            <div style="font-size:15px;font-weight:600;color:#111827">${customerName}</div>
+            <div style="font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Bill to</div>
+            <div style="font-size:15px;font-weight:600;color:#111827">${escapeHtml(customerName)}</div>
           </td>
           <td valign="top" style="padding:0 12px;width:30%">
-            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;margin-bottom:6px">Issued</div>
+            <div style="font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Issued</div>
             <div style="font-size:14px;color:#374151">${fmtDate(issuedAt)}</div>
           </td>
           <td valign="top" style="padding:0 0 0 12px;width:30%">
-            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;margin-bottom:6px">Due</div>
+            <div style="font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Due</div>
             <div style="font-size:14px;font-weight:600;color:#111827">${fmtDate(dueAt)}</div>
           </td>
         </tr>
@@ -172,10 +172,10 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
       <table role="presentation" class="items" width="100%" cellpadding="0" cellspacing="0" border="0">
         <thead>
           <tr>
-            <th align="left" style="padding:0 16px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Item</th>
-            <th align="right" style="padding:0 16px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Qty</th>
-            <th align="right" style="padding:0 16px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Unit</th>
-            <th align="right" style="padding:0 16px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Total</th>
+            <th align="left" style="padding:0 16px 10px;font-size:12px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Item</th>
+            <th align="right" style="padding:0 16px 10px;font-size:12px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Qty</th>
+            <th align="right" style="padding:0 16px 10px;font-size:12px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Unit</th>
+            <th align="right" style="padding:0 16px 10px;font-size:12px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb">Total</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -215,27 +215,27 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     ${payUrl ? `
     <div style="padding:24px 32px;background:#ffffff;border-top:1px solid #f1f5f9;text-align:center">
       <a href="${payUrl}" style="display:inline-block;background:${brandColor};color:${onBrand};font-weight:600;font-size:15px;text-decoration:none;padding:14px 28px;border-radius:8px;border:0">Pay ${fmt(partPaid ? due : total)} now →</a>
-      <p style="font-size:11px;color:#9ca3af;margin:10px 0 0">Secure card payment via Stripe.</p>
+      <p style="font-size:12px;color:#6b7280;margin:10px 0 0">Secure card payment via Stripe.</p>
     </div>` : ""}
     ${due === 0 ? `
     <div style="padding:18px 32px;background:#dcfce7;border-top:1px solid #bbf7d0;text-align:center">
-      <p style="font-size:14px;color:#15803d;font-weight:600;margin:0">✓ Paid in full</p>
+      <p style="font-size:14px;color:#15803d;font-weight:600;margin:0">Paid in full</p>
     </div>` : ""}
 
     ${notes ? `
     <div style="padding:20px 32px;background:#fafafa;border-top:1px solid #f1f5f9;font-size:13px;color:#4b5563;line-height:1.6">
-      <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;font-weight:600;margin-bottom:6px">Notes</div>
-      ${notes}
+      <div style="font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Notes</div>
+      ${escapeHtml(notes).replace(/\n/g, "<br>")}
     </div>` : ""}
 
     <div style="padding:20px 32px;background:#f9fafb;border-top:1px solid #f1f5f9;text-align:center">
-      <div style="font-size:12px;color:#6b7280">Thank you for your business — ${garageName}</div>
-      ${contactLine ? `<div style="font-size:12px;color:#9ca3af;margin-top:4px">${contactLine}</div>` : ""}
+      <div style="font-size:12px;color:#6b7280">Thank you from ${escapeHtml(garageName)}</div>
+      ${contactLine ? `<div style="font-size:12px;color:#6b7280;margin-top:4px">${contactLine}</div>` : ""}
     </div>
   </div>
 
-  <p style="text-align:center;font-size:11px;color:#9ca3af;margin:16px 0 0">
-    Sent via AI Garage · <a href="https://ai-garage.co.uk/privacy" style="color:#9ca3af;text-decoration:underline">Privacy</a>
+  <p style="text-align:center;font-size:12px;color:#6b7280;margin:16px 0 0">
+    Sent via AI Garage · <a href="https://ai-garage.co.uk/privacy" style="color:#6b7280;text-decoration:underline">Privacy</a>
   </p>
 </div>
 </body>

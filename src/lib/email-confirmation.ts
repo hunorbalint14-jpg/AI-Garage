@@ -64,6 +64,7 @@ export async function resendStaffConfirmation(email: string): Promise<boolean> {
 export async function sendCustomerConfirmationEmail(input: {
   to: string;
   fullName: string | null;
+  organizationId: string;
   garage: GarageIdentity;
   primaryColor?: string | null;
   logoUrl?: string | null;
@@ -93,6 +94,7 @@ export async function sendCustomerConfirmationEmail(input: {
 
   const sent = await sendEmail({
     to,
+    organizationId: input.organizationId,
     subject: `Confirm your email for ${label}`,
     text: `${body}\n\nConfirm email & sign in: ${confirmUrl}\n\n${garageLocationBlock(garage)}`,
     html,
@@ -137,6 +139,7 @@ export async function resendCustomerConfirmation(email: string, organizationId: 
   return sendCustomerConfirmationEmail({
     to: email,
     fullName: cust.full_name,
+    organizationId,
     garage: { orgName: org.name, locationName: loc?.name ?? null, address: loc?.address ?? null },
     primaryColor: org.primary_color,
     logoUrl: org.logo_url,

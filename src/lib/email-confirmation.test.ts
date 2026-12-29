@@ -133,6 +133,7 @@ describe("sendCustomerConfirmationEmail", () => {
     const ok = await sendCustomerConfirmationEmail({
       to: "jo@example.com",
       fullName: "Jo Bloggs",
+      organizationId: "o_smith",
       garage: { orgName: "Smith Motors", locationName: "Camden", address: "12 High St\nNW1 0AB" },
       primaryColor: "#123456",
       logoUrl: null,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ACCENT_DEFAULT, renderEmail, emailDetails, emailButton, paragraphsToHtml } from "./email-layout";
+import { ACCENT_DEFAULT, renderEmail, emailDetails, emailButton, emailTable, paragraphsToHtml } from "./email-layout";
 
 const base = { brandName: "Smith Motors", bodyHtml: "<p>hi</p>", publicOrigin: "https://ai-garage.co.uk" };
 
@@ -69,5 +69,22 @@ describe("paragraphsToHtml", () => {
     const out = paragraphsToHtml("one\n\ntwo & three");
     expect(out.match(/<p /g)?.length).toBe(2);
     expect(out).toContain("two &amp; three");
+  });
+
+  it("links web addresses, without the punctuation after them", () => {
+    const out = paragraphsToHtml('Manage it: https://x.test/a?b=1&c=2.\nOr (https://y.test) "https://z.test"');
+    expect(out).toContain('<a href="https://x.test/a?b=1&amp;c=2"');
+    expect(out).toContain("</a>.<br>");
+    expect(out).toContain('<a href="https://y.test"');
+    expect(out).toContain('<a href="https://z.test"');
+    expect(paragraphsToHtml("<https://x.test>")).toContain('<a href="https://x.test"');
+  });
+});
+
+describe("emailTable", () => {
+  it("escapes its cells and puts the last row in bold", () => {
+    const out = emailTable(["Activity", "Balance"], [["<b>", "£1.00"], ["Closing", "£2.00"]]);
+    expect(out).toContain("&lt;b&gt;");
+    expect(out.match(/font-weight:700/g)).toHaveLength(2);
   });
 });

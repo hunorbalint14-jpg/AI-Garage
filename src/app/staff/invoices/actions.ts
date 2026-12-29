@@ -357,6 +357,7 @@ export async function sendInvoice(invoiceId: string): Promise<InvoiceActionResul
   const payLine = payUrl ? `\nPay online: ${payUrl}\n` : "";
   const emailResult = await sendEmail({
     to: invoice.customer.email,
+    organizationId: ctx.organization.id,
     subject: `Invoice ${invoice.invoice_number} from ${where} — ${fmt(due)} due ${new Date(invoice.due_at).toLocaleDateString("en-GB")}`,
     text: `Invoice ${invoice.invoice_number} from ${where}. Total: ${fmt(invoice.total)}.${invoice.amount_paid > 0 ? ` Already paid: ${fmt(invoice.amount_paid)}. Still to pay: ${fmt(due)}.` : ""} Due: ${new Date(invoice.due_at).toLocaleDateString("en-GB")}.${payLine}Please view this email in an HTML client for the full invoice.`,
     html,

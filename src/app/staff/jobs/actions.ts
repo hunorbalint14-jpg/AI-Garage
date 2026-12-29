@@ -859,9 +859,7 @@ export async function sendReviewRequest(jobId: string): Promise<SendReviewReques
 
 Thank you for your recent visit to ${garageName}. We hope you're happy with the service!
 
-If you have a moment, we'd really appreciate a Google review — it helps us a lot:
-
-${reviewUrl}
+If you have a moment, we'd really appreciate a Google review. It helps us a lot.
 
 Thanks again,
 ${garageName}`;
@@ -873,8 +871,10 @@ ${garageName}`;
   if (customer.email) {
     const result = await sendEmail({
       to: customer.email,
+      organizationId: ctx.organization.id,
       subject: `How was your visit to ${garageName}?`,
       text: emailText,
+      cta: { url: reviewUrl, label: "Leave a Google review" },
     });
     sentChannels.push(result.success ? "email" : `email failed: ${result.error}`);
   }
