@@ -3,9 +3,11 @@ import { mockStaffContext } from "@/test/helpers/staff-context-mock";
 
 vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn(async () => mockStaffContext()) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { default: RevenuePage } = await import("./revenue/page");
+const { default: BookingsPage } = await import("./bookings/page");
 const { default: RemindersPage } = await import("./reminders/page");
 
 type Result = { data: unknown; error: { message: string } | null };
@@ -39,6 +41,14 @@ describe("figures that fail to load", () => {
   it.each(["vehicles", "reminders"])("Reminders shows the error page, not an empty queue, when %s fails", async (name) => {
     answer({ [name]: broken });
     await expect(RemindersPage()).rejects.toThrow("timeout");
+  });
+
+  it.each(["day", "week", "month", "list"])("Bookings shows the error page, not a free day, in the %s view", async (view) => {
+    const page = () => BookingsPage({ searchParams: Promise.resolve({ view }) });
+    answer({});
+    await expect(page()).resolves.toBeTruthy();
+    answer({ bookings: broken });
+    await expect(page()).rejects.toThrow("timeout");
   });
 });
 

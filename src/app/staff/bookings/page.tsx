@@ -5,6 +5,7 @@ import { listLocationStaff } from "@/lib/staff-directory";
 import { ShowingLatest } from "@/components/staff/showing-latest";
 import { cachedBays, cachedLocationHours } from "@/lib/location-cache";
 import { MicroLabel, ChipButton, Segmented } from "@/components/staff/workshop";
+import { KeepFresh } from "@/components/staff/dashboard/keep-fresh";
 import { BayTimeline } from "@/components/staff/workshop/bay-timeline";
 import { BookingCalendar } from "./booking-calendar";
 import { AssigneeFilter } from "./assignee-filter";
@@ -146,6 +147,7 @@ export default async function BookingsPage({
 
   return (
     <div className="flex flex-col gap-5">
+      <KeepFresh loadedAt={new Date().toISOString()} />
       {/* Header row — one primary CTA on the whole page (§1d). */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -221,12 +223,15 @@ async function renderDaySurface({
   if (assignee) query = query.eq("assigned_to", assignee);
   if (status) query = query.eq("status", status);
 
-  const [{ data: weekBookings }, bays] = await Promise.all([
+  const [{ data: weekBookings, error }, bays] = await Promise.all([
     query.order("scheduled_at", { ascending: true }).limit(500) as unknown as Promise<{
       data: BookingRowWithBay[] | null;
+      error: { message: string } | null;
     }>,
     cachedBays(locationId),
   ]);
+  // No bookings here would look like a free day, so show the error page instead.
+  if (error) throw new Error(`bookings: ${error.message}`);
   const all = weekBookings ?? [];
 
   // Per-day count + utilisation (booked minutes vs bays × open minutes).
@@ -336,9 +341,10 @@ async function renderMonthView({
   if (params.assignee) query = query.eq("assigned_to", params.assignee);
   if (params.status) query = query.eq("status", params.status);
 
-  const { data } = (await query
+  const { data, error } = (await query
     .order("scheduled_at", { ascending: true })
-    .limit(500)) as { data: BookingRow[] | null };
+    .limit(500)) as { data: BookingRow[] | null; error: { message: string } | null };
+  if (error) throw new Error(`bookings: ${error.message}`);
 
   const todayKey = instantDayKey(new Date().toISOString());
 
@@ -391,7 +397,11 @@ async function renderListView({
     query = query.order("scheduled_at", { ascending: false });
   }
 
-  const { data: bookings } = (await query.limit(200)) as { data: BookingRow[] | null };
+  const { data: bookings, error } = (await query.limit(200)) as {
+    data: BookingRow[] | null;
+    error: { message: string } | null;
+  };
+  if (error) throw new Error(`bookings: ${error.message}`);
   const rows: BookingListRow[] = (bookings ?? []).map((b) => ({
     ...b,
     technicianName: b.assigned_to ? (nameMap.get(b.assigned_to) ?? null) : null,
