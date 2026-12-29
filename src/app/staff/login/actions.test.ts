@@ -70,7 +70,7 @@ describe("signInStaff on an unconfirmed account", () => {
 
   it("doesn't send anything for an ordinary wrong password", async () => {
     signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials", message: "Invalid login credentials" } });
-    expect(await actions.signInStaff("owner@acme.test", "nope")).toEqual({ error: "Invalid login credentials" });
+    expect(await actions.signInStaff("owner@acme.test", "nope")).toEqual({ error: expect.stringMatching(/don't match/) });
     expect(resendStaffConfirmation).not.toHaveBeenCalled();
   });
 });
@@ -113,8 +113,8 @@ describe("staff login server actions", () => {
 
   it("mints nothing when the password is wrong", async () => {
     host.value = "ai-garage.test";
-    signInWithPassword.mockResolvedValue({ error: { message: "Invalid login credentials" } });
-    expect(await actions.signInStaff("mechanic@acme.test", "nope")).toEqual({ error: "Invalid login credentials" });
+    signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials", message: "Invalid login credentials" } });
+    expect(await actions.signInStaff("mechanic@acme.test", "nope")).toEqual({ error: expect.stringMatching(/don't match/) });
     expect(createStaffTenantHandoff).not.toHaveBeenCalled();
   });
 });

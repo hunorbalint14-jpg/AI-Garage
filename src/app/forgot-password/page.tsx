@@ -1,15 +1,23 @@
+import { headers } from "next/headers";
 import { ForgotPasswordForm } from "./forgot-password-form";
-import { AnimatedBackground } from "@/components/animated-background";
+import { AuthPage } from "@/components/auth-page";
+import { getCurrentTenant } from "@/lib/tenant-data";
 
 export const metadata = { title: "Reset your password" };
 
-export default function ForgotPasswordPage() {
+type Props = {
+  searchParams: Promise<{ from?: string }>;
+};
+
+export default async function ForgotPasswordPage({ searchParams }: Props) {
+  const [{ from }, h, tenant] = await Promise.all([searchParams, headers(), getCurrentTenant()]);
+  // Only a garage's own address has customers.
+  const signInPath =
+    h.get("x-platform-host") === "1" ? "/admin/login" : !tenant || from === "staff" ? "/staff/login" : "/login";
+
   return (
-    <div className="relative min-h-screen bg-[#050c1a] text-white">
-      <AnimatedBackground />
-      <main className="relative z-10 flex min-h-screen items-center justify-center px-6">
-        <ForgotPasswordForm />
-      </main>
-    </div>
+    <AuthPage>
+      <ForgotPasswordForm signInPath={signInPath} />
+    </AuthPage>
   );
 }

@@ -42,6 +42,7 @@ test("a reset link opened in a fresh browser sets a new password, once", async (
   await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.getByText("Password updated")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/dashboard");
 
   const anon = createClient(url, localEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"), options);
   const { error } = await anon.auth.signInWithPassword({ email, password: NEW_PASSWORD });
