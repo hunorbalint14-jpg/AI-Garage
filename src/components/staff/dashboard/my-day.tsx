@@ -48,7 +48,7 @@ export function MyDay({
     <div className="mb-5 rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
             My day
           </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -59,7 +59,7 @@ export function MyDay({
         {entry && (
           <Link
             href={`/staff/jobs/${entry.job_id}`}
-            className="flex items-center gap-2 rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 font-mono text-xs text-[#ffb020] no-underline pointer-coarse:min-h-11"
+            className="flex items-center gap-2 rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 text-xs text-[#ffb020] no-underline pointer-coarse:min-h-11"
           >
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
@@ -128,7 +128,7 @@ export function MyDay({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-t border-border pb-1 first:border-t-0">
-      <h3 className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</h3>
+      <h3 className="px-[22px] pt-3 pb-1 text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</h3>
       {children}
     </div>
   );

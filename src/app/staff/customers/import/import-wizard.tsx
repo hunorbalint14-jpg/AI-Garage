@@ -180,7 +180,7 @@ export function ImportWizard() {
                   {f.required && <span className="text-ws-red"> *</span>}
                   {suggestions?.[f.key] && (
                     <span
-                      className={`rounded-full border px-1.5 py-px font-mono text-xs uppercase tracking-wide ${
+                      className={`rounded-full border px-1.5 py-px text-xs uppercase tracking-wide ${
                         suggestions[f.key].confidence === "high"
                           ? "border-ws-green/40 bg-ws-green/10"
                           : suggestions[f.key].confidence === "medium"
@@ -253,7 +253,7 @@ export function ImportWizard() {
                     <tbody>
                       {analysis.rejects.map((r) => (
                         <tr key={`${r.row}-${r.reason}`} className="border-b last:border-0">
-                          <td className="w-20 px-3 py-1.5 font-mono text-xs text-muted-foreground">row {r.row}</td>
+                          <td className="w-20 px-3 py-1.5 text-xs text-muted-foreground">row {r.row}</td>
                           <td className="px-3 py-1.5">{r.reason}</td>
                         </tr>
                       ))}

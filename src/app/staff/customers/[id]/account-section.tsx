@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { saveAccountSettings } from "./account-actions";
 import { raiseConsolidatedInvoice } from "./consolidated-actions";
 import { recordPayment, emailStatement } from "./payment-actions";
-import { MONO_LABEL_CLASS } from "../customers-ui";
+import { LABEL_CLASS } from "../customers-ui";
 
 // Default billing period: the previous calendar month.
 function lastMonthValue(): string {
@@ -140,7 +140,7 @@ export function AccountSection({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className={MONO_LABEL_CLASS}>Trade account</h2>
+        <h2 className={LABEL_CLASS}>Trade account</h2>
         <button
           type="button"
           onClick={() => setOn((v) => !v)}
@@ -260,7 +260,7 @@ export function AccountSection({
 
       {canManage && (
         <details className="rounded-[8px] border border-ws-border bg-ws-page px-3 py-2">
-          <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+          <summary className="cursor-pointer text-xs uppercase tracking-[0.04em] text-ws-text-3">
             Account settings
           </summary>
           <div className="mt-3 flex flex-col gap-3">

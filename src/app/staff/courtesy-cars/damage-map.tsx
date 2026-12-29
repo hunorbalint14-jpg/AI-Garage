@@ -191,7 +191,7 @@ export function DamageMap({
               style={active ? { background: brandColor, borderColor: brandColor, color: onBrand } : undefined}
             >
               {DAMAGE_VIEW_LABELS[v]}
-              {count > 0 && <span className="ml-1 font-mono text-xs">({count})</span>}
+              {count > 0 && <span className="ml-1 text-xs">({count})</span>}
             </button>
           );
         })}
@@ -261,7 +261,7 @@ export function DamageMap({
                     type="button"
                     onClick={() => setCode(c)}
                     title={DAMAGE_CODE_LABELS[c]}
-                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-xs font-semibold transition-colors ${
+                    className={`rounded-[4px] border px-2 py-[3px] text-xs font-semibold transition-colors ${
                       active ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:text-ws-text"
                     }`}
                     style={
@@ -284,7 +284,7 @@ export function DamageMap({
                     type="button"
                     onClick={() => setSize(s)}
                     title={DAMAGE_SIZE_LABELS[s]}
-                    className={`rounded-[4px] border px-2 py-[3px] font-mono text-xs font-semibold transition-colors ${
+                    className={`rounded-[4px] border px-2 py-[3px] text-xs font-semibold transition-colors ${
                       active ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:text-ws-text"
                     }`}
                     style={active ? { background: brandColor, borderColor: brandColor, color: onBrand } : undefined}
@@ -294,7 +294,7 @@ export function DamageMap({
                 );
               })}
             </div>
-            <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+            <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
               {DAMAGE_CODE_LABELS[code]} · {DAMAGE_SIZE_LABELS[size]}
             </span>
           </div>
@@ -312,12 +312,12 @@ export function DamageMap({
       {selectedMarker && (
         <div className="flex items-center gap-2 rounded-[8px] border border-ws-border bg-ws-page px-2.5 py-2">
           <span
-            className="font-mono text-xs font-bold"
+            className="text-xs font-bold"
             style={{ color: CODE_TONE[selectedMarker.code] }}
           >
             {selectedMarker.code}
           </span>
-          <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+          <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {DAMAGE_VIEW_LABELS[selectedMarker.view]}
           </span>
           {readOnly || baselineIds.has(selectedMarker.id) ? (

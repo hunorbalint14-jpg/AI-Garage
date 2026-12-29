@@ -24,7 +24,7 @@ export default function WhatsNewPage() {
       {RELEASE_NOTES.map((release) => (
         <section key={release.version} className="rounded-xl border bg-card p-6">
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="font-mono text-lg font-bold">{release.version}</h2>
+            <h2 className="text-lg font-bold">{release.version}</h2>
             <span className="text-xs text-muted-foreground">{fmtDate(release.date)}</span>
           </div>
           {release.summary && (

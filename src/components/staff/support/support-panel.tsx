@@ -121,17 +121,17 @@ export function SupportPanel(props: PanelProps) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-[#e6e8eb]">
               Support
-              <span className="rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px font-mono text-xs tracking-[0.04em] text-[#ffb020]">
+              <span className="rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px text-xs tracking-[0.04em] text-[#ffb020]">
                 BETA
               </span>
             </div>
-            <div className="mt-0.5 font-mono text-xs tracking-[0.04em] text-ws-text-3">
+            <div className="mt-0.5 text-xs tracking-[0.04em] text-ws-text-3">
               ANSWERS FIRST · HUMANS ON STANDBY
             </div>
           </div>
           <button
             onClick={() => props.setView("tickets")}
-            className="relative rounded-md border border-[#2a2f37] px-2 py-[5px] font-mono text-xs tracking-[0.04em] text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+            className="relative rounded-md border border-[#2a2f37] px-2 py-[5px] text-xs tracking-[0.04em] text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
           >
             TICKETS · {props.openTicketCount}
             {props.unread > 0 && (

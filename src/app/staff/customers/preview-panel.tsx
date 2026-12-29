@@ -10,7 +10,7 @@ import {
   DeckRow,
   HealthAvatar,
   HealthRing,
-  MONO_LABEL_CLASS,
+  LABEL_CLASS,
   PlateChip,
   fmtGBP,
   fmtGBP0,
@@ -21,7 +21,7 @@ import { DUE_TEXT_CLASS, type InsightAction } from "@/lib/customer-insights";
 // leaving the list. Read-only apart from the action rail, which runs the same
 // server actions the record page uses — no parallel code path.
 
-const STAT_LABEL_CLASS = "font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3";
+const STAT_LABEL_CLASS = "text-xs uppercase tracking-[0.04em] text-ws-text-3";
 
 export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => void }) {
   return (
@@ -33,7 +33,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
         <HealthAvatar name={row.name} health={row.health} size={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold text-[#fafafa]">{row.name ?? "Unnamed customer"}</p>
-          <p className="truncate font-mono text-xs text-ws-text-3">{row.contact}</p>
+          <p className="truncate text-xs text-ws-text-3">{row.contact}</p>
         </div>
         <button
           type="button"
@@ -47,7 +47,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
 
       <div className="flex items-center gap-[14px] border-b border-ws-border px-4 py-[14px]">
         <HealthRing health={row.health} size={56} r={25} stroke={5}>
-          <span className="font-mono text-[14px] font-bold text-ws-text">{row.health}</span>
+          <span className="text-[14px] font-bold text-ws-text">{row.health}</span>
         </HealthRing>
         <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-1">
           <Stat label="LIFETIME" value={fmtGBP0(row.lifetimeValue)} />
@@ -58,7 +58,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
       </div>
 
       <div className="m-4 rounded-[10px] border border-ws-purple-border bg-ws-purple-bg p-3">
-        <p className={`${MONO_LABEL_CLASS} mb-1.5 text-ws-purple`}>AI summary</p>
+        <p className={`${LABEL_CLASS} mb-1.5 text-ws-purple`}>AI summary</p>
         <p className="text-sm leading-[1.55] text-ws-text">{row.brief}</p>
       </div>
 
@@ -66,7 +66,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
 
       {row.vehicles.length > 0 && (
         <div className="px-4 pb-[14px]">
-          <p className={`${MONO_LABEL_CLASS} mb-1.5`}>VEHICLES</p>
+          <p className={`${LABEL_CLASS} mb-1.5`}>VEHICLES</p>
           <div className="flex flex-col gap-1.5">
             {row.vehicles.map((v) => (
               <div
@@ -77,7 +77,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
                   <PlateChip reg={v.registration} />
                   <span className="truncate text-xs text-ws-text-2">{v.model}</span>
                 </span>
-                <span className={`whitespace-nowrap font-mono text-xs ${DUE_TEXT_CLASS[v.urgency]}`}>
+                <span className={`whitespace-nowrap text-xs ${DUE_TEXT_CLASS[v.urgency]}`}>
                   {v.due}
                 </span>
               </div>
@@ -148,7 +148,7 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
 
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-[14px]">
-      <p className={`${MONO_LABEL_CLASS} mb-0.5`}>What to do next</p>
+      <p className={`${LABEL_CLASS} mb-0.5`}>What to do next</p>
       {actions.map((a) => (
         <button
           key={a.key}

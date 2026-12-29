@@ -53,14 +53,14 @@ export function QuoteFilters({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Title, customer, registration…"
-            className="w-64 rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 font-mono text-xs text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+            className="w-64 rounded-[3px] border border-ws-border bg-ws-hover py-1.5 pl-8 pr-3 text-xs text-ws-text placeholder:text-ws-text-3 focus:outline-none focus:ring-1 focus:ring-ws-amber"
           />
         </div>
       </form>
       <select
         value={initialType}
         onChange={(e) => applyType(e.target.value)}
-        className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
+        className="rounded-[3px] border border-ws-border bg-ws-hover px-3 py-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-2 focus:outline-none focus:ring-1 focus:ring-ws-amber"
         aria-label="Filter by quote type"
       >
         {TYPES.map((t) => (

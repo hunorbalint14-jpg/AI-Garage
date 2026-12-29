@@ -185,7 +185,7 @@ export function QuoteDetailActions({
 
   return (
     <section className="rounded-lg border p-4 flex flex-col gap-3">
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
       <div className="flex flex-wrap gap-2">
         {canSend && (
           <Button onClick={handleSend} disabled={pending}>

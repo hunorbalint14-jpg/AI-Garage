@@ -7,3 +7,5 @@
 5. **Customer-facing screens** (the portal, booking widget and emails) use no emoji.
 
 Section labels in the staff portal use `<MicroLabel>` from `@/components/staff/workshop`, not one-off `uppercase tracking-wide` classes. Convert stragglers whenever you touch a screen.
+
+The typewriter font (`font-mono`) is only for what people read or copy one character at a time: registrations, times, invoice numbers, reference numbers, links and codes. Labels, amounts, buttons and messages use the normal font.

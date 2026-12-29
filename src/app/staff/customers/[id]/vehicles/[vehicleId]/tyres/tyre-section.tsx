@@ -79,7 +79,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Tyre checks</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Tyre checks</h3>
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -210,7 +210,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
                   <td className="px-3 py-2 text-center">{depthBadge(c.osf_depth, c.osf_replaced)}</td>
                   <td className="px-3 py-2 text-center">{depthBadge(c.nsr_depth, c.nsr_replaced)}</td>
                   <td className="px-3 py-2 text-center">{depthBadge(c.osr_depth, c.osr_replaced)}</td>
-                  <td className="px-3 py-2 text-right font-mono text-xs text-muted-foreground">
+                  <td className="px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
                     {c.odometer_miles !== null ? c.odometer_miles.toLocaleString("en-GB") : "—"}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground max-w-[160px] truncate">{c.notes ?? "—"}</td>

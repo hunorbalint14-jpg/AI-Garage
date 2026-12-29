@@ -19,7 +19,7 @@ export default async function NotificationsPage() {
 
       {notifications.length === 0 ? (
         <div className="rounded-lg border p-8 text-center">
-          <p className="font-mono text-xs text-ws-text-3">No notifications yet</p>
+          <p className="text-xs text-ws-text-3">No notifications yet</p>
           <Link href="/staff" className="text-sm underline mt-2 inline-block">← Back to dashboard</Link>
         </div>
       ) : (

@@ -92,7 +92,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
 
   return (
     <div className="rounded-lg border p-4 flex flex-col gap-3">
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Actions</h2>
       <div className="flex flex-wrap gap-2">
         {isUnpaid && customerEmail && (
           <Button variant={alreadySent ? "outline" : "default"} onClick={handleSend} loading={pending}>

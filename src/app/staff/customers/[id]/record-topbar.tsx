@@ -39,7 +39,7 @@ export function RecordTopBar({ customerId, canDelete }: { customerId: string; ca
       >
         <ChevronLeft className="h-[15px] w-[15px]" />
         Customers
-        <span className="ml-1 rounded-[4px] border border-ws-border px-1.5 py-px font-mono text-xs text-ws-text-3">
+        <span className="ml-1 rounded-[4px] border border-ws-border px-1.5 py-px text-xs text-ws-text-3">
           ESC
         </span>
       </button>

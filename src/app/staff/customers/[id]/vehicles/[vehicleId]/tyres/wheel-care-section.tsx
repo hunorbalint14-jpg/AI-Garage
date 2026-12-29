@@ -95,7 +95,7 @@ export function WheelCareSection({
     <div className="flex flex-col gap-5">
       {/* Profile */}
       <form onSubmit={handleProfileSubmit} className="flex flex-col gap-3">
-        <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Wheel &amp; tyre profile
         </h3>
         <div className="flex flex-wrap items-end gap-3">
@@ -146,7 +146,7 @@ export function WheelCareSection({
       {/* Service events */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Wheel services
           </h3>
           <button
@@ -225,7 +225,7 @@ export function WheelCareSection({
                     <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                       {new Date(ev.performed_at).toLocaleDateString("en-GB")}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono text-xs text-muted-foreground">
+                    <td className="px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
                       {ev.odometer_miles !== null ? ev.odometer_miles.toLocaleString("en-GB") : "—"}
                     </td>
                     <td className="px-3 py-2 text-right">

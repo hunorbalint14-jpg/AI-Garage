@@ -43,11 +43,11 @@ export function OdometerSection({
     <section className="rounded-lg border p-4 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Odometer this visit
           </h2>
           {saved !== null && !editing ? (
-            <p className="mt-1 text-sm font-mono">{saved.toLocaleString("en-GB")} miles</p>
+            <p className="mt-1 text-sm">{saved.toLocaleString("en-GB")} miles</p>
           ) : (
             <p className="mt-1 text-xs text-muted-foreground">
               Recorded mileage keeps service and tyre-care reminders honest.

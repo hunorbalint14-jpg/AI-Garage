@@ -9,7 +9,7 @@ import { isPrelive, PRELIVE_BADGE_LABEL } from "@/lib/prelive";
 // at a glance which ones are still silenced (#585).
 function PreliveDot() {
   return (
-    <span className="ml-1.5 rounded-[2px] border border-ws-blue-border bg-ws-blue-bg px-1 py-px font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-blue">
+    <span className="ml-1.5 rounded-[2px] border border-ws-blue-border bg-ws-blue-bg px-1 py-px text-xs font-semibold uppercase tracking-[0.04em] text-ws-blue">
       {PRELIVE_BADGE_LABEL}
     </span>
   );

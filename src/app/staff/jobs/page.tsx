@@ -214,15 +214,15 @@ export default async function JobsPage({
             className={`rounded-[6px] border border-l-[3px] ${col.accent} ${col.surface}`}
           >
             <header className="flex items-baseline justify-between gap-2 border-b border-ws-border px-4 py-3">
-              <h2 className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${col.labelClass}`}>
+              <h2 className={`text-xs font-semibold uppercase tracking-[0.04em] ${col.labelClass}`}>
                 {col.label} · {col.jobs.length}
               </h2>
-              <span className={`font-mono text-xs font-semibold ${col.totalClass}`}>
+              <span className={`text-xs font-semibold ${col.totalClass}`}>
                 {col.total}
               </span>
             </header>
             {col.jobs.length === 0 ? (
-              <p className="px-4 py-8 text-center font-mono text-xs text-ws-text-3">{col.empty}</p>
+              <p className="px-4 py-8 text-center text-xs text-ws-text-3">{col.empty}</p>
             ) : (
               <>
                 <ul className="flex flex-col gap-2 p-2.5">
@@ -240,7 +240,7 @@ export default async function JobsPage({
                   ))}
                 </ul>
                 {col.jobs.length === COLUMN_LIMITS[col.key] && (
-                  <p className="border-t border-ws-border px-4 py-2 text-center font-mono text-xs text-ws-text-3">
+                  <p className="border-t border-ws-border px-4 py-2 text-center text-xs text-ws-text-3">
                     Showing the latest {COLUMN_LIMITS[col.key]} — use search to find older jobs.
                   </p>
                 )}
@@ -326,18 +326,18 @@ function JobCard({
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className={`font-mono text-xs ${footerClass}`}>{footer}</span>
+        <span className={`text-xs ${footerClass}`}>{footer}</span>
         {column === "complete" ? (
           <InvoiceButton jobId={job.id} />
         ) : column === "invoiced" ? (
           <Link
             href={invoice ? `/staff/invoices/${invoice.id}` : `/staff/jobs/${job.id}`}
-            className="relative z-10 border-b border-[#3a4049] font-mono text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
+            className="relative z-10 border-b border-[#3a4049] text-xs font-medium text-ws-text-2 transition-colors hover:text-ws-text"
           >
             view →
           </Link>
         ) : technician ? (
-          <span className="rounded-[2px] border border-ws-border px-1.5 py-0.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-2">
+          <span className="rounded-[2px] border border-ws-border px-1.5 py-0.5 text-xs uppercase tracking-[0.04em] text-ws-text-2">
             {technician.split(/\s+/)[0]}
           </span>
         ) : null}

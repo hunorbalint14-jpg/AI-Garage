@@ -155,9 +155,9 @@ export default async function BookingsPage({
         <div className="flex flex-wrap items-center gap-2">
           {view !== "list" && (
             <span className="inline-flex overflow-hidden rounded-[4px] border border-ws-border divide-x divide-ws-border">
-              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 font-mono text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">‹</Link>
-              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
-              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 font-mono text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">›</Link>
+              <Link href={prevHref} aria-label="Previous" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">‹</Link>
+              <Link href={todayHref} className="bg-ws-hover px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text">Today</Link>
+              <Link href={nextHref} aria-label="Next" className="px-2.5 py-1.5 text-xs text-ws-text-2 no-underline transition-colors hover:text-ws-text">›</Link>
             </span>
           )}
           <Segmented
@@ -293,7 +293,7 @@ async function renderDaySurface({
           workEnd={workEnd}
         />
       ) : (
-        <div className="rounded-md border border-ws-border bg-ws-card px-[22px] py-10 text-center font-mono text-xs text-ws-text-3">
+        <div className="rounded-md border border-ws-border bg-ws-card px-[22px] py-10 text-center text-xs text-ws-text-3">
           Closed this day
         </div>
       )}
@@ -409,7 +409,7 @@ async function renderListView({
           <Link
             key={f.key}
             href={hrefWith(params, { filter: f.key })}
-            className={`rounded-[3px] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
+            className={`rounded-[3px] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.04em] no-underline transition-colors ${
               filter === f.key ? "bg-ws-amber-bg text-ws-amber" : "text-ws-text-2 hover:text-ws-text"
             }`}
           >
@@ -420,7 +420,7 @@ async function renderListView({
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-ws-border p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">No bookings to show</p>
+          <p className="text-xs text-ws-text-3">No bookings to show</p>
         </div>
       ) : (
         <>

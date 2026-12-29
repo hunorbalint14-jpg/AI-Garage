@@ -17,7 +17,7 @@ export function KpiTile({
   return (
     <Link href={href} className="block bg-card px-5 py-[18px] no-underline transition-colors hover:bg-accent">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1.5 font-mono text-[26px] font-semibold tracking-[-0.01em] text-foreground tabular-nums">
+      <div className="mt-1.5 text-[26px] font-semibold tracking-[-0.01em] text-foreground tabular-nums">
         {value}
       </div>
       <div className={`mt-0.5 text-xs ${alert ? "text-[#ff5b5b]" : "text-muted-foreground"}`}>{note}</div>

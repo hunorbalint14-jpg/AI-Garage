@@ -7,6 +7,7 @@ import {
   dueUrgency,
   formatAgo,
   formatNextDue,
+  healthReason,
   healthScore,
   nextDueFor,
   segmentsFor,
@@ -161,6 +162,18 @@ describe("healthScore", () => {
     const fresh = healthScore(input({ createdAt: agoDays(3) }));
     const dormant = healthScore(input({ createdAt: agoDays(400) }));
     expect(fresh).toBeGreaterThan(dormant);
+  });
+});
+
+describe("healthReason", () => {
+  const mot = (iso: string) => ({ vehicles: [vehicle({ motExpiry: iso })] });
+  it.each([
+    ["the biggest problem", { ...mot(agoDays(20)), lastVisitAt: agoDays(30), balance: 600 }, "MOT overdue"],
+    ["money owed, when nothing is overdue", { ...mot(inDays(200)), lastVisitAt: agoDays(100), balance: 600 }, "Owes money"],
+    ["the biggest plus once the ring is green", { ...mot(inDays(200)), lastVisitAt: agoDays(20), hasPlan: true }, "On a service plan"],
+    ["something, when nothing moved the score", { lastVisitAt: agoDays(100), visitCount: 1 }, "Nothing overdue"],
+  ])("names %s", (_what, over, reason) => {
+    expect(healthReason(input(over))).toBe(reason);
   });
 });
 

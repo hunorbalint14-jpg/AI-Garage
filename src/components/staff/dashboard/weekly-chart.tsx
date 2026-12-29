@@ -5,42 +5,23 @@ export function WeeklyChart({
 }: {
   days: { label: string; revenue: number; isToday: boolean; isFuture: boolean }[];
 }) {
+  if (days.every((d) => d.revenue === 0)) {
+    return <p className="text-sm text-muted-foreground">No payments yet this week</p>;
+  }
   const maxRev = Math.max(...days.map((d) => d.revenue), 1);
   const chartH = 120;
-  const barW = 30;
-  const gap = 10;
-  const totalW = days.length * (barW + gap) - gap;
   return (
-    <svg viewBox={`0 0 ${totalW} ${chartH + 28}`} className="w-full overflow-visible">
-      {days.map((day, i) => {
-        const barH = Math.max(day.isFuture ? 2 : (day.revenue / maxRev) * chartH, day.revenue > 0 ? 4 : 2);
-        const x = i * (barW + gap);
-        const y = chartH - barH;
-        const fill = day.isToday ? "#f4d35e" : day.isFuture ? "var(--muted)" : "var(--border)";
-        return (
-          <g key={day.label}>
-            {!day.isFuture && day.revenue > 0 && (
-              <text
-                x={x + barW / 2}
-                y={y - 4}
-                textAnchor="middle"
-                className="fill-muted-foreground font-mono text-xs"
-              >
-                {fmtGBP(day.revenue)}
-              </text>
-            )}
-            <rect x={x} y={y} width={barW} height={barH} fill={fill} rx={2} />
-            <text
-              x={x + barW / 2}
-              y={chartH + 16}
-              textAnchor="middle"
-              className={`font-mono text-xs ${day.isToday ? "fill-foreground font-semibold" : "fill-muted-foreground"}`}
-            >
-              {day.label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <div className="flex items-end gap-2.5 text-xs tabular-nums text-muted-foreground">
+      {days.map((day) => (
+        <div key={day.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          {day.revenue > 0 && <span className="whitespace-nowrap">{fmtGBP(day.revenue)}</span>}
+          <div
+            className={`w-full rounded-[2px] ${day.isToday ? "bg-[#f4d35e]" : day.isFuture ? "bg-muted" : "bg-border"}`}
+            style={{ height: Math.max((day.revenue / maxRev) * chartH, day.revenue > 0 ? 4 : 2) }}
+          />
+          <span className={day.isToday ? "font-semibold text-foreground" : ""}>{day.label}</span>
+        </div>
+      ))}
+    </div>
   );
 }

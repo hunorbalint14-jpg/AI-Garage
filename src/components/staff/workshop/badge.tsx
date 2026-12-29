@@ -11,7 +11,7 @@ const TONES: Record<WorkshopTone, string> = {
   neutral: "border-ws-border bg-ws-hover text-ws-text-2",
 };
 
-// Square bordered mono status badge — the staff portal's one badge shape
+// Square bordered status badge — the staff portal's one badge shape
 // (UX review §1b). Replaces rounded-full pills and light bg-*-100 classes.
 export function WorkshopBadge({
   tone = "neutral",
@@ -24,7 +24,7 @@ export function WorkshopBadge({
 }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-[2px] border px-2 py-[3px] font-mono text-xs font-semibold uppercase tracking-[0.04em] ${TONES[tone]}${className ? ` ${className}` : ""}`}
+      className={`inline-block whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-xs font-semibold uppercase tracking-[0.04em] ${TONES[tone]}${className ? ` ${className}` : ""}`}
     >
       {children}
     </span>

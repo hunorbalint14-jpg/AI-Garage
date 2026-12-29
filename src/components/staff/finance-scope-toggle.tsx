@@ -26,7 +26,7 @@ export function FinanceScopeToggle({ locations }: { locations: { id: string; nam
     <select
       value={current}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-md border bg-background px-3 py-1.5 text-sm"
+      className="w-fit max-w-full rounded-md border bg-background px-3 py-1.5 text-sm"
       aria-label="Finance scope"
     >
       <option value="all">All locations</option>

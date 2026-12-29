@@ -63,7 +63,7 @@ export function JobTimeTracking({
 
   return (
     <section className="rounded-lg border p-4">
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
+      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3 flex items-center gap-2">
         <Clock className="h-4 w-4" /> Time tracking
       </h2>
 

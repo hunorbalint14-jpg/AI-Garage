@@ -38,7 +38,7 @@ export function PasswordForm() {
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border p-4">
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Password</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Password</h2>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="current">Current password</Label>
