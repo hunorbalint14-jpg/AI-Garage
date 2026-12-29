@@ -7,6 +7,7 @@ import { requestBooking } from "./book/actions";
 import type { SlotDay } from "@/lib/slots";
 import { onBrandColor } from "@/lib/brand-color";
 import { dueUrgency } from "@/lib/customer-insights";
+import { dueLabel } from "@/lib/dashboard";
 
 // "Next up" hero (UX review §1g): the single most urgent item across all
 // vehicles ∪ pending quotes leads the page, with real bookable slots inline.
@@ -33,9 +34,10 @@ export type HeroAction =
 
 function fmtDue(iso: string): string {
   return new Date(iso)
-    .toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-    .toUpperCase();
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
+
+const fmtMoney = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 
 function slotLabel(date: string, time: string): string {
   const d = new Date(`${date}T${time}`);
@@ -81,11 +83,11 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
   if (action.kind === "quote") {
     return (
       <div className="rounded-2xl p-5" style={surface}>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-red-300">
-          Next up{action.expiresDays !== null ? ` · expires in ${action.expiresDays}d` : ""}
+        <p className="text-xs font-semibold text-red-300">
+          Next up{action.expiresDays !== null ? ` · expires ${dueLabel(action.expiresDays)}` : ""}
         </p>
         <h2 className="mt-1.5 text-xl font-bold leading-snug">
-          Quote for £{Math.round(action.total)} waiting — approve or ask a question
+          Your quote for {fmtMoney(action.total)} is waiting for your answer
         </h2>
         {action.title && <p className="mt-1 text-sm text-gray-300">{action.title}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -96,8 +98,8 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
           >
             Review &amp; approve →
           </Link>
-          <Link href="/dashboard/quotes" className="text-xs text-gray-400 underline hover:text-white">
-            see all quotes
+          <Link href="/dashboard/quotes" className="py-1 text-sm text-gray-400 underline hover:text-white">
+            See all quotes
           </Link>
         </div>
       </div>
@@ -125,12 +127,12 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
 
   if (booked) {
     return (
-      <div className="rounded-2xl p-5" style={surface}>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-green-300">
-          Booked ✓
+      <div role="status" className="rounded-2xl p-5" style={surface}>
+        <p className="text-xs font-semibold text-green-300">
+          Booked
         </p>
         <h2 className="mt-1.5 text-xl font-bold leading-snug">
-          {kindLabel === "MOT" ? "MOT" : "Service"} booked — {booked}
+          {kindLabel === "MOT" ? "MOT" : "Service"} booked for {booked}
         </h2>
         <p className="mt-1 text-sm text-gray-300">
           {action.registration} · confirmation is on its way to your inbox.
@@ -142,21 +144,21 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
   return (
     <div className="rounded-2xl p-5" style={surface}>
       <p
-        className={`font-mono text-[10px] font-semibold uppercase tracking-[0.1em] ${
+        className={`text-xs font-semibold ${
           dueUrgency(action.dueDays) === "red" ? "text-red-300" : "text-amber-300"
         }`}
       >
         Next up · due {fmtDue(action.dueDate)}
       </p>
       <h2 className="mt-1.5 text-xl font-bold leading-snug">
-        Your {kindLabel} is {action.dueDays < 0 ? `${Math.abs(action.dueDays)} days overdue` : `due in ${action.dueDays} days`}
+        Your {kindLabel} is {action.dueDays < 0 ? `${dueLabel(-action.dueDays).slice(3)} overdue` : `due ${dueLabel(action.dueDays)}`}
       </h2>
       <p className="mt-1 text-sm text-gray-300">
         {action.vehicleName} · <span className="font-mono text-xs font-bold tracking-wider">{action.registration}</span>
         {action.service && (
           <>
             {" "}· {action.service.name}
-            {action.service.price != null && ` £${action.service.price}`}
+            {action.service.price != null && ` ${fmtMoney(action.service.price)}`}
           </>
         )}
       </p>
@@ -171,7 +173,7 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
                 type="button"
                 onClick={() => setSelected(i)}
                 aria-pressed={isSel}
-                className="rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                className="rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors"
                 style={
                   isSel
                     ? { backgroundColor: orgColor, borderColor: orgColor, color: onBrandColor(orgColor) }
@@ -183,8 +185,8 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
             );
           })}
           <Link
-            href="/dashboard/book"
-            className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-gray-300 hover:text-white"
+            href={`/dashboard/book?vehicle=${action.vehicleId}`}
+            className="rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium text-gray-300 hover:text-white"
           >
             More times →
           </Link>
@@ -201,11 +203,11 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             {pending && <AigSpinner />}
-            Book {kindLabel} — {slotLong(chosen.date, chosen.time)}
+            Book {kindLabel} for {slotLong(chosen.date, chosen.time)}
           </button>
         ) : (
           <Link
-            href="/dashboard/book"
+            href={`/dashboard/book?vehicle=${action.vehicleId}`}
             className="rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
@@ -215,13 +217,13 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="text-xs text-gray-400 underline hover:text-white"
+          className="py-1 text-sm text-gray-400 underline hover:text-white"
         >
-          remind me later
+          Hide for now
         </button>
       </div>
 
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
     </div>
   );
 }

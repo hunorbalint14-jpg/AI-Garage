@@ -14,7 +14,7 @@ import { onBrandColor } from "@/lib/brand-color";
 export function PortalShell({ org, children }: { org: PortalOrganization; children: ReactNode }) {
   return (
     <NavProgressProvider>
-    <div className="relative min-h-screen overflow-x-hidden bg-[#050c1a] text-white">
+    <div className="dark relative min-h-screen overflow-x-hidden bg-[#050c1a] text-white">
       <AnimatedBackground brandColor={org.primary_color} />
 
       <header className="relative z-10 border-b border-white/5 px-6 py-4 backdrop-blur-sm">

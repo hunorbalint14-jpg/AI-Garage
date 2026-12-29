@@ -5,7 +5,8 @@ import { DiagnosticPanel } from "./diagnostic-panel";
 import { NextUpHero, type HeroAction } from "./next-up-hero";
 import { VehicleRow } from "./vehicle-row";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalContext } from "@/lib/portal-auth";
+import { getPortalContext, isQuoteExpired } from "@/lib/portal-auth";
+import { customerInvoiceStatus } from "@/lib/customer-invoice-status";
 import { accountProfile, accountBalance, type AccountBalance } from "@/lib/account";
 import { cachedActiveServices } from "@/lib/location-cache";
 import { getAvailableSlotsWeek } from "@/lib/slots-actions";
@@ -33,6 +34,7 @@ type InvoiceRow = {
   id: string;
   invoice_number: string;
   total: number;
+  amount_paid: number;
   status: string;
   issued_at: string;
   due_at: string;
@@ -104,7 +106,7 @@ export default async function CustomerDashboard() {
           .order("created_at", { ascending: false }),
         admin
           .from("invoices")
-          .select("id, invoice_number, total, status, issued_at, due_at")
+          .select("id, invoice_number, total, amount_paid, status, issued_at, due_at")
           .eq("customer_id", customer.id)
           // Drafts are the garage's WIP — never customer-visible.
           .neq("status", "draft")
@@ -163,6 +165,9 @@ export default async function CustomerDashboard() {
     }
   }
 
+  // Past its expiry but not yet swept: nothing left to answer.
+  pendingQuotes = pendingQuotes.filter((q) => !isQuoteExpired(q.expires_at));
+
   const firstName = customer?.full_name?.split(" ")[0] ?? user.email?.split("@")[0] ?? "there";
   const orgColor = location.organization.primary_color;
   const orgName = location.organization.name;
@@ -219,12 +224,12 @@ export default async function CustomerDashboard() {
     urgentCount === 0
       ? "you're all set."
       : urgentCount === 1
-        ? "one thing needs booking."
+        ? "one thing needs attention."
         : `${urgentCount} things need attention.`;
 
   return (
     <NavProgressProvider>
-    <div className="relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">
+    <div className="dark relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">
       <AnimatedBackground brandColor={orgColor} />
 
       <header className="relative z-10 border-b border-white/5 px-6 py-4 backdrop-blur-sm">
@@ -255,7 +260,7 @@ export default async function CustomerDashboard() {
         {/* The greeting carries the state — no emoji (UX review F12). */}
         <div className="flex flex-col gap-5">
           <h1 className="text-2xl font-bold leading-snug">
-            Hi {firstName} — {greeting}
+            Hi {firstName}, {greeting}
           </h1>
           {heroAction && <NextUpHero action={heroAction} orgColor={orgColor} />}
         </div>
@@ -320,7 +325,7 @@ export default async function CustomerDashboard() {
 
         {/* AI Diagnostic */}
         {customer && vehicles.length > 0 && (
-          <DiagnosticPanel vehicles={vehicles} orgColor={orgColor} />
+          <DiagnosticPanel vehicles={vehicles} orgColor={orgColor} garageName={orgName} garagePhone={location.organization.phone} />
         )}
 
         {/* Trade account balance (#504) */}
@@ -356,16 +361,7 @@ export default async function CustomerDashboard() {
             </h2>
             <div className="flex flex-col gap-2">
               {invoices.map((inv) => {
-                const overdue = inv.status === "sent" && new Date(inv.due_at) < new Date();
-                const computedStatus = overdue ? "overdue" : inv.status;
-                const statusStyle: Record<string, string> = {
-                  draft: "bg-gray-500/20 text-gray-400",
-                  sent: "bg-blue-500/20 text-blue-400",
-                  paid: "bg-green-500/20 text-green-400",
-                  overdue: "bg-red-500/20 text-red-400",
-                  part_refunded: "bg-purple-500/20 text-purple-300",
-                  refunded: "bg-purple-500/20 text-purple-300",
-                };
+                const { label, style, amount } = customerInvoiceStatus(inv);
                 return (
                   <Link
                     key={inv.id}
@@ -377,15 +373,18 @@ export default async function CustomerDashboard() {
                       <p className="text-xs text-gray-400">{formatDate(inv.issued_at)}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums">{fmt(inv.total)}</span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle[computedStatus] ?? ""}`}>
-                        {computedStatus.replace(/_/g, " ")}
+                      <span className="font-semibold tabular-nums">{fmt(amount)}</span>
+                      <span className={`rounded-full px-2.5 py-0.5 whitespace-nowrap text-xs font-medium ${style}`}>
+                        {label}
                       </span>
                     </div>
                   </Link>
                 );
               })}
             </div>
+            <Link href="/dashboard/documents" className="mt-3 inline-block py-1 text-sm text-gray-400 underline transition-colors hover:text-white">
+              See all invoices
+            </Link>
           </section>
         )}
       </main>

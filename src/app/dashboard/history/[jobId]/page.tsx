@@ -46,6 +46,7 @@ function fmtDate(d: string | null) {
 }
 
 const quoteStatusStyle: Record<string, string> = {
+  approved_after_close: "bg-green-500/20 text-green-400",
   approved: "bg-green-500/20 text-green-400",
   declined: "bg-red-500/20 text-red-400",
   expired: "bg-gray-500/20 text-gray-400",
@@ -65,7 +66,7 @@ export default async function ServiceHistoryDetailPage({
   const org = location.organization;
   const admin = createAdminClient();
 
-  const [vehicleRes, itemsRes, quotesRes, tyreRes] = await Promise.all([
+  const [vehicleRes, itemsRes, quotesRes, tyreRes, orgRes] = await Promise.all([
     job.vehicle_id
       ? admin.from("vehicles").select("customer_id, registration, make, model, year").eq("id", job.vehicle_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -74,6 +75,7 @@ export default async function ServiceHistoryDetailPage({
       .from("quotes")
       .select("id, title, description, video_path, status, subtotal, vat_amount, total, created_at")
       .eq("job_id", job.id)
+      .neq("status", "draft")
       .order("created_at", { ascending: true }),
     job.vehicle_id
       ? admin
@@ -86,6 +88,7 @@ export default async function ServiceHistoryDetailPage({
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    admin.from("organizations").select("vat_registered").eq("id", org.id).maybeSingle(),
   ]);
 
   const vehicle = vehicleRes.data as { customer_id: string | null; registration: string; make: string | null; model: string | null; year: number | null } | null;
@@ -161,9 +164,10 @@ export default async function ServiceHistoryDetailPage({
             ) : (
               items.map((it) => (
                 <tr key={it.id} className="border-t border-white/5">
-                  <td className="px-4 py-3">{it.description}</td>
-                  <td className="px-4 py-3 capitalize text-gray-400">{it.type}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-gray-400">×{it.quantity}</td>
+                  <td className="px-4 py-3">
+                    {it.description}
+                    <span className="block text-xs capitalize text-gray-400">{it.type} · {it.quantity} × {fmt(it.unit_price)}</span>
+                  </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">{fmt(it.quantity * it.unit_price)}</td>
                 </tr>
               ))
@@ -172,7 +176,7 @@ export default async function ServiceHistoryDetailPage({
           {items.length > 0 && (
             <tfoot className="border-t-2 border-white/10">
               <tr>
-                <td colSpan={3} className="px-4 py-3 text-right font-semibold">Total</td>
+                <td className="px-4 py-3 text-right font-semibold">{orgRes.data?.vat_registered === false ? "Total" : "Total before VAT"}</td>
                 <td className="px-4 py-3 text-right font-bold tabular-nums">{fmt(itemsTotal)}</td>
               </tr>
             </tfoot>
@@ -191,7 +195,7 @@ export default async function ServiceHistoryDetailPage({
                 <Video className="h-4 w-4" /> {q.title || "Vehicle inspection"}
               </span>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${quoteStatusStyle[q.status] ?? "bg-blue-500/20 text-blue-400"}`}>
-                {q.status}
+                {q.status.replace(/_after_close$/, "")}
               </span>
             </div>
             <div className="flex flex-col gap-4 p-4">
@@ -234,16 +238,16 @@ export default async function ServiceHistoryDetailPage({
           </div>
           <div className="grid grid-cols-2 gap-3 p-4 text-sm sm:grid-cols-4">
             {[
-              { label: "Front NS", depth: tyre.nsf_depth, replaced: tyre.nsf_replaced },
-              { label: "Front OS", depth: tyre.osf_depth, replaced: tyre.osf_replaced },
-              { label: "Rear NS", depth: tyre.nsr_depth, replaced: tyre.nsr_replaced },
-              { label: "Rear OS", depth: tyre.osr_depth, replaced: tyre.osr_replaced },
+              { label: "Front left", depth: tyre.nsf_depth, replaced: tyre.nsf_replaced },
+              { label: "Front right", depth: tyre.osf_depth, replaced: tyre.osf_replaced },
+              { label: "Rear left", depth: tyre.nsr_depth, replaced: tyre.nsr_replaced },
+              { label: "Rear right", depth: tyre.osr_depth, replaced: tyre.osr_replaced },
             ].map((t) => {
               const low = t.depth !== null && t.depth < 3;
               return (
                 <div key={t.label} className="rounded-xl bg-white/5 p-3">
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{t.label}</p>
-                  <p className={`font-semibold ${low ? "text-red-400" : ""}`}>{t.depth !== null ? `${t.depth} mm` : "—"}</p>
+                  <p className={`font-semibold ${low ? "text-red-400" : ""}`}>{t.depth !== null ? `${t.depth} mm` : "—"}{low && !t.replaced && <span className="text-xs"> (worn)</span>}</p>
                   {t.replaced && <p className="mt-1 text-xs text-green-400">Replaced</p>}
                 </div>
               );

@@ -15,7 +15,7 @@ export async function runCustomerDiagnostic(
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated." };
-  if (!symptom.trim()) return { error: "Symptom is required." };
+  if (!symptom.trim()) return { error: "Tell us what the car is doing first." };
 
   // Cap Anthropic calls per user to prevent cost-DoS from a cheap account.
   const limited = await enforceRateLimit("ai", user.id);
@@ -36,7 +36,7 @@ export async function runCustomerDiagnostic(
     if (err instanceof AiLimitError) {
       return { error: "This isn't available right now. Please contact the garage and they'll be able to help." };
     }
-    const msg = err instanceof Error ? err.message : String(err);
-    return { error: `Diagnosis failed: ${msg}` };
+    console.error("[diagnostic] customer diagnosis failed", err);
+    return { error: "We couldn't get an answer just now. Please try again, or contact the garage." };
   }
 }

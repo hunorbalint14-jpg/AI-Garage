@@ -19,7 +19,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
-const { cancelSubscriptionWithRefund } = await import("./actions");
+const { cancelSubscriptionWithRefund, subscribeToPlan } = await import("./actions");
 
 const invoice = (id: string, pence: number, status = "paid") => ({
   id,
@@ -54,5 +54,28 @@ describe("cancelSubscriptionWithRefund", () => {
     expect(refunds()).toEqual([["pi_old", 1500]]);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("not fully refunded"), expect.objectContaining({ shortPence: 500 }));
     error.mockRestore();
+  });
+});
+
+describe("subscribeToPlan", () => {
+  // The plan left the page when a card failed, so customers could buy it again
+  // while Stripe was still retrying the first one.
+  it.each(["active", "past_due", "unpaid"])("refuses a second subscription while the first is %s", async (status) => {
+    const db = createTableFake({
+      service_plans: [{ id: "sp_1", organization_id: "o_1", active: true, price_monthly_pence: 1999 }],
+      plan_subscriptions: [{ id: "ps_1", customer_id: "c_1", service_plan_id: "sp_1", status }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    expect(await subscribeToPlan("sp_1", "month")).toEqual({ error: expect.stringContaining("already have this plan") });
+  });
+
+  it("lets a customer come back after cancelling", async () => {
+    const db = createTableFake({
+      service_plans: [{ id: "sp_1", organization_id: "o_1", active: true, price_monthly_pence: 1999 }],
+      plan_subscriptions: [{ id: "ps_1", customer_id: "c_1", service_plan_id: "sp_1", status: "canceled" }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    // Past the check: the next thing it needs is the garage's Stripe account.
+    expect(await subscribeToPlan("sp_1", "month")).toEqual({ error: expect.stringContaining("online payments") });
   });
 });

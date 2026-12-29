@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Receipt, Video, Wrench, FileCheck, ChevronRight, ExternalLink, FolderOpen } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
+import { customerInvoiceStatus } from "@/lib/customer-invoice-status";
 import { PortalShell } from "../portal-shell";
 
 export const metadata = { title: "Documents" };
@@ -13,11 +14,9 @@ type JobRow = {
   completed_at: string | null;
   vehicle: { registration: string } | null;
 };
-type InvoiceRow = { id: string; invoice_number: string; total: number; status: string; issued_at: string | null };
+type InvoiceRow = { id: string; invoice_number: string; total: number; amount_paid: number; status: string; issued_at: string | null; due_at: string };
 type DviRow = { id: string; title: string | null; created_at: string; job_id: string };
 type VehicleRow = { id: string; registration: string; make: string | null; model: string | null; year: number | null };
-
-const INVOICE_STATUS: Record<string, string> = { paid: "Paid", part_refunded: "Part refunded", refunded: "Refunded" };
 
 function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -55,12 +54,12 @@ export default async function DocumentsPage() {
   const [invoicesRes, dviRes, vehiclesRes] = await Promise.all([
     admin
       .from("invoices")
-      .select("id, invoice_number, total, status, issued_at")
+      .select("id, invoice_number, total, amount_paid, status, issued_at, due_at")
       .eq("customer_id", customer.id)
       .neq("status", "draft")
       .order("issued_at", { ascending: false, nullsFirst: false }),
     jobIds.length
-      ? admin.from("quotes").select("id, title, created_at, job_id").in("job_id", jobIds).order("created_at", { ascending: false })
+      ? admin.from("quotes").select("id, title, created_at, job_id").in("job_id", jobIds).neq("status", "draft").order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
     admin.from("vehicles").select("id, registration, make, model, year").eq("customer_id", customer.id).order("created_at", { ascending: false }),
   ]);
@@ -85,16 +84,17 @@ export default async function DocumentsPage() {
         <>
           {invoices.length > 0 && (
             <Section icon={<Receipt className="h-4 w-4" />} title="Invoices">
-              {invoices.map((inv) => (
-                <DocRow
+              {invoices.map((inv) => {
+                const { label, amount } = customerInvoiceStatus(inv);
+                return <DocRow
                   key={inv.id}
                   href={`/invoice/${inv.id}`}
                   orgColor={org.primary_color}
                   icon={<Receipt className="h-5 w-5" />}
                   title={inv.invoice_number}
-                  meta={`${fmtDate(inv.issued_at)} · ${fmt(inv.total)} · ${INVOICE_STATUS[inv.status] ?? "Unpaid"}`}
-                />
-              ))}
+                  meta={`${fmtDate(inv.issued_at)} · ${fmt(amount)} · ${label}`}
+                />;
+              })}
             </Section>
           )}
 

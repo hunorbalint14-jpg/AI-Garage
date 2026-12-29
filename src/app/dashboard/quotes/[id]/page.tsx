@@ -37,6 +37,7 @@ const STATUS_BANNER: Record<string, { label: string; style: string }> = {
   approved_after_close: { label: "You approved this quote.", style: "border-green-500/30 bg-green-500/10 text-green-400" },
   declined: { label: "You declined this quote.", style: "border-red-500/30 bg-red-500/10 text-red-400" },
   rebooked: { label: "This quote was moved to a new booking.", style: "border-blue-500/30 bg-blue-500/10 text-blue-400" },
+  cancelled: { label: "The garage has withdrawn this quote.", style: "border-gray-500/30 bg-gray-500/10 text-gray-400" },
   expired: { label: "This quote has expired. Contact the garage to renew it.", style: "border-gray-500/30 bg-gray-500/10 text-gray-400" },
 };
 
@@ -135,9 +136,10 @@ export default async function PortalQuoteDetailPage({
             ) : (
               items.map((it) => (
                 <tr key={it.id} className="border-t border-white/5 first:border-t-0">
-                  <td className="px-4 py-3">{it.description}{noVatLabel(it)}</td>
-                  <td className="px-4 py-3 capitalize text-gray-400">{it.type}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-gray-400">×{it.quantity}</td>
+                  <td className="px-4 py-3">
+                    {it.description}{noVatLabel(it)}
+                    <span className="block text-xs capitalize text-gray-400">{it.type} · {it.quantity} × {fmt(it.unit_price)}</span>
+                  </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">{fmt(it.quantity * it.unit_price)}</td>
                 </tr>
               ))
@@ -145,15 +147,15 @@ export default async function PortalQuoteDetailPage({
           </tbody>
           <tfoot className="border-t-2 border-white/10">
             <tr>
-              <td colSpan={3} className="px-4 py-2 text-right text-gray-400">Subtotal</td>
+              <td className="px-4 py-2 text-right text-gray-400">Subtotal</td>
               <td className="px-4 py-2 text-right tabular-nums">{fmt(detail.subtotal)}</td>
             </tr>
             <tr>
-              <td colSpan={3} className="px-4 py-2 text-right text-gray-400">VAT</td>
+              <td className="px-4 py-2 text-right text-gray-400">VAT</td>
               <td className="px-4 py-2 text-right tabular-nums">{fmt(detail.vat_amount)}</td>
             </tr>
             <tr>
-              <td colSpan={3} className="px-4 py-3 text-right text-base font-bold">Total</td>
+              <td className="px-4 py-3 text-right text-base font-bold">Total</td>
               <td className="px-4 py-3 text-right text-base font-bold tabular-nums">{fmt(detail.total)}</td>
             </tr>
           </tfoot>

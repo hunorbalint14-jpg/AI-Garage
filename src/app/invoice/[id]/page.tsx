@@ -5,6 +5,7 @@ import { consolidatedInvoiceLines } from "@/lib/account";
 import { getPortalContext, requireOwnedInvoice } from "@/lib/portal-auth";
 import { getActiveFinanceConfig } from "@/lib/finance";
 import { outstandingOf } from "@/lib/allocation";
+import { customerInvoiceStatus } from "@/lib/customer-invoice-status";
 import { AnimatedBackground } from "@/components/animated-background";
 import { PhoneLink } from "@/components/phone-link";
 import { SpreadTheCostCard } from "@/components/finance/spread-the-cost-card";
@@ -48,8 +49,7 @@ export default async function CustomerInvoicePage({
 
   const org = location.organization;
   const due = invoice.status === "sent" ? outstandingOf(invoice) : 0;
-  const overdue = invoice.status === "sent" && new Date(invoice.due_at) < new Date();
-  const computedStatus = overdue ? "overdue" : invoice.status;
+  const status = customerInvoiceStatus(invoice);
 
   // "Spread the cost" (Bumper) — only on a payable invoice above the garage's
   // minimum, and only when the customer has the email + mobile Bumper needs.
@@ -90,17 +90,8 @@ export default async function CustomerInvoicePage({
   };
   const banner = financeOutcome ? financeBanner[financeOutcome] : undefined;
 
-  const statusStyle: Record<string, string> = {
-    draft: "bg-gray-500/20 text-gray-400",
-    sent: "bg-blue-500/20 text-blue-400",
-    paid: "bg-green-500/20 text-green-400",
-    overdue: "bg-red-500/20 text-red-400",
-    part_refunded: "bg-purple-500/20 text-purple-300",
-    refunded: "bg-purple-500/20 text-purple-300",
-  };
-
   return (
-    <div className="relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">
+    <div className="dark relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">
       <AnimatedBackground brandColor={org.primary_color} />
 
       <header className="relative z-10 border-b border-white/5 px-6 py-4 backdrop-blur-sm">
@@ -139,8 +130,8 @@ export default async function CustomerInvoicePage({
             <h1 className="text-2xl font-bold font-mono">{invoice.invoice_number}</h1>
             <p className="text-sm text-gray-400 mt-1">{org.name}</p>
           </div>
-          <span className={`shrink-0 mt-1 rounded-full px-3 py-1 text-xs font-medium capitalize ${statusStyle[computedStatus] ?? ""}`}>
-            {computedStatus.replace(/_/g, " ")}
+          <span className={`shrink-0 mt-1 rounded-full px-3 py-1 text-xs font-medium ${status.style}`}>
+            {status.label}
           </span>
         </div>
 
@@ -155,7 +146,7 @@ export default async function CustomerInvoicePage({
           </div>
           <div>
             <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Due</p>
-            <p className={computedStatus === "overdue" ? "font-semibold text-red-400" : ""}>{fmtDate(invoice.due_at)}</p>
+            <p className={status.label === "Overdue" ? "font-semibold text-red-400" : ""}>{fmtDate(invoice.due_at)}</p>
             {invoice.paid_at && <p className="text-xs text-green-400 mt-1">Paid {fmtDate(invoice.paid_at)}</p>}
           </div>
         </div>

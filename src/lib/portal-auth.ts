@@ -269,7 +269,8 @@ export async function requireOwnedQuote(
   };
 
   const ownerId = row.quote_type === "job" ? row.job?.customer_id : row.customer_id;
-  if (ownerId !== customerId) notFound();
+  // A draft is the garage's work in progress: not sent, so not the customer's to see.
+  if (ownerId !== customerId || row.status === "draft") notFound();
 
   return {
     id: row.id,

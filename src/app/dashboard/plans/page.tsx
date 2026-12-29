@@ -1,7 +1,8 @@
 import { Repeat } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
-import { subscriptionStatusLabel, isSubscriptionLive } from "@/lib/service-plans";
+import { subscriptionStatusLabel, isSubscriptionBilling, isSubscriptionLive } from "@/lib/service-plans";
+import { PhoneLink } from "@/components/phone-link";
 import { PortalShell } from "../portal-shell";
 import { SubscribeButtons, CancelButton } from "./plans-client";
 
@@ -9,6 +10,7 @@ export const metadata = { title: "Plans" };
 
 type PlanRow = {
   id: string;
+  active: boolean;
   name: string;
   description: string | null;
   price_monthly_pence: number | null;
@@ -64,9 +66,8 @@ export default async function PlansPage({
   const [plansRes, subsRes] = await Promise.all([
     admin
       .from("service_plans")
-      .select("id, name, description, price_monthly_pence, price_annual_pence, discount_type, discount_value")
+      .select("id, active, name, description, price_monthly_pence, price_annual_pence, discount_type, discount_value")
       .eq("organization_id", location.organization.id)
-      .eq("active", true)
       .order("name", { ascending: true }),
     admin
       .from("plan_subscriptions")
@@ -75,11 +76,12 @@ export default async function PlansPage({
       .order("created_at", { ascending: false }),
   ]);
 
-  const plans = (plansRes.data ?? []) as PlanRow[];
+  const allPlans = (plansRes.data ?? []) as PlanRow[];
+  const plans = allPlans.filter((p) => p.active);
   const subs = (subsRes.data ?? []) as SubRow[];
-  const planName = new Map(plans.map((p) => [p.id, p.name]));
+  const planName = new Map(allPlans.map((p) => [p.id, p.name]));
 
-  const planIds = plans.map((p) => p.id);
+  const planIds = allPlans.map((p) => p.id);
   const { data: itemRows } = planIds.length
     ? await admin
         .from("service_plan_items")
@@ -104,9 +106,10 @@ export default async function PlansPage({
     includedDetailByPlan.set(it.service_plan_id, detail);
   }
 
+  // One row per plan still being billed, a live one ahead of one with a failed payment.
   const liveByPlan = new Map<string, SubRow>();
-  for (const s of subs) {
-    if (s.service_plan_id && isSubscriptionLive(s.status) && !liveByPlan.has(s.service_plan_id)) {
+  for (const s of [...subs].sort((a, b) => Number(isSubscriptionLive(b.status)) - Number(isSubscriptionLive(a.status)))) {
+    if (s.service_plan_id && isSubscriptionBilling(s.status) && !liveByPlan.has(s.service_plan_id)) {
       liveByPlan.set(s.service_plan_id, s);
     }
   }
@@ -155,7 +158,7 @@ export default async function PlansPage({
       </div>
 
       {subscribed && (
-        <div className="rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-300">
+        <div role="status" className="rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-300">
           You are subscribed. It can take a moment to show below.
         </div>
       )}
@@ -182,7 +185,9 @@ export default async function PlansPage({
                       </p>
                       <p className="text-xs text-gray-400">
                         {subscriptionStatusLabel(s.status)} · {s.interval === "year" ? "Annual" : "Monthly"} ·{" "}
-                        {s.cancel_at_period_end
+                        {!isSubscriptionLive(s.status)
+                          ? "On hold"
+                          : s.cancel_at_period_end
                           ? `Ends ${fmtDate(s.current_period_end)}`
                           : `Renews ${fmtDate(s.current_period_end)}`}
                       </p>
@@ -190,7 +195,15 @@ export default async function PlansPage({
                     {!s.cancel_at_period_end && <CancelButton subscriptionId={s.id} />}
                   </div>
 
-                  {remaining.length > 0 && (
+                  {!isSubscriptionLive(s.status) && (
+                    <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                      Your last payment didn&apos;t go through, so the plan is on hold. Contact {org.name}
+                      {org.phone && <> on <PhoneLink phone={org.phone} className="whitespace-nowrap underline" /></>} to
+                      sort out the payment.
+                    </p>
+                  )}
+
+                  {isSubscriptionLive(s.status) && remaining.length > 0 && (
                     <div className="mt-3 border-t border-white/10 pt-3">
                       <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-400">
                         Included this period
@@ -253,7 +266,7 @@ export default async function PlansPage({
                     )}
                     {(includedByPlan.get(p.id)?.length ?? 0) > 0 && (
                       <p className="mt-2 text-sm text-gray-400">
-                        Includes {includedByPlan.get(p.id)!.join(", ")} per period
+                        Each payment covers {includedByPlan.get(p.id)!.join(", ")}
                       </p>
                     )}
                   </div>

@@ -19,9 +19,11 @@ export function SubscribeButtons({
   annual: string | null;
 }) {
   const [pending, start] = useTransition();
+  const [picked, setPicked] = useState<PlanInterval | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function go(interval: PlanInterval) {
+    setPicked(interval);
     setError(null);
     start(async () => {
       const res = await subscribeToPlan(planId, interval);
@@ -37,25 +39,25 @@ export function SubscribeButtons({
           <button
             onClick={() => go("month")}
             disabled={pending}
-            className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
-            {pending && <AigSpinner />}
-            {`Subscribe ${monthly}/mo`}
+            {pending && picked === "month" && <AigSpinner />}
+            {`${monthly} a month`}
           </button>
         )}
         {annual && (
           <button
             onClick={() => go("year")}
             disabled={pending}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
           >
-            {pending && <AigSpinner />}
-            {`${annual}/yr`}
+            {pending && picked === "year" && <AigSpinner />}
+            {`${annual} a year`}
           </button>
         )}
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
     </div>
   );
 }
@@ -87,7 +89,7 @@ export function CancelButton({ subscriptionId }: { subscriptionId: string }) {
   if (done) {
     const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(done.refundedPence / 100);
     return (
-      <p className="shrink-0 text-sm text-gray-400">
+      <p role="status" className="shrink-0 text-sm text-gray-400">
         Cancelled.{done.refundedPence > 0 ? ` Refund of ${gbp} on its way.` : ""}
       </p>
     );
@@ -98,12 +100,12 @@ export function CancelButton({ subscriptionId }: { subscriptionId: string }) {
       <button
         onClick={go}
         disabled={pending}
-        className="inline-flex items-center gap-1 text-sm text-gray-400 underline transition-colors hover:text-white disabled:opacity-60"
+        className="inline-flex items-center gap-1 py-1.5 text-sm text-gray-400 underline transition-colors hover:text-white disabled:opacity-60"
       >
         {pending && <AigSpinner />}
         Cancel plan
       </button>
-      {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-sm text-red-400">{error}</p>}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Wallet, Receipt, ChevronRight } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
+import { customerInvoiceStatus } from "@/lib/customer-invoice-status";
 import { accountProfile, accountBalance } from "@/lib/account";
 import { buildStatement } from "@/lib/statement";
 import { PortalShell } from "../portal-shell";
@@ -83,9 +84,9 @@ export default async function PortalAccountPage({
 
   const agingChips: { label: string; value: number; alert: boolean }[] = [
     { label: "Not yet due", value: statement.aging.current, alert: false },
-    { label: "1–30 days", value: statement.aging.d30, alert: statement.aging.d30 > 0 },
-    { label: "31–60 days", value: statement.aging.d60, alert: statement.aging.d60 > 0 },
-    { label: "60+ days", value: statement.aging.d90, alert: statement.aging.d90 > 0 },
+    { label: "1–30 days late", value: statement.aging.d30, alert: statement.aging.d30 > 0 },
+    { label: "31–60 days late", value: statement.aging.d60, alert: statement.aging.d60 > 0 },
+    { label: "Over 60 days late", value: statement.aging.d90, alert: statement.aging.d90 > 0 },
   ];
 
   return (
@@ -119,7 +120,7 @@ export default async function PortalAccountPage({
               key={c.label}
               className={`rounded-xl border px-3 py-2 ${c.alert ? "border-red-500/30 bg-red-500/10" : "border-white/10 bg-white/[0.03]"}`}
             >
-              <p className="text-[11px] uppercase tracking-wider text-gray-400">{c.label}</p>
+              <p className="text-xs text-gray-400">{c.label}</p>
               <p className={`mt-0.5 font-semibold tabular-nums ${c.alert ? "text-red-400" : ""}`}>{fmt(c.value)}</p>
             </div>
           ))}
@@ -147,8 +148,7 @@ export default async function PortalAccountPage({
         ) : (
           <div className="flex flex-col gap-2">
             {openInvoices.map((inv) => {
-              const outstanding = Math.round((Number(inv.total) - Number(inv.amount_paid ?? 0)) * 100) / 100;
-              const overdue = new Date(inv.due_at) < now;
+              const { label, style, amount: outstanding } = customerInvoiceStatus(inv);
               const partPaid = Number(inv.amount_paid ?? 0) > 0;
               return (
                 <Link
@@ -166,9 +166,9 @@ export default async function PortalAccountPage({
                   <div className="flex items-center gap-3">
                     <span className="font-semibold tabular-nums">{fmt(outstanding)}</span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${overdue ? "bg-red-500/20 text-red-400" : "bg-blue-500/20 text-blue-400"}`}
+                      className={`rounded-full px-2.5 py-0.5 whitespace-nowrap text-xs font-medium ${style}`}
                     >
-                      {overdue ? "overdue" : "open"}
+                      {label}
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" />
                   </div>
@@ -182,18 +182,20 @@ export default async function PortalAccountPage({
       {/* Statement */}
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Statement — {period.label}</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Statement for {period.label}</h2>
           <div className="flex items-center gap-1 text-sm">
             <Link
               href={`/dashboard/account?month=${shiftMonth(selected, -1)}`}
-              className="rounded-lg border border-white/10 px-2.5 py-1 text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="Previous month"
+              className="rounded-lg border border-white/10 px-4 py-2 text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
             >
               ←
             </Link>
             {selected < thisMonth && (
               <Link
                 href={`/dashboard/account?month=${shiftMonth(selected, 1)}`}
-                className="rounded-lg border border-white/10 px-2.5 py-1 text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+                aria-label="Next month"
+              className="rounded-lg border border-white/10 px-4 py-2 text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
               >
                 →
               </Link>
@@ -201,9 +203,9 @@ export default async function PortalAccountPage({
           </div>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
-          <table className="w-full text-sm">
+          <table className="phone-cards w-full text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-gray-400">
+              <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wider text-gray-400">
                 <th className="px-4 py-2.5 font-medium">Date</th>
                 <th className="px-4 py-2.5 font-medium">Detail</th>
                 <th className="px-4 py-2.5 text-right font-medium">Charged</th>
@@ -216,21 +218,21 @@ export default async function PortalAccountPage({
                 <td className="px-4 py-2.5" colSpan={4}>
                   Opening balance
                 </td>
-                <td className="px-4 py-2.5 text-right font-medium tabular-nums">{fmt(statement.opening)}</td>
+                <td className="px-4 py-2.5 text-right font-medium tabular-nums max-sm:order-1">{fmt(statement.opening)}</td>
               </tr>
               {statement.lines.map((l, i) => (
                 <tr key={i} className="border-b border-white/5">
                   <td className="whitespace-nowrap px-4 py-2.5 text-gray-400">{fmtDate(l.date)}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-2.5 max-sm:order-1 max-sm:max-w-[60%] max-sm:text-right">
                     {l.kind === "invoice" ? (
                       <span className="font-mono">{l.reference}</span>
                     ) : (
                       <span className="capitalize text-gray-300">Payment · {l.reference}</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{l.debit !== null ? fmt(l.debit) : ""}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-green-400">{l.credit !== null ? `−${fmt(l.credit)}` : ""}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{fmt(l.balance)}</td>
+                  <td data-label="Charged" className="px-4 py-2.5 text-right tabular-nums">{l.debit !== null ? fmt(l.debit) : ""}</td>
+                  <td data-label="Paid" className="px-4 py-2.5 text-right tabular-nums text-green-400">{l.credit !== null ? `−${fmt(l.credit)}` : ""}</td>
+                  <td data-label="Balance" className="px-4 py-2.5 text-right tabular-nums max-sm:ml-auto">{fmt(l.balance)}</td>
                 </tr>
               ))}
               {statement.lines.length === 0 && (
@@ -244,7 +246,7 @@ export default async function PortalAccountPage({
                 <td className="px-4 py-2.5" colSpan={4}>
                   Closing balance
                 </td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{fmt(statement.closing)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums max-sm:order-1">{fmt(statement.closing)}</td>
               </tr>
             </tbody>
           </table>

@@ -6,7 +6,7 @@ import { getPortalContext } from "@/lib/portal-auth";
 import { lookupMotHistory, type MotTest } from "@/lib/dvla";
 import { motTestsToRows, persistMotTests } from "@/lib/mot-history";
 import { cacheGet, cacheSet } from "@/lib/redis";
-import { AnimatedBackground } from "@/components/animated-background";
+import { PortalShell } from "../../portal-shell";
 
 export const metadata = { title: "MOT history" };
 
@@ -95,10 +95,7 @@ export default async function MotHistoryPage({
       .join(" ") || "Vehicle";
 
   return (
-    <div className="relative min-h-screen bg-[#050c1a] text-white overflow-x-hidden">
-      <AnimatedBackground brandColor={orgColor} />
-
-      <main className="relative z-10 mx-auto max-w-2xl px-6 py-10 flex flex-col gap-8">
+    <PortalShell org={location.organization}>
         <div>
           <Link
             href="/dashboard"
@@ -116,7 +113,7 @@ export default async function MotHistoryPage({
           </div>
         ) : !history || history.tests.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-gray-400 backdrop-blur-sm">
-            No MOT tests recorded yet — usually means the vehicle is under 3 years old.
+            No MOT tests recorded yet. A car needs its first MOT when it is 3 years old.
           </div>
         ) : (
           <ol className="flex flex-col gap-4">
@@ -146,7 +143,7 @@ export default async function MotHistoryPage({
                       </div>
                     </div>
                     {test.odometerValue && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 font-mono text-xs text-gray-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-xs text-gray-300">
                         <Gauge className="h-3 w-3" />
                         {Number(test.odometerValue).toLocaleString("en-GB")} {test.odometerUnit?.toLowerCase() ?? "mi"}
                       </span>
@@ -185,7 +182,7 @@ export default async function MotHistoryPage({
             </p>
             <p className="mt-1 text-gray-300">
               Advisories often become failures by the following year.{" "}
-              <Link href="/dashboard/book" className="font-semibold text-white underline">
+              <Link href={`/dashboard/book?vehicle=${vehicle.id}`} className="font-semibold text-white underline">
                 Book an appointment
               </Link>{" "}
               and we&apos;ll take a look.
@@ -196,7 +193,6 @@ export default async function MotHistoryPage({
         <p className="text-center text-xs text-gray-400">
           Data from the DVSA MOT history service. Updated daily.
         </p>
-      </main>
-    </div>
+    </PortalShell>
   );
 }

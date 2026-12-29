@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, tenantOrigin } from "@/lib/stripe";
 import { verifyPlanInviteAccess } from "@/lib/plan-invites";
 import {
+  alreadyOnPlan,
   ensurePlanStripePrices,
   planPriceForInterval,
   PLATFORM_FEE_PERCENT,
@@ -41,6 +42,9 @@ export async function acceptPlanInvite(
     .maybeSingle();
   const plan = planRow as ServicePlanRow | null;
   if (!plan || !plan.active) return { error: "This plan isn't available." };
+
+  const held = invite.customer_id && (await alreadyOnPlan(admin, invite.customer_id, plan.id));
+  if (held) return { error: held };
 
   const priced = planPriceForInterval(plan, interval);
   if (!priced) return { error: "That billing option isn't available." };

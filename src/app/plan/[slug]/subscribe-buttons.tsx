@@ -20,9 +20,11 @@ export function SubscribeButtons({
   annual: string | null;
 }) {
   const [pending, start] = useTransition();
+  const [picked, setPicked] = useState<PlanInterval | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function go(interval: PlanInterval) {
+    setPicked(interval);
     setError(null);
     start(async () => {
       const res = await acceptPlanInvite(slug, token, interval);
@@ -41,8 +43,8 @@ export function SubscribeButtons({
             className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor), boxShadow: `0 12px 24px -8px ${orgColor}60` }}
           >
-            {pending && <AigSpinner />}
-            {`Subscribe ${monthly}/mo`}
+            {pending && picked === "month" && <AigSpinner />}
+            {`${monthly} a month`}
           </button>
         )}
         {annual && (
@@ -51,12 +53,12 @@ export function SubscribeButtons({
             disabled={pending}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
           >
-            {pending && <AigSpinner />}
-            {`${annual}/yr`}
+            {pending && picked === "year" && <AigSpinner />}
+            {`${annual} a year`}
           </button>
         )}
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
     </div>
   );
 }
