@@ -251,11 +251,11 @@ export default async function QuotesPage({
     return qs ? `/staff/quotes?${qs}` : "/staff/quotes";
   };
   const CELL_TONE: Record<string, { text: string; bg: string; bar: string }> = {
-    "": { text: "text-ws-text", bg: "bg-ws-hover", bar: "#e6e8eb" },
-    draft: { text: "text-ws-text-2", bg: "bg-ws-hover", bar: "#9aa1ad" },
-    pending: { text: "text-ws-amber", bg: "bg-ws-amber-bg", bar: "#ffb020" },
-    approved: { text: "text-ws-green", bg: "bg-ws-green-bg", bar: "#5fdd9d" },
-    expired: { text: "text-ws-text-2", bg: "bg-ws-hover", bar: "#9aa1ad" },
+    "": { text: "text-ws-text", bg: "bg-ws-hover", bar: "var(--color-ws-text)" },
+    draft: { text: "text-ws-text-2", bg: "bg-ws-hover", bar: "var(--color-ws-text-2)" },
+    pending: { text: "text-ws-amber", bg: "bg-ws-amber-bg", bar: "var(--color-ws-amber)" },
+    approved: { text: "text-ws-green", bg: "bg-ws-green-bg", bar: "var(--color-ws-green)" },
+    expired: { text: "text-ws-text-2", bg: "bg-ws-hover", bar: "var(--color-ws-text-2)" },
   };
   const cells: { status: string; label: string; value: string; sub?: { text: string; cls: string } }[] = [
     { status: "", label: "All", value: String(stats.all) },
@@ -404,14 +404,14 @@ export default async function QuotesPage({
                       ) : isApprovedUnbooked ? (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] text-xs font-semibold uppercase tracking-[0.04em] text-ws-green no-underline transition-colors hover:bg-[#1a4029]"
+                          className="inline-block rounded-[2px] border border-ws-green-border bg-ws-green-bg px-2 py-[3px] text-xs font-semibold uppercase tracking-[0.04em] text-ws-green no-underline transition-colors hover:bg-ws-green-border"
                         >
                           Book job →
                         </Link>
                       ) : (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="border-b border-[#3a4049] text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                          className="border-b border-ws-border-2 text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
                         >
                           view →
                         </Link>

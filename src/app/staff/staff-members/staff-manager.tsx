@@ -619,7 +619,7 @@ export function StaffManager({
                   </div>
                   <p className="mt-[3px] text-sm text-muted-foreground">{entry.email} · All locations</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-[oklch(0.82_0_0)]">Full access</span>
+                    <span className="text-xs text-ws-text-2">Full access</span>
                     <MfaBadge on={entry.hasMfa} />
                   </div>
                 </div>

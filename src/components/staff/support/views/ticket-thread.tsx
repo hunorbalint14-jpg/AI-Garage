@@ -64,12 +64,12 @@ export function TicketThread({
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <button
           onClick={onBack}
-          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
         >
           ← ALL TICKETS
         </button>
         <div>
-          <div className="text-sm font-semibold text-[#e6e8eb]">{ticket.subject}</div>
+          <div className="text-sm font-semibold text-ws-text">{ticket.subject}</div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(ticket.id)}</span>
             <StatusPill status={ticket.status} />
@@ -88,22 +88,22 @@ export function TicketThread({
               style={
                 fromPlatform
                   ? {
-                      border: `1px solid color-mix(in srgb, ${brandColor} 30%, #22262e)`,
-                      background: `color-mix(in srgb, ${brandColor} 7%, #14181e)`,
+                      border: `1px solid color-mix(in srgb, ${brandColor} 30%, var(--color-ws-border))`,
+                      background: `color-mix(in srgb, ${brandColor} 7%, var(--color-ws-card))`,
                     }
-                  : { border: "1px solid #22262e", background: "#171b21" }
+                  : { border: "1px solid var(--color-ws-border)", background: "var(--color-ws-hover)" }
               }
             >
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span
                   className="text-xs font-semibold"
-                  style={{ color: fromPlatform ? "#e6e8eb" : "#9aa1ad" }}
+                  style={{ color: fromPlatform ? "var(--color-ws-text)" : "var(--color-ws-text-2)" }}
                 >
                   {fromPlatform ? "AI Garage Support" : m.author_name ?? "Team member"}
                 </span>
                 <span className="text-xs text-ws-text-3">{fmtWhen(m.created_at)}</span>
               </div>
-              <p className="m-0 whitespace-pre-wrap text-sm leading-[1.55] text-[#d6dae0]">
+              <p className="m-0 whitespace-pre-wrap text-sm leading-[1.55] text-ws-text">
                 {m.body}
               </p>
             </div>
@@ -118,18 +118,18 @@ export function TicketThread({
       </div>
 
       {terminal ? (
-        <div className="border-t border-[#22262e] px-3.5 py-3 text-center text-xs text-ws-text-3">
+        <div className="border-t border-ws-border px-3.5 py-3 text-center text-xs text-ws-text-3">
           This ticket is closed — raise a new one if you need more help.
         </div>
       ) : (
-        <div className="border-t border-[#22262e] px-3 py-2.5">
+        <div className="border-t border-ws-border px-3 py-2.5">
           <div className="flex gap-2">
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendReply()}
               placeholder="Reply to the team…"
-              className="flex-1 rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-[#e6e8eb] outline-none placeholder:text-ws-text-3 sm:text-sm"
+              className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none placeholder:text-ws-text-3 sm:text-sm"
             />
             <button
               onClick={sendReply}
@@ -141,7 +141,7 @@ export function TicketThread({
               <Send className="h-[15px] w-[15px]" />
             </button>
           </div>
-          {error && <p className="mb-0 mt-1.5 text-xs text-[#ff7b7b]">{error}</p>}
+          {error && <p className="mb-0 mt-1.5 text-xs text-ws-red">{error}</p>}
         </div>
       )}
     </>

@@ -8,9 +8,9 @@ type MyDayData = NonNullable<DashboardStatsV2["my_day"]>;
 
 const BOOKING_ACCENT: Record<string, string> = {
   scheduled: "var(--muted-foreground)",
-  in_progress: "#ffb020",
-  complete: "#5fdd9d",
-  cancelled: "#ff5b5b",
+  in_progress: "var(--color-ws-amber)",
+  complete: "var(--color-ws-green)",
+  cancelled: "var(--color-ws-red)",
   no_show: "var(--color-ws-purple)",
 };
 
@@ -59,10 +59,10 @@ export function MyDay({
         {entry && (
           <Link
             href={`/staff/jobs/${entry.job_id}`}
-            className="flex items-center gap-2 rounded-[2px] border border-[#3a2c14] bg-[#1c1810] px-3 py-1.5 text-xs text-[#ffb020] no-underline pointer-coarse:min-h-11"
+            className="flex items-center gap-2 rounded-[2px] border border-ws-amber-border bg-ws-amber-bg/40 px-3 py-1.5 text-xs text-ws-amber no-underline pointer-coarse:min-h-11"
           >
             <span
-              className={`h-2 w-2 shrink-0 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
+              className={`h-2 w-2 shrink-0 rounded-full ${entry.status === "running" ? "animate-pulse bg-ws-amber" : "bg-muted-foreground"}`}
             />
             <span>
               {entry.status === "running" ? "Clocked on" : "Paused"} · {formatMinutes(entryMinutes)}

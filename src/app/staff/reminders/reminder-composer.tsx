@@ -68,12 +68,12 @@ function Plate({ reg }: { reg: string }) {
         fontFamily: "var(--font-geist-mono, monospace)",
         fontWeight: 700,
         letterSpacing: "0.04em",
-        background: "#f4d35e",
+        background: "var(--color-ws-plate)",
         color: "var(--background)",
         padding: "2px 7px",
         borderRadius: 3,
         fontSize: 12,
-        border: "1px solid #c9a435",
+        border: "1px solid var(--color-ws-plate-border)",
         whiteSpace: "nowrap",
         display: "inline-block",
       }}
@@ -102,7 +102,7 @@ function ChannelDot({ status }: { status: "sent" | "failed" | null }) {
         width: 6,
         height: 6,
         borderRadius: 99,
-        background: status === "sent" ? "#5fdd9d" : "#ff5b5b",
+        background: status === "sent" ? "var(--color-ws-green)" : "var(--color-ws-red)",
       }}
     />
   );
@@ -559,9 +559,9 @@ export function ReminderComposer({
                   fontSize: 12,
                   padding: "3px 8px",
                   borderRadius: 2,
-                  background: c.status === "sent" ? "#13301f" : "#3a1a1a",
-                  color: c.status === "sent" ? "#5fdd9d" : "#ff5b5b",
-                  border: `1px solid ${c.status === "sent" ? "#2a5a3a" : "#5a2424"}`,
+                  background: c.status === "sent" ? "var(--color-ws-green-bg)" : "var(--color-ws-red-bg)",
+                  color: c.status === "sent" ? "var(--color-ws-green)" : "var(--color-ws-red)",
+                  border: `1px solid ${c.status === "sent" ? "var(--color-ws-green-border)" : "var(--color-ws-red-border)"}`,
                   letterSpacing: "0.04em",
                 }}>
                   {c.label} {c.status === "sent" ? "✓" : "✗"}
@@ -720,11 +720,11 @@ export function ReminderComposer({
                   <div
                     style={{
                       padding: "12px 16px",
-                      background: "#3a1a1a",
-                      border: "1px solid #5a2424",
+                      background: "var(--color-ws-red-bg)",
+                      border: "1px solid var(--color-ws-red-border)",
                       borderRadius: 4,
                       fontSize: 12,
-                      color: "#ff5b5b",
+                      color: "var(--color-ws-red)",
                       marginBottom: 16,
                     }}
                   >
@@ -944,8 +944,8 @@ export function ReminderComposer({
                         fontWeight: 600,
                         padding: "7px 18px",
                         borderRadius: 2,
-                        border: "1px solid #c9a435",
-                        background: "#f4d35e",
+                        border: "1px solid var(--color-ws-plate-border)",
+                        background: "var(--color-ws-plate)",
                         color: "var(--background)",
                         cursor: "pointer",
                         opacity: isSending ? 0.6 : 1,
@@ -963,15 +963,15 @@ export function ReminderComposer({
               <div
                 style={{
                   padding: "20px 22px",
-                  background: "#13301f",
-                  border: "1px solid #2a5a3a",
+                  background: "var(--color-ws-green-bg)",
+                  border: "1px solid var(--color-ws-green-border)",
                   borderRadius: 6,
                 }}
               >
                 <div
                   style={{
                     fontSize: 12,
-                    color: "#5fdd9d",
+                    color: "var(--color-ws-green)",
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
                     marginBottom: 6,
@@ -992,8 +992,8 @@ export function ReminderComposer({
                       fontWeight: 600,
                       padding: "7px 18px",
                       borderRadius: 2,
-                      border: "1px solid #c9a435",
-                      background: "#f4d35e",
+                      border: "1px solid var(--color-ws-plate-border)",
+                      background: "var(--color-ws-plate)",
                       color: "var(--background)",
                       cursor: "pointer",
                     }}
@@ -1096,7 +1096,7 @@ export function ReminderComposer({
                 color: "var(--foreground)",
                 textDecoration: "none",
                 padding: "3px 8px",
-                border: "1px solid #3a2c14",
+                border: "1px solid var(--color-ws-amber-bg)",
                 borderRadius: 2,
                 background: accentBg,
               }}
@@ -1277,9 +1277,9 @@ export function ReminderComposer({
                       fontSize: 12,
                       padding: "2px 6px",
                       borderRadius: 2,
-                      background: c.avail ? "#13301f" : "var(--muted)",
-                      color: c.avail ? "#5fdd9d" : "var(--muted-foreground)",
-                      border: `1px solid ${c.avail ? "#2a5a3a" : "var(--border)"}`,
+                      background: c.avail ? "var(--color-ws-green-bg)" : "var(--muted)",
+                      color: c.avail ? "var(--color-ws-green)" : "var(--muted-foreground)",
+                      border: `1px solid ${c.avail ? "var(--color-ws-green-border)" : "var(--border)"}`,
                     }}
                   >
                     {c.avail ? "AVAILABLE" : "NO DATA"}

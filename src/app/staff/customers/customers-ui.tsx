@@ -83,7 +83,7 @@ export function HealthAvatar({
   return (
     <span
       aria-hidden
-      className="grid flex-none place-items-center rounded-full bg-ws-hover font-bold text-[#c8ccd2]"
+      className="grid flex-none place-items-center rounded-full bg-ws-hover font-bold text-ws-text"
       style={{
         width: size,
         height: size,

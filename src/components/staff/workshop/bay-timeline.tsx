@@ -400,7 +400,7 @@ export function BayTimeline({
           <div className={`booking-tooltip ${tooltipSide}`}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {b.registration && (
-                <span className="whitespace-nowrap rounded-[2px] bg-[#f4d35e] px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">
+                <span className="whitespace-nowrap rounded-[2px] bg-ws-plate px-1.5 py-px font-mono text-xs font-bold tracking-[0.04em] text-background">
                   {b.registration}
                 </span>
               )}
@@ -480,7 +480,7 @@ export function BayTimeline({
             }}
             className={`flex min-h-[54px] ${ri < rows.length - 1 ? "border-b border-border" : ""} ${
               drag?.moved && drag.mode === "move" && drag.targetRow === ri && drag.fromRow !== ri
-                ? "bg-[#1c1810]"
+                ? "bg-ws-amber-bg/40"
                 : ""
             }`}
             style={{ minWidth: LABEL_W + TIMELINE_W, minHeight: laneCount > 1 ? 12 + laneCount * 42 : undefined }}
@@ -489,7 +489,7 @@ export function BayTimeline({
               className="sticky left-0 z-[1] flex shrink-0 flex-col justify-center border-r border-border bg-card px-3 py-2"
               style={{ width: LABEL_W }}
             >
-              <div className="truncate text-xs font-semibold tracking-[0.04em] text-[#ffb020]">
+              <div className="truncate text-xs font-semibold tracking-[0.04em] text-ws-amber">
                 {row.name}
               </div>
               {row.sub && (
@@ -507,7 +507,7 @@ export function BayTimeline({
               {showNow && (
                 <div
                   ref={ri === 0 ? scrollToNow : undefined}
-                  className="absolute inset-y-0 z-10 border-l border-dashed border-[#ffb020]"
+                  className="absolute inset-y-0 z-10 border-l border-dashed border-ws-amber"
                   style={{ left: nowPx }}
                 />
               )}
@@ -534,7 +534,7 @@ export function BayTimeline({
         ))}
         {showNow && (
           <div className="flex items-center gap-[5px]">
-            <div className="w-3.5 border-t border-dashed border-[#ffb020]" />
+            <div className="w-3.5 border-t border-dashed border-ws-amber" />
             <span className="text-xs text-muted-foreground">Now</span>
           </div>
         )}
@@ -549,13 +549,13 @@ export function BayTimeline({
       {/* Undo snackbar. The status box stays on the page: screen readers only announce changes inside one. */}
       <div role="status">
         {snack && (
-          <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-[#3a4049] bg-[#1c2026] px-3.5 py-2 shadow-xl">
-            <span className="whitespace-nowrap text-xs text-[#e6e8eb]">{snack.text}</span>
+          <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-ws-border-2 bg-ws-hover px-3.5 py-2 shadow-xl">
+            <span className="whitespace-nowrap text-xs text-ws-text">{snack.text}</span>
             {snack.undo && (
               <button
                 type="button"
                 onClick={() => undoMove(snack.undo!)}
-                className="text-xs font-semibold uppercase tracking-[0.04em] text-[#ffb020] hover:underline"
+                className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-amber hover:underline"
               >
                 Undo
               </button>

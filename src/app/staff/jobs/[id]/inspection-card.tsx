@@ -72,7 +72,7 @@ export function InspectionCard({ jobId, summary, prePurchase }: { jobId: string;
         <div>
           <h2 className="text-sm font-semibold">
             {prePurchase ? "Pre-purchase inspection" : "Vehicle health check"}
-            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle text-xs tracking-[0.04em] text-[#ffb020]">
+            <span className="ml-2 rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px align-middle text-xs tracking-[0.04em] text-ws-amber">
               BETA
             </span>
           </h2>

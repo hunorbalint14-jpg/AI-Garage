@@ -40,7 +40,7 @@ export function LocationSwitcher({
     ? "border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
     : "border border-ws-border bg-ws-card text-ws-text-2 hover:bg-ws-hover";
   const dropdownCls = dark
-    ? "border border-white/10 bg-[#0a1020] shadow-xl"
+    ? "border border-ws-border bg-ws-card shadow-xl"
     : "border border-ws-border bg-ws-card shadow-md";
   const dropItemCls = dark
     ? "text-gray-300 hover:bg-white/10 hover:text-white"

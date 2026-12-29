@@ -28,7 +28,7 @@ export function PriorityActions({ items }: { items: PriorityItem[] }) {
             </div>
           </div>
           <div className="min-w-20 text-right">
-            <div className="text-xs font-semibold text-[#5fdd9d]">
+            <div className="text-xs font-semibold text-ws-green">
               {p.impact}
             </div>
             <div className="text-xs uppercase tracking-[0.04em] text-muted-foreground">

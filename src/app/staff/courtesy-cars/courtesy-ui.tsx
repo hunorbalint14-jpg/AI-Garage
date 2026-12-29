@@ -77,7 +77,7 @@ export const SECTION_LABEL_CLASS =
 export function PlateChip({ reg, size = "md" }: { reg: string; size?: "sm" | "md" }) {
   return (
     <span
-      className={`inline-flex flex-none items-center whitespace-nowrap rounded border border-ws-plate-border bg-ws-plate px-[7px] py-px font-mono font-bold tracking-[0.04em] text-[#111827] ${
+      className={`inline-flex flex-none items-center whitespace-nowrap rounded border border-ws-plate-border bg-ws-plate px-[7px] py-px font-mono font-bold tracking-[0.04em] text-ws-rail ${
         size === "sm" ? "text-xs" : "text-xs"
       }`}
     >

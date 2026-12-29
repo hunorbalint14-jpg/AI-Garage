@@ -102,26 +102,26 @@ export function SupportPanel(props: PanelProps) {
         ref={panelRef}
         role="dialog"
         aria-label="Support"
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[#2a2f37] bg-[#111418] pb-[env(safe-area-inset-bottom)] shadow-[0_24px_64px_rgba(0,0,0,.65)] animate-in fade-in slide-in-from-bottom-6 duration-200 motion-reduce:animate-none sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:z-40 sm:max-h-[calc(100vh-74px)] sm:w-[382px] sm:rounded-[14px] sm:border sm:pb-0 sm:slide-in-from-top-1 sm:slide-in-from-bottom-0 sm:zoom-in-[.97] sm:duration-150"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border-t border-ws-border bg-ws-card pb-[env(safe-area-inset-bottom)] shadow-[0_24px_64px_rgba(0,0,0,.65)] animate-in fade-in slide-in-from-bottom-6 duration-200 motion-reduce:animate-none sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:z-40 sm:max-h-[calc(100vh-74px)] sm:w-[382px] sm:rounded-[14px] sm:border sm:pb-0 sm:slide-in-from-top-1 sm:slide-in-from-bottom-0 sm:zoom-in-[.97] sm:duration-150"
       >
         {/* Mobile grab handle */}
-        <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-[#2a2f37] sm:hidden" />
+        <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-ws-border sm:hidden" />
 
         {/* Header */}
         <div
-          className="flex items-center gap-2.5 border-b border-[#22262e] px-3.5 py-3"
+          className="flex items-center gap-2.5 border-b border-ws-border px-3.5 py-3"
           style={{
             background: `linear-gradient(180deg, color-mix(in srgb, ${props.brandColor} 9%, transparent), transparent)`,
           }}
         >
-          <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-lg border border-[#2a2f37] bg-[#0a0c0f]">
+          <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-lg border border-ws-border bg-ws-rail">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/mark/aigarage-mark-on-dark.svg" alt="" className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-[#e6e8eb]">
+            <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-ws-text">
               Support
-              <span className="rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px text-xs tracking-[0.04em] text-[#ffb020]">
+              <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px text-xs tracking-[0.04em] text-ws-amber">
                 BETA
               </span>
             </div>
@@ -131,17 +131,17 @@ export function SupportPanel(props: PanelProps) {
           </div>
           <button
             onClick={() => props.setView("tickets")}
-            className="relative rounded-md border border-[#2a2f37] px-2 py-[5px] text-xs tracking-[0.04em] text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+            className="relative rounded-md border border-ws-border px-2 py-[5px] text-xs tracking-[0.04em] text-ws-text-2 hover:bg-ws-hover hover:text-ws-text"
           >
             TICKETS · {props.openTicketCount}
             {props.unread > 0 && (
-              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full border-2 border-[#111418] bg-[#ef4444]" />
+              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full border-2 border-ws-card bg-red-600" />
             )}
           </button>
           <button
             onClick={props.onClose}
             aria-label="Close"
-            className="grid h-[26px] w-[26px] place-items-center rounded-md text-ws-text-3 hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+            className="grid h-[26px] w-[26px] place-items-center rounded-md text-ws-text-3 hover:bg-ws-hover hover:text-ws-text"
           >
             <X className="h-3.5 w-3.5" />
           </button>

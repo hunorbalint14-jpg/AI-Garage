@@ -170,9 +170,9 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
         onClick={() => setOpen(false)}
         className="absolute inset-0 bg-black/50 cursor-default"
       />
-      <div className="absolute left-1/2 top-[12%] w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-[#2a2f37] bg-[#15181d] text-[#e6e8eb] shadow-2xl">
+      <div className="absolute left-1/2 top-[12%] w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-ws-border bg-ws-card text-ws-text shadow-2xl">
         {/* Input row */}
-        <div className="flex items-center gap-2.5 border-b border-[#2a2f37] px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-ws-border px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-ws-text-3" />
           <input
             ref={inputRef}
@@ -198,7 +198,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
             placeholder="Search name, reg, phone, job, booking, quote, invoice №…"
             className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-ws-text-3"
           />
-          <kbd className="hidden sm:block rounded border border-[#2a2f37] px-1.5 py-0.5 text-xs text-ws-text-3">
+          <kbd className="hidden sm:block rounded border border-ws-border px-1.5 py-0.5 text-xs text-ws-text-3">
             ESC
           </kbd>
         </div>
@@ -225,10 +225,10 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                     onMouseEnter={() => setSelected(i)}
                     className={
                       "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left " +
-                      (isSelected ? "bg-[#22272e]" : "")
+                      (isSelected ? "bg-ws-hover" : "")
                     }
                   >
-                    <AIcon className="h-4 w-4 shrink-0 text-[#9aa1ad]" />
+                    <AIcon className="h-4 w-4 shrink-0 text-ws-text-2" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
                       {action.label}
                     </span>
@@ -273,20 +273,20 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                         onMouseEnter={() => setSelected(flatIndex)}
                         className={
                           "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left " +
-                          (isSelected ? "bg-[#22272e]" : "")
+                          (isSelected ? "bg-ws-hover" : "")
                         }
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="truncate text-sm font-medium">{hit.title}</span>
                             {hit.badge && (
-                              <span className="shrink-0 rounded bg-[#22272e] px-1.5 py-0.5 font-mono text-xs">
+                              <span className="shrink-0 rounded bg-ws-hover px-1.5 py-0.5 font-mono text-xs">
                                 {hit.badge}
                               </span>
                             )}
                           </div>
                           {hit.subtitle && (
-                            <div className="truncate text-xs text-[#9aa1ad]">{hit.subtitle}</div>
+                            <div className="truncate text-xs text-ws-text-2">{hit.subtitle}</div>
                           )}
                         </div>
                         {isSelected && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-ws-text-3" />}

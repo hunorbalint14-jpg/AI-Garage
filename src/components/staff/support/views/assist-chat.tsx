@@ -173,11 +173,11 @@ export function AssistChat({
           m.role === "assistant" ? (
             <div key={i} className="flex flex-col gap-2">
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-[7px] border border-[#22262e] bg-[#0a0c0f]">
+                <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-[7px] border border-ws-border bg-ws-rail">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/brand/mark/aigarage-mark-on-dark.svg" alt="" className="h-[11px] w-[11px]" />
                 </span>
-                <div className="max-w-[84%] rounded-[10px] border border-[#22262e] bg-[#171b21] px-[11px] py-[9px] text-sm leading-[1.55] text-[#d6dae0]">
+                <div className="max-w-[84%] rounded-[10px] border border-ws-border bg-ws-hover px-[11px] py-[9px] text-sm leading-[1.55] text-ws-text">
                   {m.body}
                   {m.source && (
                     <div className="mt-2">
@@ -186,12 +186,12 @@ export function AssistChat({
                           href={m.source.href}
                           target="_blank"
                           rel="noopener"
-                          className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad] no-underline hover:text-[#e6e8eb]"
+                          className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2 no-underline hover:text-ws-text"
                         >
                           {m.source.label} ↗
                         </a>
                       ) : (
-                        <span className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad]">
+                        <span className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2">
                           {m.source.label}
                         </span>
                       )}
@@ -200,7 +200,7 @@ export function AssistChat({
                 </div>
               </div>
               {m.cards && (
-                <div className="ml-[30px] flex flex-col gap-2 text-[#e6e8eb]">
+                <div className="ml-[30px] flex flex-col gap-2 text-ws-text">
                   {m.cards.proposals.map((p) => (
                     <ProposalCardView
                       key={p.id}
@@ -226,9 +226,9 @@ export function AssistChat({
                   <ThatHelped />
                   <button
                     onClick={onEscalate}
-                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#e6e8eb]"
+                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-ws-text"
                     style={{
-                      border: `1px solid color-mix(in srgb, ${brandColor} 55%, #2a2f37)`,
+                      border: `1px solid color-mix(in srgb, ${brandColor} 55%, var(--color-ws-border))`,
                       background: `color-mix(in srgb, ${brandColor} 12%, transparent)`,
                     }}
                   >
@@ -240,10 +240,10 @@ export function AssistChat({
           ) : (
             <div
               key={i}
-              className="max-w-[84%] self-end rounded-[10px] px-[11px] py-[9px] text-sm leading-normal text-[#e6e8eb]"
+              className="max-w-[84%] self-end rounded-[10px] px-[11px] py-[9px] text-sm leading-normal text-ws-text"
               style={{
-                background: `color-mix(in srgb, ${brandColor} 17%, #171b21)`,
-                border: `1px solid color-mix(in srgb, ${brandColor} 32%, #22262e)`,
+                background: `color-mix(in srgb, ${brandColor} 17%, var(--color-ws-hover))`,
+                border: `1px solid color-mix(in srgb, ${brandColor} 32%, var(--color-ws-border))`,
               }}
             >
               {m.body}
@@ -253,15 +253,15 @@ export function AssistChat({
 
         {thinking && (
           <div className="flex items-start gap-2">
-            <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-[7px] border border-[#22262e] bg-[#0a0c0f]">
+            <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-[7px] border border-ws-border bg-ws-rail">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/mark/aigarage-mark-on-dark.svg" alt="" className="h-[11px] w-[11px]" />
             </span>
-            <div className="flex gap-1 rounded-[10px] border border-[#22262e] bg-[#171b21] px-[13px] py-3">
+            <div className="flex gap-1 rounded-[10px] border border-ws-border bg-ws-hover px-[13px] py-3">
               {[0, 1, 2].map((d) => (
                 <span
                   key={d}
-                  className="h-[5px] w-[5px] rounded-full bg-[#9aa1ad] animate-pulse motion-reduce:animate-none"
+                  className="h-[5px] w-[5px] rounded-full bg-ws-text-2 animate-pulse motion-reduce:animate-none"
                   style={{ animationDelay: `${d * 0.2}s`, animationDuration: "1.2s" }}
                 />
               ))}
@@ -278,7 +278,7 @@ export function AssistChat({
               <button
                 key={q}
                 onClick={() => void ask(q)}
-                className="rounded-full border border-[#2a2f37] bg-[#14181e] px-3 py-[7px] text-left text-xs text-[#c6cad1] hover:border-[#3a4049] hover:bg-[#1c2026]"
+                className="rounded-full border border-ws-border bg-ws-card px-3 py-[7px] text-left text-xs text-ws-text hover:border-ws-border-2 hover:bg-ws-hover"
               >
                 {q}
               </button>
@@ -288,14 +288,14 @@ export function AssistChat({
       </div>
 
       {/* Input row */}
-      <div className="flex gap-2 border-t border-[#22262e] px-3 py-2.5">
+      <div className="flex gap-2 border-t border-ws-border px-3 py-2.5">
         <input
           ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void ask(draft)}
           placeholder="Ask anything about AI Garage…"
-          className="flex-1 rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] text-[16px] text-[#e6e8eb] outline-none placeholder:text-ws-text-3 sm:text-sm"
+          className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none placeholder:text-ws-text-3 sm:text-sm"
         />
         <button
           onClick={() => void ask(draft)}
@@ -308,12 +308,12 @@ export function AssistChat({
       </div>
 
       {/* Footer strip */}
-      <div className="flex items-center justify-between border-t border-[#22262e] bg-[#0e1116] px-3.5 py-[7px]">
+      <div className="flex items-center justify-between border-t border-ws-border bg-ws-page px-3.5 py-[7px]">
         <span className="truncate text-xs tracking-[0.04em] text-ws-text-3">
           CONTEXT ATTACHED · {pathname.toUpperCase()} · {role.toUpperCase()}
         </span>
         {unread > 0 && (
-          <button onClick={onOpenUnread} className="flex-none text-xs tracking-[0.04em] text-[#ffb020]">
+          <button onClick={onOpenUnread} className="flex-none text-xs tracking-[0.04em] text-ws-amber">
             {unread} NEW REPL{unread === 1 ? "Y" : "IES"} →
           </button>
         )}
@@ -325,11 +325,11 @@ export function AssistChat({
 // "That helped" dismisses its own row (design specifies the chip, no action).
 function ThatHelped() {
   const [helped, setHelped] = useState(false);
-  if (helped) return <span className="px-1 py-1.5 text-xs text-[#5fdd9d]">Glad it helped ✓</span>;
+  if (helped) return <span className="px-1 py-1.5 text-xs text-ws-green">Glad it helped ✓</span>;
   return (
     <button
       onClick={() => setHelped(true)}
-      className="rounded-full border border-[#2a2f37] px-3 py-1.5 text-xs text-[#9aa1ad] hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+      className="rounded-full border border-ws-border px-3 py-1.5 text-xs text-ws-text-2 hover:bg-ws-hover hover:text-ws-text"
     >
       That helped
     </button>

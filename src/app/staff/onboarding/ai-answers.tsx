@@ -15,7 +15,7 @@ import {
 } from "@/lib/ai-profile-shared";
 
 const inputCls =
-  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
+  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-ws-text placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
 
 /** The keys whose value differs, so a save never overwrites what the chat has recorded since. */
 function changedAnswers(before: AiProfileAnswers, after: AiProfileAnswers): Partial<AiProfileAnswers> {
@@ -100,7 +100,7 @@ export function AiAnswers({
         {brief && brief.trim() && (
           <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <p className="mb-2 text-sm font-medium">How your AI describes you</p>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#c2c7cf]">{brief.trim()}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-ws-text">{brief.trim()}</p>
             <p className="mt-3 text-xs text-ws-text-3">
               Written from your answers below and used by every AI feature. It&apos;s rewritten when you save.
             </p>
@@ -185,9 +185,9 @@ export function AiAnswers({
           </details>
 
           {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-          {justSaved && <p role="status" className="text-sm text-[#c2c7cf]">{savedText}</p>}
+          {justSaved && <p role="status" className="text-sm text-ws-text">{savedText}</p>}
 
-          <div className="sticky bottom-0 -mx-5 border-t border-[#2a2f37] bg-[#0e1014]/95 px-5 py-4 backdrop-blur">
+          <div className="sticky bottom-0 -mx-5 border-t border-ws-border bg-ws-page/95 px-5 py-4 backdrop-blur">
             <button
               type="submit"
               disabled={pending}
@@ -209,7 +209,7 @@ const withCurrent = (options: string[], value: string) => (options.includes(valu
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium text-[#e6e8eb]">{label}</span>
+      <span className="text-sm font-medium text-ws-text">{label}</span>
       {children}
     </label>
   );
@@ -260,11 +260,11 @@ function CheckGroup({
     "rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 " +
     (on
       ? "border-white/20 bg-white/[0.12] text-white font-medium"
-      : "border-white/10 bg-white/[0.03] text-[#9aa1ad] hover:bg-white/[0.07]");
+      : "border-white/10 bg-white/[0.03] text-ws-text-2 hover:bg-white/[0.07]");
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-[#e6e8eb]">{label}</span>
+      <span className="text-sm font-medium text-ws-text">{label}</span>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o} type="button" disabled={disabled} onClick={() => togglePreset(o)} aria-pressed={presetSel.includes(o)} className={chipCls(presetSel.includes(o))}>

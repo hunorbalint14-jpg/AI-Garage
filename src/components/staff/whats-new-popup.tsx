@@ -14,9 +14,9 @@ import { latestRelease, type ReleaseEntryKind } from "@/lib/release-notes";
 const SEEN_KEY = "whats-new-seen";
 
 const KIND_STYLE: Record<ReleaseEntryKind, string> = {
-  new: "border-[#2d5a3f] bg-[#13301f] text-[#5fdd9d]",
-  improved: "border-[#1e3a5f] bg-[#132030] text-[#7cb8f5]",
-  fixed: "border-[#5a4218] bg-[#3a2c14] text-[#ffb020]",
+  new: "border-ws-green-border bg-ws-green-bg text-ws-green",
+  improved: "border-ws-blue-border bg-ws-blue-bg text-ws-blue",
+  fixed: "border-ws-amber-border bg-ws-amber-bg text-ws-amber",
 };
 
 export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
@@ -63,13 +63,13 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
   return (
     <div className="fixed inset-0 z-[55] grid place-items-center p-4" role="dialog" aria-label="What's new">
       <button aria-label="Dismiss" onClick={dismiss} className="absolute inset-0 cursor-default bg-black/55" />
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#2a2f37] bg-[#111418] shadow-[0_24px_64px_rgba(0,0,0,.65)] animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none">
-        <div className="flex items-center gap-2.5 border-b border-[#22262e] px-5 py-4">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-lg border border-[#2d5a3f] bg-[#13301f] text-[#5fdd9d]">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-ws-border bg-ws-card shadow-[0_24px_64px_rgba(0,0,0,.65)] animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none">
+        <div className="flex items-center gap-2.5 border-b border-ws-border px-5 py-4">
+          <span className="grid h-8 w-8 flex-none place-items-center rounded-lg border border-ws-green-border bg-ws-green-bg text-ws-green">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold text-[#e6e8eb]">What&apos;s new in AI Garage</div>
+            <div className="text-[15px] font-semibold text-ws-text">What&apos;s new in AI Garage</div>
             <div className="text-xs tracking-[0.04em] text-ws-text-3">
               {release.version.toUpperCase()} ·{" "}
               {new Date(release.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toUpperCase()}
@@ -78,14 +78,14 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           <button
             onClick={dismiss}
             aria-label="Close"
-            className="grid h-7 w-7 place-items-center rounded-md text-ws-text-3 hover:bg-[#1c2026] hover:text-[#e6e8eb]"
+            className="grid h-7 w-7 place-items-center rounded-md text-ws-text-3 hover:bg-ws-hover hover:text-ws-text"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="max-h-[55vh] overflow-y-auto overscroll-contain px-5 py-4">
-          {release.summary && <p className="mb-3 text-sm leading-relaxed text-[#9aa1ad]">{release.summary}</p>}
+          {release.summary && <p className="mb-3 text-sm leading-relaxed text-ws-text-2">{release.summary}</p>}
           <ul className="flex flex-col gap-2.5">
             {release.entries.map((entry, i) => (
               <li key={i} className="flex items-start gap-2.5">
@@ -94,17 +94,17 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
                 >
                   {entry.kind}
                 </span>
-                <span className="text-sm leading-snug text-[#d6dae0]">{entry.title}</span>
+                <span className="text-sm leading-snug text-ws-text">{entry.title}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[#22262e] bg-[#0e1116] px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-t border-ws-border bg-ws-page px-5 py-3.5">
           <Link
             href="/staff/whats-new"
             onClick={dismiss}
-            className="text-sm text-[#9aa1ad] underline-offset-2 hover:text-[#e6e8eb] hover:underline"
+            className="text-sm text-ws-text-2 underline-offset-2 hover:text-ws-text hover:underline"
           >
             See all updates
           </Link>

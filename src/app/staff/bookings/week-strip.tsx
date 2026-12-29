@@ -26,11 +26,11 @@ export function WeekStrip({ days }: { days: WeekDay[] }) {
           aria-current={d.selected ? "date" : undefined}
           className={`flex flex-col gap-1 rounded-[4px] border px-1.5 py-2 sm:px-2.5 no-underline transition-colors ${
             d.selected
-              ? "border-ws-amber bg-[#1c1810]"
+              ? "border-ws-amber bg-ws-amber-bg/40"
               : d.isToday
-                ? "border-ws-amber-border bg-[#1c1810] hover:border-ws-amber"
+                ? "border-ws-amber-border bg-ws-amber-bg/40 hover:border-ws-amber"
                 : d.open
-                  ? "border-ws-border bg-ws-card hover:border-[#3a4049]"
+                  ? "border-ws-border bg-ws-card hover:border-ws-border-2"
                   : "border-dashed border-ws-border bg-ws-page"
           }`}
         >
