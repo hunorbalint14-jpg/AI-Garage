@@ -7,24 +7,14 @@ import { WEEKDAY_FULL, WEEKDAY_SHORT, weekdayOfLocalDate, APP_TZ } from "@/lib/b
 import { onBrandColor } from "@/lib/brand-color";
 
 // Customer-facing slot picker (UX review F13): 7-day strip + 30-min slot grid,
-// brand-coloured, themable for the light /book widget and the dark customer
-// portal, plus the staff booking form.
+// brand-coloured, themed for the customer pages and the staff booking form.
 //
 // value/onChange speak the same naive "YYYY-MM-DDTHH:mm" wall-time strings the
 // existing booking flows submit as scheduledAt.
 
-type Theme = "light" | "dark" | "staff";
+type Theme = "dark" | "staff";
 
 const THEME = {
-  light: {
-    dayIdle: "border-gray-200 bg-white text-gray-900 hover:border-gray-400",
-    dayClosed: "border-gray-200 bg-gray-50 text-gray-300",
-    dayLabel: "text-gray-500",
-    slotIdle: "border-gray-200 bg-white text-gray-900 hover:border-gray-400",
-    slotTaken: "border-gray-100 bg-gray-50 text-gray-300 line-through",
-    helper: "text-gray-500",
-    skeleton: "bg-gray-100",
-  },
   dark: {
     dayIdle: "border-white/15 bg-white/[0.03] text-white hover:border-white/40",
     dayClosed: "border-white/10 bg-transparent text-white/25",

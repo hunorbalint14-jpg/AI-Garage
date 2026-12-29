@@ -9,22 +9,22 @@ export default function PrivacyPolicyPage() {
   const lastUpdated = "December 2026";
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="dark min-h-screen bg-[#0b0d11] text-white">
       <div className="mx-auto max-w-3xl px-6 py-12">
         <div className="flex items-center justify-between">
           <Link href="/" aria-label="AI Garage">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo/aigarage-logo-horizontal-on-light.svg" alt="AI Garage" className="h-8 w-auto" />
+            <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-8 w-auto" />
           </Link>
-          <Link href="/" className="text-sm text-gray-500 hover:text-gray-900">← Back</Link>
+          <Link href="/" className="text-sm text-gray-400 hover:text-white">← Back</Link>
         </div>
 
         <h1 className="mt-10 text-3xl font-bold tracking-tight">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-gray-500">Last updated: {lastUpdated}</p>
+        <p className="mt-2 text-sm text-gray-400">Last updated: {lastUpdated}</p>
 
-        <div className="prose prose-sm mt-8 max-w-none text-gray-700 space-y-6">
+        <div className="prose prose-sm mt-8 max-w-none text-gray-300 space-y-6">
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">1. Who we are</h2>
+            <h2 className="text-lg font-semibold text-white">1. Who we are</h2>
             <p>
               AI Garage is a software platform that helps UK independent garages manage their customers,
               bookings, vehicles, and communications. This default policy applies when a garage using our
@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">2. What we collect</h2>
+            <h2 className="text-lg font-semibold text-white">2. What we collect</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Identity:</strong> Name, email, phone number</li>
               <li><strong>Vehicle:</strong> Registration plate, make, model, MOT/service/tax due dates</li>
@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">3. Why we use it (legal basis)</h2>
+            <h2 className="text-lg font-semibold text-white">3. Why we use it (legal basis)</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Contract:</strong> Managing your bookings, sending appointment confirmations, issuing invoices</li>
               <li><strong>Legitimate interest:</strong> MOT/service/tax reminders (you can opt out)</li>
@@ -59,7 +59,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">4. Who we share with</h2>
+            <h2 className="text-lg font-semibold text-white">4. Who we share with</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Email delivery:</strong> Resend (resend.com) — sends transactional and marketing emails</li>
               <li><strong>SMS delivery:</strong> Twilio (twilio.com)</li>
@@ -74,7 +74,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">5. How long we keep it</h2>
+            <h2 className="text-lg font-semibold text-white">5. How long we keep it</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Invoices and payment records:</strong> 6 years (HMRC requirement)</li>
               <li><strong>Customer profile and vehicle:</strong> 7 years from last service, then anonymized on request</li>
@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">6. Your rights (UK GDPR)</h2>
+            <h2 className="text-lg font-semibold text-white">6. Your rights (UK GDPR)</h2>
             <p>You can ask the garage to:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Access</strong> — get a copy of your personal data</li>
@@ -105,7 +105,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">7. Cookies</h2>
+            <h2 className="text-lg font-semibold text-white">7. Cookies</h2>
             <p>
               We use essential cookies to keep you logged in and remember your preferences. We do not use
               tracking, advertising, or analytics cookies that profile you.
@@ -113,7 +113,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">8. Security</h2>
+            <h2 className="text-lg font-semibold text-white">8. Security</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li>Data is encrypted in transit (HTTPS) and at rest</li>
               <li>Access to the platform requires authentication; staff access to your records is restricted to the garage you booked with</li>
@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-gray-900">9. Contact</h2>
+            <h2 className="text-lg font-semibold text-white">9. Contact</h2>
             <p>
               For data protection questions, contact the garage you booked with directly. For platform-level
               questions about AI Garage, email{" "}
@@ -131,7 +131,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </section>
 
-          <section className="border-t pt-6 text-sm text-gray-500">
+          <section className="border-t pt-6 text-sm text-gray-400">
             <p>
               If the garage you booked with has published their own privacy policy, that policy applies
               instead of this one for matters specific to their data handling practices.

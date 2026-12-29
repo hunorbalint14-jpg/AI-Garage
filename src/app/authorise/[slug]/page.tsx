@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyReauthAccess, latestAuthorisation, type ReauthVerifyReason } from "@/lib/work-auth";
 import { ReauthResponse } from "./reauth-response";
-import { brandTextOnWhite } from "@/lib/brand-color";
+import { AnimatedBackground } from "@/components/animated-background";
 
 export const metadata = { title: "Approve extra work" };
 
@@ -36,10 +36,10 @@ export default async function ReauthPage({
   if (!verify.ok) {
     const { title, body } = REASON_COPY[verify.reason];
     return (
-      <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4">
-        <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+      <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+        <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
           <h1 className="text-2xl font-bold mb-2">{title}</h1>
-          <p className="text-sm text-slate-600">{body}</p>
+          <p className="text-sm text-gray-300">{body}</p>
         </div>
       </main>
     );
@@ -83,8 +83,9 @@ export default async function ReauthPage({
   }
 
   return (
-    <main className="min-h-screen w-full text-slate-900" style={{ background: "#f8fafc" }}>
-      <header className="bg-white border-b">
+    <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:text-black">
+      <AnimatedBackground brandColor={primary} />
+      <header className="relative z-10 border-b border-white/10">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
           {org?.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -93,43 +94,43 @@ export default async function ReauthPage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-slate-500">{org.phone}</a>
+              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
             )}
           </div>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-4 py-6 flex flex-col gap-5">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 py-6 flex flex-col gap-5">
         <section>
-          <div className="text-xs font-mono uppercase tracking-wide text-slate-500 mb-1">Updated authorisation needed</div>
+          <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Updated authorisation needed</div>
           <h1 className="text-2xl font-bold">The work needs your OK to continue</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-gray-300 mt-1">
             Hi {firstName} — the job needs more than first authorised. Nothing extra happens until you decide.
           </p>
         </section>
 
-        <section className="rounded-lg border bg-white p-4">
+        <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-baseline justify-between gap-3">
             <div>
               {prevTotal !== null && (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-gray-400">
                   Previously authorised <span className="tabular-nums line-through">{formatGBP(prevTotal)}</span>
                 </p>
               )}
-              <p className="text-2xl font-bold tabular-nums" style={{ color: brandTextOnWhite(primary) }}>
+              <p className="text-2xl font-bold tabular-nums">
                 {formatGBP(auth.authorised_total)}
               </p>
             </div>
             {delta !== null && delta > 0 && (
-              <span className="rounded-md bg-amber-100 px-2 py-1 text-sm font-semibold text-amber-700 tabular-nums">
+              <span className="rounded-md bg-amber-500/15 px-2 py-1 text-sm font-semibold text-amber-300 tabular-nums">
                 +{formatGBP(delta)}
               </span>
             )}
           </div>
         </section>
 
-        <section className="rounded-lg border bg-white overflow-hidden">
-          <div className="px-4 py-2 bg-slate-50 border-b text-xs font-medium uppercase tracking-wide text-slate-500">
+        <section className="rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden">
+          <div className="px-4 py-2 bg-white/[0.03] border-b text-xs font-medium uppercase tracking-wide text-gray-400">
             Updated itemised total
           </div>
           <table className="w-full text-sm">
@@ -141,7 +142,7 @@ export default async function ReauthPage({
                     <td className="px-4 py-2">
                       {it.description}
                       {isNew && (
-                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
+                        <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
                           New
                         </span>
                       )}
@@ -152,7 +153,7 @@ export default async function ReauthPage({
                   </tr>
                 );
               })}
-              <tr className="bg-slate-50 font-semibold">
+              <tr className="bg-white/[0.03] font-semibold">
                 <td className="px-4 py-2">Total (inc. VAT)</td>
                 <td className="px-4 py-2 text-right tabular-nums">{formatGBP(auth.authorised_total)}</td>
               </tr>
@@ -161,9 +162,9 @@ export default async function ReauthPage({
         </section>
 
         {auth.terms_snapshot && (
-          <section className="rounded-lg border bg-white p-4">
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-1">Terms</div>
-            <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-slate-600">{auth.terms_snapshot}</p>
+          <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
+            <div className="text-xs font-medium uppercase tracking-wide text-gray-400 mb-1">Terms</div>
+            <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-gray-300">{auth.terms_snapshot}</p>
           </section>
         )}
 

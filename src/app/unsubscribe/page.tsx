@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">{children}</div>
+    <div className="dark min-h-screen bg-[#0b0d11] text-white flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8">{children}</div>
     </div>
   );
 }
@@ -35,8 +35,8 @@ export default async function UnsubscribePage({
   if (!ctx) {
     return (
       <Shell>
-        <h1 className="text-xl font-semibold text-gray-900">This link has expired</h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <h1 className="text-xl font-semibold text-white">This link has expired</h1>
+        <p className="mt-2 text-sm text-gray-300">
           To change which messages you receive, contact the garage directly or update your preferences in your
           account.
         </p>
@@ -47,9 +47,9 @@ export default async function UnsubscribePage({
   if (done && DONE_TEXT[done]) {
     return (
       <Shell>
-        <h1 className="text-xl font-semibold text-gray-900">You&apos;re unsubscribed</h1>
-        <p className="mt-2 text-sm text-gray-600">{DONE_TEXT[done]}</p>
-        <p className="mt-4 text-xs text-gray-500">
+        <h1 className="text-xl font-semibold text-white">You&apos;re unsubscribed</h1>
+        <p className="mt-2 text-sm text-gray-300">{DONE_TEXT[done]}</p>
+        <p className="mt-4 text-xs text-gray-400">
           You&apos;ll still hear from {ctx.orgName} about bookings and work on your vehicle — confirmations,
           reminders you asked for, and invoices aren&apos;t marketing.
         </p>
@@ -61,13 +61,13 @@ export default async function UnsubscribePage({
 
   return (
     <Shell>
-      <h1 className="text-xl font-semibold text-gray-900">Stop marketing messages</h1>
-      <p className="mt-2 text-sm text-gray-600">
+      <h1 className="text-xl font-semibold text-white">Stop marketing messages</h1>
+      <p className="mt-2 text-sm text-gray-300">
         Choose what you&apos;d like to stop receiving from {ctx.orgName}: offers, and suggestions such as tyre care.
       </p>
 
       {nothingLeft ? (
-        <p className="mt-6 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700">
+        <p className="mt-6 rounded-lg bg-white/[0.03] px-4 py-3 text-sm text-gray-300">
           You&apos;re already unsubscribed from marketing emails and texts.
         </p>
       ) : (
@@ -78,7 +78,7 @@ export default async function UnsubscribePage({
               type="submit"
               name="channel"
               value="all"
-              className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800"
+              className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black hover:bg-white/90"
             >
               Unsubscribe from everything
             </button>
@@ -88,7 +88,7 @@ export default async function UnsubscribePage({
               type="submit"
               name="channel"
               value="email"
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+              className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-gray-300 hover:bg-white/10"
             >
               Stop marketing emails
             </button>
@@ -98,7 +98,7 @@ export default async function UnsubscribePage({
               type="submit"
               name="channel"
               value="sms"
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+              className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-gray-300 hover:bg-white/10"
             >
               Stop marketing texts
             </button>
@@ -106,7 +106,7 @@ export default async function UnsubscribePage({
         </form>
       )}
 
-      <p className="mt-6 text-xs text-gray-500">
+      <p className="mt-6 text-xs text-gray-400">
         Messages about your bookings, jobs and invoices aren&apos;t affected.
       </p>
     </Shell>

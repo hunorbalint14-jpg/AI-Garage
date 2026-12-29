@@ -11,7 +11,7 @@ import { askQuoteQuestion } from "./actions";
 import { QuoteResponse } from "./quote-response";
 import { SpreadTheCost } from "./spread-the-cost";
 import { unpaidDeposit, type UnpaidDeposit } from "@/lib/quote-deposit-pay";
-import { brandTextOnWhite } from "@/lib/brand-color";
+import { AnimatedBackground } from "@/components/animated-background";
 
 export const metadata = { title: "Your quote" };
 
@@ -137,11 +137,9 @@ export default async function QuotePage({
     : `Hi ${customerName} — while working on ${vehicleDesc ?? "your vehicle"} we found extra work that needs your approval before we continue.`;
 
   return (
-    <main
-      className="min-h-screen w-full text-slate-900"
-      style={{ background: "#f8fafc" }}
-    >
-      <header className="bg-white border-b">
+    <main className="dark relative min-h-screen w-full overflow-x-hidden bg-[#050c1a] text-white print:text-black">
+      <AnimatedBackground brandColor={primary} />
+      <header className="relative z-10 border-b border-white/10">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
           {org?.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -150,36 +148,36 @@ export default async function QuotePage({
           <div>
             <div className="text-sm font-semibold">{garageName}</div>
             {org?.phone && (
-              <a href={`tel:${org.phone}`} className="text-xs text-slate-500">{org.phone}</a>
+              <a href={`tel:${org.phone}`} className="text-xs text-gray-400">{org.phone}</a>
             )}
           </div>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-4 py-6 flex flex-col gap-6">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 py-6 flex flex-col gap-6">
         {financeOutcome === "success" && (
-          <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">
             Finance application complete — the garage has been notified.
           </div>
         )}
         {financeOutcome === "failed" && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
             The finance application didn&apos;t complete. You can try again below or contact the garage.
           </div>
         )}
         <section>
-          <div className="text-xs font-mono uppercase tracking-wide text-slate-500 mb-1">{eyebrow}</div>
+          <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">{eyebrow}</div>
           <h1 className="text-2xl font-bold">{quote.title ?? (isStandalone ? "Quote" : "Quote for extra work")}</h1>
-          <p className="text-sm text-slate-600 mt-1">{lede}</p>
+          <p className="text-sm text-gray-300 mt-1">{lede}</p>
         </section>
 
         {quote.revision_number > 1 && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-medium text-amber-800">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+            <p className="text-sm font-medium text-amber-300">
               Revised quote (version {quote.revision_number})
             </p>
             {quote.revision_note && (
-              <p className="text-sm text-amber-700 mt-1 whitespace-pre-wrap">{quote.revision_note}</p>
+              <p className="text-sm text-amber-300 mt-1 whitespace-pre-wrap">{quote.revision_note}</p>
             )}
           </div>
         )}
@@ -193,14 +191,14 @@ export default async function QuotePage({
             className="w-full rounded-lg border bg-black"
           />
         ) : isStandalone ? null : (
-          <div className="rounded-lg border bg-slate-100 p-8 text-center text-sm text-slate-500">
+          <div className="rounded-lg border bg-white/5 p-8 text-center text-sm text-gray-400">
             Video unavailable. Contact the garage if you need to see what was found.
           </div>
         )}
 
         {(isStandalone ? quote.customer_message : quote.description) && (
-          <section className="rounded-lg border bg-white p-4">
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-1">
+          <section className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
+            <div className="text-xs font-medium uppercase tracking-wide text-gray-400 mb-1">
               {isStandalone ? "Note from the garage" : "What we found"}
             </div>
             <p className="text-sm whitespace-pre-wrap">{isStandalone ? quote.customer_message : quote.description}</p>
@@ -210,10 +208,10 @@ export default async function QuotePage({
         {/* Single-item quotes render a static summary here; multi-item quotes
             let QuoteResponse own the per-item checkbox UI + recalculating total. */}
         {quote.items.length === 1 && (
-          <section className="rounded-lg border bg-white overflow-hidden">
-            <div className="px-4 py-2 bg-slate-50 border-b text-xs font-medium uppercase tracking-wide text-slate-500">Quote</div>
+          <section className="rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden">
+            <div className="px-4 py-2 bg-white/[0.03] border-b text-xs font-medium uppercase tracking-wide text-gray-400">Quote</div>
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-slate-500">
+              <thead className="text-left text-xs text-gray-400">
                 <tr>
                   <th className="px-4 py-2 font-medium">Item</th>
                   <th className="px-4 py-2 font-medium text-right">Qty</th>
@@ -225,25 +223,25 @@ export default async function QuotePage({
                   <tr key={it.id} className="border-t">
                     <td className="px-4 py-2">
                       <div>{it.description}{noVatLabel(it)}</div>
-                      <div className="text-xs text-slate-500 capitalize">{it.type}</div>
+                      <div className="text-xs text-gray-400 capitalize">{it.type}</div>
                     </td>
                     <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{formatGBP(it.quantity * it.unit_price)}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-slate-50 text-sm">
+              <tfoot className="bg-white/[0.03] text-sm">
                 <tr className="border-t">
-                  <td colSpan={2} className="px-4 py-1.5 text-right text-slate-500">Subtotal</td>
+                  <td colSpan={2} className="px-4 py-1.5 text-right text-gray-400">Subtotal</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">{formatGBP(quote.subtotal)}</td>
                 </tr>
                 <tr>
-                  <td colSpan={2} className="px-4 py-1.5 text-right text-slate-500">VAT ({quote.vat_rate}%)</td>
+                  <td colSpan={2} className="px-4 py-1.5 text-right text-gray-400">VAT ({quote.vat_rate}%)</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">{formatGBP(quote.vat_amount)}</td>
                 </tr>
                 <tr className="border-t-2 font-bold">
                   <td colSpan={2} className="px-4 py-2 text-right">Total</td>
-                  <td className="px-4 py-2 text-right tabular-nums" style={{ color: brandTextOnWhite(primary) }}>{formatGBP(quote.total)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatGBP(quote.total)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -272,7 +270,7 @@ export default async function QuotePage({
 
         <QuoteQuestion garageName={garageName} phone={org?.phone ?? null} send={askQuoteQuestion.bind(null, slug, token ?? "")} />
 
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-gray-400">
           Quote expires {new Date(quote.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.{" "}
           <a
             href={`/quote/${slug}/print?t=${encodeURIComponent(token ?? "")}`}
@@ -418,23 +416,23 @@ async function loadStandalone(admin: ReturnType<typeof createAdminClient>, id: s
 
 function renderDepositDue(deposit: UnpaidDeposit, slug: string, token: string, failed: boolean) {
   return (
-    <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4 text-slate-900">
-      <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+    <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+      <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
         <h1 className="text-2xl font-bold mb-2">Pay your deposit</h1>
-        <p className="text-sm text-slate-600 mb-6">
+        <p className="text-sm text-gray-300 mb-6">
           You&apos;ve approved this quote. {deposit.org.name} will go ahead once your {formatGBP(deposit.amount)} deposit is paid.
         </p>
         {failed && (
-          <p role="alert" className="mb-4 text-sm text-red-700">We couldn&apos;t open the payment page. Please try again.</p>
+          <p role="alert" className="mb-4 text-sm text-red-400">We couldn&apos;t open the payment page. Please try again.</p>
         )}
         <a
           href={`/quote/${slug}/pay-deposit?t=${encodeURIComponent(token)}`}
-          className="block w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
+          className="block w-full rounded-lg bg-white px-4 py-3 text-sm font-semibold text-black hover:bg-white/90"
         >
           Pay {formatGBP(deposit.amount)} deposit
         </a>
         {deposit.org.phone && (
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs text-gray-400">
             Any questions? <a href={`tel:${deposit.org.phone}`} className="underline">{deposit.org.phone}</a>
           </p>
         )}
@@ -446,10 +444,10 @@ function renderDepositDue(deposit: UnpaidDeposit, slug: string, token: string, f
 function renderGate(reason: QuoteVerifyReason) {
   const { title, body } = REASON_COPY[reason];
   return (
-    <main className="min-h-screen w-full grid place-items-center bg-slate-50 px-4">
-      <div className="max-w-md w-full rounded-lg border bg-white p-8 text-center">
+    <main className="dark min-h-screen w-full grid place-items-center bg-[#0b0d11] px-4 text-white">
+      <div className="max-w-md w-full rounded-lg border border-white/10 bg-white/[0.03] p-8 text-center">
         <h1 className="text-2xl font-bold mb-2">{title}</h1>
-        <p className="text-sm text-slate-600">{body}</p>
+        <p className="text-sm text-gray-300">{body}</p>
       </div>
     </main>
   );

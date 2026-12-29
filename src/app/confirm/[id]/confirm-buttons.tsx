@@ -47,9 +47,9 @@ export function ConfirmButtons({
 
   if (state === "confirmed") {
     return (
-      <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
-        <p className="text-sm font-medium text-green-800">You&apos;re confirmed — see you then!</p>
-        <p className="mt-1 text-xs text-green-700">
+      <div className="mt-6 rounded-lg border border-green-500/30 bg-green-500/10 p-4">
+        <p className="text-sm font-medium text-green-400">You&apos;re confirmed — see you then!</p>
+        <p className="mt-1 text-xs text-green-400">
           Plans changed?{" "}
           <button onClick={handleReschedule} disabled={pending} className="underline">
             Request a different time
@@ -61,9 +61,9 @@ export function ConfirmButtons({
 
   if (state === "reschedule_requested") {
     return (
-      <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
-        <p className="text-sm font-medium text-amber-800">Reschedule requested</p>
-        <p className="mt-1 text-xs text-amber-700">
+      <div className="mt-6 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+        <p className="text-sm font-medium text-amber-300">Reschedule requested</p>
+        <p className="mt-1 text-xs text-amber-300">
           The garage will be in touch to find a better time. If it suits you after all, you can{" "}
           <button onClick={handleConfirm} disabled={pending} className="underline">
             keep the original slot
@@ -76,7 +76,7 @@ export function ConfirmButtons({
 
   return (
     <div className="mt-6 flex flex-col gap-2">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-400">{error}</p>}
       <button
         onClick={handleConfirm}
         disabled={pending}
@@ -88,7 +88,7 @@ export function ConfirmButtons({
       <button
         onClick={handleReschedule}
         disabled={pending}
-        className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 disabled:opacity-60"
+        className="w-full rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-gray-300 disabled:opacity-60"
       >
         I need a different time
       </button>

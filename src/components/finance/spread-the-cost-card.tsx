@@ -12,7 +12,7 @@ import { onBrandColor } from "@/lib/brand-color";
 // sent to Bumper's hosted checkout.
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-offset-0";
+  "w-full rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0";
 
 type Props = {
   start: (address: FinanceAddressInput) => Promise<StartFinanceResult>;
@@ -43,7 +43,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
   }
 
   return (
-    <section className="rounded-lg border bg-white text-slate-900 overflow-hidden">
+    <section className="dark rounded-lg border border-white/10 bg-white/[0.03] text-white overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -51,22 +51,22 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
       >
         <span>
           <span className="block text-sm font-semibold">Spread the cost</span>
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-gray-400">
             Pay {totalFormatted} in interest-free monthly instalments with Bumper. Soft credit
             check — no impact on your credit score.
           </span>
         </span>
-        <span className="text-slate-500 text-sm">{open ? "−" : "+"}</span>
+        <span className="text-gray-400 text-sm">{open ? "−" : "+"}</span>
       </button>
 
       {open && (
         <div className="border-t px-4 py-4 flex flex-col gap-3">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gray-400">
             Bumper needs your address to run a soft eligibility check. We don&apos;t store it —
             it goes straight to Bumper.
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-slate-600">
+            <label className="text-xs text-gray-300">
               House number / name
               <input
                 className={`${INPUT_CLASS} mt-1`}
@@ -76,7 +76,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
                 disabled={pending}
               />
             </label>
-            <label className="text-xs text-slate-600">
+            <label className="text-xs text-gray-300">
               Street
               <input
                 className={`${INPUT_CLASS} mt-1`}
@@ -86,7 +86,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
                 disabled={pending}
               />
             </label>
-            <label className="text-xs text-slate-600">
+            <label className="text-xs text-gray-300">
               Town / city
               <input
                 className={`${INPUT_CLASS} mt-1`}
@@ -96,7 +96,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
                 disabled={pending}
               />
             </label>
-            <label className="text-xs text-slate-600">
+            <label className="text-xs text-gray-300">
               Postcode
               <input
                 className={`${INPUT_CLASS} mt-1`}
@@ -108,7 +108,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
             </label>
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
 
           <button
             type="button"
@@ -119,7 +119,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
           >
             {pending ? "Starting…" : "Check eligibility with Bumper"}
           </button>
-          <p className="text-[11px] text-slate-500 text-center">
+          <p className="text-[11px] text-gray-400 text-center">
             Finance is provided by Bumper International Ltd, authorised and regulated by the FCA.
             Subject to status; terms apply.
           </p>

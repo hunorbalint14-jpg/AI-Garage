@@ -39,8 +39,8 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
     return (
       <div className="text-center">
         <div className="mb-3 text-4xl">{done === "low" ? "🙏" : "⭐"}</div>
-        <h2 className="text-lg font-semibold text-gray-900">Thank you for your feedback</h2>
-        <p className="mt-2 text-sm text-gray-600">
+        <h2 className="text-lg font-semibold text-white">Thank you for your feedback</h2>
+        <p className="mt-2 text-sm text-gray-300">
           {done === "low"
             ? "We're sorry it wasn't perfect — the team has been notified and will look into it."
             : "We really appreciate you taking the time."}
@@ -65,7 +65,7 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
             onMouseLeave={() => setHover(0)}
             onClick={() => setScore(n)}
             className="text-4xl leading-none transition-transform hover:scale-110"
-            style={{ color: n <= active ? "#d97706" : "#d1d5db" }}
+            style={{ color: n <= active ? "#fbbf24" : "#6b7280" }}
           >
             ★
           </button>
@@ -78,11 +78,11 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
         rows={3}
         maxLength={2000}
         placeholder="Anything you'd like to add? (optional)"
-        className="w-full rounded-lg border border-gray-300 p-3 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2"
+        className="w-full rounded-lg border border-white/15 p-3 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2"
         style={{ ["--tw-ring-color" as string]: accent }}
       />
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-400">{error}</p>}
 
       <button
         type="button"

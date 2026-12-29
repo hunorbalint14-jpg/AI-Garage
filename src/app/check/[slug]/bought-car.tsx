@@ -35,7 +35,7 @@ export function BoughtCar({
 
   if (bought) {
     return (
-      <section role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-green-900 print:hidden">
+      <section role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400 print:hidden">
         <h2 className="text-lg font-semibold">Enjoy your new car</h2>
         <p className="mt-2 text-sm">
           {bought.isTheirs
@@ -53,7 +53,7 @@ export function BoughtCar({
   }
 
   return (
-    <section className="rounded-lg border bg-white p-4 print:hidden">
+    <section className="dark rounded-lg border border-white/10 bg-white/[0.03] p-4 print:hidden">
       <h2 className="text-lg font-semibold">Bought this car?</h2>
       <p className="mt-2 text-sm">Tell us and we&apos;ll put it on file as yours, so we can remind you when its MOT is due.</p>
       {hasProblems && (
@@ -71,7 +71,7 @@ export function BoughtCar({
       <Button className="mt-3 bg-primary text-primary-foreground hover:bg-primary/80" onClick={handleBought} loading={pending}>
         I bought this car
       </Button>
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
     </section>
   );
 }
