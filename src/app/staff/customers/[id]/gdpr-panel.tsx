@@ -118,7 +118,7 @@ export function GdprPanel({
         SMS marketing consent
       </label>
 
-      <p className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+      <p className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
         {consentUpdatedAt
           ? `Consent updated ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
           : "Consent never recorded"}

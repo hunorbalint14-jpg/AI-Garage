@@ -61,14 +61,14 @@ export default async function ServicesPage() {
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">No services yet</p>
+          <p className="text-xs text-ws-text-3">No services yet</p>
           <p className="mt-2 text-sm text-muted-foreground">Add your first service to get started.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-6">
           {sorted.map(([category, categoryServices]) => (
             <section key={category}>
-              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
                 {capitalize(category)}
               </h2>
               <div className="grid sm:grid-cols-2 gap-3">

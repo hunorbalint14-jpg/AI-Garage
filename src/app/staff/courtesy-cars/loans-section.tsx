@@ -287,7 +287,7 @@ export function LoansSection({
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <div className="mt-[5px] flex justify-between font-mono text-xs tracking-[0.04em] text-ws-text-3">
+                  <div className="mt-[5px] flex justify-between text-xs tracking-[0.04em] text-ws-text-3">
                     <span>OUT {now == null ? "" : fmtDateTime(loan.loanedAt).toUpperCase()}</span>
                     <span>DUE {now == null ? "" : fmtDateTime(loan.dueBackAt).toUpperCase()}</span>
                   </div>
@@ -349,14 +349,14 @@ export function LoansSection({
                       <input type="hidden" name="fuelIn" value={fuelIn} />
                       {loan.conditionOut && (
                         <p className="text-xs text-ws-text-2">
-                          <span className="font-mono uppercase tracking-[0.12em] text-ws-text-3">
+                          <span className="uppercase tracking-[0.12em] text-ws-text-3">
                             At check-out
                           </span>{" "}
                           {loan.conditionOut}
                         </p>
                       )}
                       <div>
-                        <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+                        <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                           Fuel in · {fuelLabel(fuelIn)}
                         </div>
                         <div className="mt-[5px]">
@@ -394,7 +394,7 @@ export function LoansSection({
                       </div>
 
                       <div>
-                        <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+                        <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                           Damage at return
                         </div>
                         <p className="mt-[3px] text-xs text-ws-text-2">
@@ -465,7 +465,7 @@ export function LoansSection({
             diary.map((day) => (
               <div key={day.key} className="pb-0.5 pt-1.5">
                 <div
-                  className={`font-mono text-xs font-bold tracking-[0.04em] ${
+                  className={`text-xs font-bold tracking-[0.04em] ${
                     day.today ? "text-ws-text" : "text-ws-text-3"
                   }`}
                 >

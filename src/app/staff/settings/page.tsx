@@ -227,7 +227,7 @@ export default async function SettingsPage({
           />
           {isOwner && (
             <section className="flex flex-col gap-2 rounded-lg border p-4">
-              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                 AI assistant
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -290,7 +290,7 @@ export default async function SettingsPage({
 
           <section className="flex flex-col gap-3 rounded-lg border p-4">
             <div>
-              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                 Booking widget
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -412,7 +412,7 @@ export default async function SettingsPage({
 
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                 Technician EV qualifications
               </h2>
               <span
@@ -440,7 +440,7 @@ export default async function SettingsPage({
           {isOwner && (
             <section className="flex flex-col gap-3 rounded-lg border p-4">
               <div>
-                <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                   Your data
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -461,13 +461,13 @@ export default async function SettingsPage({
                     <span className="flex gap-2">
                       <a
                         href={`/staff/settings/export?entity=${entity}&format=csv`}
-                        className="rounded-[3px] border border-ws-border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                        className="rounded-[3px] border border-ws-border px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
                       >
                         CSV
                       </a>
                       <a
                         href={`/staff/settings/export?entity=${entity}&format=json`}
-                        className="rounded-[3px] border border-ws-border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                        className="rounded-[3px] border border-ws-border px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
                       >
                         JSON
                       </a>
@@ -484,7 +484,7 @@ export default async function SettingsPage({
       {tab === "locations" && (
         <section className="flex flex-col gap-3 rounded-lg border p-4">
           <div>
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
               Locations
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -510,7 +510,7 @@ export default async function SettingsPage({
 
           {isOwner && (
             <section className="flex flex-col gap-2 rounded-lg border p-4">
-              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                 Team roles
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -528,12 +528,12 @@ export default async function SettingsPage({
           )}
 
           <section className="rounded-lg border p-4">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">
               Data Processing Agreement
             </h2>
             {(org as { dpa_version?: string; dpa_accepted_at?: string } | null)?.dpa_accepted_at ? (
               <p className="text-sm text-muted-foreground">
-                Accepted version <span className="font-mono">{(org as { dpa_version?: string }).dpa_version}</span> on{" "}
+                Accepted version {(org as { dpa_version?: string }).dpa_version} on{" "}
                 {new Date((org as { dpa_accepted_at: string }).dpa_accepted_at).toLocaleString("en-GB")}.{" "}
                 <a href="/legal/dpa" target="_blank" rel="noopener noreferrer" className="underline">
                   View DPA

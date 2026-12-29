@@ -104,7 +104,7 @@ export default async function StatementPage({
       </div>
 
       <section className="rounded-lg border p-4 print:border-black/30">
-        <h2 className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Outstanding · aged
         </h2>
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">

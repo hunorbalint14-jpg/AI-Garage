@@ -44,7 +44,7 @@ function KpiCard({
 }) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
     </div>

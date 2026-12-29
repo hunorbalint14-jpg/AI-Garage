@@ -38,14 +38,14 @@ export function TicketList({
     <div className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start font-mono text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
       >
         ← BACK TO ASSIST
       </button>
       <div className="text-[14px] font-semibold text-[#e6e8eb]">Your tickets</div>
 
       {rows === null ? (
-        <div className="py-6 text-center font-mono text-xs text-ws-text-3">LOADING…</div>
+        <div className="py-6 text-center text-xs text-ws-text-3">LOADING…</div>
       ) : rows.length === 0 ? (
         <div className="py-6 text-center text-xs text-[#9aa1ad]">
           No tickets yet — raise one from the chat when you&apos;re stuck.
@@ -62,7 +62,7 @@ export function TicketList({
                 <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(t.id)}</span>
                 <StatusPill status={t.status} />
                 {unreadIds.has(t.id) && (
-                  <span className="rounded-full border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px font-mono text-xs text-[#ffb020]">
+                  <span className="rounded-full border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px text-xs text-[#ffb020]">
                     1 NEW
                   </span>
                 )}
@@ -71,7 +71,7 @@ export function TicketList({
                 </span>
               </div>
               <div className="mt-1 truncate text-sm font-medium text-[#e6e8eb]">{t.subject}</div>
-              <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+              <div className="mt-0.5 text-xs uppercase tracking-[0.04em] text-ws-text-3">
                 {TYPE_LABELS[t.type]}
               </div>
             </button>

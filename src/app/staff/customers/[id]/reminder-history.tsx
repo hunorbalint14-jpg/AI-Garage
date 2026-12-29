@@ -132,7 +132,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                                   <ChannelBadge channel={c.channel} status={c.status} />
                                   <span className="font-medium">{label}</span>
                                   {c.recipient && (
-                                    <span className="font-mono text-muted-foreground">
+                                    <span className="text-muted-foreground">
                                       → {c.recipient}
                                     </span>
                                   )}

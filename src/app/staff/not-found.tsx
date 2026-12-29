@@ -7,7 +7,7 @@ export default function StaffNotFound() {
   return (
     <div className="flex min-h-[50vh] items-center justify-center">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-10 text-center">
-        <p className="font-mono text-5xl font-bold text-green-500">404</p>
+        <p className="text-5xl font-bold text-green-500">404</p>
         <h1 className="mt-4 text-2xl font-bold text-white">Not found</h1>
         <p className="mt-3 text-sm text-gray-400">
           This record doesn&apos;t exist in your organisation — the link may be stale, or the item

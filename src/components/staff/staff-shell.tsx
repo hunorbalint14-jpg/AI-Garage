@@ -29,12 +29,12 @@ function NavChips({ item }: { item: NavItem }) {
   return (
     <>
       {item.beta && (
-        <span className="ml-auto rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px font-mono text-xs tracking-[0.04em] text-[#ffb020]">
+        <span className="ml-auto rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px text-xs tracking-[0.04em] text-[#ffb020]">
           BETA
         </span>
       )}
       {item.key === "whats-new" && hasFreshRelease() && (
-        <span className="ml-auto rounded border border-[#2d5a3f] bg-[#13301f] px-1 py-px font-mono text-xs tracking-[0.04em] text-[#5fdd9d]">
+        <span className="ml-auto rounded border border-[#2d5a3f] bg-[#13301f] px-1 py-px text-xs tracking-[0.04em] text-[#5fdd9d]">
           NEW
         </span>
       )}
@@ -134,7 +134,7 @@ export function StaffShell({
         >
           <Search className="h-[19px] w-[19px]" />
           <span className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 hidden group-hover:lg:block whitespace-nowrap rounded border border-[#2a2f37] bg-[#0a0c0f] px-2.5 py-1 text-xs text-[#e6e8eb] shadow-lg z-50">
-            Search <kbd className="ml-1 font-mono text-xs text-ws-text-3">Ctrl K</kbd>
+            Search <kbd className="ml-1 text-xs text-ws-text-3">Ctrl K</kbd>
           </span>
         </button>
 
@@ -214,7 +214,7 @@ export function StaffShell({
             className="flex flex-1 min-w-0 items-center gap-1.5 text-left"
           >
             <div className="min-w-0">
-              <div className="flex items-center gap-1 truncate font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+              <div className="flex items-center gap-1 truncate text-xs uppercase tracking-[0.04em] text-ws-text-3">
                 {multiBranch && currentBranchName ? (
                   <>
                     <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: brandColor }} />
@@ -384,7 +384,7 @@ function ContextPane({
       <div className="flex items-center justify-between border-b border-[#2a2f37] px-4 pb-3 pt-4">
         <div className="min-w-0">
           <div className="text-[15px] font-bold text-[#e6e8eb]">{module.label}</div>
-          <div className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3 mt-1 truncate">
+          <div className="text-xs uppercase tracking-[0.04em] text-ws-text-3 mt-1 truncate">
             {orgName} · {role.toUpperCase()}
           </div>
         </div>
@@ -438,7 +438,7 @@ function ContextPane({
             {userName}
           </p>
           <p
-            className="truncate font-mono text-xs text-ws-text-3"
+            className="truncate text-xs text-ws-text-3"
             title={userEmail ?? ""}
           >
             {userEmail}
@@ -486,7 +486,6 @@ function OrgChip({
         background: brandColor,
         color: onBrand,
         clipPath: "polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%)",
-        fontFamily: "var(--font-geist-mono, ui-monospace, monospace)",
       }}
       className="grid shrink-0 place-items-center text-sm font-extrabold"
     >
@@ -534,7 +533,7 @@ function ModuleSheet({
         <div className="mx-auto my-1.5 h-1 w-9 rounded bg-[#3a4049]" />
         <div className="mb-2 mt-2 flex items-baseline justify-between">
           <div className="text-[16px] font-bold text-[#e6e8eb]">Jump to…</div>
-          <div className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+          <div className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {orgName} · {role.toUpperCase()}
           </div>
         </div>
@@ -543,7 +542,7 @@ function ModuleSheet({
             here so it stays reachable on small screens. */}
         {locations.length > 1 && (
           <div className="mb-1 mt-1">
-            <div className="mb-1.5 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+            <div className="mb-1.5 text-xs uppercase tracking-[0.04em] text-ws-text-3">
               Branch
             </div>
             <LocationSwitcher locations={locations} currentId={currentLocationId} dark={true} />
@@ -558,7 +557,7 @@ function ModuleSheet({
                   className="h-[14px] w-[14px]"
                   style={{ color: m.key === activeModuleKey ? brandColor : "#9aa1ad" }}
                 />
-                <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+                <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
                   {m.label}
                 </span>
               </div>
@@ -593,7 +592,7 @@ function ModuleSheet({
           <div className="mb-3">
             <p className="truncate text-sm font-semibold text-[#e6e8eb]">{userName}</p>
             {userEmail && (
-              <p className="truncate font-mono text-xs text-ws-text-3">{userEmail}</p>
+              <p className="truncate text-xs text-ws-text-3">{userEmail}</p>
             )}
           </div>
           <SignOutButton dark={true} />

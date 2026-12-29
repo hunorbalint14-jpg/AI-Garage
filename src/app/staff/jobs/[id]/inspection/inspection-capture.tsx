@@ -366,7 +366,7 @@ export function InspectionCapture({
 
       {sections.map(([section, sectionItems]) => (
         <section key={section} className="rounded-lg border">
-          <h2 className="border-b px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+          <h2 className="border-b px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             {section}
           </h2>
           <ul>
@@ -581,7 +581,7 @@ export function InspectionCapture({
       {(complete || readOnly) && (
         <section className="rounded-lg border">
           <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
               Customer report wording
             </h2>
             {!readOnly && missingSummaries && !generating && (
@@ -674,7 +674,7 @@ export function InspectionCapture({
 
       {prePurchase && (complete || readOnly) && (
         <section className="rounded-lg border">
-          <h2 id="verdict-heading" className="border-b px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+          <h2 id="verdict-heading" className="border-b px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
             Overall result
           </h2>
           <div role="radiogroup" aria-labelledby="verdict-heading" className="flex flex-col gap-3 px-4 py-3">

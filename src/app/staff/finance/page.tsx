@@ -120,15 +120,15 @@ export default async function FinancePage({
       {apps.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="rounded-lg border p-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Financed (completed)</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Financed (completed)</p>
             <p className="text-2xl font-bold text-ws-green">{fmt(completedTotal)}</p>
           </div>
           <div className="rounded-lg border p-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">In progress</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">In progress</p>
             <p className="text-2xl font-bold text-ws-blue">{openCount}</p>
           </div>
           <div className="rounded-lg border p-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Applications</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Applications</p>
             <p className="text-2xl font-bold">{apps.length}</p>
           </div>
         </div>
@@ -136,7 +136,7 @@ export default async function FinancePage({
 
       {apps.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="font-mono text-xs text-ws-text-3">No finance applications yet</p>
+          <p className="text-xs text-ws-text-3">No finance applications yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Customers start these from the &ldquo;Spread the cost&rdquo; option on their quote or
             invoice — enable it in Settings → Customer finance.

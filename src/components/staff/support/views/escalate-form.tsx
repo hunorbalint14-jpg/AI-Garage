@@ -16,7 +16,7 @@ export type EscalateFormState = {
 };
 
 const CHIP =
-  "rounded-[4px] border border-[#22262e] bg-[#0e1116] px-[7px] py-[3px] font-mono text-xs tracking-[0.04em] text-[#9aa1ad]";
+  "rounded-[4px] border border-[#22262e] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad]";
 
 export function EscalateForm({
   pathname,
@@ -109,7 +109,7 @@ export function EscalateForm({
     <div className="flex flex-1 flex-col gap-[11px] overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start font-mono text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
       >
         ← BACK TO ASSIST
       </button>
@@ -137,7 +137,7 @@ export function EscalateForm({
         ))}
       </div>
 
-      <label className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+      <label className="text-xs tracking-[0.04em] text-ws-text-3">
         SUBJECT
         <input
           value={form.subject}
@@ -147,7 +147,7 @@ export function EscalateForm({
           className="mt-1 w-full rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-[#e6e8eb] outline-none sm:text-sm"
         />
       </label>
-      <label className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+      <label className="text-xs tracking-[0.04em] text-ws-text-3">
         WHAT&apos;S GOING ON?
         <textarea
           rows={5}
@@ -159,7 +159,7 @@ export function EscalateForm({
       </label>
 
       <div className="rounded-lg border border-dashed border-[#2a2f37] p-2.5">
-        <div className="mb-[7px] font-mono text-xs tracking-[0.04em] text-ws-text-3">
+        <div className="mb-[7px] text-xs tracking-[0.04em] text-ws-text-3">
           ATTACHED AUTOMATICALLY
         </div>
         <div className="flex flex-wrap gap-[5px]">
@@ -171,7 +171,7 @@ export function EscalateForm({
           <button
             onClick={() => setForm((f) => ({ ...f, screenshotOn: !f.screenshotOn }))}
             disabled={!shot}
-            className="inline-flex items-center gap-[5px] rounded-[4px] bg-[#0e1116] px-[7px] py-[3px] font-mono text-xs tracking-[0.04em] disabled:opacity-50"
+            className="inline-flex items-center gap-[5px] rounded-[4px] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] disabled:opacity-50"
             style={
               form.screenshotOn && shot
                 ? { border: `1px solid ${brandColor}`, color: "#e6e8eb" }
@@ -199,7 +199,7 @@ export function EscalateForm({
       >
         {pending ? "Sending…" : "Send to AI Garage"}
       </button>
-      <div className="text-center font-mono text-xs tracking-[0.04em] text-ws-text-3">
+      <div className="text-center text-xs tracking-[0.04em] text-ws-text-3">
         REPLIES LAND HERE AND BY EMAIL
       </div>
     </div>

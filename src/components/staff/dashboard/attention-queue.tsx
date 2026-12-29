@@ -14,7 +14,7 @@ const STATUS_BADGE = {
 function StatusBadge({ status }: { status: keyof typeof STATUS_BADGE }) {
   const s = STATUS_BADGE[status];
   return (
-    <span className={`rounded-[2px] border px-1.5 py-[3px] font-mono text-xs tracking-[0.04em] ${s.className}`}>
+    <span className={`rounded-[2px] border px-1.5 py-[3px] text-xs tracking-[0.04em] ${s.className}`}>
       {s.label}
     </span>
   );
@@ -46,7 +46,7 @@ export function AttentionQueue({
     <div className="rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
             Attention queue
           </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -56,20 +56,20 @@ export function AttentionQueue({
         </div>
         <Link
           href="/staff/reminders"
-          className="rounded-[2px] border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground no-underline transition-colors hover:text-foreground"
+          className="rounded-[2px] border border-border px-3 py-1.5 text-xs text-muted-foreground no-underline transition-colors hover:text-foreground"
         >
           Send reminders →
         </Link>
       </div>
 
       {vehicles.length === 0 ? (
-        <div className="px-[22px] py-8 text-center font-mono text-xs text-muted-foreground">
+        <div className="px-[22px] py-8 text-center text-xs text-muted-foreground">
           No cars due in the next 60 days
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] table-fixed text-left text-sm">
-            <thead className="border-b border-border font-mono text-xs tracking-[0.04em] text-muted-foreground">
+            <thead className="border-b border-border text-xs tracking-[0.04em] text-muted-foreground">
               <tr>
                 {COLUMNS.map(([name, width]) => (
                   <th key={name} scope="col" className={`py-2.5 font-normal first:pl-[22px] last:pr-[22px] ${width}`}>
@@ -112,8 +112,8 @@ export function AttentionQueue({
                     <td className="text-muted-foreground">
                       {[v.make, v.model].filter(Boolean).join(" ") || "—"}
                     </td>
-                    <td className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(motDays)]}`}>{motLabel}</td>
-                    <td className={`font-mono text-xs ${DUE_TEXT_CLASS[dueUrgency(svcDays)]}`}>{svcLabel}</td>
+                    <td className={`text-xs ${DUE_TEXT_CLASS[dueUrgency(motDays)]}`}>{motLabel}</td>
+                    <td className={`text-xs ${DUE_TEXT_CLASS[dueUrgency(svcDays)]}`}>{svcLabel}</td>
                     <td className="pr-[22px]">
                       <StatusBadge status={status} />
                     </td>

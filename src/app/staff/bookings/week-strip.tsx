@@ -35,13 +35,13 @@ export function WeekStrip({ days }: { days: WeekDay[] }) {
           }`}
         >
           <span
-            className={`font-mono text-xs uppercase tracking-[0.04em] ${
+            className={`text-xs uppercase tracking-[0.04em] ${
               d.isToday || d.selected ? "text-ws-amber" : "text-ws-text-3"
             }`}
           >
             {d.weekdayShort} {d.dayNum}
           </span>
-          <span className="font-mono text-[15px] font-semibold leading-none text-ws-text">
+          <span className="text-[15px] font-semibold leading-none text-ws-text">
             {d.open ? d.count : (
               <span className="text-xs font-normal text-ws-text-3">
                 <span className="sm:hidden" aria-hidden>–</span>

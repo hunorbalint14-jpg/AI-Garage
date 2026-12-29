@@ -436,7 +436,7 @@ export default async function CustomerDetailPage({
           <h1 className="text-[22px] font-bold tracking-[-0.4px] text-[#fafafa]">
             {customer.full_name ?? "Unnamed customer"}{" "}
             {customer.is_demo && (
-              <span className="inline-flex rounded-[4px] border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle font-mono text-xs uppercase tracking-[0.04em] text-amber-400">
+              <span className="inline-flex rounded-[4px] border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle text-xs uppercase tracking-[0.04em] text-amber-400">
                 demo
               </span>
             )}
@@ -467,14 +467,13 @@ export default async function CustomerDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-6">
-          <HealthRing health={insight.health} size={64} r={25} stroke={5}>
-            <span className="block text-center">
-              <span className="block font-mono text-[15px] font-bold leading-none text-ws-text">
-                {insight.health}
-              </span>
-              <span className="block font-mono text-xs tracking-[0.04em] text-ws-text-3">HEALTH</span>
-            </span>
-          </HealthRing>
+          <div className="text-center text-xs">
+            <HealthRing health={insight.health} size={56} r={25} stroke={5}>
+              <span className="text-[15px] font-bold text-ws-text">{insight.health}</span>
+            </HealthRing>
+            <p className="mt-1 text-ws-text-3">Health</p>
+            <p className="text-ws-text-2">{insight.healthReason}</p>
+          </div>
           <Kpi label="LIFETIME VALUE" value={fmtGBP0(lifetimeValue)} />
           <Kpi label="VISITS" value={String(completedJobs.length)} />
           <Kpi label="ON ACCOUNT" value={openBalance > 0 ? fmtGBP(openBalance) : "£0"} />
@@ -579,7 +578,7 @@ export default async function CustomerDetailPage({
                   >
                     <span className={`h-2 w-2 translate-y-px rounded-full ${DOT_CLASS[item.tone]}`} />
                     <span className="text-sm text-[#c8ccd2]">{item.text}</span>
-                    <span className="whitespace-nowrap font-mono text-xs text-ws-text-3">
+                    <span className="whitespace-nowrap text-xs text-ws-text-3">
                       {fmtDay(item.at)}
                     </span>
                   </div>
@@ -724,7 +723,7 @@ function ContactChip({ icon, children }: { icon?: React.ReactNode; children: Rea
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
+      <p className="text-xs uppercase tracking-[0.04em] text-ws-text-3">{label}</p>
       <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#fafafa]">{value}</p>
     </div>
   );

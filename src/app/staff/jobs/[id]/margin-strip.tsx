@@ -14,8 +14,8 @@ function Cell({ label, value, sub, tone }: { label: string; value: string; sub?:
   const toneCls = tone === "green" ? "text-ws-green" : tone === "red" ? "text-ws-red" : tone === "amber" ? "text-ws-amber" : "";
   return (
     <div className="min-w-[130px]">
-      <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
-      <div className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${toneCls}`}>{value}</div>
+      <div className="text-xs uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 text-lg font-semibold tabular-nums ${toneCls}`}>{value}</div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
@@ -29,7 +29,7 @@ export function MarginStrip({ margin, rateConfigured }: { margin: JobMargin; rat
     <section className="rounded-lg border p-4 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <TrendingUp className="h-4 w-4 text-muted-foreground" />
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Job profitability · ex VAT
         </h2>
       </div>

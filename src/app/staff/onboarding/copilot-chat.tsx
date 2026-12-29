@@ -183,7 +183,7 @@ export function CopilotChat({
   return (
     <div className="min-h-screen bg-[#0e1014] text-[#e6e8eb] dark">
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-10">
-        <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+        <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-[0.04em] text-ws-text-3">
           <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
           {orgName}
         </div>

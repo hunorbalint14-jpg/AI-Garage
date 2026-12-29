@@ -171,7 +171,7 @@ export default async function RevenuePage({
             </Link>
           </div>
           {recentInvoices.length === 0 ? (
-            <p className="font-mono text-xs text-ws-text-3">No invoices yet</p>
+            <p className="text-xs text-ws-text-3">No invoices yet</p>
           ) : (
             <div className="rounded-lg border overflow-hidden">
               <table className="w-full text-sm">
@@ -212,15 +212,15 @@ export default async function RevenuePage({
           <h2 className="mb-3 text-base font-semibold">This month</h2>
           <div className="rounded-xl border p-5 bg-card flex flex-col gap-4">
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Jobs completed</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Jobs completed</p>
               <p className="text-3xl font-bold mt-1">{jobsThisMonth}</p>
             </div>
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Revenue collected</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Revenue collected</p>
               <p className="text-3xl font-bold mt-1 text-ws-green">{fmt(revenueThisMonth)}</p>
             </div>
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Total invoiced (YTD)</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Total invoiced (YTD)</p>
               <p className="text-3xl font-bold mt-1">{fmt(revenueYtd)}</p>
             </div>
           </div>

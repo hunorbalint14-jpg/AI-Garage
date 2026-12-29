@@ -36,7 +36,7 @@ export function TicketThread({
 
   if (!thread) {
     return (
-      <div className="p-6 text-center font-mono text-xs text-ws-text-3">LOADING…</div>
+      <div className="p-6 text-center text-xs text-ws-text-3">LOADING…</div>
     );
   }
 
@@ -64,7 +64,7 @@ export function TicketThread({
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <button
           onClick={onBack}
-          className="self-start font-mono text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
         >
           ← ALL TICKETS
         </button>
@@ -73,7 +73,7 @@ export function TicketThread({
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(ticket.id)}</span>
             <StatusPill status={ticket.status} />
-            <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+            <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
               {TYPE_LABELS[ticket.type]} · {fmtWhen(ticket.created_at)}
             </span>
           </div>
@@ -111,7 +111,7 @@ export function TicketThread({
         })}
 
         {ticket.status === "resolved" && (
-          <div className="text-center font-mono text-xs tracking-[0.04em] text-ws-text-3">
+          <div className="text-center text-xs tracking-[0.04em] text-ws-text-3">
             RESOLVED — REPLYING REOPENS THE TICKET
           </div>
         )}

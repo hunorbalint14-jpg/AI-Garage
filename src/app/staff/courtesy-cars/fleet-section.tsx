@@ -196,7 +196,7 @@ const TODAY_INDEX = 2;
 const GHOST_BUTTON_CLASS =
   "inline-flex flex-none items-center justify-center whitespace-nowrap rounded-[8px] text-ws-text-2 transition-colors hover:bg-ws-hover hover:text-ws-text disabled:opacity-50";
 const MICRO_LABEL_CLASS =
-  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
+  "text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
 type BarTone = "amber" | "red" | "green";
 
@@ -602,7 +602,7 @@ export function FleetSection({
               )}
             </button>
           </div>
-          <div className="flex gap-3 font-mono text-xs tracking-[0.04em] text-ws-text-3">
+          <div className="flex gap-3 text-xs tracking-[0.04em] text-ws-text-3">
             <span className="inline-flex items-center gap-[5px]">
               <span className="h-2 w-2 rounded-[2px] border border-ws-amber-border bg-ws-amber-bg" />
               ON LOAN
@@ -697,7 +697,7 @@ export function FleetSection({
                       {car.notes && <span className="text-ws-text-2"> · {car.notes}</span>}
                     </span>
                     {onLoan.has(car.id) && (
-                      <span className="font-mono text-xs tracking-[0.04em] text-ws-amber">ON LOAN</span>
+                      <span className="text-xs tracking-[0.04em] text-ws-amber">ON LOAN</span>
                     )}
                     <button
                       type="button"
@@ -734,7 +734,7 @@ export function FleetSection({
                 {dayCells.map((d, i) => (
                   <div
                     key={i}
-                    className={`flex-1 pb-1.5 font-mono text-xs tracking-[0.04em] ${
+                    className={`flex-1 pb-1.5 text-xs tracking-[0.04em] ${
                       d.today ? "font-bold text-ws-text" : "font-medium text-ws-text-3"
                     }`}
                   >
@@ -778,7 +778,7 @@ export function FleetSection({
                       </button>
                     )}
                     {!car.active && (
-                      <span className="flex-none rounded border border-ws-border px-[5px] py-px font-mono text-xs tracking-[0.04em] text-ws-text-3">
+                      <span className="flex-none rounded border border-ws-border px-[5px] py-px text-xs tracking-[0.04em] text-ws-text-3">
                         OFF FLEET
                       </span>
                     )}
@@ -802,7 +802,7 @@ export function FleetSection({
                       <div
                         key={bar.key}
                         title={bar.title}
-                        className={`absolute bottom-[5px] top-[5px] flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-[6px] font-mono text-xs font-semibold tracking-[0.04em] ${BAR_TONES[bar.tone]}`}
+                        className={`absolute bottom-[5px] top-[5px] flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-[6px] text-xs font-semibold tracking-[0.04em] ${BAR_TONES[bar.tone]}`}
                         style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
                       >
                         {bar.label}
@@ -840,7 +840,7 @@ export function FleetSection({
             >
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
-                  <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">New loan</div>
+                  <div className="text-xs tracking-[0.04em] text-ws-text-3">New loan</div>
                   <div className="mt-[3px] text-[16px] font-bold">
                     {wizCar ? `Check out ${wizCar.registration}` : "Check out a courtesy car"}
                   </div>
@@ -863,7 +863,7 @@ export function FleetSection({
                   return (
                     <div key={n} className="flex-1">
                       <div
-                        className={`font-mono text-xs font-bold tracking-[0.04em] ${
+                        className={`text-xs font-bold tracking-[0.04em] ${
                           active ? "text-ws-text" : done ? "text-ws-green" : "text-ws-text-3"
                         }`}
                       >
@@ -983,7 +983,7 @@ export function FleetSection({
                 {wizStep === 2 && (
                   <>
                     <div>
-                      <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+                      <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
                         Fuel out · {fuelLabel(fuelOut)}
                       </div>
                       <div className="mt-1.5">
@@ -1079,7 +1079,7 @@ export function FleetSection({
               <div className="flex flex-col gap-2 border-t border-ws-border px-5 py-3.5">
                 {wizError && <p className="text-xs text-ws-red">{wizError}</p>}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-mono text-xs text-ws-text-3">
+                  <span className="min-w-0 truncate text-xs text-ws-text-3">
                     {(wizCar?.registration ?? "PICK A CAR") +
                       " → " +
                       (picked ? picked.name.toUpperCase() : "PICK A CUSTOMER")}
@@ -1126,7 +1126,7 @@ export function FleetSection({
             >
               <div className="flex items-center justify-between gap-2 border-b border-ws-border px-5 pb-3 pt-4">
                 <div>
-                  <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+                  <div className="text-xs tracking-[0.04em] text-ws-text-3">
                     Photo history
                   </div>
                   <div className="mt-[3px] text-[16px] font-bold">
@@ -1158,7 +1158,7 @@ export function FleetSection({
                         <span className="text-sm font-semibold text-ws-text">
                           {loan.customerName}
                         </span>
-                        <span className="font-mono text-xs text-ws-text-3">
+                        <span className="text-xs text-ws-text-3">
                           {fmtDateTime(loan.loanedAt)}
                           {loan.returnedAt && ` · returned ${fmtDateTime(loan.returnedAt)}`}
                         </span>

@@ -48,7 +48,7 @@ export function MyDay({
     <div className="mb-5 rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-4">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <h2 className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
             My day
           </h2>
           <div className="mt-1 text-base font-semibold text-foreground">
@@ -61,7 +61,7 @@ export function MyDay({
             <span
               className={`h-2 w-2 rounded-full ${entry.status === "running" ? "animate-pulse bg-[#ffb020]" : "bg-muted-foreground"}`}
             />
-            <Link href={`/staff/jobs/${entry.job_id}`} className="font-mono text-xs text-[#ffb020] no-underline">
+            <Link href={`/staff/jobs/${entry.job_id}`} className="text-xs text-[#ffb020] no-underline">
               {entry.status === "running" ? "Clocked on" : "Paused"} · {formatMinutes(entryMinutes)}
               {entry.registration ? ` · ${entry.registration}` : ""} →
             </Link>
@@ -125,7 +125,7 @@ export function MyDay({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-t border-border pb-1 first:border-t-0">
-      <h3 className="px-[22px] pt-3 pb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</h3>
+      <h3 className="px-[22px] pt-3 pb-1 text-xs uppercase tracking-[0.04em] text-muted-foreground">{title}</h3>
       {children}
     </div>
   );

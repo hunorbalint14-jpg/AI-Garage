@@ -44,9 +44,9 @@ function Tile({
 }) {
   return (
     <div className="rounded-lg border px-4 py-3">
-      <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
+      <div className="text-xs uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
       <div
-        className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
+        className={`mt-1 text-xl font-semibold tabular-nums ${
           tone === "good" ? "text-ws-green" : tone === "warn" ? "text-ws-amber" : ""
         }`}
       >
@@ -131,7 +131,7 @@ export default async function TyreCareResultsPage() {
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Conversion by recommendation
         </h2>
         {m.segments.length === 0 ? (
@@ -155,9 +155,9 @@ export default async function TyreCareResultsPage() {
                     <td className="px-4 py-2 text-muted-foreground">
                       {s.confidence === "high" ? "Measured" : "Mileage estimate"}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">{s.sent}</td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">{s.booked}</td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">{pct(s.conversion)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{s.sent}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{s.booked}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{pct(s.conversion)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -171,7 +171,7 @@ export default async function TyreCareResultsPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Why staff dismissed recommendations
         </h2>
         {m.dismissalReasons.length === 0 ? (
@@ -181,7 +181,7 @@ export default async function TyreCareResultsPage() {
             {m.dismissalReasons.map((r) => (
               <li key={r.reason} className="flex justify-between gap-4 border-b py-1.5 last:border-b-0">
                 <span>{r.reason}</span>
-                <span className="font-mono tabular-nums text-muted-foreground">{r.count}</span>
+                <span className="tabular-nums text-muted-foreground">{r.count}</span>
               </li>
             ))}
           </ul>
@@ -189,7 +189,7 @@ export default async function TyreCareResultsPage() {
       </section>
 
       <section className="flex flex-col gap-2 max-w-2xl">
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Coverage</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Coverage</h2>
         {m.coverage ? (
           <p className="text-sm">
             Of <strong>{m.coverage.vehicles}</strong> vehicles whose owners use this branch,{" "}

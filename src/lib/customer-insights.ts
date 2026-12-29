@@ -68,6 +68,7 @@ export type InsightInput = {
 export type CustomerInsight = {
   /** 0–100. Higher = healthier. Drives the ring colour and the default sort. */
   health: number;
+  healthReason: string;
   segments: SegmentKey[];
   nextDue: NextDue | null;
   aiSignal: AiSignal;
@@ -165,55 +166,66 @@ export function nextDueFor(vehicles: InsightVehicle[], now: number): NextDue | n
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(n)));
 
 /**
- * Health 0–100, built by subtracting evidence of neglect from a neutral 72.
+ * What moves health away from a neutral 72, each with the words that explain it.
  *
  * Deliberately blunt: a garage owner has to be able to look at a red ring and
  * name the reason without opening anything. Each penalty maps 1:1 onto a line
  * the brief is allowed to say.
  */
-export function healthScore(input: InsightInput): number {
+function healthParts(input: InsightInput): [points: number, reason: string][] {
   const { now } = input;
-  let score = 72;
+  const parts: [number, string][] = [];
 
   const due = nextDueFor(input.vehicles, now);
   if (due) {
-    if (due.days < 0) score -= Math.min(34, 18 + Math.abs(due.days) / 6);
-    else if (due.days <= 14) score -= 16;
-    else if (due.days <= 30) score -= 10;
-    else if (due.days <= 60) score -= 3;
-    else score += 6;
+    const label = DUE_LABEL[due.kind];
+    if (due.days < 0) parts.push([-Math.min(34, 18 + Math.abs(due.days) / 6), `${label} overdue`]);
+    else if (due.days <= 60) parts.push([due.days <= 14 ? -16 : due.days <= 30 ? -10 : -3, `${label} due soon`]);
+    else parts.push([6, "Nothing due soon"]);
   }
 
   const sinceVisit = daysSince(input.lastVisitAt, now);
   if (sinceVisit === null) {
     // Never been in. New records aren't unhealthy; long-dormant ones are.
     const sinceAdded = daysSince(input.createdAt, now) ?? 0;
-    score -= sinceAdded > 120 ? 18 : 4;
-  } else if (sinceVisit > 540) score -= 26;
-  else if (sinceVisit > 365) score -= 20;
-  else if (sinceVisit > 270) score -= 13;
-  else if (sinceVisit > 180) score -= 6;
-  else if (sinceVisit <= 60) score += 8;
+    parts.push([sinceAdded > 120 ? -18 : -4, "No visits yet"]);
+  } else if (sinceVisit > 180) {
+    const points = sinceVisit > 540 ? -26 : sinceVisit > 365 ? -20 : sinceVisit > 270 ? -13 : -6;
+    parts.push([points, `Last in ${formatAgo(input.lastVisitAt, now)}`]);
+  } else if (sinceVisit <= 60) parts.push([8, "Visited recently"]);
 
   // Loyalty: repeat business is the strongest positive signal a garage has.
-  if (input.visitCount >= 8) score += 12;
-  else if (input.visitCount >= 4) score += 7;
-  else if (input.visitCount >= 2) score += 3;
+  const visits = input.visitCount;
+  if (visits >= 2) parts.push([visits >= 8 ? 12 : visits >= 4 ? 7 : 3, `${visits} visits`]);
 
-  if (input.hasPlan) score += 9;
+  if (input.hasPlan) parts.push([9, "On a service plan"]);
 
-  if (input.balance > 0) score -= input.balance >= 500 ? 14 : 8;
+  if (input.balance > 0) parts.push([input.balance >= 500 ? -14 : -8, "Owes money"]);
 
   // Reminders that land but never get opened = a relationship going cold.
   if (input.remindersSent >= 3) {
     const openRate = input.remindersOpened / input.remindersSent;
-    if (openRate === 0) score -= 10;
-    else if (openRate >= 0.6) score += 5;
+    if (openRate === 0) parts.push([-10, "Reminders not opened"]);
+    else if (openRate >= 0.6) parts.push([5, "Opens reminders"]);
   }
 
-  if (input.openQuote) score -= 5;
+  if (input.openQuote) parts.push([-5, "Quote not answered"]);
 
-  return clamp(score);
+  return parts;
+}
+
+/** 0–100. */
+export function healthScore(input: InsightInput): number {
+  return clamp(healthParts(input).reduce((score, [points]) => score + points, 72));
+}
+
+/** The one thing that pulled the score down most, or lifted it most once the ring is green. */
+export function healthReason(input: InsightInput): string {
+  const sign = healthScore(input) >= 70 ? 1 : -1;
+  const [top] = healthParts(input)
+    .filter(([points]) => points * sign > 0)
+    .sort((a, b) => (b[0] - a[0]) * sign);
+  return top?.[1] ?? "Nothing overdue";
 }
 
 /** Visits per year over the customer's life so far — used for "going quiet". */
@@ -395,6 +407,7 @@ export function computeInsight(input: InsightInput): CustomerInsight {
   const aiSignal = signalFor(input, segments);
   return {
     health,
+    healthReason: healthReason(input),
     segments,
     nextDue: nextDueFor(input.vehicles, input.now),
     aiSignal,

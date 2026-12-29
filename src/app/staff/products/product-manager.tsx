@@ -131,7 +131,7 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
 function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <div className="rounded-lg border p-3">
-      <div className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{label}</div>
+      <div className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{label}</div>
       <div className={`mt-1 text-xl font-bold ${accent ?? ""}`}>{value}</div>
     </div>
   );

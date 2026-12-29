@@ -161,7 +161,7 @@ export default async function BookingDetailPage({
       )}
 
       <section className="rounded-lg border p-4">
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
           Customer & Vehicle
         </h2>
         <dl className="grid grid-cols-[140px_1fr] gap-y-1 text-sm">
@@ -221,7 +221,7 @@ export default async function BookingDetailPage({
 
       {(booking.paid_at || booking.covered_by_plan || toPay) && (
         <section className="rounded-lg border p-4">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Payment</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Payment</h2>
           {booking.paid_at ? (
             <p className="text-sm">
               <strong>{poundsText((booking.paid_amount_pence ?? 0) / 100)} paid online</strong> on{" "}
@@ -247,7 +247,7 @@ export default async function BookingDetailPage({
 
       {booking.notes && (
         <section className="rounded-lg border p-4">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Notes</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Notes</h2>
           <p className="text-sm whitespace-pre-wrap">{booking.notes}</p>
         </section>
       )}
@@ -255,7 +255,7 @@ export default async function BookingDetailPage({
       <div className="grid gap-4 sm:grid-cols-2">
         {!booking.visit_postcode && (
           <section className="rounded-lg border p-4">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
               Bay assignment
             </h2>
             <BaySelector bookingId={booking.id} bays={bays} currentBayId={booking.bay_id} />
@@ -263,7 +263,7 @@ export default async function BookingDetailPage({
         )}
 
         <section className="rounded-lg border p-4">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
             Technician
           </h2>
           <TechnicianSelector
@@ -277,7 +277,7 @@ export default async function BookingDetailPage({
 
       {job && (
         <section className="rounded-lg border p-4 bg-muted/20">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Linked Job</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">Linked Job</h2>
           <p className="text-sm">
             Job <span className="capitalize">{job.status}</span>
             {job.completed_at && ` — completed ${new Date(job.completed_at).toLocaleDateString("en-GB")}`}

@@ -150,7 +150,7 @@ export function TaskCard({
               <span className="text-xs px-1.5 py-0.5 rounded font-medium bg-ws-amber-bg text-ws-amber">Needs Pro</span>
             )}
             {!enabled && !needsPro && (
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-1.5 py-0.5 rounded bg-muted">
+              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 px-1.5 py-0.5 rounded bg-muted">
                 Paused
               </span>
             )}
@@ -158,7 +158,7 @@ export function TaskCard({
           <p className="text-xs text-muted-foreground">{meta.description}</p>
           {!needsPro && (
             <div className="mt-1.5 flex items-center gap-3 flex-wrap">
-              <span className="text-xs text-muted-foreground font-mono">{formatSchedule(task.frequency, task.hour, task.day_of_week)}</span>
+              <span className="text-xs text-muted-foreground">{formatSchedule(task.frequency, task.hour, task.day_of_week)}</span>
               {task.next_run_at && (
                 <span className="text-xs text-muted-foreground">
                   Next: {new Date(task.next_run_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}

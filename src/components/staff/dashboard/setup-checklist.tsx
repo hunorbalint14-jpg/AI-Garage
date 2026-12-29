@@ -55,6 +55,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
   const [seeding, setSeeding] = useState(false);
   const [seedError, setSeedError] = useState<string | null>(null);
   const confirm = useConfirm();
+  const left = checklist.total - checklist.done;
 
   async function handleSeed() {
     setSeedError(null);
@@ -94,11 +95,11 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
         <div className="flex items-center gap-3">
           <Ring done={checklist.done} total={checklist.total} />
           <div>
-            <h2 className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+            <h2 className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
               Getting set up · {checklist.done}/{checklist.total}
             </h2>
             <div className="text-base font-semibold text-foreground">
-              {checklist.done === 0 ? "Welcome — let's get you trading" : "Keep going — nearly there"}
+              {checklist.done === 0 ? "Welcome — let's get you trading" : `Keep going: ${left} step${left === 1 ? "" : "s"} left`}
             </div>
           </div>
         </div>
@@ -138,7 +139,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                   <span className="text-sm font-semibold text-foreground">{s.label}</span>
                 )}
                 {s.optional && (
-                  <span className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">optional</span>
+                  <span className="text-xs uppercase tracking-[0.04em] text-muted-foreground">optional</span>
                 )}
               </div>
               <div className="mt-[2px] text-xs leading-normal text-muted-foreground">{s.detail}</div>
@@ -147,7 +148,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                   <button
                     type="button"
                     onClick={copyBookingUrl}
-                    className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Copy className="h-3 w-3" /> {copied ? "Copied!" : "Copy link"}
                   </button>
@@ -155,7 +156,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                 {!s.done && (
                   <Link
                     href={`/staff?assist=${encodeURIComponent(s.ask)}`}
-                    className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Sparkles className="h-3 w-3" /> Ask AI
                   </Link>

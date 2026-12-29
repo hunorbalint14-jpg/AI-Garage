@@ -56,7 +56,7 @@ export function BranchSelect({
               {orgName.charAt(0)}
             </div>
           )}
-          <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+          <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
             {orgName}
           </span>
         </div>
@@ -84,7 +84,7 @@ export function BranchSelect({
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-semibold">{b.name}</span>
                     {isCurrent && (
-                      <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+                      <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
                         Default
                       </span>
                     )}

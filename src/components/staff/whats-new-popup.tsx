@@ -70,7 +70,7 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-semibold text-[#e6e8eb]">What&apos;s new in AI Garage</div>
-            <div className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+            <div className="text-xs tracking-[0.04em] text-ws-text-3">
               {release.version.toUpperCase()} ·{" "}
               {new Date(release.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toUpperCase()}
             </div>
@@ -90,7 +90,7 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
             {release.entries.map((entry, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <span
-                  className={`mt-0.5 w-[66px] flex-none rounded-full border px-1.5 py-px text-center font-mono text-xs uppercase tracking-[0.04em] ${KIND_STYLE[entry.kind]}`}
+                  className={`mt-0.5 w-[66px] flex-none rounded-full border px-1.5 py-px text-center text-xs uppercase tracking-[0.04em] ${KIND_STYLE[entry.kind]}`}
                 >
                   {entry.kind}
                 </span>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { InsightAction } from "@/lib/customer-insights";
-import { MONO_LABEL_CLASS } from "../customers-ui";
+import { LABEL_CLASS } from "../customers-ui";
 import { sendReminder } from "../actions";
 
 // The full-width copilot band at the top of a customer record: what the numbers
@@ -53,8 +53,8 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
   return (
     <section className="rounded-[12px] border border-ws-purple-border bg-[linear-gradient(180deg,#2a1a2a_0%,#20151f_100%)] px-5 py-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className={`${MONO_LABEL_CLASS} text-ws-purple`}>AI suggestions: what to do next</h2>
-        <span className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+        <h2 className={`${LABEL_CLASS} text-ws-purple`}>AI suggestions: what to do next</h2>
+        <span className="text-xs tracking-[0.04em] text-ws-text-3">
           BASED ON DUE DATES, OPENS &amp; VISIT PATTERN
         </span>
       </div>

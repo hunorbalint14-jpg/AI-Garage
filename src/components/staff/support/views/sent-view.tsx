@@ -24,7 +24,7 @@ export function SentView({
       </span>
       <div className="text-[15px] font-semibold text-[#e6e8eb]">Ticket sent</div>
       {sentRef && (
-        <span className="rounded-[5px] border border-[#2a2f37] bg-[#0e1116] px-[9px] py-1 font-mono text-xs tracking-[0.04em] text-[#9aa1ad]">
+        <span className="rounded-[5px] border border-[#2a2f37] bg-[#0e1116] px-[9px] py-1 text-xs tracking-[0.04em] text-[#9aa1ad]">
           {sentRef}
         </span>
       )}

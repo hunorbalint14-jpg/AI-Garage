@@ -73,7 +73,7 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
                       {p.quantity !== 1 ? `${p.quantity} × ` : ""}
                       {p.name}
                     </span>
-                    <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{p.category}</span>
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">{p.category}</span>
                     {p.productName ? (
                       <span className="text-xs text-muted-foreground">· {p.productName}</span>
                     ) : (
@@ -94,12 +94,12 @@ export function PartsSuggest({ jobId }: { jobId: string }) {
                   )}
                   {p.marginPct !== null ? (
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono ${p.underTarget ? "bg-amber-500/15 text-ws-amber" : "bg-ws-green/15 text-ws-green"}`}
+                      className={`rounded px-1.5 py-0.5 ${p.underTarget ? "bg-amber-500/15 text-ws-amber" : "bg-ws-green/15 text-ws-green"}`}
                     >
                       {p.marginPct}%{p.underTarget ? " ⚠" : ""}
                     </span>
                   ) : (
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">no cost</span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">no cost</span>
                   )}
                 </div>
 

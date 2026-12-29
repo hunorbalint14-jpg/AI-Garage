@@ -19,7 +19,7 @@ export function RemindButton({ quoteId }: { quoteId: string }) {
   }
 
   if (state === "sent") {
-    return <span className="font-mono text-xs font-semibold text-ws-green">Sent ✓</span>;
+    return <span className="text-xs font-semibold text-ws-green">Sent ✓</span>;
   }
   return (
     <Button type="button" size="xs" variant={state === "error" ? "destructive" : "outline"} onClick={run} disabled={pending}>

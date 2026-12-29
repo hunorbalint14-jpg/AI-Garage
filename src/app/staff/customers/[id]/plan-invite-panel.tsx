@@ -51,7 +51,7 @@ export function PlanInvitePanel({
 
   return (
     <div className="flex flex-col gap-3 border-t border-ws-border pt-4">
-      <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
         Invite to a plan
       </h3>
 

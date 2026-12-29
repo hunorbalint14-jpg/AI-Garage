@@ -285,7 +285,7 @@ export default async function JobDetailPage({
         vatRegistered={orgRes.data?.vat_registered !== false}
       >
         <section className="rounded-lg border p-4">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-3">
             Assigned technician
           </h2>
           <TechnicianSelector

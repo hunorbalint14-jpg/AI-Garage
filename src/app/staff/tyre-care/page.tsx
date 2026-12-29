@@ -218,7 +218,7 @@ export default async function TyreCarePage({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-bold">
             Tyre care
-            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle font-mono text-xs tracking-[0.04em] text-[#ffb020]">
+            <span className="ml-2 rounded border border-[#5a4218] bg-[#3a2c14] px-1 py-px align-middle text-xs tracking-[0.04em] text-[#ffb020]">
               BETA
             </span>
           </h1>
@@ -248,7 +248,7 @@ export default async function TyreCarePage({
           >
             {t.label}
             {t.status === "pending_review" && (pendingCount ?? 0) > 0 && (
-              <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 font-mono text-xs">{pendingCount}</span>
+              <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 text-xs">{pendingCount}</span>
             )}
           </Link>
         ))}

@@ -198,7 +198,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
             placeholder="Search name, reg, phone, job, booking, quote, invoice №…"
             className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-ws-text-3"
           />
-          <kbd className="hidden sm:block rounded border border-[#2a2f37] px-1.5 py-0.5 font-mono text-xs text-ws-text-3">
+          <kbd className="hidden sm:block rounded border border-[#2a2f37] px-1.5 py-0.5 text-xs text-ws-text-3">
             ESC
           </kbd>
         </div>
@@ -211,7 +211,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
             <div className="mb-1">
               <div className="flex items-center gap-1.5 px-3 pb-1 pt-2">
                 <CornerDownLeft className="h-3 w-3 text-ws-text-3" />
-                <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+                <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
                   Actions
                 </span>
               </div>
@@ -259,7 +259,7 @@ export function CommandPalette({ allowedNavKeys }: { allowedNavKeys?: string[] }
                 <div key={g.label} className="mb-1">
                   <div className="flex items-center gap-1.5 px-3 pb-1 pt-2">
                     <GIcon className="h-3 w-3 text-ws-text-3" />
-                    <span className="font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+                    <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
                       {g.label}
                     </span>
                   </div>

@@ -236,8 +236,6 @@ export function ReminderComposer({
   const isDrafting = draftPending;
   const isSending = draft.type === "sending" || sendPending;
 
-  const mono = "var(--font-geist-mono, monospace)";
-  const sans = "var(--font-geist-sans, system-ui, sans-serif)";
 
   return (
     <div
@@ -245,7 +243,6 @@ export function ReminderComposer({
       style={{
         minHeight: 680,
         borderTop: "1px solid var(--border)",
-        fontFamily: sans,
         color: "var(--foreground)",
       }}
     >
@@ -270,7 +267,6 @@ export function ReminderComposer({
               style={{
                 flex: 1,
                 padding: "10px 0",
-                fontFamily: mono,
                 fontSize: 12,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase" as const,
@@ -295,7 +291,6 @@ export function ReminderComposer({
             <div style={{ padding: "16px 16px 10px", borderBottom: "1px solid var(--border)" }}>
               <div
                 style={{
-                  fontFamily: mono,
                   fontSize: 12,
                   color: "var(--muted-foreground)",
                   letterSpacing: "0.04em",
@@ -307,7 +302,7 @@ export function ReminderComposer({
               <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)" }}>
                 Ready to send
               </div>
-              <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 2 }}>
                 MOT &amp; service reminders
               </div>
               {canAutomate && (
@@ -322,7 +317,6 @@ export function ReminderComposer({
               <div
                 style={{
                   padding: "20px 16px",
-                  fontFamily: mono,
                   fontSize: 12,
                   color: "var(--muted-foreground)",
                   textAlign: "center",
@@ -386,7 +380,7 @@ export function ReminderComposer({
                         }}
                       >
                         <Plate reg={v.registration} />
-                        <span className={DUE_TEXT_CLASS[dueUrgency(primaryDays)]} style={{ fontFamily: mono, fontSize: 12 }}>
+                        <span className={DUE_TEXT_CLASS[dueUrgency(primaryDays)]} style={{ fontSize: 12 }}>
                           {label} due {dayLabel}
                         </span>
                       </div>
@@ -404,7 +398,7 @@ export function ReminderComposer({
                       )}
                       {lastSentDays !== null && (
                         <div
-                          style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", marginTop: 4 }}
+                          style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 4 }}
                         >
                           Last sent {dueLabel(-lastSentDays)}
                         </div>
@@ -414,7 +408,6 @@ export function ReminderComposer({
                       {v.customerEmail && (
                         <span
                           style={{
-                            fontFamily: mono,
                             fontSize: 12,
                             color: "var(--muted-foreground)",
                             padding: "1px 5px",
@@ -428,7 +421,6 @@ export function ReminderComposer({
                       {v.customerPhone && (
                         <span
                           style={{
-                            fontFamily: mono,
                             fontSize: 12,
                             color: "var(--muted-foreground)",
                             padding: "1px 5px",
@@ -451,7 +443,7 @@ export function ReminderComposer({
         {mode === "history" && (
           <>
             {history.length === 0 ? (
-              <div style={{ padding: "20px 16px", fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", textAlign: "center" }}>
+              <div style={{ padding: "20px 16px", fontSize: 12, color: "var(--muted-foreground)", textAlign: "center" }}>
                 No messages sent yet
               </div>
             ) : (
@@ -482,9 +474,9 @@ export function ReminderComposer({
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
                         {h.registration && <Plate reg={h.registration} />}
-                        <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{h.type}</span>
+                        <span style={{ fontSize: 12, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{h.type}</span>
                       </div>
-                      <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", marginTop: 3 }}>
+                      <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 3 }}>
                         {h.sentAt ? new Date(h.sentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"}
                       </div>
                     </div>
@@ -520,7 +512,6 @@ export function ReminderComposer({
               display: "grid",
               placeItems: "center",
               color: "var(--muted-foreground)",
-              fontFamily: mono,
               fontSize: 12,
               letterSpacing: "0.04em",
             }}
@@ -530,7 +521,7 @@ export function ReminderComposer({
         )}
         {mode === "history" && selectedHistory && (
           <div style={{ padding: "24px 32px", flex: 1 }}>
-            <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", marginBottom: 4 }}>
               Sent message
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 600, margin: "8px 0 4px", color: "var(--foreground)" }}>
@@ -538,10 +529,10 @@ export function ReminderComposer({
             </h2>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24, fontSize: 12, alignItems: "center" }}>
               {selectedHistory.registration && <Plate reg={selectedHistory.registration} />}
-              <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{selectedHistory.type}</span>
-              <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+              <span style={{ color: "var(--muted-foreground)" }}>·</span>
+              <span style={{ fontSize: 12, color: "var(--muted-foreground)", textTransform: "capitalize" as const }}>{selectedHistory.type}</span>
+              <span style={{ color: "var(--muted-foreground)" }}>·</span>
+              <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                 {selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
               </span>
             </div>
@@ -553,7 +544,6 @@ export function ReminderComposer({
                 { label: "WhatsApp", status: selectedHistory.whatsapp },
               ].filter(c => c.status !== null).map(c => (
                 <span key={c.label} style={{
-                  fontFamily: mono,
                   fontSize: 12,
                   padding: "3px 8px",
                   borderRadius: 2,
@@ -569,8 +559,8 @@ export function ReminderComposer({
 
             {selectedHistory.emailText && (
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", textTransform: "uppercase" as const, marginBottom: 8 }}>Email</div>
-                <div style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.6, color: "var(--muted-foreground)", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 4, padding: "12px 14px", whiteSpace: "pre-wrap" as const }}>
+                <div style={{ fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", textTransform: "uppercase" as const, marginBottom: 8 }}>Email</div>
+                <div style={{ fontSize: 14, lineHeight: 1.6, color: "var(--muted-foreground)", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 4, padding: "12px 14px", whiteSpace: "pre-wrap" as const }}>
                   {selectedHistory.emailText}
                 </div>
               </div>
@@ -578,17 +568,17 @@ export function ReminderComposer({
 
             {selectedHistory.smsText && (
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", textTransform: "uppercase" as const, marginBottom: 8 }}>
+                <div style={{ fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", textTransform: "uppercase" as const, marginBottom: 8 }}>
                   SMS{selectedHistory.whatsappText ? " / WhatsApp" : ""}
                 </div>
-                <div style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.6, color: "var(--muted-foreground)", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 4, padding: "12px 14px", whiteSpace: "pre-wrap" as const }}>
+                <div style={{ fontSize: 14, lineHeight: 1.6, color: "var(--muted-foreground)", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 4, padding: "12px 14px", whiteSpace: "pre-wrap" as const }}>
                   {selectedHistory.smsText}
                 </div>
               </div>
             )}
 
             {!selectedHistory.emailText && !selectedHistory.smsText && (
-              <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>The words of this message were not saved</div>
+              <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>The words of this message were not saved</div>
             )}
           </div>
         )}
@@ -599,7 +589,6 @@ export function ReminderComposer({
               display: "grid",
               placeItems: "center",
               color: "var(--muted-foreground)",
-              fontFamily: mono,
               fontSize: 12,
               letterSpacing: "0.04em",
             }}
@@ -610,11 +599,11 @@ export function ReminderComposer({
           <div style={{ padding: "24px 32px", flex: 1 }}>
             {/* Draft header */}
             <div style={{ marginBottom: 4 }}>
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--foreground)", letterSpacing: "0.04em" }}>
+              <span style={{ fontSize: 12, color: "var(--foreground)", letterSpacing: "0.04em" }}>
                 Message {draftIndex} of {pendingQueue.length}
               </span>
               {" "}
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+              <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                 {draft.type === "sent" ? "Sent" : "Not sent yet"}
               </span>
             </div>
@@ -623,15 +612,15 @@ export function ReminderComposer({
             </h2>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24, fontSize: 12 }}>
               <Plate reg={selected.registration} />
-              <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--foreground)" }}>
+              <span style={{ color: "var(--muted-foreground)" }}>·</span>
+              <span style={{ fontSize: 12, color: "var(--foreground)" }}>
                 {selected.primaryReminderType === "mot" ? "MOT" : "Service"} due{" "}
                 {dueLabel(
                   selected.primaryReminderType === "mot" ? selected.motDays : selected.svcDays,
                 )}
               </span>
-              <span style={{ color: "var(--muted-foreground)", fontFamily: mono }}>·</span>
-              <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+              <span style={{ color: "var(--muted-foreground)" }}>·</span>
+              <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                 {[selected.customerEmail && "Email", selected.customerPhone && "SMS"]
                   .filter(Boolean)
                   .join(" + ")}
@@ -643,7 +632,6 @@ export function ReminderComposer({
               <>
                 <div
                   style={{
-                    fontFamily: mono,
                     fontSize: 12,
                     color: "var(--muted-foreground)",
                     letterSpacing: "0.04em",
@@ -665,7 +653,6 @@ export function ReminderComposer({
                 >
                   <span
                     style={{
-                      fontFamily: mono,
                       fontSize: 12,
                       color: "var(--muted-foreground)",
                       letterSpacing: "0.04em",
@@ -682,7 +669,6 @@ export function ReminderComposer({
                         onClick={() => setTone(t.id)}
                         disabled={isDrafting || isSending}
                         style={{
-                          fontFamily: mono,
                           fontSize: 12,
                           padding: "3px 8px",
                           borderRadius: 2,
@@ -698,7 +684,7 @@ export function ReminderComposer({
                       </button>
                     );
                   })}
-                  <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+                  <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                     · used by “Draft reminder for me”
                   </span>
                 </div>
@@ -707,7 +693,6 @@ export function ReminderComposer({
                 {isDrafting && (
                   <div
                     style={{
-                      fontFamily: mono,
                       fontSize: 12,
                       color: "var(--foreground)",
                       letterSpacing: "0.04em",
@@ -726,7 +711,6 @@ export function ReminderComposer({
                       background: "#3a1a1a",
                       border: "1px solid #5a2424",
                       borderRadius: 4,
-                      fontFamily: mono,
                       fontSize: 12,
                       color: "#ff5b5b",
                       marginBottom: 16,
@@ -753,7 +737,6 @@ export function ReminderComposer({
                         }
                         disabled={isSending}
                         style={{
-                          fontFamily: mono,
                           fontSize: 12,
                           padding: "4px 10px",
                           borderRadius: 2,
@@ -782,7 +765,6 @@ export function ReminderComposer({
                     >
                       <span
                         style={{
-                          fontFamily: mono,
                           fontSize: 12,
                           color: "var(--muted-foreground)",
                           letterSpacing: "0.04em",
@@ -803,7 +785,6 @@ export function ReminderComposer({
                     </div>
                     <div
                       style={{
-                        fontFamily: mono,
                         fontSize: 12,
                         color: "var(--muted-foreground)",
                         marginBottom: 6,
@@ -819,7 +800,6 @@ export function ReminderComposer({
                       placeholder="Write your email here — or use AI assist to draft it for you"
                       style={{
                         width: "100%",
-                        fontFamily: sans,
                         fontSize: 14,
                         lineHeight: 1.6,
                         color: "var(--foreground)",
@@ -849,7 +829,6 @@ export function ReminderComposer({
                     >
                       <span
                         style={{
-                          fontFamily: mono,
                           fontSize: 12,
                           color: "var(--muted-foreground)",
                           letterSpacing: "0.04em",
@@ -859,7 +838,7 @@ export function ReminderComposer({
                         SMS{channels.whatsapp ? " / WhatsApp" : ""}
                       </span>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+                        <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                           {editSms.length} chars
                           {editSms.length > 160 && (
                             <span style={{ color: "var(--foreground)" }}> · {Math.ceil(editSms.length / 160)} segments</span>
@@ -884,7 +863,6 @@ export function ReminderComposer({
                       placeholder="Write your SMS here — keep it short, the booking link is added automatically"
                       style={{
                         width: "100%",
-                        fontFamily: sans,
                         fontSize: 14,
                         lineHeight: 1.6,
                         color: "var(--foreground)",
@@ -908,7 +886,7 @@ export function ReminderComposer({
                     alignItems: "center",
                   }}
                 >
-                  <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+                  <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                     {[
                       channels.email && selected.customerEmail && "email",
                       channels.sms && selected.customerPhone && "SMS",
@@ -923,7 +901,6 @@ export function ReminderComposer({
                       onClick={handleSkip}
                       disabled={isSending}
                       style={{
-                        fontFamily: mono,
                         fontSize: 12,
                         padding: "7px 14px",
                         borderRadius: 2,
@@ -951,7 +928,6 @@ export function ReminderComposer({
                         )
                       }
                       style={{
-                        fontFamily: mono,
                         fontSize: 12,
                         fontWeight: 600,
                         padding: "7px 18px",
@@ -982,7 +958,6 @@ export function ReminderComposer({
               >
                 <div
                   style={{
-                    fontFamily: mono,
                     fontSize: 12,
                     color: "#5fdd9d",
                     letterSpacing: "0.04em",
@@ -1001,7 +976,6 @@ export function ReminderComposer({
                     type="button"
                     onClick={handleNextAfterSent}
                     style={{
-                      fontFamily: mono,
                       fontSize: 12,
                       fontWeight: 600,
                       padding: "7px 18px",
@@ -1033,7 +1007,7 @@ export function ReminderComposer({
       >
         {mode === "history" && selectedHistory ? (
           <>
-            <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", marginBottom: 6 }}>
+            <div style={{ fontSize: 12, color: "var(--muted-foreground)", letterSpacing: "0.04em", marginBottom: 6 }}>
               Sent reminder
             </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: "var(--foreground)", marginBottom: 2 }}>
@@ -1044,14 +1018,14 @@ export function ReminderComposer({
                 <Plate reg={selectedHistory.registration} />
               </div>
             )}
-            <div style={{ marginTop: 12, fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+            <div style={{ marginTop: 12, fontSize: 12, color: "var(--muted-foreground)" }}>
               <div>Type · <span style={{ color: "var(--foreground)", textTransform: "capitalize" as const }}>{selectedHistory.type}</span></div>
               <div style={{ marginTop: 4 }}>Sent · <span style={{ color: "var(--foreground)" }}>{selectedHistory.sentAt ? new Date(selectedHistory.sentAt).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
             </div>
             {selectedHistory.customerId && (
               <Link
                 href={`/staff/customers/${selectedHistory.customerId}`}
-                style={{ display: "inline-block", marginTop: 16, fontFamily: mono, fontSize: 12, color: "var(--foreground)", textDecoration: "none", padding: "3px 8px", border: "1px solid var(--border)", borderRadius: 2, background: accentBg }}
+                style={{ display: "inline-block", marginTop: 16, fontSize: 12, color: "var(--foreground)", textDecoration: "none", padding: "3px 8px", border: "1px solid var(--border)", borderRadius: 2, background: accentBg }}
               >
                 View customer →
               </Link>
@@ -1060,7 +1034,6 @@ export function ReminderComposer({
         ) : !selected ? (
           <div
             style={{
-              fontFamily: mono,
               fontSize: 12,
               color: "var(--muted-foreground)",
               letterSpacing: "0.04em",
@@ -1072,7 +1045,6 @@ export function ReminderComposer({
           <>
             <div
               style={{
-                fontFamily: mono,
                 fontSize: 12,
                 color: "var(--muted-foreground)",
                 letterSpacing: "0.04em",
@@ -1085,14 +1057,13 @@ export function ReminderComposer({
               {selected.customerName ?? "Unknown"}
             </div>
             {selected.customerPhone && (
-              <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+              <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                 {selected.customerPhone}
               </div>
             )}
             {selected.customerEmail && (
               <div
                 style={{
-                  fontFamily: mono,
                   fontSize: 12,
                   color: "var(--muted-foreground)",
                   overflow: "hidden",
@@ -1109,7 +1080,6 @@ export function ReminderComposer({
               style={{
                 display: "inline-block",
                 marginTop: 10,
-                fontFamily: mono,
                 fontSize: 12,
                 color: "var(--foreground)",
                 textDecoration: "none",
@@ -1132,7 +1102,6 @@ export function ReminderComposer({
             >
               <div
                 style={{
-                  fontFamily: mono,
                   fontSize: 12,
                   color: "var(--muted-foreground)",
                   letterSpacing: "0.04em",
@@ -1177,7 +1146,6 @@ export function ReminderComposer({
                       >
                         <span
                           style={{
-                            fontFamily: mono,
                             fontSize: 12,
                             color: "var(--muted-foreground)",
                             letterSpacing: "0.04em",
@@ -1188,11 +1156,11 @@ export function ReminderComposer({
                         <div>
                           <span
                             className={DUE_TEXT_CLASS[dueUrgency(r.days)]}
-                            style={{ fontFamily: mono, fontSize: 12 }}
+                            style={{ fontSize: 12 }}
                           >
                             {dueLabel(r.days)}
                           </span>
-                          <span style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", marginLeft: 6 }}>
+                          <span style={{ fontSize: 12, color: "var(--muted-foreground)", marginLeft: 6 }}>
                             {r.date
                               ? new Date(r.date).toLocaleDateString("en-GB", {
                                   day: "numeric",
@@ -1219,7 +1187,6 @@ export function ReminderComposer({
               >
                 <div
                   style={{
-                    fontFamily: mono,
                     fontSize: 12,
                     color: "var(--muted-foreground)",
                     letterSpacing: "0.04em",
@@ -1228,14 +1195,14 @@ export function ReminderComposer({
                 >
                   LAST CONTACT
                 </div>
-                <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)" }}>
+                <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
                   {new Date(selected.lastReminderAt).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
                   })}
                 </div>
-                <div style={{ fontFamily: mono, fontSize: 12, color: "var(--muted-foreground)", marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 2 }}>
                   {dueLabel(
                     -Math.floor(
                       // eslint-disable-next-line react-hooks/purity -- relative "days ago" label; render-fresh time not needed
@@ -1256,7 +1223,6 @@ export function ReminderComposer({
             >
               <div
                 style={{
-                  fontFamily: mono,
                   fontSize: 12,
                   color: "var(--muted-foreground)",
                   letterSpacing: "0.04em",
@@ -1293,10 +1259,9 @@ export function ReminderComposer({
                     color: c.avail ? "var(--foreground)" : "var(--muted-foreground)",
                   }}
                 >
-                  <span style={{ fontFamily: mono, fontSize: 12 }}>{c.label}</span>
+                  <span style={{ fontSize: 12 }}>{c.label}</span>
                   <span
                     style={{
-                      fontFamily: mono,
                       fontSize: 12,
                       padding: "2px 6px",
                       borderRadius: 2,

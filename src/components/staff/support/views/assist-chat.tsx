@@ -186,12 +186,12 @@ export function AssistChat({
                           href={m.source.href}
                           target="_blank"
                           rel="noopener"
-                          className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] font-mono text-xs tracking-[0.04em] text-[#9aa1ad] no-underline hover:text-[#e6e8eb]"
+                          className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad] no-underline hover:text-[#e6e8eb]"
                         >
                           {m.source.label} ↗
                         </a>
                       ) : (
-                        <span className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] font-mono text-xs tracking-[0.04em] text-[#9aa1ad]">
+                        <span className="inline-block rounded border border-[#2a2f37] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad]">
                           {m.source.label}
                         </span>
                       )}
@@ -271,7 +271,7 @@ export function AssistChat({
 
         {messages.length === 1 && !thinking && (
           <div className="ml-[30px] flex flex-col items-start gap-1.5">
-            <span className="font-mono text-xs tracking-[0.04em] text-ws-text-3">
+            <span className="text-xs tracking-[0.04em] text-ws-text-3">
               ON THIS PAGE — TRY ONE
             </span>
             {suggestions.map((q) => (
@@ -309,11 +309,11 @@ export function AssistChat({
 
       {/* Footer strip */}
       <div className="flex items-center justify-between border-t border-[#22262e] bg-[#0e1116] px-3.5 py-[7px]">
-        <span className="truncate font-mono text-xs tracking-[0.04em] text-ws-text-3">
+        <span className="truncate text-xs tracking-[0.04em] text-ws-text-3">
           CONTEXT ATTACHED · {pathname.toUpperCase()} · {role.toUpperCase()}
         </span>
         {unread > 0 && (
-          <button onClick={onOpenUnread} className="flex-none font-mono text-xs tracking-[0.04em] text-[#ffb020]">
+          <button onClick={onOpenUnread} className="flex-none text-xs tracking-[0.04em] text-[#ffb020]">
             {unread} NEW REPL{unread === 1 ? "Y" : "IES"} →
           </button>
         )}

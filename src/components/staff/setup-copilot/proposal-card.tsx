@@ -101,7 +101,7 @@ export function ProposalCardView({
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{p.card.title}</span>
-        <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">
+        <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">
           {p.status === "applied" ? "Saved" : p.status === "undone" ? "Undone" : p.status === "dismissed" ? "Dismissed" : "Check and apply"}
         </span>
       </div>
@@ -193,7 +193,7 @@ function PriceListCard({
     <div className="self-start w-full max-w-[90%] rounded-xl border border-white/12 bg-white/[0.02] p-3.5">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">Add prices and apply</span>
+        <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">Add prices and apply</span>
       </div>
       <p className="mb-3 text-xs text-[#9aa1ad]">
         Type what you charge{pricesIncludeVat === null ? "" : pricesIncludeVat ? ", including VAT" : ", before VAT"}. Leave a
@@ -256,7 +256,7 @@ function CardHeader({ title, tag }: { title: string; tag: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <span className="text-sm font-semibold">{title}</span>
-      <span className="flex-none whitespace-nowrap font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3">{tag}</span>
+      <span className="flex-none whitespace-nowrap text-xs uppercase tracking-[0.04em] text-ws-text-3">{tag}</span>
     </div>
   );
 }

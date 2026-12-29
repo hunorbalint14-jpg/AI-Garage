@@ -39,10 +39,10 @@ export type DeckRow = {
   vehicles: { registration: string; model: string; due: string; urgency: Urgency }[];
 };
 
-export const MONO_LABEL_CLASS =
-  "font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
+export const LABEL_CLASS =
+  "text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
-export const MONO_CAPTION_CLASS = "font-mono text-xs tracking-[0.04em] text-ws-text-3";
+export const CAPTION_CLASS = "text-xs tracking-[0.04em] text-ws-text-3";
 
 /** Card shell: the deck's 10px surfaces (list) — sections use 12px. */
 export const CARD_CLASS = "rounded-[10px] border border-ws-border bg-ws-card";
@@ -83,7 +83,7 @@ export function HealthAvatar({
   return (
     <span
       aria-hidden
-      className="grid flex-none place-items-center rounded-full bg-ws-hover font-mono font-bold text-[#c8ccd2]"
+      className="grid flex-none place-items-center rounded-full bg-ws-hover font-bold text-[#c8ccd2]"
       style={{
         width: size,
         height: size,
@@ -177,7 +177,7 @@ export function DuePill({ label, days }: { label: string; days: number | null })
     days === null ? "—" : days < 0 ? `OVERDUE ${-days}D` : `${days}D`;
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[dueUrgency(days)]}`}
+      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[dueUrgency(days)]}`}
     >
       {label} · {text}
     </span>
@@ -186,5 +186,5 @@ export function DuePill({ label, days }: { label: string; days: number | null })
 
 /** Small label above a part of the customer record. */
 export function SectionLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <h2 className={`${MONO_LABEL_CLASS} ${className}`}>{children}</h2>;
+  return <h2 className={`${LABEL_CLASS} ${className}`}>{children}</h2>;
 }

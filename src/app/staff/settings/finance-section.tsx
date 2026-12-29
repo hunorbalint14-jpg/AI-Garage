@@ -58,7 +58,7 @@ export function FinanceSection({
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div>
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
           Customer finance — Bumper
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">

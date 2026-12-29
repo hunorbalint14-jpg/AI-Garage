@@ -4,7 +4,7 @@ import type { PriorityItem } from "@/lib/dashboard";
 export function PriorityActions({ items }: { items: PriorityItem[] }) {
   return (
     <div className="rounded-md border border-border bg-card p-[22px]">
-      <h2 className="mb-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+      <h2 className="mb-1 text-xs uppercase tracking-[0.04em] text-muted-foreground">
         Priority actions
       </h2>
       <div className="mb-4 text-base font-semibold text-foreground">
@@ -16,7 +16,7 @@ export function PriorityActions({ items }: { items: PriorityItem[] }) {
           href={p.href}
           className={`grid grid-cols-[auto_1fr_auto] items-start gap-3 py-3 no-underline ${i ? "border-t border-border" : ""}`}
         >
-          <span className="pt-0.5 font-mono text-xs text-muted-foreground">
+          <span className="pt-0.5 text-xs tabular-nums text-muted-foreground">
             {p.n}
           </span>
           <div>
@@ -28,10 +28,10 @@ export function PriorityActions({ items }: { items: PriorityItem[] }) {
             </div>
           </div>
           <div className="min-w-20 text-right">
-            <div className="font-mono text-xs font-semibold text-[#5fdd9d]">
+            <div className="text-xs font-semibold text-[#5fdd9d]">
               {p.impact}
             </div>
-            <div className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+            <div className="text-xs uppercase tracking-[0.04em] text-muted-foreground">
               {p.urgency}
             </div>
           </div>

@@ -14,8 +14,8 @@ import {
   DeckRow,
   HealthAvatar,
   HealthRing,
-  MONO_CAPTION_CLASS,
-  MONO_LABEL_CLASS,
+  CAPTION_CLASS,
+  LABEL_CLASS,
   PlateChip,
   SignalChip,
   fmtGBP,
@@ -196,7 +196,7 @@ export function CustomersDeck({
         <div>
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h1 className="text-2xl font-bold leading-8 tracking-[-0.6px] text-[#fafafa]">Customers</h1>
-            <span className={MONO_CAPTION_CLASS}>
+            <span className={CAPTION_CLASS}>
               {recordCount} RECORD{recordCount === 1 ? "" : "S"} · {branchLabel}
             </span>
           </div>
@@ -227,8 +227,8 @@ export function CustomersDeck({
       {/* AI segments */}
       <div className={`${CARD_CLASS} px-4 py-3`}>
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
-          <span className={`${MONO_LABEL_CLASS} text-ws-purple`}>AI groups</span>
-          <span className="font-mono text-xs text-ws-text-3">
+          <span className={`${LABEL_CLASS} text-ws-purple`}>AI groups</span>
+          <span className="text-xs text-ws-text-3">
             {scanTruncated
               ? `From the ${scanned} newest of ${recordCount} customers`
               : "From due dates, unpaid invoices and past visits"}
@@ -256,7 +256,7 @@ export function CustomersDeck({
               >
                 <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: s.dot }} />
                 {s.label}
-                <span className="ml-1.5 font-mono text-xs opacity-75">{segmentCounts[s.key]}</span>
+                <span className="ml-1.5 text-xs opacity-75">{segmentCounts[s.key]}</span>
               </button>
             );
           })}
@@ -276,7 +276,7 @@ export function CustomersDeck({
             aria-label="Search customers"
             className={`${CONTROL_CLASS} w-full pl-9 pr-16 text-sm text-[#fafafa] placeholder:text-ws-text-3`}
           />
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] border border-ws-border bg-ws-card px-1.5 py-0.5 font-mono text-xs text-ws-text-3">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] border border-ws-border bg-ws-card px-1.5 py-0.5 text-xs text-ws-text-3">
             /
           </span>
         </div>
@@ -335,7 +335,7 @@ export function CustomersDeck({
           <div className={`${CARD_CLASS} hidden overflow-x-auto sm:block`}>
             <div className="min-w-[786px]">
               <div
-                className="grid bg-ws-rail px-1 font-mono text-xs uppercase tracking-[0.04em] text-ws-text-3"
+                className="grid bg-ws-rail px-1 text-xs uppercase tracking-[0.04em] text-ws-text-3"
                 style={{ gridTemplateColumns: GRID_TEMPLATE }}
               >
                 <div className="px-3 py-2.5">Customer</div>
@@ -388,7 +388,7 @@ export function CustomersDeck({
                     <div className="min-w-0" style={{ padding: cellPadding }}>
                       <span className="inline-flex items-center gap-[7px]">
                         <HealthRing health={row.health} size={24} r={10} stroke={3.5} />
-                        <span className="font-mono text-xs text-ws-text-2">{row.health}</span>
+                        <span className="text-xs text-ws-text-2">{row.health}</span>
                       </span>
                     </div>
                     <div className="min-w-0" style={{ padding: cellPadding }}>
@@ -414,7 +414,7 @@ export function CustomersDeck({
               })}
 
               {rows.length === 0 && (
-                <p className="p-12 text-center font-mono text-xs text-ws-text-3">
+                <p className="p-12 text-center text-xs text-ws-text-3">
                   No customers match. Clear the search or the group.
                 </p>
               )}
@@ -455,13 +455,13 @@ export function CustomersDeck({
               </li>
             ))}
             {rows.length === 0 && (
-              <li className="p-8 text-center font-mono text-xs text-ws-text-3">
+              <li className="p-8 text-center text-xs text-ws-text-3">
                 No customers match. Clear the search or the group.
               </li>
             )}
           </ul>
 
-          <p className="mt-2.5 hidden font-mono text-xs tracking-[0.04em] text-ws-text-3 sm:block">
+          <p className="mt-2.5 hidden text-xs tracking-[0.04em] text-ws-text-3 sm:block">
             ↑↓ SELECT · ENTER OPEN RECORD · / SEARCH
           </p>
 

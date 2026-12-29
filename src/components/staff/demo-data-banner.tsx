@@ -34,7 +34,7 @@ export function DemoDataBanner({ canWipe }: { canWipe: boolean }) {
     <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-200">
       <FlaskConical className="h-4 w-4 flex-none text-amber-400" />
       <span className="flex-1">
-        Sample data is loaded — rows wearing the <span className="rounded border border-amber-500/40 px-1 font-mono text-xs uppercase tracking-wider">demo</span> badge
+        Sample data is loaded — rows wearing the <span className="rounded border border-amber-500/40 px-1 text-xs uppercase tracking-wider">demo</span> badge
         are here to explore with, not real work.
       </span>
       {error && <span className="text-red-300">{error}</span>}
