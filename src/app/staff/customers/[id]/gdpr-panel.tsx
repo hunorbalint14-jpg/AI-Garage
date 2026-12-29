@@ -6,6 +6,8 @@ import { updateConsent, anonymizeCustomer, exportCustomerData, deleteCustomerHar
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 
+const REASON_LABEL = "Reason (kept in the audit log)";
+
 type Props = {
   customerId: string;
   customerName: string;
@@ -59,9 +61,17 @@ export function GdprPanel({
     });
   }
 
-  function handleAnonymize() {
-    const reason = prompt(`This permanently removes the name, email and phone of ${customerName}. Invoices are kept, because tax rules need them.\n\nReason (kept in the audit log):`);
-    if (!reason?.trim()) return;
+  async function handleAnonymize() {
+    let reason = "";
+    const ok = await confirm({
+      title: `Erase the personal details of ${customerName}?`,
+      description:
+        "This removes their name, email and phone, and you can't undo it. Invoices are kept, because tax rules need them.",
+      confirmLabel: "Erase personal details",
+      destructive: true,
+      input: { label: REASON_LABEL, onChange: (value) => (reason = value) },
+    });
+    if (!ok) return;
     setError(null);
     startTransition(async () => {
       const res = await anonymizeCustomer(customerId, reason);
@@ -70,16 +80,16 @@ export function GdprPanel({
   }
 
   async function handleHardDelete() {
+    let reason = "";
     const ok = await confirm({
       title: `Delete ${customerName} and everything about them?`,
       description:
         "Their vehicles, bookings and reminders are deleted too. This only works if they have no invoices, and you can't undo it.",
       confirmLabel: "Delete everything",
       destructive: true,
+      input: { label: REASON_LABEL, onChange: (value) => (reason = value) },
     });
     if (!ok) return;
-    const reason = prompt("Reason (kept in the audit log):");
-    if (!reason?.trim()) return;
     setError(null);
     startTransition(async () => {
       const res = await deleteCustomerHard(customerId, reason);
