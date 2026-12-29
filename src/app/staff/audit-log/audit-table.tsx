@@ -73,7 +73,7 @@ export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialAc
         </div>
       </form>
 
-      <div className="rounded-lg border overflow-x-auto">
+      <div className="@container/list rounded-lg border overflow-x-auto">
         <table className="phone-cards w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
@@ -93,7 +93,7 @@ export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialAc
               return (
                 <React.Fragment key={r.id}>
                   <tr className="border-t hover:bg-muted/20">
-                    <td className="px-2 py-2 align-top max-sm:flex-none max-sm:self-center">
+                    <td className="px-2 py-2 align-top narrow:flex-none narrow:self-center">
                       <button
                         type="button"
                         onClick={() => toggle(r.id)}
@@ -104,7 +104,7 @@ export function AuditTable({ rows, initialActor }: { rows: AuditRow[]; initialAc
                       </button>
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(r.created_at)}</td>
-                    <td className="px-3 py-2 font-mono text-xs max-sm:order-1 max-sm:flex-1">{r.action}</td>
+                    <td className="px-3 py-2 font-mono text-xs narrow:order-1 narrow:flex-1">{r.action}</td>
                     <td className="px-3 py-2 text-xs">{r.actor_email ?? <span className="text-muted-foreground italic">system</span>}</td>
                     <td className="px-3 py-2 text-xs">
                       {r.entity_type ? (

@@ -102,8 +102,8 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
       {notice && (
         <p className="rounded-md border border-ws-green-border bg-ws-green-bg px-3 py-2 text-sm text-ws-green">{notice}</p>
       )}
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="phone-cards w-full min-w-[900px] text-sm">
+      <div className="@container/list overflow-x-auto rounded-lg border">
+        <table className="phone-cards w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
               <th className="px-4 py-2 font-medium">Vehicle</th>
@@ -152,7 +152,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                         {item.confidence === "high" ? "Measured evidence" : "Mileage estimate"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 max-w-md max-sm:basis-full">
+                    <td className="px-4 py-3 max-w-md narrow:basis-full">
                       <p className="text-sm">{item.reason}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {item.status === "pending_review" && item.needsSetup && item.vehicleHref && (
@@ -179,9 +179,9 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                         <p className="mt-1 text-xs text-muted-foreground">Dismissed: {item.dismissedReason}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground max-sm:order-1">{item.ageLabel}</td>
-                    <td className="px-4 py-3 text-right max-sm:ml-auto">
-                      <div className="flex flex-col items-end gap-1.5 max-sm:flex-row">
+                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground narrow:order-1">{item.ageLabel}</td>
+                    <td className="px-4 py-3 text-right narrow:ml-auto">
+                      <div className="flex flex-col items-end gap-1.5 narrow:flex-row">
                         {item.status === "pending_review" && !isOpen && (
                           <Button size="sm" variant="outline" onClick={() => open(item)} disabled={!sendable}>
                             Review &amp; send

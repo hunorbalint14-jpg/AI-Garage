@@ -387,11 +387,13 @@
 /* Staff lists on a phone. `phone-cards` on a <table> turns each row into a card:
    the first cell is the title, a cell with `max-sm:order-1` sits right of it, the
    rest flow underneath. `data-label` names a value the column heading explained.
-   In a box that can be as narrow as a phone on a wide screen, put `@container` on
-   the box and use `narrow:` for `max-sm:`. */
+   To get the cards on a wider screen too, use `narrow:` for `max-sm:` and put on the
+   box `@container` (cards when it is under 36rem) or, for a table with many columns,
+   `@container/list` (under 56rem). */
 @custom-variant narrow {
   @media (width < 40rem) { @slot; }
   @container (width < 36rem) { @slot; }
+  @container list (width < 56rem) { @slot; }
 }
 @layer components {
   @variant narrow {

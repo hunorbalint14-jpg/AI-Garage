@@ -135,8 +135,8 @@ export default async function DeferredWorkPage({
             : `No ${status} records yet.`}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="phone-cards w-full min-w-[820px] text-sm">
+        <div className="@container/list overflow-x-auto rounded-lg border">
+          <table className="phone-cards w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-4 py-2 font-medium">Vehicle</th>
@@ -200,7 +200,7 @@ export default async function DeferredWorkPage({
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums max-sm:order-1">{r.price !== null ? fmtGBP(r.price) : "—"}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums narrow:order-1">{r.price !== null ? fmtGBP(r.price) : "—"}</td>
                   <td data-label="Age" className="px-4 py-2.5 tabular-nums text-muted-foreground">{ageDays(r.created_at)}d</td>
                   <td data-label="Follow-ups" className="px-4 py-2.5 tabular-nums text-muted-foreground">
                     {r.followup_count > 0
@@ -208,7 +208,7 @@ export default async function DeferredWorkPage({
                       : "none yet"}
                   </td>
                   {canAct && (
-                    <td className="px-4 py-2.5 text-right max-sm:ml-auto">
+                    <td className="px-4 py-2.5 text-right narrow:ml-auto">
                       <DeferredRowActions id={r.id} status={r.status} />
                     </td>
                   )}

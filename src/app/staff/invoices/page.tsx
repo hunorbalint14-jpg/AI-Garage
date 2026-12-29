@@ -203,44 +203,44 @@ export default async function InvoicesPage({
             ))}
           </ul>
 
-          <table className="hidden w-full min-w-[700px] text-sm sm:table">
+          <table className="hidden w-full text-sm sm:table">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="px-4 py-2 font-medium">Number</th>
-                <th className="px-4 py-2 font-medium">Customer</th>
-                <th className="px-4 py-2 font-medium">Issued</th>
-                <th className="px-4 py-2 font-medium">Due</th>
-                <th className="px-4 py-2 font-medium text-right">Total</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2" />
+                <th className="px-3 py-2 font-medium">Number</th>
+                <th className="px-3 py-2 font-medium">Customer</th>
+                <th className="px-3 py-2 font-medium">Issued</th>
+                <th className="px-3 py-2 font-medium">Due</th>
+                <th className="px-3 py-2 font-medium text-right">Total</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
               {rows.map((inv) => (
                 <tr key={inv.id} className="border-t">
-                  <td className="px-4 py-2 font-mono">
+                  <td className="px-3 py-2 font-mono">
                     {inv.invoice_number} {inv.is_demo && <DemoChip />}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-3 py-2">
                     {inv.customer ? (
                       <Link href={`/staff/customers/${inv.customer.id}`} className="underline">
                         {inv.customer.full_name ?? "Unknown"}
                       </Link>
                     ) : "—"}
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground">
+                  <td className="px-3 py-2 text-muted-foreground">
                     {new Date(inv.issued_at).toLocaleDateString("en-GB")}
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground">
+                  <td className="px-3 py-2 text-muted-foreground">
                     {new Date(inv.due_at).toLocaleDateString("en-GB")}
                   </td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
+                  <td className="px-3 py-2 text-right font-medium tabular-nums">
                     {fmt(inv.total)}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-3 py-2">
                     <InvoiceStatus status={inv.computedStatus} />
                   </td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="px-3 py-2 text-right">
                     <Link href={`/staff/invoices/${inv.id}`} className="underline text-sm">
                       View
                     </Link>
