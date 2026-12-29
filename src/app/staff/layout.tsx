@@ -212,15 +212,18 @@ export default async function StaffLayout({
   // The setup chat's import hand-off opens the customer import mid-setup, so
   // that page stays reachable (it links back to the chat).
   const onSetupHandoffPage = pathname.startsWith("/staff/customers/import");
-  if (ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage && !onMfaPage && !onSetupHandoffPage) {
-    const { data: orgRow } = await admin
-      .from("organizations")
-      .select("ai_onboarded_at")
-      .eq("id", ctx.organization.id)
-      .maybeSingle();
-    if (!(orgRow as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at) {
-      redirect("/staff/onboarding");
-    }
+  const checkAiSetup =
+    ctx.orgRole === "owner" && !ctx.platformAccess && !onAcceptancePage && !onMfaPage && !onSetupHandoffPage;
+  const [orgRes, demoActive] = await Promise.all([
+    checkAiSetup
+      ? admin.from("organizations").select("ai_onboarded_at").eq("id", ctx.organization.id).maybeSingle()
+      : null,
+    // Demo sandbox strip (#506): everyone sees it while demo rows exist; only
+    // owner/admin can wipe. One indexed head-count per render.
+    hasDemoData(admin, ctx.organization.id),
+  ]);
+  if (checkAiSetup && !(orgRes?.data as { ai_onboarded_at: string | null } | null)?.ai_onboarded_at) {
+    redirect("/staff/onboarding");
   }
 
   // Owner billing nudge: payment past-due, or a paid-tier trial ending within 7 days.
@@ -228,10 +231,6 @@ export default async function StaffLayout({
     ctx.tenantBilling,
     ctx.orgRole === "owner" && !pathname.startsWith("/staff/settings/billing"),
   );
-
-  // Demo sandbox strip (#506): everyone sees it while demo rows exist; only
-  // owner/admin can wipe. One indexed head-count per render.
-  const demoActive = await hasDemoData(admin, ctx.organization.id);
 
   const brandColor = ctx.branding.primaryColor ?? "#6366f1";
   const orgLogoUrl = ctx.branding.logoUrl;
