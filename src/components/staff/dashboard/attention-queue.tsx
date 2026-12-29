@@ -33,16 +33,19 @@ const COLUMNS = [
 const bookedLabel = (at: string) =>
   `Booked ${new Date(at).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "numeric", month: "short" })}`;
 
+const SHOWN = 20;
+
 export function AttentionQueue({
   vehicles,
   overdueCount,
   urgentCount,
 }: {
+  /** Every car due, most urgent first. */
   vehicles: AttentionVehicle[];
   overdueCount: number;
   urgentCount: number;
 }) {
-  const rows = vehicles.map((v) => {
+  const rows = vehicles.slice(0, SHOWN).map((v) => {
     const { mot: motDays, service: svcDays } = daysToArrange(v);
     const isOverdue = (motDays !== null && motDays < 0) || (svcDays !== null && svcDays < 0);
     const isUrgent =
@@ -163,6 +166,11 @@ export function AttentionQueue({
               );
             })}
           </ul>
+          {vehicles.length > SHOWN && (
+            <p className="border-t border-border px-[22px] py-3 text-xs text-muted-foreground">
+              Showing the {SHOWN} most urgent of {vehicles.length} cars.
+            </p>
+          )}
         </>
       )}
     </div>
