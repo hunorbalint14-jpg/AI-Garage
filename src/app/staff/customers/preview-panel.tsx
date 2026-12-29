@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { notSent } from "@/lib/send-outcome";
@@ -25,8 +25,19 @@ import { DUE_TEXT_CLASS, type InsightAction } from "@/lib/customer-insights";
 const STAT_LABEL_CLASS = "text-xs uppercase tracking-[0.04em] text-ws-text-3";
 
 export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  // Under xl this covers the list, so the keyboard has to move with it and back.
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1280px)").matches) return;
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    return () => before?.focus();
+  }, []);
+
   return (
     <aside
+      ref={ref}
+      tabIndex={-1}
       className="animate-cd-slide-in overflow-hidden rounded-[10px] border border-ws-border bg-ws-card xl:sticky xl:top-0"
       aria-label={`Preview — ${row.name ?? "customer"}`}
     >
@@ -40,7 +51,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
           type="button"
           onClick={onClose}
           aria-label="Close preview"
-          className="p-1 text-ws-text-3 transition-colors hover:text-ws-text"
+          className="grid h-11 w-11 flex-none place-items-center text-ws-text-3 transition-colors hover:text-ws-text sm:h-8 sm:w-8"
         >
           <X className="h-[15px] w-[15px]" />
         </button>
@@ -51,10 +62,10 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
           <span className="text-[14px] font-bold text-ws-text">{row.health}</span>
         </HealthRing>
         <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-1">
-          <Stat label="LIFETIME" value={fmtGBP0(row.lifetimeValue)} />
-          <Stat label="VISITS" value={String(row.visitCount)} />
-          <Stat label="ON ACCOUNT" value={row.balance > 0 ? fmtGBP(row.balance) : "£0"} />
-          <Stat label="LAST IN" value={row.lastIn} />
+          <Stat label="Lifetime" value={fmtGBP0(row.lifetimeValue)} />
+          <Stat label="Visits" value={String(row.visitCount)} />
+          <Stat label="On account" value={row.balance > 0 ? fmtGBP(row.balance) : "£0"} />
+          <Stat label="Last in" value={row.lastIn} />
         </div>
       </div>
 
@@ -67,7 +78,7 @@ export function PreviewPanel({ row, onClose }: { row: DeckRow; onClose: () => vo
 
       {row.vehicles.length > 0 && (
         <div className="px-4 pb-[14px]">
-          <p className={`${LABEL_CLASS} mb-1.5`}>VEHICLES</p>
+          <p className={`${LABEL_CLASS} mb-1.5`}>Vehicles</p>
           <div className="flex flex-col gap-1.5">
             {row.vehicles.map((v) => (
               <div

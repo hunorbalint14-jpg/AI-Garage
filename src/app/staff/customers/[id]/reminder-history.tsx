@@ -51,15 +51,17 @@ function ChannelBadge({
   const label = channel === "sms" ? "SMS" : channel === "whatsapp" ? "WhatsApp" : "Email";
   return (
     <span
-      title={`${label} — ${status}`}
+      title={`${label}: ${ok ? "sent" : "failed"}`}
       className={
-        "inline-flex h-7 w-7 items-center justify-center rounded-full border " +
+        "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border px-1.5 text-xs " +
         (ok
           ? "border-green-500/40 bg-green-500/10 text-ws-green dark:text-green-300"
           : "border-red-500/40 bg-red-500/10 text-ws-red")
       }
     >
       <ChannelIcon channel={channel} />
+      <span className="sr-only">{label}</span>
+      <span className={ok ? "sr-only" : undefined}>{ok ? "sent" : "Failed"}</span>
     </span>
   );
 }
@@ -89,11 +91,10 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                   onClick={() => setOpenKey(isOpen ? null : item.groupKey)}
                 >
                   <td className="px-2 py-2 text-muted-foreground narrow:flex-none narrow:self-center">
-                    {isOpen ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
+                    {/* The click bubbles to the row, which opens it. */}
+                    <button type="button" aria-expanded={isOpen} aria-label={`Show message: ${item.subject}`} className="grid h-8 w-8 place-items-center">
+                      {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    </button>
                   </td>
                   <td className="px-4 py-2 text-muted-foreground whitespace-nowrap">
                     {formatDateTime(item.sentAt)}

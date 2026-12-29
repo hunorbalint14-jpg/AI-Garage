@@ -54,7 +54,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="fullName"
               required
               defaultValue={customer.full_name ?? ""}
-              autoComplete="name"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -64,7 +64,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="email"
               type="email"
               defaultValue={customer.email ?? ""}
-              autoComplete="email"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -74,7 +74,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               name="phone"
               type="tel"
               defaultValue={customer.phone ?? ""}
-              autoComplete="tel"
+              autoComplete="off"
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -96,7 +96,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
               For MOT, service, road tax and booking reminders. If the one you pick can&apos;t be used, we try another.
             </p>
           </div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
           <Button type="submit" loading={pending} className="self-start">
             Save changes
           </Button>
