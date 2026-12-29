@@ -202,6 +202,21 @@
   }
 }
 
+/* High-contrast mode drops the background colours that mark the page you are on.
+   !important because some of the menus set their colours inline. */
+@media (forced-colors: active) {
+  .staff [aria-current],
+  .staff [aria-current] * {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    border-color: Highlight !important;
+    color: HighlightText !important;
+  }
+  .staff [aria-current]:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;
