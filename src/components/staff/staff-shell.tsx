@@ -6,7 +6,7 @@ import {
   NavProgressOverlay,
   TrackedLink as Link,
 } from "@/components/nav-progress";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Search, ChevronLeft, ChevronDown, MapPin, X } from "lucide-react";
 import { LocationSwitcher } from "@/components/staff/location-switcher";
@@ -182,7 +182,7 @@ export function StaffShell({
 
       {/* ──────────────────────── CONTEXT PANE ─────────────────────── */}
       {/* lg+: pinned, in flow. md and below: drawer overlay (controlled by drawerOpen). */}
-      <PaneWrapper drawerOpen={drawerOpen}>
+      <PaneWrapper drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}>
         <ContextPane
           module={activeModule}
           activeItemKey={activeItem.key}
@@ -281,7 +281,7 @@ export function StaffShell({
 
         {/* Page body */}
         {/* The top padding keeps page headers and banners clear of the fixed help + bell buttons. */}
-        <main className="flex-1 overflow-auto p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
+        <main id="main" tabIndex={-1} className="flex-1 overflow-auto outline-none p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
           {children}
         </main>
 
@@ -332,7 +332,7 @@ export function StaffShell({
           onClose={() => setSheetOpen(false)}
         />
       </Dialog.Root>
-      <CommandPalette allowedNavKeys={allowedNavKeys} />
+      <CommandPalette allowedNavKeys={allowedNavKeys} container={shell} />
       <WhatsNewPopup garageSince={garageSince} />
       <NavProgressOverlay />
     </div>
@@ -344,11 +344,30 @@ export function StaffShell({
 
 function PaneWrapper({
   drawerOpen,
+  setDrawerOpen,
   children,
 }: {
   drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
   children: React.ReactNode;
 }) {
+  const drawer = useRef<HTMLElement>(null);
+
+  // Not a modal dialog: the icon rail beside the drawer stays usable while it's open.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    drawer.current?.focus();
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setDrawerOpen(false);
+    }
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("keydown", onEsc);
+      opener?.focus();
+    };
+  }, [drawerOpen, setDrawerOpen]);
+
   // lg and up: in-flow flex item, always visible.
   // md and below: fixed-position overlay drawer; visible only when drawerOpen.
   return (
@@ -359,9 +378,11 @@ function PaneWrapper({
       </aside>
       {/* Drawer pane (sm-md only) */}
       <aside
+        ref={drawer}
+        tabIndex={-1}
         aria-label="Branch and pages"
         className={
-          "lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-ws-border bg-ws-card shadow-2xl transition-transform " +
+          "outline-none lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-ws-border bg-ws-card shadow-2xl transition-transform " +
           (drawerOpen ? "translate-x-0 flex" : "-translate-x-full hidden")
         }
       >

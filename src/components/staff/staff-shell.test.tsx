@@ -54,3 +54,16 @@ it("names every menu and marks where you are in it", () => {
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
   }
 });
+
+it("moves into the tablet side panel, and Escape closes it and returns to the menu", () => {
+  window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+  const work = within(screen.getAllByRole("navigation", { name: "Main menu" })[0]).getByRole("link", { name: "Work" });
+  work.addEventListener("click", (e) => e.preventDefault());
+  work.focus();
+  fireEvent.click(work);
+  const panel = document.activeElement!;
+  expect(panel.getAttribute("aria-label")).toBe("Branch and pages");
+  fireEvent.keyDown(panel, { key: "Escape" });
+  expect(panel.classList.contains("hidden")).toBe(true);
+  expect(document.activeElement).toBe(work);
+});
