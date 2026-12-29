@@ -10,6 +10,7 @@ const { default: RevenuePage } = await import("./revenue/page");
 const { default: BookingsPage } = await import("./bookings/page");
 const { default: InvoicesPage } = await import("./invoices/page");
 const { default: QuotesPage } = await import("./quotes/page");
+const { default: ReportsPage } = await import("./reports/page");
 const { default: RemindersPage } = await import("./reminders/page");
 
 type Result = { data: unknown; error: { message: string } | null };
@@ -60,6 +61,17 @@ describe("figures that fail to load", () => {
     answer({ [name]: broken });
     await expect(page()).rejects.toThrow("timeout");
   });
+
+  it.each(["invoices", "takings", "job_time_entries", "locations", "review_requests", "location_special_hours", "organizations"])(
+    "Reports shows the error page, not zeros, when %s fails",
+    async (name) => {
+      const page = () => ReportsPage({ searchParams: Promise.resolve({}) });
+      answer({});
+      await expect(page()).resolves.toBeTruthy();
+      answer({ [name]: broken });
+      await expect(page()).rejects.toThrow("timeout");
+    },
+  );
 
   it.each(["vehicles", "reminders"])("Reminders shows the error page, not an empty queue, when %s fails", async (name) => {
     answer({ [name]: broken });

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { canFinance } from "@/lib/dashboard";
@@ -25,6 +26,7 @@ import {
   type WeeklyHours,
   type SpecialHours,
 } from "@/lib/business-hours";
+import { allRows, allRowsFor } from "@/lib/all-rows";
 import { FinanceScopeToggle } from "@/components/staff/finance-scope-toggle";
 import { csatSummary, type PulseRow } from "@/lib/csat";
 import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
@@ -32,6 +34,8 @@ import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
 export const metadata = { title: "Reports" };
 
 export const dynamic = "force-dynamic";
+
+const OLDEST = 10; // unpaid invoices listed here; the invoice list has the rest
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 
@@ -87,42 +91,68 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const admin = createAdminClient();
 
-  const [unpaidRes, takingsRes, entriesRes, staffArrays, hoursRes, ratingsRes] = await Promise.all([
-    admin
-      .from("invoices")
-      .select("id, invoice_number, total, amount_paid, due_at, customer:customers(full_name)")
-      .eq(scopeColumn, scopeValue)
-      .eq("status", "sent")
-      .order("due_at", { ascending: true }),
-    admin
-      .from("takings")
-      .select("subtotal, vat_amount, total, job_id")
-      .eq(scopeColumn, scopeValue)
-      .gte("taken_at", fromIso)
-      .lt("taken_at", toIso),
-    admin
-      .from("job_time_entries")
-      .select("user_id, job_id, duration_minutes, location_id")
-      .in("location_id", locationIds)
-      .not("duration_minutes", "is", null)
-      .gte("started_at", fromIso)
-      .lt("started_at", toIso),
+  // Every load below throws when it fails: a zero here would look like a garage that took nothing.
+  const must = <T,>(res: { data: T; error: { message: string } | null }) => {
+    if (res.error) throw new Error(`Reports: ${res.error.message}`);
+    return res.data;
+  };
+  type UnpaidRow = { id: string; invoice_number: string; total: number; amount_paid: number | null; due_at: string | null; customer: { full_name: string | null } | null };
+  type TakingRow = { subtotal: number; vat_amount: number; total: number; job_id: string | null };
+  const [unpaid, takings, entries, staffArrays, hours, ratingRows] = await Promise.all([
+    allRows<UnpaidRow>((a, b) =>
+      admin
+        .from("invoices")
+        .select("id, invoice_number, total, amount_paid, due_at, customer:customers(full_name)")
+        .eq(scopeColumn, scopeValue)
+        .eq("status", "sent")
+        .order("due_at", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
+    // Invoices paid in the period, plus a negative row for each refund given in it.
+    // The view has no id, so sort on every column read: rows that tie are the same row to us.
+    allRows<TakingRow>((a, b) =>
+      admin
+        .from("takings")
+        .select("subtotal, vat_amount, total, job_id")
+        .eq(scopeColumn, scopeValue)
+        .gte("taken_at", fromIso)
+        .lt("taken_at", toIso)
+        .order("taken_at")
+        .order("job_id")
+        .order("total")
+        .order("subtotal")
+        .order("vat_amount")
+        .range(a, b),
+    ),
+    allRows<{ user_id: string; job_id: string; duration_minutes: number; location_id: string }>((a, b) =>
+      admin
+        .from("job_time_entries")
+        .select("user_id, job_id, duration_minutes, location_id")
+        .in("location_id", locationIds)
+        .not("duration_minutes", "is", null)
+        .gte("started_at", fromIso)
+        .lt("started_at", toIso)
+        .order("id")
+        .range(a, b),
+    ),
     // listLocationStaff already folds in org-level members; merge across the
     // in-scope branches to resolve every technician who clocked time.
     Promise.all(locationIds.map((id) => listLocationStaff(id, ctx.organization.id))),
-    admin
-      .from("locations")
-      .select("id, business_hours")
-      .in("id", locationIds),
-    admin
-      .from("review_requests")
-      .select("status, score")
-      .in("location_id", locationIds)
-      .gte("created_at", fromIso)
-      .lt("created_at", toIso),
+    admin.from("locations").select("id, business_hours").in("id", locationIds).then(must),
+    allRows<PulseRow>((a, b) =>
+      admin
+        .from("review_requests")
+        .select("status, score")
+        .in("location_id", locationIds)
+        .gte("created_at", fromIso)
+        .lt("created_at", toIso)
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
-  const ratings = csatSummary((ratingsRes.data ?? []) as PulseRow[]);
+  const ratings = csatSummary(ratingRows);
 
   // --- Profitability (#502) — same paid-in-period membership as the money
   // reports, so the numbers reconcile. ---
@@ -137,16 +167,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   // --- Aged debtors ---
   // Aging is on OUTSTANDING (total − allocated payments, #504) — a
   // part-paid invoice ages only for what's actually left.
-  type UnpaidRow = { id: string; invoice_number: string; total: number; amount_paid: number | null; due_at: string | null; customer: { full_name: string | null } | null };
-  const unpaid = (unpaidRes.data ?? []) as unknown as UnpaidRow[];
   const outstandingOf = (i: UnpaidRow) => Math.round((Number(i.total) - Number(i.amount_paid ?? 0)) * 100) / 100;
   const aged = summariseAgedDebtors(unpaid.map((i) => ({ total: outstandingOf(i), due_at: i.due_at })), now);
   const totalOutstanding = AGED_BUCKETS.reduce((s, k) => s + aged[k].total, 0);
 
   // --- VAT ---
-  type PaidRow = { subtotal: number; vat_amount: number; total: number; job_id: string | null };
-  // Invoices paid in the period, plus a negative row for each refund given in it.
-  const takings = (takingsRes.data ?? []) as PaidRow[];
   const vat = vatSummary(takings);
   const paidRows = takings.filter((r) => r.total > 0);
   const aiv = paidRows.length > 0 ? paidRows.reduce((s, r) => s + Number(r.total), 0) / paidRows.length : null;
@@ -154,28 +179,19 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   // --- Workshop utilisation ---
   // Hours sold = labour-line hours on jobs whose invoice was paid this period.
   const paidJobIds = [...new Set(paidRows.map((r) => r.job_id).filter(Boolean))] as string[];
-  let labourLines: LabourLineLite[] = [];
-  if (paidJobIds.length > 0) {
-    const { data: soldItems } = await admin
-      .from("job_items")
-      .select("quantity, unit_price")
-      .in("job_id", paidJobIds)
-      .eq("type", "labour");
-    labourLines = (soldItems ?? []) as LabourLineLite[];
-  }
+  const labourLines = await allRowsFor<LabourLineLite>(paidJobIds, (ids, a, b) =>
+    admin.from("job_items").select("quantity, unit_price").in("job_id", ids).eq("type", "labour").order("id").range(a, b),
+  );
 
   // --- Productivity ---
-  const entries = (entriesRes.data ?? []) as { user_id: string; job_id: string; duration_minutes: number; location_id: string }[];
   const jobIds = [...new Set(entries.map((e) => e.job_id))];
   const estimateByJob = new Map<string, number>();
   if (jobIds.length > 0) {
-    const { data: labourItems } = await admin
-      .from("job_items")
-      .select("job_id, type, quantity")
-      .in("job_id", jobIds)
-      .eq("type", "labour");
+    const labourItems = await allRowsFor<{ job_id: string; type: string; quantity: number }>(jobIds, (ids, a, b) =>
+      admin.from("job_items").select("job_id, type, quantity").in("job_id", ids).eq("type", "labour").order("id").range(a, b),
+    );
     const grouped = new Map<string, { type: string; quantity: number }[]>();
-    for (const it of (labourItems ?? []) as { job_id: string; type: string; quantity: number }[]) {
+    for (const it of labourItems) {
       if (!grouped.has(it.job_id)) grouped.set(it.job_id, []);
       grouped.get(it.job_id)!.push({ type: it.type, quantity: it.quantity });
     }
@@ -193,15 +209,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const fromKey = from.toLocaleDateString("en-CA", { timeZone: APP_TZ });
   const endKey = capacityEnd.toLocaleDateString("en-CA", { timeZone: APP_TZ });
   const weeklyByLoc = new Map<string, WeeklyHours>();
-  for (const r of (hoursRes.data ?? []) as { id: string; business_hours: unknown }[]) {
+  for (const r of (hours ?? []) as { id: string; business_hours: unknown }[]) {
     weeklyByLoc.set(r.id, parseWeeklyHours(r.business_hours));
   }
-  const { data: specialRows } = await admin
+  const specialRows = await admin
     .from("location_special_hours")
     .select("location_id, date, is_closed, open_minute, close_minute")
     .in("location_id", locationIds)
     .gte("date", fromKey)
-    .lte("date", endKey);
+    .lte("date", endKey)
+    .then(must);
   const specialByLoc = new Map<string, SpecialHours[]>();
   for (const s of (specialRows ?? []) as {
     location_id: string;
@@ -260,8 +277,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         title="Reports"
         description={
           orgWide
-            ? "Outstanding money, labour productivity, and VAT — across all branches."
-            : `Outstanding money, labour productivity, and VAT — for ${branchName}.`
+            ? "Money still to come, profit, VAT and time on jobs, across all branches."
+            : `Money still to come, profit, VAT and time on jobs at ${branchName}.`
         }
       />
       {ctx.orgRole && ctx.accessibleLocations.length > 1 && (
@@ -270,13 +287,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       {/* Aged debtors */}
       <section className="flex flex-col gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Aged debtors</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Unpaid invoices</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {AGED_BUCKETS.map((k) => (
             <StatCard key={k} label={BUCKET_LABEL[k]} value={fmt(aged[k].total)} sub={`${aged[k].count} invoice${aged[k].count === 1 ? "" : "s"}`} accent={BUCKET_ACCENT[k]} />
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">Total outstanding: <span className="font-semibold tabular-nums text-foreground">{fmt(totalOutstanding)}</span></p>
+        <p className="text-sm text-muted-foreground">Still to be paid: <span className="font-semibold tabular-nums text-foreground">{fmt(totalOutstanding)}</span></p>
         {unpaid.length > 0 && (
           <div className="overflow-x-auto rounded-lg border">
             <table className="phone-cards w-full min-w-[560px] text-sm">
@@ -289,9 +306,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </tr>
               </thead>
               <tbody>
-                {unpaid.map((i) => (
+                {unpaid.slice(0, OLDEST).map((i) => (
                   <tr key={i.id} className="border-t">
-                    <td className="px-3 py-2 font-mono text-xs">{i.invoice_number}</td>
+                    <td className="px-3 py-2 font-mono text-xs">
+                      <Link href={`/staff/invoices/${i.id}`} className="underline">{i.invoice_number}</Link>
+                    </td>
                     <td className="px-3 py-2">{i.customer?.full_name ?? "—"}</td>
                     <td data-label="Due" className="px-3 py-2 text-muted-foreground">{i.due_at ? new Date(i.due_at).toLocaleDateString("en-GB") : "—"}</td>
                     <td className="px-3 py-2 text-right tabular-nums max-sm:order-1">{fmt(outstandingOf(i))}</td>
@@ -301,11 +320,22 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </table>
           </div>
         )}
+        {unpaid.length > OLDEST && (
+          <p className="text-sm text-muted-foreground">
+            These are the {OLDEST} due longest ago.{" "}
+            <Link
+              href={`/staff/invoices?status=unpaid${selectedBranch ? `&scope=${selectedBranch}` : ""}`}
+              className="underline"
+            >
+              See all {unpaid.length}
+            </Link>
+          </p>
+        )}
       </section>
 
       {/* Period-scoped reports */}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Period: {periodLabel}</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">{periodLabel}</h2>
         <PeriodSelector current={key} />
       </div>
 
@@ -320,15 +350,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               margin.grossMarginPct !== null
                 ? `${margin.grossMarginPct}% of ${fmt(margin.sell)} · ${margin.jobs} job${margin.jobs === 1 ? "" : "s"}`
                 : margin.unknownPartCostCount > 0
-                  ? `${margin.unknownPartCostCount} part line${margin.unknownPartCostCount === 1 ? "" : "s"} missing cost`
+                  ? `${margin.unknownPartCostCount} part line${margin.unknownPartCostCount === 1 ? "" : "s"} without a cost`
                   : labourRate === null
-                    ? "set a labour cost rate in Settings"
+                    ? "set what an hour of labour costs you in Settings"
                     : `${margin.jobs} job${margin.jobs === 1 ? "" : "s"}`
             }
             accent={margin.grossProfit !== null && margin.grossProfit < 0 ? "text-ws-red" : ""}
           />
           <StatCard
-            label="Effective labour rate"
+            label="Labour earned per hour"
             value={margin.effectiveLabourRate !== null ? `${fmt(margin.effectiveLabourRate)}/h` : "—"}
             sub={`${fmt(margin.labourSold)} labour ÷ ${Math.round((margin.clockedMinutes / 60) * 10) / 10}h clocked`}
           />
@@ -373,9 +403,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          Ex-VAT margins over jobs whose invoice was paid in the period; a job&apos;s clocked time counts in
-          full. Service type is the job&apos;s largest labour line. Unknown part costs and an unset labour
-          cost rate show as — rather than a guess.
+          Before VAT, for jobs whose invoice was paid in this period, with all the time clocked on them. A
+          job counts under the service with its largest labour charge. A dash means a part has no cost or
+          the labour cost isn&apos;t set.
         </p>
       </section>
 
@@ -402,46 +432,47 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       {/* Workshop utilisation */}
       <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-medium">Workshop utilisation</h3>
+        <h3 className="text-sm font-medium">How busy the workshop was</h3>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard
             label="Hours sold"
             value={fmtHours(util.soldMinutes)}
-            sub="labour lines on paid invoices"
+            sub="labour on paid invoices"
           />
           <StatCard label="Hours worked" value={fmtHours(util.workedMinutes)} sub="clocked on jobs" />
           <StatCard
-            label="Utilisation"
+            label="Time used"
             value={util.utilisationPct !== null ? `${util.utilisationPct}%` : "—"}
             sub={
               orgWide
-                ? `worked ÷ capacity · ${techCount} tech${techCount === 1 ? "" : "s"} across ${locationIds.length} branches`
-                : `worked ÷ capacity (${techCount} tech${techCount === 1 ? "" : "s"} × open hours this period)`
+                ? `hours worked out of opening hours, ${techCount} technician${techCount === 1 ? "" : "s"} at ${locationIds.length} branches`
+                : `hours worked out of opening hours, ${techCount} technician${techCount === 1 ? "" : "s"}`
             }
             accent={util.utilisationPct !== null && util.utilisationPct < 50 ? "text-ws-amber" : ""}
           />
           <StatCard
             label="Efficiency"
             value={util.efficiencyPct !== null ? `${util.efficiencyPct}%` : "—"}
-            sub="sold ÷ worked"
+            sub="hours sold out of hours worked"
             accent={util.efficiencyPct !== null && util.efficiencyPct < 80 ? "text-ws-amber" : ""}
           />
           <StatCard
-            label="£ / worked hour"
+            label="Labour per hour worked"
             value={util.revenuePerWorkedHour !== null ? fmt(util.revenuePerWorkedHour) : "—"}
-            sub={`${fmt(util.labourRevenue)} labour revenue`}
+            sub={`${fmt(util.labourRevenue)} of labour`}
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Capacity assumes a Mon–Sat week at this location&apos;s business hours, counting only technicians
-          who clocked time in the period. Hours sold come from labour lines on jobs invoiced and paid in
-          the period.
+          Opening hours are the ones in{" "}
+          <Link href="/staff/settings?tab=business" className="underline">Settings</Link>, less days you were
+          closed, for each technician who clocked time in this period. Hours sold are the labour on jobs
+          whose invoice was paid in it.
         </p>
       </section>
 
       {/* Technician productivity */}
       <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-medium">Technician productivity</h3>
+        <h3 className="text-sm font-medium">Time against estimate</h3>
         {prodRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">No clocked time in this period.</p>
         ) : (
@@ -451,9 +482,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <tr>
                   <th className="px-3 py-2 font-medium">Technician</th>
                   <th className="px-3 py-2 font-medium text-right">Jobs</th>
-                  <th className="px-3 py-2 font-medium text-right">Actual</th>
+                  <th className="px-3 py-2 font-medium text-right">Clocked</th>
                   <th className="px-3 py-2 font-medium text-right">Estimate</th>
-                  <th className="px-3 py-2 font-medium text-right">Variance</th>
+                  <th className="px-3 py-2 font-medium text-right">Over or under</th>
                 </tr>
               </thead>
               <tbody>
@@ -464,9 +495,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <tr key={r.name} className="border-t">
                       <td className="px-3 py-2">{r.name}</td>
                       <td data-label="Jobs" className="px-3 py-2 text-right tabular-nums">{r.jobCount}</td>
-                      <td data-label="Actual" className="px-3 py-2 text-right tabular-nums">{formatMinutes(r.actualMinutes)}</td>
+                      <td data-label="Clocked" className="px-3 py-2 text-right tabular-nums">{formatMinutes(r.actualMinutes)}</td>
                       <td data-label="Estimate" className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.estimateMinutes > 0 ? formatMinutes(r.estimateMinutes) : "—"}</td>
-                      <td data-label="Variance" className={`px-3 py-2 text-right tabular-nums ${over ? "text-ws-amber" : variance < 0 ? "text-ws-green" : ""}`}>
+                      <td data-label="Over or under" className={`px-3 py-2 text-right tabular-nums ${over ? "text-ws-amber" : variance < 0 ? "text-ws-green" : ""}`}>
                         {r.estimateMinutes > 0 ? `${variance >= 0 ? "+" : "−"}${formatMinutes(Math.abs(variance))}` : "—"}
                       </td>
                     </tr>

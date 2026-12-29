@@ -69,7 +69,7 @@ export async function recordPayment(
 
 // Statement data used by both the print page and the email.
 export async function loadStatementData(admin: ReturnType<typeof createAdminClient>, customerId: string) {
-  const [{ data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: invoices, error }, { data: payments, error: paymentsError }] = await Promise.all([
     admin
       .from("invoices")
       .select("id, invoice_number, issued_at, due_at, total, amount_paid, status, paid_at")
@@ -81,6 +81,8 @@ export async function loadStatementData(admin: ReturnType<typeof createAdminClie
       .eq("customer_id", customerId)
       .order("received_at", { ascending: true }),
   ]);
+  // Without this a failed load would tell the customer they owe nothing.
+  if (error ?? paymentsError) throw new Error(`Statement: ${(error ?? paymentsError)!.message}`);
   return {
     invoices: (invoices ?? []) as Parameters<typeof buildStatement>[0]["invoices"],
     payments: (payments ?? []) as Parameters<typeof buildStatement>[0]["payments"],

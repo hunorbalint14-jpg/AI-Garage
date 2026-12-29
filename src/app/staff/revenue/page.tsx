@@ -38,15 +38,17 @@ function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-function StatCard({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: "green" | "amber" | "red" }) {
+function StatCard({ label, value, sub, accent, href }: { label: string; value: string; sub?: string; accent?: "green" | "amber" | "red"; href?: string }) {
   const colours = { green: "text-ws-green", amber: "text-ws-amber", red: "text-ws-red" };
-  return (
-    <div className="rounded-xl border p-5 bg-card">
+  const box = "rounded-xl border p-5 bg-card";
+  const inner = (
+    <>
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-2xl font-bold tabular-nums ${accent ? colours[accent] : ""}`}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
-    </div>
+      <p className={`mt-2 text-xl sm:text-2xl font-bold tabular-nums ${accent ? colours[accent] : ""}`}>{value}</p>
+      {sub && <p className={`mt-1 text-xs text-muted-foreground ${href ? "underline" : ""}`}>{sub}</p>}
+    </>
   );
+  return href ? <Link href={href} className={`${box} hover:bg-muted/50`}>{inner}</Link> : <div className={box}>{inner}</div>;
 }
 
 export default async function RevenuePage({
@@ -124,6 +126,8 @@ export default async function RevenuePage({
     }),
     revenue: Number(m.revenue),
   }));
+  const invoicesHref = (status: string) =>
+    `/staff/invoices?status=${status}${selectedBranch ? `&scope=${selectedBranch}` : ""}`;
   const STATUS_TONE: Record<string, WorkshopTone> = {
     draft: "neutral",
     sent: "blue",
@@ -137,20 +141,20 @@ export default async function RevenuePage({
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Revenue"
-        description={orgWide ? "Financial overview across all branches" : `Financial overview for ${branchName}`}
+        description={orgWide ? "Money received and still to come, across all branches" : `Money received and still to come at ${branchName}`}
       />
       {!!ctx.orgRole && ctx.accessibleLocations.length > 1 && <FinanceScopeToggle locations={ctx.accessibleLocations} />}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <StatCard label="This month" value={fmt(revenueThisMonth)} sub="paid, after refunds" accent="green" />
         <StatCard label="Year to date" value={fmt(revenueYtd)} sub="paid, after refunds" />
-        <StatCard label="Outstanding" value={fmt(outstanding)} sub="sent, awaiting payment" accent={outstanding > 0 ? "amber" : undefined} />
-        <StatCard label="Overdue" value={fmt(overdue)} accent={overdue > 0 ? "red" : undefined} />
-        <StatCard label="Avg invoice" value={fmt(avgInvoice)} sub={`${paidCount} paid`} />
+        <StatCard label="Outstanding" value={fmt(outstanding)} sub="sent, not paid yet" href={invoicesHref("unpaid")} accent={outstanding > 0 ? "amber" : undefined} />
+        <StatCard label="Overdue" value={fmt(overdue)} sub="past the due date" href={invoicesHref("overdue")} accent={overdue > 0 ? "red" : undefined} />
+        <StatCard label="Average invoice" value={fmt(avgInvoice)} sub={`${paidCount} paid`} />
       </div>
 
       <section>
-        <h2 className="mb-3 text-base font-semibold">Monthly revenue — last 6 months</h2>
+        <h2 className="mb-3 text-base font-semibold">Money received, last 6 months</h2>
         <div className="rounded-xl border p-4 bg-card">
           <RevenueChart data={chartData} />
         </div>
@@ -210,11 +214,11 @@ export default async function RevenuePage({
               <p className="text-3xl font-bold mt-1">{jobsThisMonth}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Revenue collected</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Received</p>
               <p className="text-3xl font-bold mt-1 text-ws-green">{fmt(revenueThisMonth)}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Total invoiced (YTD)</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Received this year</p>
               <p className="text-3xl font-bold mt-1">{fmt(revenueYtd)}</p>
             </div>
           </div>
