@@ -22,6 +22,8 @@ export type RaiseConsolidatedResult =
   | { error: string }
   | { success: true; invoiceId: string; invoiceNumber: string; jobCount: number; total: number };
 
+const NOTHING_TO_BILL = "No completed, unbilled jobs at this branch in that period.";
+
 type BillableJob = { id: string; net: number; vat: number };
 
 // Completed jobs in [fromIso, toIso) with no individual invoice and no
@@ -93,7 +95,7 @@ export async function raiseConsolidatedInvoice(
   }
 
   const jobs = await billableJobs(admin, customerId, ctx.location.id, args.fromIso, args.toIso);
-  if (jobs.length === 0) return { error: "No completed, unbilled jobs at this branch in that period." };
+  if (jobs.length === 0) return { error: NOTHING_TO_BILL };
 
   const subtotal = Math.round(jobs.reduce((s, j) => s + j.net, 0) * 100) / 100;
   const vatAmount = Math.round(jobs.reduce((s, j) => s + j.vat, 0) * 100) / 100;
@@ -180,7 +182,11 @@ export async function raiseConsolidatedInvoice(
 
 export type MonthEndResult =
   | { error: string }
-  | { success: true; raised: { customerName: string; invoiceNumber: string; jobCount: number; total: number }[]; skipped: number };
+  | {
+      success: true;
+      raised: { invoiceId: string; customerName: string; invoiceNumber: string; jobCount: number; total: number }[];
+      failed: { customerId: string; customerName: string; error: string }[];
+    };
 
 // Org-wide month end for the ACTIVE branch: every consolidated account with
 // billable jobs in the period gets one invoice. Accounts without billable
@@ -190,23 +196,26 @@ export async function runMonthEnd(args: { fromIso: string; toIso: string }): Pro
   if (!hasPermission(ctx, "invoices")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
-  const { data: accounts } = await admin
+  const { data: accounts, error } = await admin
     .from("customers")
     .select("id, full_name")
     .eq("organization_id", ctx.organization.id)
     .eq("account_customer", true)
     .eq("consolidated_billing", true);
+  if (error) return { error: "Couldn't load your trade accounts. Try again." };
 
-  const raised: { customerName: string; invoiceNumber: string; jobCount: number; total: number }[] = [];
-  let skipped = 0;
+  const raised: Extract<MonthEndResult, { success: true }>["raised"] = [];
+  const failed: Extract<MonthEndResult, { success: true }>["failed"] = [];
   for (const acct of ((accounts ?? []) as { id: string; full_name: string | null }[])) {
+    const customerName = acct.full_name ?? "Account customer";
     const result = await raiseConsolidatedInvoice(acct.id, args);
     if ("error" in result) {
-      skipped++;
+      if (result.error !== NOTHING_TO_BILL) failed.push({ customerId: acct.id, customerName, error: result.error });
       continue;
     }
     raised.push({
-      customerName: acct.full_name ?? "Account customer",
+      invoiceId: result.invoiceId,
+      customerName,
       invoiceNumber: result.invoiceNumber,
       jobCount: result.jobCount,
       total: result.total,
@@ -214,5 +223,5 @@ export async function runMonthEnd(args: { fromIso: string; toIso: string }): Pro
   }
 
   revalidatePath("/staff/invoices");
-  return { success: true, raised, skipped };
+  return { success: true, raised, failed };
 }
