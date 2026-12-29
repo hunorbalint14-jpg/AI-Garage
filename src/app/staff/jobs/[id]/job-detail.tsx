@@ -307,7 +307,7 @@ export function JobDetail({
       {/* Stays in view, so nobody works on the wrong car. The negative top undoes
           the page's own padding; the right padding clears the fixed help and
           bell buttons. */}
-      <div className="sticky -top-6 z-[5] sm:-top-14 -mx-6 border-b border-ws-border bg-[#0e1014] px-6 py-3 sm:pr-32 lg:-mx-8 lg:pl-8">
+      <div className="sticky -top-6 z-[5] sm:-top-14 -mx-6 border-b border-ws-border bg-ws-page px-6 py-3 sm:pr-32 lg:-mx-8 lg:pl-8">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-col items-start gap-1 text-base font-semibold sm:flex-row sm:items-center sm:gap-2 sm:text-lg">

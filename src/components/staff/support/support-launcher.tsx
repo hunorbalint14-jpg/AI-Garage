@@ -129,11 +129,12 @@ export function SupportLauncher(props: SupportLauncherProps) {
         type="button"
         onClick={toggleOpen}
         aria-label="Support"
-        className="relative grid h-10 w-10 place-items-center rounded-full border border-[#2a2f37] bg-[#15181d] text-[#e6e8eb] hover:bg-[#1c2026]"
+        aria-expanded={open}
+        className="relative grid h-10 w-10 place-items-center rounded-full border border-ws-border bg-ws-card text-ws-text hover:bg-ws-hover"
       >
         <LifeBuoy className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#0e1014] bg-[#ef4444] px-1 text-xs font-bold text-white">
+          <span className="absolute -top-1 -right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-ws-page bg-[#ef4444] px-1 text-xs font-bold text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -141,15 +142,15 @@ export function SupportLauncher(props: SupportLauncherProps) {
 
       {/* Peek toast */}
       {peek && !open && props.latestUnread && (
-        <div className="fixed inset-x-3 top-14 z-[39] overflow-hidden rounded-xl border border-[#2a2f37] bg-[#15181d] shadow-[0_20px_48px_rgba(0,0,0,.6)] animate-in fade-in slide-in-from-right-5 duration-300 motion-reduce:animate-none sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[324px]">
+        <div className="fixed inset-x-3 top-14 z-[39] overflow-hidden rounded-xl border border-ws-border bg-ws-card shadow-[0_20px_48px_rgba(0,0,0,.6)] animate-in fade-in slide-in-from-right-5 duration-300 motion-reduce:animate-none sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[324px]">
           <div className="flex gap-2.5 p-3 pb-2.5">
-            <span className="grid h-7 w-7 flex-none place-items-center rounded-lg border border-[#2a2f37] bg-[#0a0c0f]">
+            <span className="grid h-7 w-7 flex-none place-items-center rounded-lg border border-ws-border bg-ws-rail">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/mark/aigarage-mark-on-dark.svg" alt="" className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-[#e6e8eb]">AI Garage Support replied</div>
-              <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#9aa1ad]">
+              <div className="text-sm font-semibold text-ws-text">AI Garage Support replied</div>
+              <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-ws-text-2">
                 {props.latestUnread.snippet}
               </div>
               <div className="mt-1.5 flex gap-3">

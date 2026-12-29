@@ -15,7 +15,7 @@ function Shell({ color, children }: { color?: string; children: React.ReactNode 
         <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
           <div
             className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${color ?? "#6366f1"}25` }}
+            style={{ backgroundColor: `${color ?? "#6265f1"}25` }}
           >
             <Repeat className="h-5 w-5" />
           </div>

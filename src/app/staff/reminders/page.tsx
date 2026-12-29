@@ -150,7 +150,7 @@ export default async function RemindersPage() {
     .eq("id", ctx.organization.id)
     .single();
 
-  const brandColor = (orgData as { primary_color?: string } | null)?.primary_color ?? "#6366f1";
+  const brandColor = (orgData as { primary_color?: string } | null)?.primary_color ?? "#6265f1";
 
   return <ReminderComposer queue={queue} history={history} brandColor={brandColor} canAutomate={hasPermission(ctx, "automations")} />;
 }

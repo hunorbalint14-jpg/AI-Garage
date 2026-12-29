@@ -16,7 +16,7 @@ export default async function OgImage() {
 
   const name = site?.org.name ?? "AI Garage";
   const strapline = site?.strapline ?? (site ? "MOTs, servicing and repairs — book online." : "The AI-powered garage platform.");
-  const accent = site?.org.primaryColor ?? "#6366f1";
+  const accent = site?.org.primaryColor ?? "#6265f1";
 
   return new ImageResponse(
     (

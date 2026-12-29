@@ -5,9 +5,9 @@ import { APP_TZ } from "@/lib/business-hours";
 import { Plate } from "@/components/staff/workshop";
 
 const STATUS_BADGE = {
-  overdue: { className: "border-[#5a2424] bg-[#3a1a1a] text-[#ff5b5b]", label: "OVERDUE" },
-  urgent: { className: "border-[#5a4218] bg-[#3a2c14] text-[#ffb020]", label: "URGENT" },
-  soon: { className: "border-[#2c4458] bg-[#1f2a35] text-[#7ec8ff]", label: "SOON" },
+  overdue: { className: "border-ws-red-border bg-ws-red-bg text-ws-red", label: "OVERDUE" },
+  urgent: { className: "border-ws-amber-border bg-ws-amber-bg text-ws-amber", label: "URGENT" },
+  soon: { className: "border-ws-blue-border bg-ws-blue-bg text-ws-blue", label: "SOON" },
   booked: { className: "border-ws-green-border bg-ws-green-bg text-ws-green", label: "BOOKED" },
 } as const;
 

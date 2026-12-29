@@ -16,7 +16,7 @@ export type EscalateFormState = {
 };
 
 const CHIP =
-  "rounded-[4px] border border-[#22262e] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-[#9aa1ad]";
+  "rounded-[4px] border border-[#22262e] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2";
 
 export function EscalateForm({
   pathname,
@@ -109,11 +109,11 @@ export function EscalateForm({
     <div className="flex flex-1 flex-col gap-[11px] overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-[#e6e8eb]"
+        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
       >
         ← BACK TO ASSIST
       </button>
-      <div className="text-[14px] font-semibold text-[#e6e8eb]">Raise a ticket</div>
+      <div className="text-[14px] font-semibold text-ws-text">Raise a ticket</div>
 
       <div className="flex gap-1.5">
         {TICKET_TYPES.map((t) => (
@@ -126,10 +126,10 @@ export function EscalateForm({
                 ? {
                     border: `1px solid ${brandColor}`,
                     background: `color-mix(in srgb, ${brandColor} 14%, transparent)`,
-                    color: "#e6e8eb",
+                    color: "var(--color-ws-text)",
                     fontWeight: 600,
                   }
-                : { border: "1px solid #2a2f37", color: "#9aa1ad" }
+                : { border: "1px solid var(--color-ws-border)", color: "var(--color-ws-text-2)" }
             }
           >
             {TYPE_LABELS[t]}
@@ -144,7 +144,7 @@ export function EscalateForm({
           onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
           minLength={3}
           maxLength={150}
-          className="mt-1 w-full rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-[#e6e8eb] outline-none sm:text-sm"
+          className="mt-1 w-full rounded-lg border border-ws-border bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-ws-text outline-none sm:text-sm"
         />
       </label>
       <label className="text-xs tracking-[0.04em] text-ws-text-3">
@@ -154,11 +154,11 @@ export function EscalateForm({
           value={form.body}
           onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
           maxLength={10000}
-          className="mt-1 w-full resize-y rounded-lg border border-[#2a2f37] bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] leading-normal tracking-normal text-[#e6e8eb] outline-none sm:text-sm"
+          className="mt-1 w-full resize-y rounded-lg border border-ws-border bg-[#0e1116] px-[11px] py-[9px] font-sans text-[16px] leading-normal tracking-normal text-ws-text outline-none sm:text-sm"
         />
       </label>
 
-      <div className="rounded-lg border border-dashed border-[#2a2f37] p-2.5">
+      <div className="rounded-lg border border-dashed border-ws-border p-2.5">
         <div className="mb-[7px] text-xs tracking-[0.04em] text-ws-text-3">
           ATTACHED AUTOMATICALLY
         </div>
@@ -174,15 +174,15 @@ export function EscalateForm({
             className="inline-flex items-center gap-[5px] rounded-[4px] bg-[#0e1116] px-[7px] py-[3px] text-xs tracking-[0.04em] disabled:opacity-50"
             style={
               form.screenshotOn && shot
-                ? { border: `1px solid ${brandColor}`, color: "#e6e8eb" }
-                : { border: "1px solid #2a2f37", color: "var(--color-ws-text-3)" }
+                ? { border: `1px solid ${brandColor}`, color: "var(--color-ws-text)" }
+                : { border: "1px solid var(--color-ws-border)", color: "var(--color-ws-text-3)" }
             }
           >
             {shotUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={shotUrl} alt="" className="h-[10px] w-[15px] rounded-[2px] border border-[#3a4049] object-cover" />
             ) : (
-              <span className="inline-block h-[10px] w-[15px] rounded-[2px] border border-[#3a4049] bg-gradient-to-br from-[#1c2026] to-[#2a313b]" />
+              <span className="inline-block h-[10px] w-[15px] rounded-[2px] border border-[#3a4049] bg-gradient-to-br from-ws-hover to-[#2a313b]" />
             )}
             SCREENSHOT · {form.screenshotOn && shot ? "ATTACHED" : "OFF"}
           </button>

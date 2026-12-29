@@ -61,8 +61,9 @@ export function NotificationsBell({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative grid h-10 w-10 place-items-center rounded-full bg-[#15181d] border border-[#2a2f37] text-[#e6e8eb] hover:bg-[#1c2026]"
+        className="relative grid h-10 w-10 place-items-center rounded-full bg-ws-card border border-ws-border text-ws-text hover:bg-ws-hover"
         aria-label="Notifications"
+        aria-expanded={open}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
@@ -76,15 +77,15 @@ export function NotificationsBell({
         <>
           {/* click-outside backdrop */}
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto rounded-lg border border-[#2a2f37] bg-[#15181d] shadow-2xl z-40 text-[#e6e8eb]">
-            <div className="px-3 py-2 border-b border-[#2a2f37] flex items-center justify-between">
+          <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto rounded-lg border border-ws-border bg-ws-card shadow-2xl z-40 text-ws-text">
+            <div className="px-3 py-2 border-b border-ws-border flex items-center justify-between">
               <h3 className="text-sm font-semibold">Notifications</h3>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={pending}
-                  className="text-xs text-[#9aa1ad] hover:text-white disabled:opacity-50"
+                  className="text-xs text-ws-text-2 hover:text-white disabled:opacity-50"
                 >
                   Mark all read
                 </button>
@@ -92,23 +93,23 @@ export function NotificationsBell({
             </div>
 
             {recent.length === 0 ? (
-              <p className="px-3 py-6 text-sm text-[#9aa1ad] text-center">No notifications yet.</p>
+              <p className="px-3 py-6 text-sm text-ws-text-2 text-center">No notifications yet.</p>
             ) : (
-              <ul className="divide-y divide-[#2a2f37]">
+              <ul className="divide-y divide-ws-border">
                 {recent.map((n) => (
                   <li key={n.id}>
                     <button
                       type="button"
                       onClick={() => handleClick(n)}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-[#1c2026] flex gap-2 ${n.read_at ? "opacity-80" : ""}`}
+                      className={`w-full text-left px-3 py-2.5 hover:bg-ws-hover flex gap-2 ${n.read_at ? "opacity-80" : ""}`}
                     >
                       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${KIND_DOT[n.kind] ?? "bg-slate-400"}`} />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium truncate">{n.title}</div>
-                        {n.body && <div className="text-xs text-[#9aa1ad] mt-0.5 line-clamp-2">{n.body}</div>}
-                        <div className="text-xs text-[#9aa1ad] mt-1">{formatRelative(n.created_at)}</div>
+                        {n.body && <div className="text-xs text-ws-text-2 mt-0.5 line-clamp-2">{n.body}</div>}
+                        <div className="text-xs text-ws-text-2 mt-1">{formatRelative(n.created_at)}</div>
                       </div>
-                      {!n.read_at && <Check className="h-3.5 w-3.5 mt-1 text-[#9aa1ad]" />}
+                      {!n.read_at && <Check className="h-3.5 w-3.5 mt-1 text-ws-text-2" />}
                     </button>
                   </li>
                 ))}
@@ -118,7 +119,7 @@ export function NotificationsBell({
             <Link
               href="/staff/notifications"
               onClick={() => setOpen(false)}
-              className="block text-center text-xs px-3 py-2 border-t border-[#2a2f37] text-[#9aa1ad] hover:text-white"
+              className="block text-center text-xs px-3 py-2 border-t border-ws-border text-ws-text-2 hover:text-white"
             >
               View all →
             </Link>

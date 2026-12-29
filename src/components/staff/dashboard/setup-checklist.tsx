@@ -43,7 +43,7 @@ function Ring({ done, total }: { done: number; total: number }) {
         strokeWidth="4"
         strokeLinecap="round"
         strokeDasharray={`${c * frac} ${c}`}
-        className="stroke-[#5fdd9d] transition-[stroke-dasharray] duration-500"
+        className="stroke-ws-green transition-[stroke-dasharray] duration-500"
       />
     </svg>
   );
@@ -124,7 +124,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
           >
             <span
               className={`mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full border ${
-                s.done ? "border-[#5fdd9d]/50 bg-[#5fdd9d]/15 text-[#5fdd9d]" : "border-border text-transparent"
+                s.done ? "border-ws-green/50 bg-ws-green/15 text-ws-green" : "border-border text-transparent"
               }`}
             >
               <Check className="h-3 w-3" />

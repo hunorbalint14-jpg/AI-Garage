@@ -41,7 +41,7 @@ export async function StreamedSupportLauncher({
 export function SupportLauncherFallback() {
   return (
     <div
-      className="grid h-10 w-10 place-items-center rounded-full border border-[#2a2f37] bg-[#15181d] text-ws-text-3"
+      className="grid h-10 w-10 place-items-center rounded-full border border-ws-border bg-ws-card text-ws-text-3"
       aria-hidden
     >
       <LifeBuoy className="h-4 w-4" />
