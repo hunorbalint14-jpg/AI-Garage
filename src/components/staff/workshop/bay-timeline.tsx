@@ -54,6 +54,13 @@ function fmtTime(d: Date): string {
 // Hours since midnight on a UK clock.
 const ukHours = (d: Date) => instantMinuteOfDay(d.toISOString()) / 60;
 
+// Runs when the now line appears. On a phone it starts off the screen's edge,
+// so bring it in, with the hour before it. Leaves the page's own scroll alone.
+function scrollToNow(line: HTMLDivElement | null) {
+  const box = line?.closest(".overflow-x-auto");
+  if (line && box && LABEL_W + line.offsetLeft > box.clientWidth) box.scrollLeft = line.offsetLeft - PX_PER_HOUR;
+}
+
 export function BayTimeline({
   bookings,
   bays,
@@ -499,6 +506,7 @@ export function BayTimeline({
               ))}
               {showNow && (
                 <div
+                  ref={ri === 0 ? scrollToNow : undefined}
                   className="absolute inset-y-0 z-10 border-l border-dashed border-[#ffb020]"
                   style={{ left: nowPx }}
                 />
