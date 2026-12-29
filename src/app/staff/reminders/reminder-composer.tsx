@@ -45,6 +45,9 @@ export type SentReminder = {
   whatsappText: string | null;
 };
 
+// Rows on screen at a time: a garage can have thousands of cars due.
+const PAGE = 100;
+
 type DraftState =
   | { type: "compose" }
   | { type: "sending" }
@@ -132,6 +135,7 @@ export function ReminderComposer({
     whatsapp: false,
   });
   const [sentVehicleIds, setSentVehicleIds] = useState<Set<string>>(new Set());
+  const [shown, setShown] = useState(PAGE);
   const [draftPending, startDraft] = useTransition();
   const [sendPending, startSend] = useTransition();
 
@@ -325,7 +329,7 @@ export function ReminderComposer({
                 Nothing left to send
               </div>
             ) : (
-              pendingQueue.map((v) => {
+              pendingQueue.slice(0, shown).map((v) => {
                 const isActive = selected?.vehicleId === v.vehicleId;
                 const primaryDays =
                   v.primaryReminderType === "mot" ? v.motDays : v.svcDays;
@@ -436,7 +440,15 @@ export function ReminderComposer({
                 );
               })
             )}
-
+            {pendingQueue.length > shown && (
+              <button
+                type="button"
+                onClick={() => setShown(shown + PAGE)}
+                className="min-h-11 w-full px-4 py-3 text-sm underline"
+              >
+                Show more ({pendingQueue.length - shown} left)
+              </button>
+            )}
           </>
         )}
 
