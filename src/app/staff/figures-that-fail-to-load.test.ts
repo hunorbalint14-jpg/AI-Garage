@@ -8,6 +8,7 @@ vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { default: RevenuePage } = await import("./revenue/page");
 const { default: BookingsPage } = await import("./bookings/page");
+const { default: InvoicesPage } = await import("./invoices/page");
 const { default: RemindersPage } = await import("./reminders/page");
 
 type Result = { data: unknown; error: { message: string } | null };
@@ -36,6 +37,14 @@ describe("figures that fail to load", () => {
     await expect(revenue()).resolves.toBeTruthy();
     answer({ revenue_stats_org: stats, [name]: broken });
     await expect(revenue()).rejects.toThrow("timeout");
+  });
+
+  it.each(["revenue_stats_org", "invoices"])("Invoices shows the error page, not an empty list, when %s fails", async (name) => {
+    const page = () => InvoicesPage({ searchParams: Promise.resolve({}) });
+    answer({ revenue_stats_org: stats });
+    await expect(page()).resolves.toBeTruthy();
+    answer({ revenue_stats_org: stats, [name]: broken });
+    await expect(page()).rejects.toThrow("timeout");
   });
 
   it.each(["vehicles", "reminders"])("Reminders shows the error page, not an empty queue, when %s fails", async (name) => {

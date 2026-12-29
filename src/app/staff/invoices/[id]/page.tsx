@@ -4,6 +4,7 @@ import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consolidatedInvoiceLines } from "@/lib/account";
 import { InvoiceActions } from "./invoice-actions";
+import { OtherBranch } from "../../other-branch";
 import { WorkshopBadge, type WorkshopTone } from "@/components/staff/workshop";
 import { canViewInvoices } from "@/lib/staff-access";
 import { outstandingOf } from "@/lib/allocation";
@@ -78,6 +79,10 @@ export default async function InvoiceDetailPage({
   ]);
 
   const invoice = invoiceRes.data as Invoice | null;
+  if (invoice?.location_id !== ctx.location.id) {
+    const branch = ctx.accessibleLocations.find((l) => l.id === invoice?.location_id);
+    if (branch) return <OtherBranch what="invoice" branch={branch} current={ctx.location.name} />;
+  }
   if (!invoice || invoice.location_id !== ctx.location.id) notFound();
 
   const [itemsRes, creditNotesRes] = await Promise.all([
@@ -254,6 +259,7 @@ export default async function InvoiceDetailPage({
         customerEmail={invoice.customer?.email ?? null}
         amountDue={outstandingOf(invoice)}
         refundablePence={refundablePence}
+        paidOnline={!!invoice.stripe_payment_intent_id}
       />
     </div>
   );
