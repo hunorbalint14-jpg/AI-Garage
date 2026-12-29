@@ -177,7 +177,7 @@ export function FuelChipPicker({
             aria-pressed={selected}
             aria-label={FUEL_LABELS[i]}
             onClick={() => onChange(i)}
-            className={`rounded border font-semibold disabled:opacity-50 ${
+            className={`rounded border font-semibold disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-9 ${
               size === "sm" ? "px-[7px] py-[3px] text-xs" : "px-[11px] py-[5px] text-xs"
             } ${selected ? "" : "border-ws-border bg-ws-page text-ws-text-2 hover:border-ws-text-3"}`}
             style={

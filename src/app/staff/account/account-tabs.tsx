@@ -14,13 +14,14 @@ export function isAccountTab(v: string | undefined): v is AccountTabKey {
 
 export function AccountTabs({ active }: { active: AccountTabKey }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Account pages" className="flex gap-1 overflow-x-auto border-b [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {ACCOUNT_TABS.map((t) => {
         const isActive = t.key === active;
         return (
           <Link
             key={t.key}
             href={`/staff/account?tab=${t.key}`}
+            aria-current={isActive ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
               isActive
                 ? "border-primary text-foreground"

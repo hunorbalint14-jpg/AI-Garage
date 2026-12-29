@@ -2,19 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Send, Copy } from "lucide-react";
+import { Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { NoVatCheckbox } from "@/components/staff/no-vat-checkbox";
+import { channelWords } from "@/lib/quote-service-shared";
+import { CustomerLink } from "../../customer-link";
+import { LineFields, QuoteTotals, inputClass, type LineDraft } from "../../line-fields";
 import { reviseQuote, type StandaloneQuoteItemInput, type QuoteNotifyChannel } from "../../actions";
 
-type DraftItem = {
-  description: string;
-  type: "part" | "labour" | "other";
-  quantity: string;
-  unit_price: string;
+type DraftItem = LineDraft & {
   product_id: string;
-  no_vat?: boolean;
   /** Cleared when the hours are changed by hand. */
   labour_source?: "garage" | "ai" | null;
 };
@@ -27,13 +24,6 @@ const newDraftItem = (): DraftItem => ({
   product_id: "",
 });
 
-function formatGBP(n: number): string {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
-}
-
-const inputClass =
-  "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
-
 export function ReviseForm({
   quoteId,
   initialTitle,
@@ -43,6 +33,7 @@ export function ReviseForm({
   customerName,
   hasEmail,
   hasPhone,
+  vatRate,
 }: {
   quoteId: string;
   initialTitle: string;
@@ -52,12 +43,13 @@ export function ReviseForm({
   customerName: string | null;
   hasEmail: boolean;
   hasPhone: boolean;
+  /** 0 for a garage that isn't VAT registered. */
+  vatRate: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [sentInfo, setSentInfo] = useState<{ channels: string[]; url: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
@@ -82,11 +74,6 @@ export function ReviseForm({
     whatsapp: false,
   });
 
-  const subtotal = items.reduce(
-    (sum, it) => sum + (parseFloat(it.quantity) || 0) * (parseFloat(it.unit_price) || 0),
-    0,
-  );
-
   function updateItem(idx: number, patch: Partial<DraftItem>) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   }
@@ -101,12 +88,12 @@ export function ReviseForm({
     e.preventDefault();
     setError(null);
     if (!revisionNote.trim()) {
-      setError("Describe what changed — the customer sees this note.");
+      setError("Say what changed. The customer sees this note.");
       return;
     }
     const selected = (Object.keys(channels) as QuoteNotifyChannel[]).filter((c) => channels[c]);
     if (selected.length === 0) {
-      setError("Select at least one channel.");
+      setError("Choose how to tell the customer.");
       return;
     }
     const payload: StandaloneQuoteItemInput[] = items.map((it) => ({
@@ -136,33 +123,20 @@ export function ReviseForm({
     });
   }
 
-  function copyLink() {
-    if (!sentInfo) return;
-    navigator.clipboard.writeText(sentInfo.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   if (sentInfo) {
     return (
       <div className="rounded-lg border p-4 flex flex-col gap-3">
         {sentInfo.channels.length > 0 ? (
-          <p className="text-sm text-ws-green">
-            Revision sent via {sentInfo.channels.join(" + ")}.
+          <p role="status" className="text-sm text-ws-green">
+            New version sent by {channelWords(sentInfo.channels)}.
           </p>
         ) : (
-          <p className="text-sm text-ws-amber">
-            The revision was saved and the old link is void, but no channel delivered — share the new
-            link with the customer manually.
+          <p role="alert" className="text-sm text-ws-amber">
+            The new version is saved and the old link no longer works, but the customer wasn&apos;t told.
+            Send them this link yourself.
           </p>
         )}
-        <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground shrink-0">New customer link (copy it now, it will not be shown again):</span>
-          <input aria-label="Customer link" readOnly value={sentInfo.url} className="flex-1 bg-transparent text-xs font-mono outline-none" />
-          <Button size="sm" variant="outline" onClick={copyLink}>
-            <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
+        <CustomerLink url={sentInfo.url} />
         <div>
           <Button variant="outline" onClick={() => router.push(`/staff/quotes/${quoteId}`)}>
             Back to quote
@@ -210,68 +184,23 @@ export function ReviseForm({
       </div>
 
       <section className="rounded-lg border p-4 flex flex-col gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Line items</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Items</h2>
         {items.map((it, idx) => (
-          <div key={idx} className="grid grid-cols-[1fr_110px_70px_100px_36px] items-center gap-2">
-            <input
-              placeholder="Description"
-              value={it.description}
-              onChange={(e) => updateItem(idx, { description: e.target.value })}
+          <div key={idx} className="rounded-md border bg-muted/10 p-3">
+            <LineFields
+              item={it}
+              number={idx + 1}
+              onChange={(patch) => updateItem(idx, patch.quantity === undefined ? patch : { ...patch, labour_source: null })}
+              onRemove={items.length > 1 ? () => removeItem(idx) : undefined}
+              vatRegistered={vatRate > 0}
               disabled={pending}
-              className={inputClass}
             />
-            <select
-              aria-label="Item type"
-              value={it.type}
-              onChange={(e) => updateItem(idx, { type: e.target.value as DraftItem["type"] })}
-              disabled={pending}
-              className={inputClass}
-            >
-              <option value="part">Part</option>
-              <option value="labour">Labour</option>
-              <option value="other">Other</option>
-            </select>
-            <input
-              type="number"
-              min="0"
-              step="0.25"
-              value={it.quantity}
-              onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })}
-              disabled={pending}
-              className={inputClass}
-              aria-label="Quantity"
-            />
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={it.unit_price}
-              onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
-              disabled={pending}
-              className={inputClass}
-              aria-label="Unit price"
-            />
-            <button
-              type="button"
-              onClick={() => removeItem(idx)}
-              disabled={pending || items.length === 1}
-              aria-label="Remove item"
-              className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-            <NoVatCheckbox checked={!!it.no_vat} onChange={(no_vat) => updateItem(idx, { no_vat })} disabled={pending} />
           </div>
         ))}
-        <div className="flex items-center justify-between">
-          <Button type="button" size="sm" variant="outline" onClick={addItem} disabled={pending}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add item
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            Subtotal <span className="font-semibold text-foreground tabular-nums">{formatGBP(subtotal)}</span>{" "}
-            · VAT + total recalculated on send
-          </p>
-        </div>
+        <Button type="button" size="sm" variant="outline" onClick={addItem} disabled={pending} className="self-start">
+          <Plus className="mr-1 h-3.5 w-3.5" /> Add item
+        </Button>
+        <QuoteTotals items={items} vatRate={vatRate} />
       </section>
 
       <div className="flex flex-col gap-1.5">
@@ -294,8 +223,8 @@ export function ReviseForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Notify via</Label>
-        <div className="flex flex-wrap gap-4 text-sm">
+        <p id="notify-by" className="text-sm font-medium">Tell the customer by</p>
+        <div role="group" aria-labelledby="notify-by" className="flex flex-wrap gap-4 text-sm">
           <label className={`flex items-center gap-2 ${hasEmail ? "" : "opacity-50"}`}>
             <input
               type="checkbox"
@@ -312,7 +241,7 @@ export function ReviseForm({
               disabled={pending || !hasPhone}
               onChange={(e) => setChannels((c) => ({ ...c, sms: e.target.checked }))}
             />
-            SMS{!hasPhone && " (no phone)"}
+            Text{!hasPhone && " (no phone)"}
           </label>
           <label className={`flex items-center gap-2 ${hasPhone ? "" : "opacity-50"}`}>
             <input
@@ -330,7 +259,7 @@ export function ReviseForm({
 
       <div className="flex gap-2">
         <Button type="submit" loading={pending}>
-          <Send className="mr-2 h-4 w-4" /> Send revision
+          <Send className="mr-2 h-4 w-4" /> Send new version
         </Button>
         <Button
           type="button"

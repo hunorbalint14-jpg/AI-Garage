@@ -20,6 +20,12 @@ export const DEFAULT_VAT_RATE = 20;
 /** Shown after a line that carries no VAT, so the VAT row adds up for the reader. */
 export const noVatLabel = (line: { no_vat?: boolean }) => (line.no_vat ? " (no VAT)" : "");
 
+const CHANNEL_WORDS: Record<string, string> = { sms: "text", whatsapp: "WhatsApp" };
+
+/** ["email", "sms"] as "email and text". */
+export const channelWords = (channels: string[]) =>
+  new Intl.ListFormat("en-GB").format(channels.map((c) => CHANNEL_WORDS[c] ?? c));
+
 // Subtotal / VAT / total from line items at a given VAT percentage. The rate is
 // always passed in (from the quote row, or the garage's own rate at creation).
 export function computeTotals(

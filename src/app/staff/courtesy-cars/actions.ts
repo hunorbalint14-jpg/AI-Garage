@@ -334,6 +334,37 @@ export async function attachLoanSignature(loanId: string, path: string): Promise
   return { success: true };
 }
 
+/** When a repair runs over, the car comes back later than planned. */
+export async function setLoanDueBack(loanId: string, dueBackAt: string): Promise<ActionResult> {
+  const ctx = await requireStaffContext();
+  if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dueBackAt)) return { error: "Pick a date and time." };
+  const due = ukInstant(dueBackAt).toISOString();
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("courtesy_car_loans")
+    .update({ due_back_at: due })
+    .eq("id", loanId)
+    .eq("location_id", ctx.location.id)
+    .is("returned_at", null)
+    .select("car_id")
+    .maybeSingle();
+  if (error) return { error: error.message };
+  if (!data) return { error: "Loan not found or already returned." };
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    action: "courtesy_car.due_back_change",
+    entityType: "courtesy_car_loan",
+    entityId: loanId,
+    metadata: { car_id: (data as { car_id: string }).car_id, due_back_at: due },
+  });
+
+  revalidatePath("/staff/courtesy-cars");
+  return { success: true };
+}
+
 export async function returnCourtesyCar(formData: FormData): Promise<ActionResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };

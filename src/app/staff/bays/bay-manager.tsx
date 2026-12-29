@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createBay, deleteBay } from "./actions";
+import { createBay, deleteBay, updateBay } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ export function BayManager({ bays }: { bays: Bay[] }) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,6 +24,17 @@ export function BayManager({ bays }: { bays: Bay[] }) {
       const result = await createBay(formData);
       if ("error" in result) setError(result.error);
       else form.reset();
+    });
+  }
+
+  function handleUpdate(e: React.FormEvent<HTMLFormElement>, bayId: string) {
+    e.preventDefault();
+    setError(null);
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      const result = await updateBay(bayId, formData);
+      if ("error" in result) setError(result.error);
+      else setEditingId(null);
     });
   }
 
@@ -54,24 +66,44 @@ export function BayManager({ bays }: { bays: Bay[] }) {
               key={bay.id}
               className={`flex items-center justify-between px-4 py-3 gap-4 ${i > 0 ? "border-t" : ""}`}
             >
-              <div>
-                <p className="text-sm font-medium">{bay.name}</p>
-                {bay.description && (
-                  <p className="text-xs text-muted-foreground">{bay.description}</p>
-                )}
-              </div>
-              <Button
-                variant="destructive"
-                size="xs"
-                onClick={() => handleDelete(bay.id, bay.name)}
-                disabled={pending}
-              >
-                Remove
-              </Button>
+              {editingId === bay.id ? (
+                <form onSubmit={(e) => handleUpdate(e, bay.id)} className="flex flex-1 flex-wrap items-center gap-2">
+                  <Input name="name" aria-label="Name" defaultValue={bay.name} required autoFocus disabled={pending} className="min-w-32 flex-1" />
+                  <Input name="description" aria-label="Description (optional)" defaultValue={bay.description ?? ""} disabled={pending} className="min-w-32 flex-1" />
+                  <Button type="submit" variant="outline" size="sm" loading={pending}>
+                    Save
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setEditingId(null)} disabled={pending}>
+                    Cancel
+                  </Button>
+                </form>
+              ) : (
+                <>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{bay.name}</p>
+                  {bay.description && (
+                    <p className="text-xs text-muted-foreground">{bay.description}</p>
+                  )}
+                </div>
+                <Button variant="outline" size="xs" onClick={() => setEditingId(bay.id)} disabled={pending}>
+                  Edit<span className="sr-only"> {bay.name}</span>
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="xs"
+                  onClick={() => handleDelete(bay.id, bay.name)}
+                  disabled={pending}
+                >
+                  Remove<span className="sr-only"> {bay.name}</span>
+                </Button>
+                </>
+              )}
             </div>
           ))}
         </div>
       )}
+
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       <form onSubmit={handleCreate} className="rounded-lg border p-4 flex flex-col gap-3">
         <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
@@ -98,7 +130,6 @@ export function BayManager({ bays }: { bays: Bay[] }) {
             />
           </div>
         </div>
-        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         <div>
           <Button type="submit" size="sm" loading={pending}>
             Add bay

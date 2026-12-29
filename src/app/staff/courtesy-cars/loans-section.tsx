@@ -3,7 +3,9 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { returnCourtesyCar } from "./actions";
+import { PhoneLink } from "@/components/phone-link";
+import { ukDateTime } from "@/lib/business-hours";
+import { returnCourtesyCar, setLoanDueBack } from "./actions";
 import { uploadLoanPhotos } from "./fleet-section";
 import { newDamage, summariseDamage, type DamageMarker } from "@/lib/courtesy-damage";
 import { DamageMap } from "./damage-map";
@@ -108,12 +110,10 @@ function buildDiary(loans: LoanView[], now: number): DiaryDay[] {
         today: key === todayKey,
         label:
           key === todayKey
-            ? "TODAY"
+            ? "Today"
             : key === yesterdayKey
-              ? "YESTERDAY"
-              : new Date(event.at)
-                  .toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-                  .toUpperCase(),
+              ? "Yesterday"
+              : new Date(event.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
         events: [],
       };
       days.push(day);
@@ -133,6 +133,7 @@ export function LoansSection({
   onBrand: string;
 }) {
   const [returningId, setReturningId] = useState<string | null>(null);
+  const [dueEditId, setDueEditId] = useState<string | null>(null);
   const [photosOpenId, setPhotosOpenId] = useState<string | null>(null);
   const [fuelIn, setFuelIn] = useState(8);
   const [damageIn, setDamageIn] = useState<DamageMarker[]>([]);
@@ -147,6 +148,7 @@ export function LoansSection({
 
   function openReturn(loan: LoanView) {
     setError(null);
+    setDueEditId(null);
     setReturnPhotos([]);
     setFuelIn(loan.fuelOut ?? 8);
     // Seeded with the check-out markers so the return diagram starts from the
@@ -161,6 +163,17 @@ export function LoansSection({
     setReturnPhotos([]);
     setDamageIn([]);
     setReturningId(null);
+  }
+
+  function handleDueBack(e: React.FormEvent<HTMLFormElement>, loanId: string) {
+    e.preventDefault();
+    setError(null);
+    const dueBackAt = String(new FormData(e.currentTarget).get("dueBackAt"));
+    startTransition(async () => {
+      const result = await setLoanDueBack(loanId, dueBackAt);
+      if ("error" in result) setError(result.error);
+      else setDueEditId(null);
+    });
   }
 
   function handleReturn(e: React.FormEvent<HTMLFormElement>) {
@@ -240,7 +253,7 @@ export function LoansSection({
                           {loan.customerName}
                         </span>
                         {loan.customerPhone && (
-                          <span className="text-xs text-ws-text-2">{loan.customerPhone}</span>
+                          <PhoneLink phone={loan.customerPhone} className="text-xs text-ws-text-2 underline pointer-coarse:py-2.5" />
                         )}
                       </div>
                       <p className="mt-1.5 text-xs text-ws-text-2">
@@ -273,11 +286,11 @@ export function LoansSection({
                     </div>
                     {now != null &&
                       (due == null ? (
-                        <StatusChip tone="neutral">OPEN-ENDED</StatusChip>
+                        <StatusChip tone="neutral">No return date</StatusChip>
                       ) : overdue ? (
-                        <StatusChip tone="red">OVERDUE {agoLabel(now - due)}</StatusChip>
+                        <StatusChip tone="red">Overdue {agoLabel(now - due)}</StatusChip>
                       ) : (
-                        <StatusChip tone="amber">DUE IN {agoLabel(due - now)}</StatusChip>
+                        <StatusChip tone="amber">Due in {agoLabel(due - now)}</StatusChip>
                       ))}
                   </div>
 
@@ -288,8 +301,8 @@ export function LoansSection({
                     />
                   </div>
                   <div className="mt-[5px] flex justify-between text-xs tracking-[0.04em] text-ws-text-3">
-                    <span>OUT {now == null ? "" : fmtDateTime(loan.loanedAt).toUpperCase()}</span>
-                    <span>DUE {now == null ? "" : fmtDateTime(loan.dueBackAt).toUpperCase()}</span>
+                    <span>Out {now == null ? "" : fmtDateTime(loan.loanedAt)}</span>
+                    <span>Due {now == null ? "" : fmtDateTime(loan.dueBackAt)}</span>
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -319,6 +332,19 @@ export function LoansSection({
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={pending}
+                      aria-expanded={dueEditId === loan.id}
+                      onClick={() => {
+                        closeReturn();
+                        setDueEditId(dueEditId === loan.id ? null : loan.id);
+                      }}
+                    >
+                      Change return date
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => (isReturning ? closeReturn() : openReturn(loan))}
                     >
                       {isReturning ? "Close" : "Return car"}
@@ -338,6 +364,29 @@ export function LoansSection({
                         </a>
                       ))}
                     </div>
+                  )}
+
+                  {dueEditId === loan.id && (
+                    <form
+                      onSubmit={(e) => handleDueBack(e, loan.id)}
+                      className="mt-3 flex flex-wrap items-end gap-2.5 border-t border-ws-border pt-3"
+                    >
+                      <label className="block text-xs text-ws-text-2">
+                        Due back
+                        <input
+                          type="datetime-local"
+                          name="dueBackAt"
+                          required
+                          defaultValue={loan.dueBackAt ? ukDateTime(new Date(loan.dueBackAt)) : ""}
+                          className={`${INPUT_CLASS} mt-1`}
+                          disabled={pending}
+                        />
+                      </label>
+                      <Button type="submit" variant="outline" size="sm" loading={pending}>
+                        Save date
+                      </Button>
+                      {error && <p role="alert" className="w-full text-xs text-ws-red">{error}</p>}
+                    </form>
                   )}
 
                   {isReturning && (

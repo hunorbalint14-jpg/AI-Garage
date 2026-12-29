@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Send, X, Copy, PenLine, BellRing, CalendarPlus } from "lucide-react";
+import { Send, X, PenLine, BellRing, CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   cancelStandaloneQuote,
@@ -13,6 +13,8 @@ import {
   type QuoteNotifyChannel,
 } from "../actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { channelWords } from "@/lib/quote-service-shared";
+import { CustomerLink } from "../customer-link";
 
 export type ReminderProps = {
   hasEmail: boolean;
@@ -25,7 +27,7 @@ export type ReminderProps = {
 
 const CHANNEL_LABELS: { key: QuoteNotifyChannel; label: string; needs: "email" | "phone" }[] = [
   { key: "email", label: "Email", needs: "email" },
-  { key: "sms", label: "SMS", needs: "phone" },
+  { key: "sms", label: "Text", needs: "phone" },
   { key: "whatsapp", label: "WhatsApp", needs: "phone" },
 ];
 
@@ -41,21 +43,23 @@ export function QuoteDetailActions({
   status,
   reminder,
   convert,
+  can,
 }: {
   quoteId: string;
   status: string;
   reminder?: ReminderProps;
   convert?: ConvertProps;
+  /** What this person may do. The actions check again. */
+  can: { revise: boolean; send: boolean; book: boolean };
 }) {
   const router = useRouter();
   const confirm = useConfirm();
-  // "Charlie Customer — AB19 CDE", for confirmations that name the entity.
-  const quoteRef = [convert?.customerName, convert?.vehicleReg].filter(Boolean).join(" — ");
+  // "Charlie Customer, AB19 CDE", for confirmations that name the entity.
+  const quoteRef = [convert?.customerName, convert?.vehicleReg].filter(Boolean).join(", ");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [customerUrl, setCustomerUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
   const [scheduledAt, setScheduledAt] = useState("");
@@ -73,7 +77,7 @@ export function QuoteDetailActions({
     const ok = await confirm({
       title: quoteRef ? `Send the quote for ${quoteRef}?` : "Send this quote to the customer now?",
       description:
-        "The customer gets the link by their preferred channels straight away. The link token can only be retrieved once.",
+        `The customer gets it now by ${channelWords([...(reminder?.hasEmail ? ["email"] : []), ...(reminder?.hasPhone ? ["sms"] : [])]) || "email or text"}.`,
       confirmLabel: "Send quote",
     });
     if (!ok) return;
@@ -85,7 +89,7 @@ export function QuoteDetailActions({
         setError(result.error);
         return;
       }
-      setInfo(`Sent via ${result.channels.join(" + ")}.`);
+      setInfo(`Sent by ${channelWords(result.channels)}.`);
       setCustomerUrl(result.customerUrl);
       router.refresh();
     });
@@ -111,19 +115,12 @@ export function QuoteDetailActions({
     });
   }
 
-  function copyLink() {
-    if (!customerUrl) return;
-    navigator.clipboard.writeText(customerUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   function handleReminderSend() {
     setError(null);
     setInfo(null);
     const selected = (Object.keys(reminderChannels) as QuoteNotifyChannel[]).filter((c) => reminderChannels[c]);
     if (selected.length === 0) {
-      setError("Select at least one channel.");
+      setError("Choose how to send the reminder.");
       return;
     }
     startTransition(async () => {
@@ -132,7 +129,7 @@ export function QuoteDetailActions({
         setError(result.error);
         return;
       }
-      setInfo(`Reminder sent via ${result.channels.join(" + ")}.`);
+      setInfo(`Reminder sent by ${channelWords(result.channels)}.`);
       setReminderOpen(false);
       router.refresh();
     });
@@ -172,14 +169,14 @@ export function QuoteDetailActions({
     });
   }
 
-  const canSend = status === "draft";
-  const canCancel = status === "pending" || status === "draft";
-  const canRevise = status === "pending" || status === "expired";
-  const canRemind = status === "pending" && !!reminder;
+  const canSend = can.send && status === "draft";
+  const canCancel = can.send && (status === "pending" || status === "draft");
+  const canRevise = can.revise && (status === "pending" || status === "expired");
+  const canRemind = can.send && status === "pending" && !!reminder;
   const canConvert =
-    status === "approved" && convert?.quoteType === "standalone" && !convert.convertedBookingId;
+    can.book && status === "approved" && convert?.quoteType === "standalone" && !convert.convertedBookingId;
 
-  if (!canSend && !canCancel && !canRevise && status !== "approved") {
+  if (!canSend && !canCancel && !canRevise && !canConvert && status !== "approved") {
     return null;
   }
 
@@ -199,7 +196,7 @@ export function QuoteDetailActions({
             nativeButton={false}
             render={
               <Link href={`/staff/quotes/${quoteId}/revise`}>
-                <PenLine className="mr-2 h-4 w-4" /> Revise &amp; re-send
+                <PenLine className="mr-2 h-4 w-4" /> Revise and send again
               </Link>
             }
           />
@@ -209,7 +206,6 @@ export function QuoteDetailActions({
             variant="outline"
             onClick={() => setReminderOpen((v) => !v)}
             disabled={pending || !reminder.linkAvailable}
-            title={reminder.linkAvailable ? undefined : "Sent before reminders existed — revise & re-send first"}
           >
             <BellRing className="mr-2 h-4 w-4" /> Send reminder
           </Button>
@@ -220,10 +216,15 @@ export function QuoteDetailActions({
           </Button>
         )}
       </div>
+      {canRemind && !reminder.linkAvailable && (
+        <p className="text-xs text-muted-foreground">
+          This quote is too old for a reminder. Use Revise and send again to give the customer a new link.
+        </p>
+      )}
       {canRemind && reminderOpen && (
         <div className="rounded-md border bg-muted/20 p-3 flex flex-col gap-2">
           <p className="text-xs text-muted-foreground">
-            Nudge the customer about this quote — the original link keeps working.
+            The customer gets the same link again.
           </p>
           <div className="flex flex-wrap gap-4 text-sm">
             {CHANNEL_LABELS.map(({ key, label, needs }) => {
@@ -252,7 +253,7 @@ export function QuoteDetailActions({
       {canConvert && (
         <div className="flex flex-wrap gap-2">
           <Button variant={convertOpen ? "outline" : "default"} onClick={() => setConvertOpen((v) => !v)} disabled={pending}>
-            <CalendarPlus className="mr-2 h-4 w-4" /> Convert to booking
+            <CalendarPlus className="mr-2 h-4 w-4" /> Book this work
           </Button>
         </div>
       )}
@@ -260,8 +261,8 @@ export function QuoteDetailActions({
         <div className="rounded-md border bg-muted/20 p-3 flex flex-col gap-3">
           <p className="text-xs text-muted-foreground">
             Creates a booking for {convert.customerName ?? "the customer"}
-            {convert.vehicleReg ? ` — ${convert.vehicleReg}` : ""}. The approved line items carry
-            onto the job when work starts.
+            {convert.vehicleReg ? `, ${convert.vehicleReg}` : ""}. The approved items go
+            on the job when work starts.
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -306,7 +307,7 @@ export function QuoteDetailActions({
           </div>
           {creditWarning ? (
             <div className="rounded-md border border-ws-amber-border bg-ws-amber-bg p-2 text-sm text-ws-amber flex flex-col gap-2">
-              <p>💳 {creditWarning}</p>
+              <p>{creditWarning}</p>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => handleConvert(false)} loading={pending}>
                   Book anyway
@@ -341,7 +342,7 @@ export function QuoteDetailActions({
         <p className="text-sm text-muted-foreground">
           Quote approved and booked in.{" "}
           <Link href={`/staff/bookings/${convert.convertedBookingId}`} className="underline text-foreground">
-            View booking →
+            View booking
           </Link>
         </p>
       )}
@@ -350,16 +351,8 @@ export function QuoteDetailActions({
           Quote approved. The approved work continues on the linked job.
         </p>
       )}
-      {customerUrl && (
-        <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground shrink-0">Customer link (copy it now, it will not be shown again):</span>
-          <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
-          <Button size="sm" variant="outline" onClick={copyLink}>
-            <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-      )}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
+      {customerUrl && <CustomerLink url={customerUrl} />}
+      {info && <p role="status" className="text-sm text-ws-green">{info}</p>}
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );

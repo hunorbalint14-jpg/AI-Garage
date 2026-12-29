@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Send, Save, Copy, Check, Video, Sparkles, Zap } from "lucide-react";
+import { Plus, Send, Save, Check, Video, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,21 +17,18 @@ import {
 } from "../actions";
 import { suggestLabourTime } from "../../jobs/actions";
 import { seedQuoteFromDiagnostic, type SeedFromDiagnosticResult } from "../ai-actions";
-import { computeTotals, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
-import { NoVatCheckbox } from "@/components/staff/no-vat-checkbox";
+import { channelWords, DEFAULT_VAT_RATE } from "@/lib/quote-service-shared";
+import { useConfirm } from "@/components/confirm-provider";
+import { CustomerLink } from "../customer-link";
+import { LineFields, QuoteTotals, inputClass, quoteTotals, type LineDraft } from "../line-fields";
 import { labourPrefillPrice } from "@/lib/labour-rate";
 import type { LabourSource } from "@/lib/labour-history";
 import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
-type DraftItem = {
-  description: string;
-  type: "part" | "labour" | "other";
-  quantity: string;
-  unit_price: string;
+type DraftItem = LineDraft & {
   product_id: string;
-  no_vat?: boolean;
   // Set by "Estimate hours" and shown under the row, cleared on edit.
   times?: LabourTimes;
   /** Which suggestion the hours came from, null once they are typed in. */
@@ -50,18 +47,9 @@ function formatGBP(n: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 }
 
-const inputClass =
-  "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
-
 type Phase = "idle" | "uploading" | "sending" | "sent" | "error";
 
-export function QuoteBuilder({
-  products,
-  defaultValidityDays,
-  canSend,
-  labourRate,
-  vatRegistered,
-}: {
+type Props = {
   products: Product[];
   defaultValidityDays: number;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
@@ -69,9 +57,25 @@ export function QuoteBuilder({
   /** quotes_send: without it only "Save as draft" is offered (the action refuses a send). */
   canSend: boolean;
   vatRegistered: boolean;
-}) {
+};
+
+/** "New quote" after sending gives an empty form by starting this one again. */
+export function QuoteBuilder(props: Props) {
+  const [round, setRound] = useState(0);
+  return <QuoteForm key={round} {...props} onNew={() => setRound((n) => n + 1)} />;
+}
+
+function QuoteForm({
+  products,
+  defaultValidityDays,
+  canSend,
+  labourRate,
+  vatRegistered,
+  onNew,
+}: Props & { onNew: () => void }) {
   const vatRate = vatRegistered ? DEFAULT_VAT_RATE : 0;
   const router = useRouter();
+  const confirm = useConfirm();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +98,7 @@ export function QuoteBuilder({
   const [uploadPercent, setUploadPercent] = useState(0);
 
   const [customerUrl, setCustomerUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [sentBy, setSentBy] = useState<string[]>([]);
 
   // AI assist (Phase 9): per-row labour estimates + seed-from-diagnostic.
   const [estimatingIdx, setEstimatingIdx] = useState<number | null>(null);
@@ -168,18 +172,18 @@ export function QuoteBuilder({
     });
   }
 
-  // Same maths + rate the server uses at creation, so the preview can't drift.
-  const { subtotal, vat, total } = computeTotals(
-    items.map((it) => ({
-      quantity: parseFloat(it.quantity) || 0,
-      unit_price: parseFloat(it.unit_price) || 0,
-      no_vat: it.no_vat,
-    })),
-    vatRate,
-  );
-
   function updateItem(idx: number, patch: Partial<DraftItem>) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  }
+  function editLine(idx: number, patch: Partial<LineDraft>) {
+    const more: Partial<DraftItem> = {};
+    if (patch.description !== undefined) Object.assign(more, { product_id: "", times: undefined, labour_source: null });
+    if (patch.quantity !== undefined) more.labour_source = null;
+    if (patch.type) {
+      const price = labourPrefillPrice(patch.type, items[idx].unit_price, labourRate);
+      if (price !== null) more.unit_price = price;
+    }
+    updateItem(idx, { ...patch, ...more });
   }
   function pickProduct(idx: number, productId: string) {
     if (!productId) {
@@ -242,7 +246,7 @@ export function QuoteBuilder({
   }
 
   function parseItems(): { ok: true; items: StandaloneQuoteItemInput[] } | { ok: false; error: string } {
-    if (!customerId) return { ok: false, error: "Pick a customer first." };
+    if (!customerId) return { ok: false, error: "Choose a customer first." };
     const parsed: StandaloneQuoteItemInput[] = items.map((it) => ({
       description: it.description.trim(),
       type: it.type,
@@ -252,9 +256,8 @@ export function QuoteBuilder({
       no_vat: it.no_vat,
       labour_source: it.labour_source,
     }));
-    if (parsed.some((it) => !it.description || !Number.isFinite(it.quantity) || it.quantity <= 0)) {
-      return { ok: false, error: "Every line item needs a description and a quantity." };
-    }
+    const bad = parsed.findIndex((it) => !it.description || !Number.isFinite(it.quantity) || it.quantity <= 0);
+    if (bad >= 0) return { ok: false, error: `Item ${bad + 1} needs a description and a quantity.` };
     return { ok: true, items: parsed };
   }
 
@@ -285,13 +288,21 @@ export function QuoteBuilder({
     });
   }
 
-  function handleSendNow() {
+  async function handleSendNow() {
     const parsed = parseItems();
     if (!parsed.ok) { setError(parsed.error); return; }
     if (!selectedCustomer?.email && !selectedCustomer?.phone) {
-      setError("Customer has no email or phone — add contact details first.");
+      setError("This customer has no email or phone. Add one on their record first.");
       return;
     }
+    const { email, phone } = selectedCustomer;
+    const total = formatGBP(quoteTotals(items, vatRate).total);
+    const ok = await confirm({
+      title: `Send this ${total} quote to ${selectedCustomer.full_name ?? "the customer"}?`,
+      description: `It goes now by ${[email && `email to ${email}`, phone && `text to ${phone}`].filter(Boolean).join(" and by ")}.`,
+      confirmLabel: "Send quote",
+    });
+    if (!ok) return;
     setError(null);
     setPhase("sending");
     startTransition(async () => {
@@ -302,7 +313,7 @@ export function QuoteBuilder({
         return;
       }
       if (!created.customerUrl) {
-        setError("Quote created but customer URL missing — visit /staff/quotes/" + created.quoteId);
+        setError("The quote is saved, but it has no link. Open it from the quotes list.");
         setPhase("error");
         return;
       }
@@ -310,43 +321,28 @@ export function QuoteBuilder({
       const url = new URL(created.customerUrl);
       const token = url.searchParams.get("t") ?? "";
       const sent = await sendFreshStandaloneQuote(created.quoteId, token);
-      if ("error" in sent) {
-        setError(`Quote sent but notification failed: ${sent.error}`);
-        setCustomerUrl(created.customerUrl);
-        setPhase("sent");
-        return;
-      }
+      setSentBy("error" in sent ? [] : sent.channels);
       setCustomerUrl(created.customerUrl);
       setPhase("sent");
     });
   }
 
-  function copyLink() {
-    if (!customerUrl) return;
-    navigator.clipboard.writeText(customerUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   if (phase === "sent" && customerUrl) {
     return (
       <section className="rounded-lg border p-5 flex flex-col gap-3">
-        <p className="text-sm text-ws-green dark:text-green-400 flex items-center gap-2">
-          <Check className="h-4 w-4" /> Quote sent — customer notified via email + SMS.
-        </p>
-        <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground shrink-0">Customer link:</span>
-          <input aria-label="Customer link" readOnly value={customerUrl} className="flex-1 bg-transparent text-xs font-mono outline-none" />
-          <Button size="sm" variant="outline" onClick={copyLink}>
-            <Copy className="h-3 w-3 mr-1" /> {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Save this link — it can&rsquo;t be retrieved again. To resend, cancel + recreate.
-        </p>
+        {sentBy.length > 0 ? (
+          <p role="status" className="flex items-center gap-2 text-sm text-ws-green">
+            <Check className="h-4 w-4" /> Quote sent by {channelWords(sentBy)}.
+          </p>
+        ) : (
+          <p role="alert" className="text-sm text-ws-amber">
+            The quote is saved, but the customer wasn&apos;t told: neither email nor text went. Send them this link yourself.
+          </p>
+        )}
+        <CustomerLink url={customerUrl} />
         <div className="flex gap-2">
           <Button onClick={() => router.push("/staff/quotes")}>Back to quotes</Button>
-          <Button variant="outline" onClick={() => router.push("/staff/quotes/new")}>New quote</Button>
+          <Button variant="outline" onClick={onNew}>New quote</Button>
         </div>
       </section>
     );
@@ -372,8 +368,8 @@ export function QuoteBuilder({
           <Sparkles className="h-4 w-4" /> AI assist
         </h2>
         <p className="text-xs text-muted-foreground">
-          Describe the customer&rsquo;s symptom and AI drafts a starting point — title, message, and a
-          labour line with estimated hours. Everything stays editable; nothing is sent automatically.
+          Describe the problem and AI drafts a title, a message and a labour line with estimated hours.
+          You can change everything, and nothing is sent.
         </p>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input
@@ -391,7 +387,7 @@ export function QuoteBuilder({
             disabled={pending}
             className="shrink-0"
           >
-            <Sparkles className="mr-2 h-4 w-4" /> Seed from diagnostic
+            <Sparkles className="mr-2 h-4 w-4" /> Write a draft
           </Button>
         </div>
         {diagnosis && (
@@ -407,7 +403,7 @@ export function QuoteBuilder({
               ))}
             </ul>
             <p className="text-xs text-muted-foreground">
-              Typical cost guide: {diagnosis.estimatedCost}. AI suggestion — verify before sending.
+              Typical cost guide: {diagnosis.estimatedCost}. This is an AI suggestion, so check it before sending.
             </p>
           </div>
         )}
@@ -487,16 +483,15 @@ export function QuoteBuilder({
               ref={fileInputRef}
               type="file"
               accept="video/mp4,video/quicktime,video/webm,video/*"
-              capture="environment"
               onChange={handleFile}
               disabled={pending}
-              className="hidden"
+              className="peer sr-only"
               id="quote-video-input"
             />
-            <label htmlFor="quote-video-input" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer hover:bg-muted">
-              <Video className="h-4 w-4" /> Record / upload (≤ 80 MB)
+            <label htmlFor="quote-video-input" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+              <Video className="h-4 w-4" /> Record or choose a video (up to 80 MB)
             </label>
-            <p className="text-xs text-muted-foreground mt-1">Text-only quotes are fine — video is optional.</p>
+            <p className="text-xs text-muted-foreground mt-1">A quote works fine without one.</p>
           </div>
         )}
       </div>
@@ -514,7 +509,7 @@ export function QuoteBuilder({
                 disabled={pending}
                 className={inputClass}
               >
-                <option value="">— Custom item / no product —</option>
+                <option value="">Not from the product list</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} · {formatGBP(p.unit_price)}
@@ -522,69 +517,14 @@ export function QuoteBuilder({
                 ))}
               </select>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_90px_110px_auto] gap-2 items-end">
-              <Input
-                placeholder="Description"
-                value={it.description}
-                onChange={(e) => updateItem(idx, { description: e.target.value, product_id: it.product_id ? "" : it.product_id, times: undefined, labour_source: null })}
-                required
-                disabled={pending}
-              />
-              <select
-                aria-label="Item type"
-                value={it.type}
-                onChange={(e) => {
-                  const type = e.target.value as "part" | "labour" | "other";
-                  const price = labourPrefillPrice(type, it.unit_price, labourRate);
-                  updateItem(idx, price === null ? { type } : { type, unit_price: price });
-                }}
-                disabled={pending}
-                className={inputClass}
-              >
-                <option value="part">Part</option>
-                <option value="labour">Labour</option>
-                <option value="other">Other</option>
-              </select>
-              <Input
-                aria-label="Quantity"
-                type="number"
-                step="any"
-                min="0.01"
-                value={it.quantity}
-                onChange={(e) => updateItem(idx, { quantity: e.target.value, labour_source: null })}
-                disabled={pending}
-                placeholder="Qty"
-              />
-              <Input
-                aria-label="Unit price (£)"
-                type="number"
-                step="0.01"
-                min="0"
-                value={it.unit_price}
-                onChange={(e) => updateItem(idx, { unit_price: e.target.value })}
-                onFocus={(e) => {
-                  if (it.unit_price === "0" || it.unit_price === "0.00") {
-                    updateItem(idx, { unit_price: "" });
-                    e.currentTarget.select();
-                  }
-                }}
-                onBlur={() => { if (it.unit_price === "") updateItem(idx, { unit_price: "0" }); }}
-                disabled={pending}
-                placeholder="Unit £"
-              />
-              <button
-                type="button"
-                onClick={() => removeItem(idx)}
-                disabled={pending || items.length === 1}
-                className="text-muted-foreground hover:text-ws-red disabled:opacity-30 h-9 px-2"
-                aria-label="Remove item"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-            {vatRegistered && (
-              <NoVatCheckbox checked={!!it.no_vat} onChange={(no_vat) => updateItem(idx, { no_vat })} disabled={pending} />
-            )}
+            <LineFields
+              item={it}
+              number={idx + 1}
+              onChange={(patch) => editLine(idx, patch)}
+              onRemove={items.length > 1 ? () => removeItem(idx) : undefined}
+              vatRegistered={vatRegistered}
+              disabled={pending}
+            />
             {it.type === "labour" && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -613,11 +553,7 @@ export function QuoteBuilder({
           <Plus className="mr-1 h-4 w-4" /> Add item
         </Button>
 
-        <div className="rounded-md border bg-muted/20 p-3 text-sm mt-2">
-          <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{formatGBP(subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">VAT ({vatRate}%)</span><span className="tabular-nums">{formatGBP(vat)}</span></div>
-          <div className="flex justify-between font-semibold mt-1 pt-1 border-t"><span>Total</span><span className="tabular-nums">{formatGBP(total)}</span></div>
-        </div>
+        <QuoteTotals items={items} vatRate={vatRate} />
       </div>
 
       {/* Actions */}
