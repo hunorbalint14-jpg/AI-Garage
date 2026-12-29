@@ -9,7 +9,7 @@ import { fetchHeldSummary, STALE_AFTER_HOURS } from "@/lib/held-comms";
 import { isLocationLive } from "@/lib/prelive";
 import { entitledTo } from "@/lib/tenant-plans";
 import { GoLiveButton } from "./go-live-button";
-import { FirstRunForm } from "./first-run-form";
+import { FirstRunForm, UnsavedLimits } from "./first-run-form";
 
 export const metadata = { title: "Go live" };
 
@@ -77,10 +77,11 @@ export default async function GoLivePage() {
   }
 
   return (
+    <UnsavedLimits>
     <div className="flex flex-col gap-6 max-w-2xl">
       <PageHeader
         title="Go live"
-        description={`${ctx.activeLocation.name} is prelive — nothing automatic has gone to a customer yet. Here's what happens when you flip the switch.`}
+        description={`${ctx.activeLocation.name} isn't live yet, so nothing automatic has gone to a customer. Here's what happens when you go live.`}
       />
 
       <section className="rounded-lg border p-4 flex flex-col gap-3">
@@ -199,5 +200,6 @@ export default async function GoLivePage() {
         />
       </section>
     </div>
+    </UnsavedLimits>
   );
 }

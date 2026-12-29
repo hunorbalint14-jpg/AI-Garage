@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { onBrand } from "@/components/staff/setup-copilot/proposal-card";
 import { loadAiAnswers, saveOnboarding } from "./actions";
@@ -15,7 +15,7 @@ import {
 } from "@/lib/ai-profile-shared";
 
 const inputCls =
-  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-ws-text placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50";
+  "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-base text-ws-text placeholder:text-ws-text-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:opacity-50 md:text-sm";
 
 /** The keys whose value differs, so a save never overwrites what the chat has recorded since. */
 function changedAnswers(before: AiProfileAnswers, after: AiProfileAnswers): Partial<AiProfileAnswers> {
@@ -48,9 +48,12 @@ export function AiAnswers({
   const [draft, setDraft] = useState<AiProfileAnswers | null>(null);
   const [justSaved, setJustSaved] = useState(false);
 
-  const load = useEffectEvent(() => {
+  const unsaved = !!saved && !!draft && Object.keys(changedAnswers(saved.answers, draft)).length > 0;
+  const leaving = useRef(false);
+
+  function load() {
     // Unsaved edits stay; otherwise pick up what the chat has recorded.
-    if (saved && draft && Object.keys(changedAnswers(saved.answers, draft)).length > 0) return;
+    if (unsaved) return;
     startLoad(async () => {
       const res = await loadAiAnswers();
       if ("error" in res) return setError(res.error);
@@ -58,15 +61,30 @@ export function AiAnswers({
       setSaved(res);
       setDraft(res.answers);
     });
-  });
+  }
+  const loadOnShow = useEffectEvent(load);
   useEffect(() => {
-    if (visible) load();
+    if (visible) loadOnShow();
   }, [visible]);
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const ask = (e: BeforeUnloadEvent) => {
+      if (!leaving.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [unsaved]);
 
   if (!visible) return null;
   if (!saved || !draft) {
     return error ? (
-      <p role="alert" className="mt-6 text-sm text-red-400">{error}</p>
+      <div className="mt-6 flex flex-col items-start gap-3">
+        <p role="alert" className="text-sm text-red-400">{error}</p>
+        <button type="button" onClick={() => { setError(null); load(); }} className="min-h-11 rounded-md border border-white/15 px-4 text-sm font-medium hover:border-white/40">
+          Try again
+        </button>
+      </div>
     ) : (
       <div className="mt-6 flex items-center gap-2 text-xs text-ws-text-3">
         <AigSpinner className="h-3.5 w-3.5" /> Loading your answers…
@@ -91,7 +109,10 @@ export function AiAnswers({
       setSaved(res);
       setDraft(res.answers);
       setJustSaved(true);
-      onSaved?.();
+      if (onSaved) {
+        leaving.current = true;
+        onSaved();
+      }
     });
   }
 
@@ -132,7 +153,7 @@ export function AiAnswers({
           </Field>
 
           <details className="rounded-xl border border-white/10 px-4 py-3">
-            <summary className="cursor-pointer text-sm font-medium">
+            <summary className="cursor-pointer py-1.5 text-sm font-medium">
               More about your garage (optional, 12 questions)
             </summary>
             <div className="mt-5 flex flex-col gap-7 pb-2">
@@ -229,6 +250,7 @@ function CheckGroup({
   onChange: (next: string[]) => void;
   disabled: boolean;
 }) {
+  const labelId = useId();
   // Split the stored array into known presets and free-text "Other" entries.
   const presetSel = selected.filter((v) => options.includes(v));
   const customs = selected.filter((v) => !options.includes(v));
@@ -257,14 +279,14 @@ function CheckGroup({
   };
 
   const chipCls = (on: boolean) =>
-    "rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 " +
+    "min-h-11 rounded-full border px-4 text-sm transition-colors disabled:opacity-50 md:min-h-8 md:px-3 " +
     (on
       ? "border-white/20 bg-white/[0.12] text-white font-medium"
       : "border-white/10 bg-white/[0.03] text-ws-text-2 hover:bg-white/[0.07]");
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-ws-text">{label}</span>
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-2">
+      <span id={labelId} className="text-sm font-medium text-ws-text">{label}</span>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o} type="button" disabled={disabled} onClick={() => togglePreset(o)} aria-pressed={presetSel.includes(o)} className={chipCls(presetSel.includes(o))}>
@@ -279,6 +301,7 @@ function CheckGroup({
         <input
           className={inputCls}
           value={otherText}
+          aria-label={`${label}: other`}
           disabled={disabled}
           placeholder="Add your own, separated by commas"
           onChange={(e) => {

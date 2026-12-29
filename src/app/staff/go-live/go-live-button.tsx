@@ -6,6 +6,7 @@ import { Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 import { goLive } from "./actions";
+import { useUnsavedLimits } from "./first-run-form";
 
 // Going live is one-way from the UI, and the first thing it does is message
 // real customers — so the confirm spells out the volume rather than asking a
@@ -24,6 +25,7 @@ export function GoLiveButton({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const [unsaved] = useUnsavedLimits();
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -52,14 +54,15 @@ export function GoLiveButton({
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <Button onClick={handle} loading={busy} disabled={!canGoLive}>
+        <Button onClick={handle} loading={busy} disabled={!canGoLive || unsaved}>
           <Radio className="mr-1.5 h-4 w-4" /> Go live
         </Button>
       </div>
       {!canGoLive && (
         <p className="text-xs text-muted-foreground">Only the account owner can take a branch live.</p>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {canGoLive && unsaved && <p className="text-sm text-ws-text">Save your changes above first.</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

@@ -62,6 +62,7 @@ export function CopilotChat({
   const [cardPending, startCard] = useTransition();
   const kicked = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const latest = useRef<HTMLDivElement>(null);
 
   const finished = transcript.some((t) => t.finished);
   // Only the copilot's latest question takes taps; older ones are answered.
@@ -90,7 +91,7 @@ export function CopilotChat({
         // The server drops a failed line, so take it back out and let them resend.
         if (message) {
           setTranscript((t) => t.slice(0, -1));
-          setInput(message);
+          setInput((typed) => [message, typed].filter(Boolean).join("\n"));
         }
         return;
       }
@@ -117,8 +118,17 @@ export function CopilotChat({
   }, []);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottom.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "end" });
   }, [transcript, proposals, busy, view]);
+
+  // The tapped answer is gone once the reply is in, so the keyboard carries on from there.
+  useEffect(() => {
+    const replied = transcript.length > initialTranscript.length && transcript[transcript.length - 1].role === "copilot";
+    if (replied && document.activeElement === document.body) {
+      latest.current?.focus({ preventScroll: true });
+    }
+  }, [transcript, initialTranscript]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -181,10 +191,10 @@ export function CopilotChat({
   const byId = new Map(proposals.map((p) => [p.id, p]));
 
   return (
-    <div className="min-h-screen bg-ws-page text-ws-text dark">
+    <main className="min-h-screen bg-ws-page text-ws-text dark">
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-10">
-        <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-[0.04em] text-ws-text-3">
-          <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
+        <div className="mb-1 flex items-center gap-2 text-sm text-ws-text-2">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden style={{ color: brandColor }} />
           {orgName}
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
@@ -238,7 +248,7 @@ export function CopilotChat({
                 disabled={busy || cardPending}
                 onClick={() => setView(v)}
                 className={
-                  "rounded-full border px-3 py-1.5 text-sm disabled:opacity-50 " +
+                  "min-h-11 rounded-full border px-4 text-sm disabled:opacity-50 md:min-h-8 md:px-3 " +
                   (view === v ? "border-white/70 bg-white/[0.14] text-white" : "border-white/15 text-ws-text hover:border-white/40")
                 }
               >
@@ -263,9 +273,14 @@ export function CopilotChat({
         {/* Hidden rather than removed, so prices typed on a card aren't lost. */}
         <div className={view === "chat" ? "flex flex-1 flex-col" : "hidden"}>
 
-        <div className="mt-6 flex flex-1 flex-col gap-3" aria-live="polite">
+        {/* Reads out what the copilot says, not every form and button that appears with it. */}
+        <p role="status" className="sr-only">
+          {busy ? "Thinking…" : lastEntry?.role === "copilot" ? [lastEntry.text, lastEntry.question?.prompt].filter(Boolean).join(" ") : ""}
+        </p>
+
+        <div className="mt-6 flex flex-1 flex-col gap-3">
           {transcript.map((t, i) => (
-            <div key={i} className="flex flex-col gap-2">
+            <div key={i} ref={t === lastEntry ? latest : undefined} tabIndex={-1} className="flex flex-col gap-2 outline-none">
               {t.text && (
               <div
                 className={
@@ -319,7 +334,7 @@ export function CopilotChat({
               <button
                 type="button"
                 onClick={() => void send("")}
-                className="mt-3 rounded-lg px-4 py-2.5 text-sm font-semibold"
+                className="mt-3 min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold"
                 style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
               >
                 Start guided chat
@@ -329,13 +344,13 @@ export function CopilotChat({
           <div ref={bottom} />
         </div>
 
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
 
         {notStarted ? null : finished ? (
           <button
             type="button"
             onClick={() => window.location.assign("/staff")}
-            className="mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold"
+            className="mt-5 min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold"
             style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
           >
             Go to your dashboard
@@ -352,8 +367,7 @@ export function CopilotChat({
               maxLength={1000}
               placeholder={openQuestion?.otherPlaceholder ?? (openQuestion ? "Or type your own answer…" : "Type your answer…")}
               aria-label="Your answer"
-              disabled={busy}
-              className="flex-1 resize-none rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-sm placeholder:text-ws-text-3 focus:border-white/30 focus:outline-none disabled:opacity-50"
+              className="flex-1 resize-none rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-base placeholder:text-ws-text-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 md:text-sm"
             />
             <button
               type="submit"
@@ -367,7 +381,7 @@ export function CopilotChat({
         )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -393,17 +407,16 @@ function QuestionView({
       <p className="text-sm font-semibold text-ws-text">{q.prompt}</p>
       {open && (
         <>
-          <div className="mt-3 flex flex-wrap gap-2" role={q.mode === "multi" ? "group" : "radiogroup"} aria-label={q.prompt}>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={q.prompt}>
             {q.choices.map((c) => {
               const on = picked.includes(c.label);
               return (
                 <button
                   key={c.label}
                   type="button"
-                  role={q.mode === "multi" ? "checkbox" : "radio"}
-                  aria-checked={on}
+                  aria-pressed={q.mode === "multi" ? on : undefined}
                   onClick={() => (q.mode === "multi" ? toggle(c.label) : onAnswer([c.label]))}
-                  className="rounded-full border px-3 py-1.5 text-sm transition-colors hover:border-white/40"
+                  className="min-h-11 rounded-full border px-4 text-sm transition-colors hover:border-white/40 md:min-h-8 md:px-3"
                   // Selected chips use white, not the brand colour: the default
                   // brand colour is a dark grey that vanishes on this background.
                   style={
@@ -423,7 +436,7 @@ function QuestionView({
               type="button"
               onClick={() => onAnswer(picked)}
               disabled={picked.length === 0}
-              className="mt-3 rounded-md border border-white/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+              className="mt-3 min-h-11 rounded-md border border-white/20 px-4 text-sm font-semibold disabled:opacity-40 md:min-h-8 md:px-3 md:text-xs"
               style={{ backgroundColor: brandColor, color: onBrand(brandColor) }}
             >
               Done{picked.length > 0 ? ` (${picked.length})` : ""}

@@ -1,11 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveFirstRunPolicy } from "./actions";
+
+// Going live can't be undone, so its button waits for limits that aren't saved yet.
+const UnsavedContext = createContext<[boolean, (unsaved: boolean) => void]>([false, () => {}]);
+export const useUnsavedLimits = () => useContext(UnsavedContext);
+
+export function UnsavedLimits({ children }: { children: React.ReactNode }) {
+  return <UnsavedContext.Provider value={useState(false)}>{children}</UnsavedContext.Provider>;
+}
 
 // The two release choices (#587), set before going live rather than discovered
 // the morning after. Both are plain settings — nothing here sends anything.
@@ -23,6 +31,7 @@ export function FirstRunForm({
   const router = useRouter();
   const [capValue, setCapValue] = useState(cap == null ? "" : String(cap));
   const [chase, setChase] = useState(chasePreliveDebt);
+  const [, setUnsaved] = useUnsavedLimits();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -39,6 +48,7 @@ export function FirstRunForm({
       if ("error" in res) setError(res.error);
       else {
         setSaved(true);
+        setUnsaved(false);
         router.refresh();
       }
     });
@@ -47,14 +57,18 @@ export function FirstRunForm({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Label htmlFor="first-run-cap">Messages on your first day</Label>
+        <Label htmlFor="first-run-cap" className="mb-1.5">Messages on your first day</Label>
         <Input
           id="first-run-cap"
           inputMode="numeric"
           value={capValue}
           disabled={!canEdit || pending}
           placeholder="No limit"
-          onChange={(e) => setCapValue(e.target.value)}
+          onChange={(e) => {
+            setCapValue(e.target.value);
+            setUnsaved(true);
+            setSaved(false);
+          }}
           className="max-w-[10rem]"
         />
         <p className="mt-1 text-xs text-muted-foreground">
@@ -69,8 +83,12 @@ export function FirstRunForm({
             type="checkbox"
             checked={chase}
             disabled={!canEdit || pending}
-            onChange={(e) => setChase(e.target.checked)}
-            className="mt-0.5"
+            onChange={(e) => {
+              setChase(e.target.checked);
+              setUnsaved(true);
+              setSaved(false);
+            }}
+            className="mt-0.5 h-4 w-4 shrink-0"
           />
           <span>
             Also chase invoices that were already overdue before you went live
@@ -90,10 +108,10 @@ export function FirstRunForm({
           <Button size="sm" variant="outline" onClick={save} loading={pending}>
             Save
           </Button>
-          {saved && <span className="text-xs text-ws-green">Saved</span>}
+          {saved && <span role="status" className="text-xs text-ws-green">Saved</span>}
         </div>
       )}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
