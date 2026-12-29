@@ -19,6 +19,8 @@ Sentry.init({
   // told not to — the browser config never set sendDefaultPii, so it relied on
   // v10's off-by-default. See sentry.data-collection.ts.
   dataCollection: SENTRY_DATA_COLLECTION,
+  // A tab left open across a deploy. OutOfDatePage already asks for a refresh.
+  ignoreErrors: [/^UnrecognizedActionError: /],
 });
 
 // Adds navigation breadcrumbs / ties client transitions to traces.
