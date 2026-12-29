@@ -6,8 +6,9 @@ import {
   NavProgressOverlay,
   TrackedLink as Link,
 } from "@/components/nav-progress";
-import { useMemo, useState } from "react";
-import { Search, ChevronLeft, ChevronDown, MapPin } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Search, ChevronLeft, ChevronDown, MapPin, X } from "lucide-react";
 import { LocationSwitcher } from "@/components/staff/location-switcher";
 import { SignOutButton } from "@/app/staff/sign-out-button";
 import { UserMenu } from "@/components/staff/user-menu";
@@ -106,6 +107,7 @@ export function StaffShell({
   // Tablet/mobile UI state. Drawer = tablet portrait pane; sheet = mobile picker.
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const shell = useRef<HTMLDivElement>(null);
 
   // Auto-close overlays on navigation so the user lands on the new page
   // without anything in the way. React docs recommend this "compare prop
@@ -121,9 +123,9 @@ export function StaffShell({
   return (
     <NavProgressProvider>
     {/* print: only the page itself, at full length: a fixed-height shell prints one sheet and cuts off the rest. */}
-    <div className="flex h-screen overflow-hidden bg-[#0e1014] text-[#e6e8eb] dark print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
+    <div ref={shell} className="flex h-screen overflow-hidden bg-[#0e1014] text-[#e6e8eb] dark print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
       {/* ─────────────────────────── RAIL ─────────────────────────── */}
-      <aside className="hidden sm:flex print:hidden w-[64px] shrink-0 flex-col items-center border-r border-[#2a2f37] bg-[#0a0c0f] py-3 z-20">
+      <aside aria-label="Menu and account" className="hidden sm:flex print:hidden w-[64px] shrink-0 flex-col items-center border-r border-[#2a2f37] bg-[#0a0c0f] py-3 z-20">
         <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} />
         <div className="my-3 h-px w-6 bg-[#2a2f37]" />
 
@@ -139,7 +141,7 @@ export function StaffShell({
           </span>
         </button>
 
-        <nav className="flex flex-1 flex-col items-center gap-1 w-full">
+        <nav aria-label="Main menu" className="flex flex-1 flex-col items-center gap-1 w-full">
           {modules.map((m) => {
             const isActive = m.key === activeModule.key;
             // First item in module is the "module home" we navigate to when
@@ -149,6 +151,7 @@ export function StaffShell({
               <Link
                 key={m.key}
                 href={moduleHome}
+                aria-current={isActive ? "true" : undefined}
                 className="flex w-14 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[#9aa1ad] transition-colors hover:text-[#e6e8eb]"
                 style={
                   isActive
@@ -212,8 +215,11 @@ export function StaffShell({
           <OrgChip initials={orgInitials} brandColor={brandColor} onBrand={onBrand} logoUrl={orgLogoUrl} size={28} />
           <button
             onClick={() => setSheetOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
             className="flex min-h-11 flex-1 min-w-0 items-center gap-1.5 text-left"
           >
+            <span className="sr-only">Menu:</span>
             <div className="min-w-0">
               <div className="flex items-center gap-1 truncate text-xs uppercase tracking-[0.04em] text-ws-text-3">
                 {multiBranch && currentBranchName ? (
@@ -245,7 +251,7 @@ export function StaffShell({
         </header>
 
         {/* Mobile sub-page strip */}
-        <nav className="sm:hidden print:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 bg-[#0e1014]">
+        <nav aria-label={`${activeModule.label} pages`} className="sm:hidden print:hidden flex gap-1.5 overflow-x-auto border-b border-[#2a2f37] px-3 bg-[#0e1014]">
           {activeModule.items.map((s) => {
             const isActive = s.key === activeItem.key;
             const Icon = s.icon;
@@ -254,7 +260,8 @@ export function StaffShell({
                 key={s.key}
                 ref={isActive ? scrollIntoStrip : undefined}
                 href={s.href}
-                className="flex min-h-11 shrink-0 items-center"
+                aria-current={isActive ? "page" : undefined}
+                className="flex min-h-11 shrink-0 items-center rounded-lg focus-visible:-outline-offset-2"
               >
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap"
@@ -279,7 +286,7 @@ export function StaffShell({
         </main>
 
         {/* Mobile bottom tab bar */}
-        <nav className="sm:hidden print:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-[#2a2f37] bg-[#15181d]/95 backdrop-blur px-1 pb-3 pt-1.5">
+        <nav aria-label="Main menu" className="sm:hidden print:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-[#2a2f37] bg-[#15181d]/95 backdrop-blur px-1 pb-3 pt-1.5">
           {modules.map((m) => {
             const isActive = m.key === activeModule.key;
             const Icon = m.icon;
@@ -287,6 +294,7 @@ export function StaffShell({
               <Link
                 key={m.key}
                 href={m.items[0].href}
+                aria-current={isActive ? "true" : undefined}
                 className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1"
                 style={{ color: isActive ? "#ffffff" : "#9aa1ad" }}
               >
@@ -307,8 +315,9 @@ export function StaffShell({
       </div>
 
       {/* Mobile module sheet */}
-      {sheetOpen && (
+      <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
         <ModuleSheet
+          container={shell}
           modules={modules}
           activeModuleKey={activeModule.key}
           activeItemKey={activeItem.key}
@@ -322,7 +331,7 @@ export function StaffShell({
           userEmail={userEmail}
           onClose={() => setSheetOpen(false)}
         />
-      )}
+      </Dialog.Root>
       <CommandPalette allowedNavKeys={allowedNavKeys} />
       <WhatsNewPopup garageSince={garageSince} />
       <NavProgressOverlay />
@@ -345,11 +354,12 @@ function PaneWrapper({
   return (
     <>
       {/* Pinned pane (desktop only) */}
-      <aside className="hidden lg:flex print:hidden w-[220px] shrink-0 flex-col border-r border-[#2a2f37] bg-[#15181d]">
+      <aside aria-label="Branch and pages" className="hidden lg:flex print:hidden w-[220px] shrink-0 flex-col border-r border-[#2a2f37] bg-[#15181d]">
         {children}
       </aside>
       {/* Drawer pane (sm-md only) */}
       <aside
+        aria-label="Branch and pages"
         className={
           "lg:hidden print:hidden fixed top-0 bottom-0 left-[64px] z-20 w-[240px] flex-col border-r border-[#2a2f37] bg-[#15181d] shadow-2xl transition-transform " +
           (drawerOpen ? "translate-x-0 flex" : "-translate-x-full hidden")
@@ -410,7 +420,7 @@ function ContextPane({
         />
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-2">
+      <nav aria-label={`${module.label} pages`} className="flex-1 overflow-y-auto p-2">
         {module.items.map((s) => {
           const isActive = s.key === activeItemKey;
           const Icon = s.icon;
@@ -418,6 +428,7 @@ function ContextPane({
             <Link
               key={s.key}
               href={s.href}
+              aria-current={isActive ? "page" : undefined}
               className={
                 "flex items-center gap-2.5 rounded px-2.5 py-2 text-sm transition-colors " +
                 (isActive
@@ -501,6 +512,7 @@ function OrgChip({
 
 
 function ModuleSheet({
+  container,
   modules,
   activeModuleKey,
   activeItemKey,
@@ -514,6 +526,8 @@ function ModuleSheet({
   userEmail,
   onClose,
 }: {
+  /** The shell, so the sheet keeps the staff fonts. */
+  container: React.RefObject<HTMLDivElement | null>;
   modules: NavModule[];
   activeModuleKey: string;
   activeItemKey: string;
@@ -528,19 +542,23 @@ function ModuleSheet({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 sm:hidden">
-      <button
-        aria-label="Close"
-        onClick={onClose}
-        className="absolute inset-0 bg-black/45 cursor-default"
-      />
-      <div className="absolute inset-x-0 bottom-0 max-h-[82%] overflow-y-auto rounded-t-2xl border-t border-[#2a2f37] bg-[#15181d] px-4 pt-2 pb-24">
+    <Dialog.Portal container={container}>
+      <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 print:hidden" />
+      <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 max-h-[82%] overflow-y-auto rounded-t-2xl border-t border-[#2a2f37] bg-[#15181d] px-4 pt-2 pb-24 outline-none print:hidden">
         <div className="mx-auto my-1.5 h-1 w-9 rounded bg-[#3a4049]" />
-        <div className="mb-2 mt-2 flex items-baseline justify-between">
-          <div className="text-[16px] font-bold text-[#e6e8eb]">Jump to…</div>
-          <div className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
-            {orgName} · {role.toUpperCase()}
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <Dialog.Title className="text-[16px] font-bold text-[#e6e8eb]">Jump to…</Dialog.Title>
+            <div className="truncate text-xs uppercase tracking-[0.04em] text-ws-text-3">
+              {orgName} · {role.toUpperCase()}
+            </div>
           </div>
+          <Dialog.Close
+            aria-label="Close menu"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[#9aa1ad]"
+          >
+            <X className="h-5 w-5" />
+          </Dialog.Close>
         </div>
 
         {/* Branch switcher — the desktop context pane has one; mobile gets it
@@ -553,6 +571,7 @@ function ModuleSheet({
             <LocationSwitcher locations={locations} currentId={currentLocationId} dark={true} />
           </div>
         )}
+        <nav aria-label="All pages">
         {modules.map((m) => {
           const Icon = m.icon;
           return (
@@ -562,9 +581,9 @@ function ModuleSheet({
                   className="h-[14px] w-[14px]"
                   style={{ color: m.key === activeModuleKey ? brandColor : "#9aa1ad" }}
                 />
-                <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
+                <h3 className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
                   {m.label}
-                </span>
+                </h3>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {m.items.map((s) => {
@@ -575,6 +594,7 @@ function ModuleSheet({
                       key={s.key}
                       href={s.href}
                       onClick={onClose}
+                      aria-current={isActive ? "page" : undefined}
                       className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm"
                       style={
                         isActive
@@ -592,6 +612,7 @@ function ModuleSheet({
             </div>
           );
         })}
+        </nav>
 
         <div className="mt-5 border-t border-[#2a2f37] pt-4">
           <div className="mb-3">
@@ -602,7 +623,7 @@ function ModuleSheet({
           </div>
           <SignOutButton dark={true} />
         </div>
-      </div>
-    </div>
+      </Dialog.Popup>
+    </Dialog.Portal>
   );
 }

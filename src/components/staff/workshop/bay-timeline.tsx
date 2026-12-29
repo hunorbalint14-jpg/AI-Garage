@@ -546,21 +546,23 @@ export function BayTimeline({
         )}
       </div>
 
-      {/* Undo snackbar */}
-      {snack && (
-        <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-[#3a4049] bg-[#1c2026] px-3.5 py-2 shadow-xl">
-          <span className="whitespace-nowrap text-xs text-[#e6e8eb]">{snack.text}</span>
-          {snack.undo && (
-            <button
-              type="button"
-              onClick={() => undoMove(snack.undo!)}
-              className="text-xs font-semibold uppercase tracking-[0.04em] text-[#ffb020] hover:underline"
-            >
-              Undo
-            </button>
-          )}
-        </div>
-      )}
+      {/* Undo snackbar. The status box stays on the page: screen readers only announce changes inside one. */}
+      <div role="status">
+        {snack && (
+          <div className="absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[4px] border border-[#3a4049] bg-[#1c2026] px-3.5 py-2 shadow-xl">
+            <span className="whitespace-nowrap text-xs text-[#e6e8eb]">{snack.text}</span>
+            {snack.undo && (
+              <button
+                type="button"
+                onClick={() => undoMove(snack.undo!)}
+                className="text-xs font-semibold uppercase tracking-[0.04em] text-[#ffb020] hover:underline"
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
