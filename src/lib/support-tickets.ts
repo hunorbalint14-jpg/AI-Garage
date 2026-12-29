@@ -90,13 +90,14 @@ export async function listOrgTickets(
   if (opts.status) query = query.eq("status", opts.status);
   if (opts.type) query = query.eq("type", opts.type);
   const from = (opts.page - 1) * opts.pageSize;
-  const { data, count } = await query
+  const { data, count, error } = await query
     .order("last_activity_at", { ascending: false })
     .range(from, from + opts.pageSize - 1);
+  if (error) throw new Error(`Couldn't load tickets: ${error.message}`);
   return { rows: (data ?? []) as SupportTicket[], totalCount: count ?? 0 };
 }
 
-// Widget header "TICKETS · N": live (non-settled) tickets for the org.
+// Widget header "Tickets · N": live (non-settled) tickets for the org.
 export async function countLiveOrgTickets(organizationId: string): Promise<number> {
   const admin = createAdminClient();
   const { count } = await admin
