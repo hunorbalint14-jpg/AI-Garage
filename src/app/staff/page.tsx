@@ -17,17 +17,18 @@ import { visitSlot } from "./bookings/booking-display";
 import { loadSetupChecklist, type SetupChecklist } from "@/lib/setup-checklist";
 import { SetupChecklistCard } from "@/components/staff/dashboard/setup-checklist";
 import {
-  EMPTY_STATS_V2,
   anyWidgetVisible,
   buildPriorityItems,
   classifyAttention,
   dashboardWidgets,
   fmtGBP,
+  mostUrgentFirst,
   overdueCarsLabel,
   type BookingSlot,
   type DashboardStatsV2,
 } from "@/lib/dashboard";
-import { ukInstant, ukDateTime } from "@/lib/business-hours";
+import { ukInstant, ukDateTime, weekdayOfLocalDate } from "@/lib/business-hours";
+import { addDays } from "@/lib/slots";
 
 export const metadata = { title: "Dashboard" };
 
@@ -64,16 +65,9 @@ async function DashboardContent() {
   const widgets = dashboardWidgets(ctx.orgRole, can);
 
   const now = new Date();
-  const localDateStr = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const todayStr = ukDateTime(now).slice(0, 10);
 
-  const dayOfWeek = now.getDay();
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-  monday.setHours(0, 0, 0, 0);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  const monday = addDays(todayStr, -((weekdayOfLocalDate(todayStr) + 6) % 7));
 
   const in60 = new Date(now);
   in60.setDate(in60.getDate() + 60);
@@ -90,8 +84,8 @@ async function DashboardContent() {
     p_now: now.toISOString(),
     p_today_start: ukInstant(`${todayStr}T00:00`).toISOString(),
     p_today_end: ukInstant(`${todayStr}T23:59:59`).toISOString(),
-    p_week_start: monday.toISOString().split("T")[0],
-    p_week_end: sunday.toISOString().split("T")[0],
+    p_week_start: ukInstant(`${monday}T00:00`).toISOString(),
+    p_week_end: ukInstant(`${addDays(monday, 6)}T23:59:59`).toISOString(),
     p_due_cutoff: in60.toISOString().split("T")[0],
     p_quote_cutoff: in3Days.toISOString(),
     p_month_start: monthStart,
@@ -101,27 +95,31 @@ async function DashboardContent() {
     p_include_finance: widgets.revenue,
     p_include_owner: widgets.ownerRow,
   });
-  const stats = (statsRes.data ?? EMPTY_STATS_V2) as DashboardStatsV2;
+  // Zeros here would look like an empty garage, so show the error page instead.
+  if (statsRes.error) throw new Error(`dashboard_stats_v2: ${statsRes.error.message}`);
+  const stats = statsRes.data as DashboardStatsV2;
 
   let deferredOpen = 0;
   if (widgets.revenue) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("deferred_work")
       .select("price")
       .eq("location_id", ctx.location.id)
       .eq("status", "open");
+    if (error) throw new Error(`deferred_work: ${error.message}`);
     deferredOpen = (data ?? []).reduce((sum, r) => sum + Number(r.price ?? 0), 0);
   }
 
   // The stats RPC adds up invoice totals, so take off what's already been paid
   // towards them (deposits, part-payments). Reports shows the same balance.
   if (stats.invoices_open.sent_count + stats.invoices_open.draft_count > 0) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("invoices")
       .select("status, amount_paid")
       .eq("location_id", ctx.location.id)
       .in("status", ["draft", "sent"])
       .gt("amount_paid", 0);
+    if (error) throw new Error(`invoices: ${error.message}`);
     for (const i of data ?? []) {
       stats.invoices_open[i.status === "draft" ? "draft_total" : "sent_total"] -= Number(i.amount_paid);
     }
@@ -131,16 +129,19 @@ async function DashboardContent() {
   const visits: Record<string, ReturnType<typeof visitSlot>> = {};
   const dayIds = [...stats.today_bookings, ...(stats.my_day?.bookings ?? [])].map((b) => b.id);
   if (dayIds.length > 0) {
-    const { data: visitRows } = await admin
+    const { data: visitRows, error } = await admin
       .from("bookings")
       .select("id, visit_postcode, visit_address, visit_travel_minutes")
       .in("id", dayIds)
       .not("visit_postcode", "is", null);
+    if (error) throw new Error(`bookings: ${error.message}`);
     for (const v of visitRows ?? []) visits[v.id] = visitSlot(v);
   }
 
   const vehicleBookings = await fetchVehicleBookings(admin, stats.attention_vehicles.map((v) => v.id));
-  const attentionVehicles = stats.attention_vehicles.map((v) => ({ ...v, booked: bookedWork(vehicleBookings.get(v.id)) }));
+  const attentionVehicles = mostUrgentFirst(
+    stats.attention_vehicles.map((v) => ({ ...v, booked: bookedWork(vehicleBookings.get(v.id)) })),
+  );
   const openInvoicesValue = Number(stats.invoices_open.draft_total) + Number(stats.invoices_open.sent_total);
   const activeJobs = stats.active_jobs;
   const todaySchedule: BookingSlot[] = stats.today_bookings.map((b) => ({
@@ -163,14 +164,12 @@ async function DashboardContent() {
   const weekRevenue = Object.values(revByDay).reduce((a, b) => a + Number(b), 0);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    const dateStr = localDateStr(d);
+    const dateStr = addDays(monday, i);
     return {
       label: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i],
       revenue: Number(revByDay[dateStr] ?? 0),
       isToday: dateStr === todayStr,
-      isFuture: d > now,
+      isFuture: dateStr > todayStr,
     };
   });
 

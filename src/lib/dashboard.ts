@@ -63,8 +63,7 @@ export type DashboardStats = {
 };
 
 // dashboard_stats_v2 additions. The gated sections (wip / finance /
-// week_worked / my_day) come back null when the call excludes them — or when
-// the whole RPC errors and the page falls back to EMPTY_STATS; render code
+// week_worked / my_day) come back null when the call excludes them; render code
 // must treat null as "absent", never crash.
 export type DashboardStatsV2 = DashboardStats & {
   quotes_pending: { count: number; total: number };
@@ -101,36 +100,6 @@ export type DashboardStatsV2 = DashboardStats & {
       registration: string | null;
     } | null;
   } | null;
-};
-
-export const EMPTY_STATS: DashboardStats = {
-  total_customers: 0,
-  total_vehicles: 0,
-  reminders_month: 0,
-  active_jobs: 0,
-  uninvoiced_jobs: 0,
-  invoices_open: { draft_count: 0, draft_total: 0, sent_count: 0, sent_total: 0 },
-  expiring_quotes: { count: 0, total: 0 },
-  attention_vehicles: [],
-  today_bookings: [],
-  bays: [],
-  business_hours: null,
-  week_revenue_by_day: {},
-  customers_added_per_week: [],
-  vehicles_added_per_week: [],
-  reminders_per_day: [],
-};
-
-export const EMPTY_STATS_V2: DashboardStatsV2 = {
-  ...EMPTY_STATS,
-  quotes_pending: { count: 0, total: 0 },
-  courtesy: { out_count: 0, overdue_count: 0 },
-  low_stock: 0,
-  no_show_today: 0,
-  wip: null,
-  finance: null,
-  week_worked: null,
-  my_day: null,
 };
 
 // ---------------------------------------------------------------------------
@@ -237,6 +206,19 @@ export function classifyAttention(
     );
   });
   return { overdue, urgent };
+}
+
+/** Soonest due (or longest overdue) first, whichever of MOT and service that is. Booked-in cars last. */
+export function mostUrgentFirst(vehicles: AttentionVehicle[], nowMs: number = Date.now()): AttentionVehicle[] {
+  const soonest = (v: AttentionVehicle) => {
+    const { mot, service } = daysToArrange(v, nowMs);
+    return Math.min(mot ?? Infinity, service ?? Infinity);
+  };
+  // Not a subtraction: two booked-in cars would give Infinity - Infinity.
+  return vehicles
+    .map((v) => ({ v, days: soonest(v) }))
+    .sort((a, b) => (a.days === b.days ? 0 : a.days < b.days ? -1 : 1))
+    .map(({ v }) => v);
 }
 
 export const overdueCarsLabel = (n: number) =>

@@ -8,6 +8,7 @@ import {
   dueDays,
   dueLabel,
   fmtGBP,
+  mostUrgentFirst,
   type AttentionVehicle,
   type OrgRole,
 } from "./dashboard";
@@ -80,6 +81,19 @@ describe("classifyAttention", () => {
 
   it("returns empty groups for empty input", () => {
     expect(classifyAttention([], NOW)).toEqual({ overdue: [], urgent: [] });
+  });
+});
+
+describe("mostUrgentFirst", () => {
+  it("sorts by whichever of MOT and service is due first, booked-in cars last", () => {
+    const booked = { ...vehicle({ mot_expiry: "2026-06-01" }), booked: { mot: "2026-07-06T09:00:00Z", service: null } };
+    const alsoBooked = { ...booked };
+    const soonMot = vehicle({ mot_expiry: "2026-07-20" });
+    const overdueService = vehicle({ service_due: "2026-06-20" });
+    const overdueMot = vehicle({ mot_expiry: "2026-06-25", service_due: "2026-12-01" });
+    expect(mostUrgentFirst([booked, soonMot, alsoBooked, overdueMot, overdueService], NOW)).toEqual([
+      overdueService, overdueMot, soonMot, booked, alsoBooked,
+    ]);
   });
 });
 

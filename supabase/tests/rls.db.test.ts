@@ -556,6 +556,31 @@ describe("customer_totals and user_id_by_email", () => {
     }
   });
 
+  it("lists every car due on the dashboard, not only the first 20", async () => {
+    const now = new Date().toISOString();
+    const listed = async () => {
+      const { data, error } = await admin.rpc("dashboard_stats_v2", {
+        p_location_id: greenLocation, p_now: now, p_today_start: now, p_today_end: now, p_week_start: now, p_week_end: now,
+        p_due_cutoff: now, p_quote_cutoff: now, p_month_start: now, p_eight_weeks_ago: now,
+      });
+      expect(error).toBeNull();
+      return data.attention_vehicles.length;
+    };
+    const before = await listed();
+    const cars = await admin
+      .from("vehicles")
+      .insert(Array.from({ length: 25 }, (_, i) => ({
+        organization_id: greenOrg, location_id: greenLocation, customer_id: greenCustomerId, registration: `DUE${i}`, mot_expiry: "2026-01-01",
+      })))
+      .select("id");
+    if (cars.error) throw cars.error;
+    try {
+      expect(await listed()).toBe(before + 25);
+    } finally {
+      await admin.from("vehicles").delete().in("id", cars.data.map((c) => c.id));
+    }
+  });
+
   it("counts the part of a refunded invoice the garage keeps as revenue", async () => {
     const now = new Date();
     const inv = (n: number, status: string, paid_at: string) => ({
