@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSignatureReadUrl, type AuthItemSnapshot } from "@/lib/work-auth";
+import { garageLabel } from "@/lib/garage-identity";
 import { PrintButton } from "./print-button";
 
 export const metadata = { title: "Work authorisation" };
@@ -78,7 +79,7 @@ export default async function AuthorisationRecordPage({ params }: { params: Prom
       <div>
         <h1 className="text-2xl font-bold">Work authorisation record</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {ctx.organization.name} — {ctx.location.name}
+          {garageLabel({ orgName: ctx.organization.name, locationName: ctx.location.name })}
         </p>
       </div>
 

@@ -256,7 +256,7 @@ export default async function StaffLayout({
           bell. data-support-widget keeps the whole cluster out of the
           widget's screenshot capture. */}
       <div
-        className="fixed top-2 right-3 z-40 flex items-center gap-2 sm:top-3 sm:right-4"
+        className="fixed top-2 right-3 z-40 flex items-center gap-2 sm:top-3 sm:right-4 print:hidden"
         data-support-widget
       >
         {launcher}
@@ -278,13 +278,15 @@ export default async function StaffLayout({
         hiddenNavKeys={hiddenNavKeys}
         garageSince={ctx.organization.created_at}
       >
-        {ctx.platformAccess && (
-          <PlatformAccessBanner orgName={ctx.organization.name} adminUrl={platformAdminHomeUrl()} />
-        )}
-        {showMfaNudge && <MfaNudge userId={ctx.user.id} />}
-        {billingNudge && <TenantBillingNudge reason={billingNudge.reason} date={billingNudge.date} planName={billingNudge.planName} />}
-        {isPrelive(ctx.activeLocation) && <PreliveBanner locationName={ctx.activeLocation.name} />}
-        {demoActive && <DemoDataBanner canWipe={ctx.orgRole === "owner" || ctx.orgRole === "admin"} />}
+        <div className="contents print:hidden">
+          {ctx.platformAccess && (
+            <PlatformAccessBanner orgName={ctx.organization.name} adminUrl={platformAdminHomeUrl()} />
+          )}
+          {showMfaNudge && <MfaNudge userId={ctx.user.id} />}
+          {billingNudge && <TenantBillingNudge reason={billingNudge.reason} date={billingNudge.date} planName={billingNudge.planName} />}
+          {isPrelive(ctx.activeLocation) && <PreliveBanner locationName={ctx.activeLocation.name} />}
+          {demoActive && <DemoDataBanner canWipe={ctx.orgRole === "owner" || ctx.orgRole === "admin"} />}
+        </div>
         {children}
       </StaffShell>
     </StaffFonts>
