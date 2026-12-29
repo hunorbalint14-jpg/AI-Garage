@@ -9,7 +9,7 @@ import { onBrandColor } from "@/lib/brand-color";
 
 export function RegisterForm({
   garageName,
-  primaryColor = "#6366f1",
+  primaryColor = "#6265f1",
   locations,
 }: {
   garageName: string;

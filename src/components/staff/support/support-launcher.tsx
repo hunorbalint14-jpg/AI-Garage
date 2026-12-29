@@ -129,6 +129,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
         type="button"
         onClick={toggleOpen}
         aria-label="Support"
+        aria-expanded={open}
         className="relative grid h-10 w-10 place-items-center rounded-full border border-ws-border bg-ws-card text-ws-text hover:bg-ws-hover"
       >
         <LifeBuoy className="h-4 w-4" />

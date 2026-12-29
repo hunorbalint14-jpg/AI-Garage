@@ -111,7 +111,7 @@ function ChannelDot({ status }: { status: "sent" | "failed" | null }) {
 export function ReminderComposer({
   queue,
   history,
-  brandColor = "#6366f1",
+  brandColor = "#6265f1",
   canAutomate,
 }: {
   queue: QueueVehicle[];

@@ -9,7 +9,7 @@ type Mode = "magic-link" | "password";
 
 export function CustomerLoginForm({
   garageName,
-  primaryColor = "#6366f1",
+  primaryColor = "#6265f1",
   initialError = null,
 }: {
   garageName: string;

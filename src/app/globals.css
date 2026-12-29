@@ -189,6 +189,16 @@
     --color-ws-amber: #92400e;
     --color-ws-green: #166534;
     --color-ws-red: #b91c1c;
+    /* Dark text needs a light surface when background graphics are printed. */
+    --color-ws-page: #fff;
+    --color-ws-card: #fff;
+    --color-ws-hover: #f3f4f6;
+    --color-ws-amber-bg: #fef3c7;
+    --color-ws-amber-border: #fcd34d;
+    --color-ws-green-bg: #dcfce7;
+    --color-ws-green-border: #86efac;
+    --color-ws-red-bg: #fee2e2;
+    --color-ws-red-border: #fca5a5;
   }
 }
 

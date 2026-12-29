@@ -22,7 +22,7 @@ export default async function SelectBranchPage() {
       branches={ctx.accessibleLocations}
       currentId={ctx.activeLocation.id}
       orgName={ctx.organization.name}
-      brandColor={ctx.branding.primaryColor ?? "#6366f1"}
+      brandColor={ctx.branding.primaryColor ?? "#6265f1"}
       logoUrl={ctx.branding.logoUrl}
     />
   );

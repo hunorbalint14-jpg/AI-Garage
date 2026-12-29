@@ -121,8 +121,8 @@ export default async function StaffLayout({
   // Ticket-kind notifications belong to the support widget (badge + peek
   // toast); the bell excludes them so replies aren't double-badged.
   const launcherStaticProps = {
-    brandColor: ctx.branding.primaryColor ?? "#6366f1",
-    onBrand: onBrandColor(ctx.branding.primaryColor ?? "#6366f1"),
+    brandColor: ctx.branding.primaryColor ?? "#6265f1",
+    onBrand: onBrandColor(ctx.branding.primaryColor ?? "#6265f1"),
     firstName: fullName.split(/\s+/)[0] || "there",
     userEmail: ctx.user.email ?? null,
     role: ctx.orgRole ?? ctx.locationRole ?? "staff",
@@ -232,7 +232,7 @@ export default async function StaffLayout({
     ctx.orgRole === "owner" && !pathname.startsWith("/staff/settings/billing"),
   );
 
-  const brandColor = ctx.branding.primaryColor ?? "#6366f1";
+  const brandColor = ctx.branding.primaryColor ?? "#6265f1";
   const orgLogoUrl = ctx.branding.logoUrl;
 
   const orgInitials = ctx.organization.name

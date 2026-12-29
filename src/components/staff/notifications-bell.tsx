@@ -63,6 +63,7 @@ export function NotificationsBell({
         onClick={() => setOpen((v) => !v)}
         className="relative grid h-10 w-10 place-items-center rounded-full bg-ws-card border border-ws-border text-ws-text hover:bg-ws-hover"
         aria-label="Notifications"
+        aria-expanded={open}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (

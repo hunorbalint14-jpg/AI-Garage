@@ -3,6 +3,7 @@
 // "use server" file so non-action callers (webhook routes, cron) can use it.
 
 import { outstandingOf } from "@/lib/allocation";
+import { brandTextOnWhite, onBrandColor } from "@/lib/brand-color";
 
 export type InvoiceHtmlArgs = {
   invoiceNumber: string;
@@ -78,15 +79,8 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
     : "";
   const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-  const onBrand = (() => {
-    try {
-      const h = brandColor.replace("#", "");
-      const r = parseInt(h.slice(0, 2), 16);
-      const g = parseInt(h.slice(2, 4), 16);
-      const b = parseInt(h.slice(4, 6), 16);
-      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? "#0e1014" : "#ffffff";
-    } catch { return "#ffffff"; }
-  })();
+  const onBrand = onBrandColor(brandColor);
+  const brandText = brandTextOnWhite(brandColor);
 
   const rows = items.map((it, idx) => `
     <tr${idx % 2 === 1 ? ' style="background:#fafafa"' : ""}>
@@ -102,8 +96,8 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
   const contactLine = [garagePhone, garageEmail].filter(Boolean).join(" · ");
 
   const logoBlock = logoUrl
-    ? `<img src="${logoUrl}" alt="${garageName}" height="48" style="display:block;max-height:48px;width:auto;border:0;outline:none">`
-    : `<div style="font-size:22px;font-weight:700;color:#0f172a;letter-spacing:-0.01em">${garageName}</div>`;
+    ? `<div style="margin-bottom:12px"><img src="${logoUrl}" alt="${garageName}" height="48" style="display:block;max-height:48px;width:auto;border:0;outline:none"></div>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -114,7 +108,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
 <style>
   body { margin:0; padding:0; background:#f3f4f6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#111827; -webkit-font-smoothing:antialiased; }
   table { border-collapse:collapse; }
-  a { color:${brandColor}; text-decoration:none; }
+  a { color:${brandText}; text-decoration:none; }
   @media only screen and (max-width: 600px) {
     .container { padding:16px !important; }
     .card { border-radius:0 !important; }
@@ -140,7 +134,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td valign="top" style="padding:0">
-            <div style="margin-bottom:12px">${logoBlock}</div>
+            ${logoBlock}
             <div class="hero-name" style="font-size:20px;font-weight:600;color:${onBrand};opacity:0.95">${garageName}</div>
             ${locationLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.85">${locationLine}</div>` : ""}
             ${contactLine ? `<div style="font-size:13px;margin-top:4px;color:${onBrand};opacity:0.8">${contactLine}</div>` : ""}
@@ -210,7 +204,7 @@ export function buildInvoiceHtml(args: InvoiceHtmlArgs): string {
               ${paidRow}
               <tr>
                 <td style="padding:14px 0 0;font-weight:700;font-size:16px;color:#0f172a">${due > 0 ? "Total due" : "Total paid"}</td>
-                <td align="right" style="padding:14px 0 0;font-weight:700;font-size:18px;color:${brandColor}">${fmt(partPaid ? due : total)}</td>
+                <td align="right" style="padding:14px 0 0;font-weight:700;font-size:18px;color:${brandText}">${fmt(partPaid ? due : total)}</td>
               </tr>
             </table>
           </td>

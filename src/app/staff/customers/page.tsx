@@ -306,7 +306,7 @@ export default async function CustomersPage({
         : (ctx.organization.name || "").toUpperCase()
       : (ctx.accessibleLocations.find((l) => l.id === branch)?.name ?? "").toUpperCase();
 
-  const brandColor = ctx.branding.primaryColor ?? "#6366f1";
+  const brandColor = ctx.branding.primaryColor ?? "#6265f1";
 
   return (
     <CustomersDeck
