@@ -5,18 +5,18 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { customerBelongsToUser } from "@/lib/customer-linking";
-import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
-import { tellGarage } from "@/lib/booking-messages";
+import { garageLocationInline } from "@/lib/garage-identity";
+import { tellCustomer, tellGarage } from "@/lib/booking-messages";
 import { stripe, platformFeePence, tenantOrigin } from "@/lib/stripe";
 import { effectiveFeePercent } from "@/lib/tenant-plans";
 import { bayCapacityAt, bookSlot, visitSlotFree } from "@/lib/bay-availability";
 import { readOnlineVisit } from "@/lib/visit-fee";
-import { checkoutLines, visitAddressLine, visitFeeNote } from "@/lib/visits";
+import { checkoutLines, visitAddressLine } from "@/lib/visits";
 import { checkLocationHoursAt } from "@/lib/location-hours-check";
 import { normalizeRegistration, validateRegistration } from "@/lib/registration";
 import { findOrAddBuyersCar } from "@/lib/vehicle-owner";
-import { buyerTermsNote, hasBuyerAgreed } from "@/lib/pre-purchase";
+import { hasBuyerAgreed } from "@/lib/pre-purchase";
 import {
   getCustomerPlanState,
   evaluateCoverage,
@@ -129,10 +129,10 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   const requestedBranchId = (formData.get("locationId") as string | null)?.trim() || null;
   const { data: branchData } = await admin
     .from("locations")
-    .select("id, name")
+    .select("id, name, address")
     .eq("organization_id", location.organization.id);
-  const branches = (branchData ?? []) as { id: string; name: string }[];
-  const branch = branches.find((b) => b.id === requestedBranchId) ?? null;
+  const branches = (branchData ?? []) as { id: string; name: string; address: string | null }[];
+  const branch = branches.find((b) => b.id === requestedBranchId) ?? branches.find((b) => b.id === location.id);
   const branchId = branch?.id ?? location.id;
   const branchName = branch?.name ?? location.name;
 
@@ -270,24 +270,17 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
       after(tellGarage(booking.id, "new"));
       return {
         error:
-          "Couldn't start the payment session. Your appointment is requested but not yet paid — please contact the garage.",
+          "Couldn't start the payment session. Your appointment is booked but not paid. Please contact the garage to pay.",
       };
     }
   }
 
   after(tellGarage(booking.id, "new"));
-  if (cust.email) {
-    await sendEmail({
-      to: cust.email,
-      organizationId: location.organization.id,
-      subject: `Booking request received — ${typeLabel} at ${orgName}`,
-      text: `Hi ${firstName},\n\nYour ${typeLabel} appointment request for ${dateStr} has been received by ${orgName}. They will confirm your booking shortly.${visit ? `\n\nWe'll come to the car at: ${visitAddressLine(visit)}\n${visitFeeNote(visit.visit_fee)}` : ""}${forBuyer ? `\n\n${buyerTermsNote(!!visit)}` : ""}\n\nThank you,\n${orgName}`,
-    });
-  }
+  after(tellCustomer(booking.id, "confirmed"));
   if (cust.phone) {
     await sendSms({
       to: cust.phone,
-      body: `Hi ${firstName}, your ${typeLabel} request for ${dateStr} at ${orgName} has been received. We'll confirm shortly.`,
+      body: `Hi ${firstName}, your ${typeLabel} ${visit ? "with" : "at"} ${garageLocationInline({ orgName, locationName: branchName, address: branch?.address, visit: visit && visitAddressLine(visit) })} on ${dateStr} is confirmed.`,
     });
   }
 

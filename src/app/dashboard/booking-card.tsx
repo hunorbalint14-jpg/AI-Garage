@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { cancelCustomerBooking, rescheduleCustomerBooking } from "./booking-actions";
+import { PhoneLink } from "@/components/phone-link";
 import { useConfirm } from "@/components/confirm-provider";
 import { visitAddressLine } from "@/lib/visits";
-import { ukInstant } from "@/lib/business-hours";
+import { addressOneLine } from "@/lib/garage-identity";
+import { slotLabel } from "@/lib/business-hours";
 import { onBrandColor } from "@/lib/brand-color";
 
 type Booking = {
@@ -39,6 +41,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
   const [mode, setMode] = useState<"idle" | "reschedule">("idle");
   // SlotPicker value — naive "YYYY-MM-DDTHH:mm", same shape the action expects.
   const [newDateTime, setNewDateTime] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState<{ refundDue?: string } | null>(null);
 
@@ -71,7 +74,11 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     startTransition(async () => {
       const result = await rescheduleCustomerBooking(booking.id, newDateTime).catch(dropped);
       if ("error" in result) setError(result.error);
-      else setMode("idle");
+      else {
+        setMode("idle");
+        setNewDateTime(null);
+        setMoved(true);
+      }
     });
   }
 
@@ -91,7 +98,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
     );
   }
 
-  const branchLine = [booking.location?.name, !booking.visit_postcode && booking.location?.address].filter(Boolean).join(", ");
+  const branchLine = [booking.location?.name, !booking.visit_postcode && addressOneLine(booking.location?.address)].filter(Boolean).join(", ");
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
@@ -131,13 +138,13 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <a
             href={`/book/${booking.id}/pay`}
-            className="rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition-opacity hover:opacity-90"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
             Complete payment →
           </a>
           <span className="text-xs text-gray-400">
-            Your slot is held until the payment completes.
+            We hold your time for 30 minutes after you book. Pay to confirm it.
           </span>
         </div>
       )}
@@ -153,26 +160,26 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
             theme="dark"
             primaryColor={orgColor}
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handleReschedule}
               disabled={pending || !newDateTime}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg min-h-11 px-3 text-sm font-semibold disabled:opacity-50"
               style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
             >
               {pending && <AigSpinner />}
               {newDateTime
-                ? `Confirm — ${ukInstant(newDateTime).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                ? `Confirm — ${slotLabel(newDateTime)}`
                 : "Pick a time"}
             </button>
             <button
               type="button"
               onClick={() => { setMode("idle"); setError(null); setNewDateTime(null); }}
               disabled={pending}
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 hover:bg-white/10"
+              className="rounded-lg border border-white/10 bg-white/5 min-h-11 px-3 text-sm font-medium text-gray-300 hover:bg-white/10"
             >
-              Cancel
+              Keep current time
             </button>
           </div>
         </div>
@@ -180,8 +187,8 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
 
       {!actionable && !unpaid && (
         <p className="mt-3 text-xs text-gray-400">
-          Work on this booking has started — {garagePhone ? `call us on ${garagePhone}` : "contact the garage"} if
-          you need to make changes.
+          Work on this booking has started. To change it,{" "}
+          {garagePhone ? <>call us on <PhoneLink phone={garagePhone} /></> : "contact the garage"}.
         </p>
       )}
 
@@ -190,16 +197,16 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
           {actionable && (
             <button
               type="button"
-              onClick={() => setMode("reschedule")}
+              onClick={() => { setMode("reschedule"); setMoved(false); }}
               disabled={pending}
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 hover:bg-white/10 transition-colors disabled:opacity-50"
+              className="rounded-lg border border-white/10 bg-white/5 min-h-11 px-3 text-sm font-medium text-gray-300 hover:bg-white/10 transition-colors disabled:opacity-50"
             >
               Change time
             </button>
           )}
           <a
             href={`/dashboard/ics/${booking.id}`}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 hover:bg-white/10 transition-colors"
+            className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 min-h-11 px-3 text-sm font-medium text-gray-300 hover:bg-white/10 transition-colors"
           >
             Add to calendar
           </a>
@@ -208,7 +215,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
               type="button"
               onClick={handleCancel}
               disabled={pending}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 min-h-11 px-3 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"
             >
               {pending && <AigSpinner />}
               Cancel booking
@@ -217,6 +224,11 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
         </div>
       )}
 
+      {moved && (
+        <p role="status" className="mt-2 text-sm text-green-400">
+          Your appointment is moved. We&apos;ve sent you the new time.
+        </p>
+      )}
       {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
     </div>
   );

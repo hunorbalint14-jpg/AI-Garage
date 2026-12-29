@@ -188,6 +188,12 @@ export function ukDateTime(at: Date): string {
   return `${date}T${minutesToLabel(instantMinuteOfDay(at.toISOString()))}`;
 }
 
+/** "Tue 5 Jan, 08:00" for a picked "YYYY-MM-DDTHH:mm". */
+export function slotLabel(dateTime: string): string {
+  const day = new Date(`${dateTime.slice(0, 10)}T12:00:00`);
+  return `${day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${dateTime.slice(11, 16)}`;
+}
+
 export type HoursCheck = {
   status: "open" | "closed_day" | "outside_hours";
   hours: DayHours | null;
