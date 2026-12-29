@@ -182,9 +182,10 @@ export async function listAdminTickets(opts: {
   if (opts.type) query = query.eq("type", opts.type);
   if (opts.organizationId) query = query.eq("organization_id", opts.organizationId);
   const from = (opts.page - 1) * opts.pageSize;
-  const { data, count } = await query
+  const { data, count, error } = await query
     .order("last_activity_at", { ascending: false })
     .range(from, from + opts.pageSize - 1);
+  if (error) throw new Error(`Tickets could not be read: ${error.message}`);
   return { rows: (data ?? []) as unknown as AdminTicketRow[], totalCount: count ?? 0 };
 }
 

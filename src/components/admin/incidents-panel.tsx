@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Dialog } from "@base-ui/react/dialog";
+import { XIcon } from "lucide-react";
+import { useConfirm } from "@/components/confirm-provider";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { PLATFORM_COMPONENTS } from "@/lib/platform/components";
 import type { Incident } from "@/lib/platform/incidents";
@@ -29,7 +32,10 @@ const TONE_BORDER: Record<string, string> = {
   info: "border-l-[#7aa2ff]",
 };
 
-export function IncidentsPanel({ incidents }: { incidents: Incident[] }) {
+const fmtWhen = (d: string) =>
+  new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export function IncidentsPanel({ incidents, resolved }: { incidents: Incident[]; resolved: Incident[] }) {
   const router = useRouter();
   const [declareOpen, setDeclareOpen] = useState(false);
   const refresh = () => router.refresh();
@@ -39,7 +45,7 @@ export function IncidentsPanel({ incidents }: { incidents: Incident[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Incidents</h2>
+        <h2 className="text-sm font-semibold">Active now</h2>
         <button
           type="button"
           onClick={() => setDeclareOpen(true)}
@@ -53,9 +59,7 @@ export function IncidentsPanel({ incidents }: { incidents: Incident[] }) {
       {!top ? (
         <div className="flex items-center gap-3 rounded-xl border border-[#2a5a3a] bg-gradient-to-r from-[#13301f] to-[#15181d] px-4 py-3 text-sm">
           <span className="h-2 w-2 rounded-full bg-[#5fdd9d]" />
-          <span>
-            <b>All systems operational.</b> No active incidents.
-          </span>
+          <span>No active incidents.</span>
         </div>
       ) : (
         <div
@@ -79,12 +83,51 @@ export function IncidentsPanel({ incidents }: { incidents: Incident[] }) {
         <IncidentCard key={inc.id} inc={inc} onChange={refresh} />
       ))}
 
+      {resolved.length > 0 && (
+        <section className="mt-3">
+          <h2 className="mb-2 text-sm font-semibold">Resolved</h2>
+          <div className="rounded-xl border border-[#23272f] bg-[#15181d]">
+            {resolved.map((inc) => (
+              <details key={inc.id} className="border-t border-[#23272f] px-4 first:border-t-0">
+                <summary className="cursor-pointer py-3 text-sm">
+                  <span className="font-medium">{inc.title}</span>{" "}
+                  <span className="text-xs text-[#9aa1ad]">
+                    {inc.severity}, {fmtWhen(inc.started_at)} to {fmtWhen(inc.resolved_at!)}
+                  </span>
+                </summary>
+                <Timeline updates={inc.updates} />
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
       {declareOpen && <DeclareModal onClose={() => setDeclareOpen(false)} onDone={refresh} />}
     </div>
   );
 }
 
+function Timeline({ updates }: { updates: Incident["updates"] }) {
+  return (
+    <div className="flex flex-col">
+      {updates.map((u) => (
+        <div key={u.id} className="grid grid-cols-[96px_1fr] gap-3 border-t border-[#23272f] py-2 first:border-t-0">
+          <div>
+            <div className="text-xs font-semibold text-[#c7ccd4]">{u.status}</div>
+            <div className="text-[11px] text-[#8b93a1]">
+              {fmtWhen(u.created_at)}
+              <span className={`block ${u.public ? "text-[#7aa2ff]" : ""}`}>{u.public ? "Public" : "Only admins"}</span>
+            </div>
+          </div>
+          <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }) {
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<string>(inc.status);
   const [body, setBody] = useState("");
@@ -105,9 +148,44 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
     });
   }
 
+  async function togglePublished() {
+    const ok = await confirm(
+      inc.published
+        ? {
+            title: `Take "${inc.title}" off the status page?`,
+            description: "Garages will no longer see it or its public updates.",
+            confirmLabel: "Take it off",
+            destructive: true,
+          }
+        : {
+            title: `Show "${inc.title}" on the status page?`,
+            description: "Everyone can see the status page. The title and the updates marked public will show.",
+            confirmLabel: "Show it",
+          },
+    );
+    if (ok) run(() => setIncidentPublished(inc.id, !inc.published));
+  }
+
+  async function resolve() {
+    const ok = await confirm({
+      title: `Resolve "${inc.title}"?`,
+      description: inc.published
+        ? 'This closes it and posts "Resolved." on the public status page. To say more, write an update with the status Resolved instead.'
+        : "This closes it and moves it to the resolved list.",
+      confirmLabel: "Resolve",
+    });
+    if (!ok) return;
+    const fd = new FormData();
+    fd.set("incidentId", inc.id);
+    fd.set("status", "Resolved");
+    fd.set("body", "Resolved.");
+    if (inc.published) fd.set("public", "on");
+    run(() => addIncidentUpdate(fd));
+  }
+
   function submitUpdate() {
     if (!body.trim()) {
-      setErr("Update text is required.");
+      setErr("Write the update first.");
       return;
     }
     const fd = new FormData();
@@ -130,13 +208,13 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${TONE_BADGE[tone]}`}>{inc.severity}</span>
         <span className="font-semibold">{inc.title}</span>
-        {inc.auto_declared && <span className="text-[11px] text-[#9aa1ad]">auto</span>}
-        {inc.published && <span className="font-mono text-[11px] text-[#7aa2ff]">published</span>}
+        {inc.auto_declared && <span className="text-[11px] text-[#9aa1ad]">Declared automatically</span>}
+        {inc.published && <span className="text-xs text-[#7aa2ff]">On the status page</span>}
         <span className="ml-auto font-mono text-[11px] text-[#8b93a1]">{inc.ref}</span>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-[#9aa1ad]">
         <span className={`rounded border px-1.5 py-0.5 text-[11px] ${TONE_BADGE[inc.status === "Monitoring" ? "warn" : tone]}`}>{inc.status}</span>
-        <span>started {new Date(inc.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+        <span>Started {fmtWhen(inc.started_at)}</span>
         {inc.components.map((c) => (
           <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-[11px] text-[#c7ccd4]">
             {c}
@@ -149,10 +227,10 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => setIncidentPublished(inc.id, !inc.published))}
-          className={`rounded border px-2.5 py-1 text-xs ${inc.published ? "border-[#2a5a3a] bg-[#13301f] text-[#5fdd9d]" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
+          onClick={togglePublished}
+          className="rounded border border-[#2a2f37] px-2.5 py-1 text-xs text-[#9aa1ad] hover:text-white"
         >
-          {inc.published ? "Published to /status" : "Publish to /status"}
+          {inc.published ? "Take off the status page" : "Show on the status page"}
         </button>
         {!inc.acked_at && (
           <button
@@ -161,21 +239,14 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
             onClick={() => run(() => ackIncident(inc.id))}
             className="rounded border border-[#2a2f37] px-2.5 py-1 text-xs text-[#9aa1ad] hover:text-white"
           >
-            Acknowledge
+            I&apos;m on it
           </button>
         )}
-        {inc.acked_at && <span className="text-[11px] text-[#5fdd9d]">acked</span>}
+        {inc.acked_at && <span className="text-[11px] text-[#5fdd9d]">Someone is on it</span>}
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            const fd = new FormData();
-            fd.set("incidentId", inc.id);
-            fd.set("status", "Resolved");
-            fd.set("body", "Resolved.");
-            if (inc.published) fd.set("public", "on");
-            run(() => addIncidentUpdate(fd));
-          }}
+          onClick={resolve}
           className="ml-auto rounded border border-[#2a5a3a] bg-[#13301f] px-2.5 py-1 text-xs font-semibold text-[#5fdd9d] hover:bg-[#163a26]"
         >
           Resolve
@@ -183,20 +254,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
       </div>
 
       {/* Timeline */}
-      <div className="flex flex-col">
-        {inc.updates.map((u) => (
-          <div key={u.id} className="grid grid-cols-[92px_1fr] gap-3 border-t border-[#23272f] py-2 first:border-t-0">
-            <div>
-              <div className="text-[11px] font-semibold text-[#c7ccd4]">{u.status}</div>
-              <div className="font-mono text-[11px] text-[#8b93a1]">
-                {new Date(u.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-                {u.public && <span className="ml-1 text-[#7aa2ff]">·public</span>}
-              </div>
-            </div>
-            <div className="text-[12.5px] leading-relaxed text-[#c7ccd4]">{u.body}</div>
-          </div>
-        ))}
-      </div>
+      <Timeline updates={inc.updates} />
 
       {/* Composer */}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#23272f] pt-3">
@@ -212,19 +270,17 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
             </option>
           ))}
         </select>
-        <input
+        <textarea
+          rows={2}
           aria-label="Update"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Post an update…"
-          className="min-w-[200px] flex-1 rounded border border-[#2a2f37] bg-[#171b21] px-3 py-1.5 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
+          placeholder="Write an update…"
+          className="min-w-[200px] flex-1 max-sm:basis-full rounded border border-[#2a2f37] bg-[#171b21] px-3 py-1.5 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
         />
-        <label
-          className="flex items-center gap-1.5 text-xs text-[#9aa1ad]"
-          title={inc.published ? "Shown on /status" : "Posting a public update also publishes this incident to /status"}
-        >
+        <label className="flex items-center gap-1.5 text-xs text-[#9aa1ad]">
           <input type="checkbox" checked={isPublic} onChange={(e) => setPublicOverride(e.target.checked)} />
-          {isPublic && !inc.published ? "public · publishes to /status" : "public"}
+          {isPublic && !inc.published ? "Public (puts it on the status page)" : "Public"}
         </label>
         <button
           type="button"
@@ -233,7 +289,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
           className="inline-flex items-center gap-2 rounded border border-[#2a2f37] bg-[#171b21] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1b2027] disabled:opacity-60"
         >
           {pending && <AigSpinner />}
-          Add
+          Post update
         </button>
       </div>
       {err && <p role="alert" className="mt-2 text-xs text-red-400">{err}</p>}
@@ -269,102 +325,103 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
   }
 
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
-      <form
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-        className="flex max-h-[90vh] w-[540px] max-w-[96vw] flex-col gap-4 overflow-y-auto rounded-2xl border border-[#2a2f37] bg-[#15181d] p-6"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold">Declare incident</h3>
-          <button type="button" onClick={onClose} className="text-[#9aa1ad] hover:text-white" aria-label="Close">
-            ✕
-          </button>
-        </div>
+    <Dialog.Root open disablePointerDismissal onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/70" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[540px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-[#2a2f37] bg-[#15181d] p-6 text-[#e6e8eb] outline-none">
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <Dialog.Title className="text-base font-semibold">Declare incident</Dialog.Title>
+              <Dialog.Close aria-label="Close" className="-m-2 p-2 text-[#9aa1ad] hover:text-white">
+                <XIcon aria-hidden className="size-5" />
+              </Dialog.Close>
+            </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-[#8b93a1]">Title</span>
-          <input
-            name="title"
-            required
-            placeholder="Short summary"
-            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
-          />
-        </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#9aa1ad]">Title</span>
+              <input
+                name="title"
+                required
+                placeholder="Short summary"
+                className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
+              />
+            </label>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-[#8b93a1]">Severity</span>
-          <div className="flex gap-2">
-            {SEVERITIES.map((s) => {
-              const on = severity === s;
-              const tone = sevTone(s);
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setSeverity(s)}
-                  className={`flex-1 rounded-lg border px-2 py-2 text-xs font-semibold ${on ? TONE_BADGE[tone] : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
-                >
-                  {s}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#9aa1ad]">How bad is it? SEV-1 is the worst</span>
+              <div className="flex gap-2">
+                {SEVERITIES.map((s) => {
+                  const on = severity === s;
+                  const tone = sevTone(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSeverity(s)}
+                      className={`flex-1 rounded-lg border px-2 py-2 pointer-coarse:py-3 text-xs font-semibold ${on ? TONE_BADGE[tone] : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-[#8b93a1]">Affected components</span>
-          <div className="flex flex-wrap gap-2">
-            {PLATFORM_COMPONENTS.map((c) => {
-              const on = components.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggleComp(c)}
-                  className={`rounded-md border px-2.5 py-1 text-[11.5px] ${on ? "border-[#2c3c63] bg-[#1c2740] text-[#7aa2ff]" : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#9aa1ad]">What is affected</span>
+              <div className="flex flex-wrap gap-2">
+                {PLATFORM_COMPONENTS.map((c) => {
+                  const on = components.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleComp(c)}
+                      className={`rounded-md border px-2.5 py-1.5 pointer-coarse:py-2.5 text-xs ${on ? "border-[#2c3c63] bg-[#1c2740] text-[#7aa2ff]" : "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad] hover:text-white"}`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-[#8b93a1]">Initial update</span>
-          <textarea
-            name="body"
-            required
-            rows={3}
-            placeholder="What's happening + what's the impact?"
-            className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
-          />
-        </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#9aa1ad]">First update</span>
+              <textarea
+                name="body"
+                required
+                rows={3}
+                placeholder="What is happening, and who does it affect?"
+                className="rounded-lg border border-[#2a2f37] bg-[#171b21] px-3 py-2 text-sm text-white placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none"
+              />
+            </label>
 
-        <label className="flex items-center gap-2 text-sm text-[#c7ccd4]">
-          <input type="checkbox" name="published" />
-          Publish to the public status page now
-        </label>
+            <label className="flex items-center gap-2 text-sm text-[#c7ccd4]">
+              <input type="checkbox" name="published" />
+              Show on the public status page now
+            </label>
 
-        {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
+            {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
 
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-[#2a2f37] px-3 py-2 text-sm text-[#9aa1ad] hover:text-white">
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#5a2424] bg-[#3a1a1a] px-4 py-2 text-sm font-semibold text-[#ff7b7b] hover:bg-[#4a2020] disabled:opacity-60"
-          >
-            {pending && <AigSpinner />}
-            Declare
-          </button>
-        </div>
-      </form>
-    </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={onClose} className="rounded-lg border border-[#2a2f37] px-3 py-2 text-sm text-[#9aa1ad] hover:text-white">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={pending}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#5a2424] bg-[#3a1a1a] px-4 py-2 text-sm font-semibold text-[#ff7b7b] hover:bg-[#4a2020] disabled:opacity-60"
+              >
+                {pending && <AigSpinner />}
+                Declare
+              </button>
+            </div>
+          </form>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

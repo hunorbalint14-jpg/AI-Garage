@@ -120,8 +120,13 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
               </code>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(issued.url);
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(issued.url);
+                  } catch {
+                    setError("The browser didn't allow copying. Select the link and copy it by hand.");
+                    return;
+                  }
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}

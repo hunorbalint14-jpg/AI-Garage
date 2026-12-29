@@ -41,8 +41,7 @@ export async function fetchOrgOverview(): Promise<OrgOverviewRow[]> {
     .select("*")
     .order("name", { ascending: true });
   if (error) {
-    console.error("[platform-stats] overview query failed", error.message);
-    return [];
+    throw new Error(`Garages could not be read: ${error.message}`);
   }
   return (data ?? []) as OrgOverviewRow[];
 }

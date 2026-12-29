@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BETA_SURFACES, daysLive } from "@/lib/beta-registry";
 
@@ -67,15 +68,19 @@ async function surfaceStats(): Promise<SurfaceStats[]> {
 
   return Promise.all(
     BETA_SURFACES.map(async (s) => {
-      const [auditRes, aiRes] = await Promise.all([
+      const [audit, ai] = await Promise.all([
         s.auditActions.length
-          ? admin.from("audit_log").select("organization_id, created_at").in("action", s.auditActions).limit(50_000)
-          : Promise.resolve({ data: [] }),
+          ? allRows<UsageRow>((from, to) =>
+              admin.from("audit_log").select("organization_id, created_at").in("action", s.auditActions).order("id").range(from, to),
+            )
+          : [],
         s.aiFeatures.length
-          ? admin.from("ai_usage_events").select("organization_id, created_at").in("feature", s.aiFeatures).limit(50_000)
-          : Promise.resolve({ data: [] }),
+          ? allRows<UsageRow>((from, to) =>
+              admin.from("ai_usage_events").select("organization_id, created_at").in("feature", s.aiFeatures).order("id").range(from, to),
+            )
+          : [],
       ]);
-      const rows = [...((auditRes.data ?? []) as UsageRow[]), ...((aiRes.data ?? []) as UsageRow[])];
+      const rows = [...audit, ...ai];
       return {
         key: s.key,
         label: s.label,

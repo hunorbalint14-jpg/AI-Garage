@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readSentrySnapshot } from "@/lib/platform/sentry";
 
@@ -44,9 +45,12 @@ export async function fetchTenantHealth(opts: {
     .select("organization_id, slug, org_name, host, status, p95_ms, uptime_24h, last_checked_at, location_count, branches", { count: "exact" });
 
   if (status !== "all") q = q.eq("status", status);
+  // The view calls a garage nobody has checked "operational".
+  if (status === "operational") q = q.not("last_checked_at", "is", null);
   if (search) q = q.or(`slug.ilike.%${search}%,org_name.ilike.%${search}%`);
 
-  const { data, count } = await q.range(offset, offset + limit - 1);
+  const { data, count, error } = await q.range(offset, offset + limit - 1);
+  if (error) throw new Error(`Garage health could not be read: ${error.message}`);
 
   const rows = (data ?? []).map((r) => ({
     organizationId: r.organization_id as string,
@@ -67,7 +71,8 @@ export async function fetchTenantHealth(opts: {
 export type StatusCounts = { total: number; operational: number; degraded: number; down: number };
 
 export type AdminStatusSummary = {
-  status: TenantStatus;
+  /** "unknown" when no garage has been checked. */
+  status: TenantStatus | "unknown";
   tenantsHealthy: number;
   tenantsTotal: number;
   activeIncidents: number;
@@ -78,25 +83,34 @@ export type AdminStatusSummary = {
 export async function fetchAdminStatusSummary(): Promise<AdminStatusSummary> {
   const admin = createAdminClient();
   const counts = await fetchStatusCounts();
-  const { count } = await admin
+  const { count, error } = await admin
     .from("incidents")
     .select("id", { count: "exact", head: true })
     .is("resolved_at", null);
+  if (error) throw new Error(`Incidents could not be counted: ${error.message}`);
   const activeIncidents = count ?? 0;
-  const status: TenantStatus =
-    counts.down > 0 ? "down" : counts.degraded > 0 || activeIncidents > 0 ? "degraded" : "operational";
+  const status =
+    counts.down > 0
+      ? "down"
+      : counts.degraded > 0 || activeIncidents > 0
+        ? "degraded"
+        : counts.operational === 0
+          ? "unknown"
+          : "operational";
   return { status, tenantsHealthy: counts.operational, tenantsTotal: counts.total, activeIncidents };
 }
 
 // All-tenant status breakdown (one light column over the whole roster).
 export async function fetchStatusCounts(): Promise<StatusCounts> {
   const admin = createAdminClient();
-  const { data } = await admin.from("platform_tenant_health").select("status");
+  const data = await allRows<{ status: TenantStatus | null; last_checked_at: string | null }>((from, to) =>
+    admin.from("platform_tenant_health").select("status, last_checked_at").order("organization_id").range(from, to),
+  );
   const counts: StatusCounts = { total: 0, operational: 0, degraded: 0, down: 0 };
-  for (const r of data ?? []) {
+  for (const r of data) {
     counts.total += 1;
-    const s = (r.status as TenantStatus) ?? "operational";
-    counts[s] += 1;
+    // A garage nobody has checked yet isn't known to work.
+    if (r.last_checked_at) counts[r.status ?? "operational"] += 1;
   }
   return counts;
 }
@@ -125,10 +139,11 @@ export async function fetchPlatformKpis(): Promise<PlatformKpis> {
   const ok = (roll ?? []).reduce((s, r) => s + Number(r.ok_samples), 0);
   const p95 = (roll ?? []).reduce((m, r) => Math.max(m, Number(r.p95_ms ?? 0)), 0);
 
-  const { count: activeIncidents } = await admin
+  const { count: activeIncidents, error } = await admin
     .from("incidents")
     .select("id", { count: "exact", head: true })
     .is("resolved_at", null);
+  if (error) throw new Error(`Incidents could not be counted: ${error.message}`);
 
   return {
     uptime: samples ? Math.round((10000 * ok) / samples) / 100 : null,

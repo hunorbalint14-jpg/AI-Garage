@@ -29,15 +29,22 @@ export type Incident = {
   updates: IncidentUpdate[];
 };
 
-export async function fetchActiveIncidents(): Promise<Incident[]> {
+const COLUMNS =
+  "id, ref, title, severity, status, components, published, acked_at, auto_declared, started_at, resolved_at, incident_updates(id, status, body, actor_email, public, created_at)";
+
+// Active incidents, and the last ten resolved ones.
+export async function fetchIncidents(): Promise<{ active: Incident[]; resolved: Incident[] }> {
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("incidents")
-    .select(
-      "id, ref, title, severity, status, components, published, acked_at, auto_declared, started_at, resolved_at, incident_updates(id, status, body, actor_email, public, created_at)",
-    )
-    .is("resolved_at", null)
-    .order("started_at", { ascending: false });
+  const [active, resolved] = await Promise.all([
+    admin.from("incidents").select(COLUMNS).is("resolved_at", null).order("started_at", { ascending: false }),
+    admin.from("incidents").select(COLUMNS).not("resolved_at", "is", null).order("resolved_at", { ascending: false }).limit(10),
+  ]);
+  const error = active.error ?? resolved.error;
+  if (error) throw new Error(`Incidents could not be read: ${error.message}`);
+  return { active: toIncidents(active.data), resolved: toIncidents(resolved.data) };
+}
+
+function toIncidents(data: unknown): Incident[] {
 
   const rows = (data ?? []) as unknown as (Omit<Incident, "updates"> & { incident_updates: IncidentUpdate[] })[];
   return rows.map(({ incident_updates, ...rest }) => ({

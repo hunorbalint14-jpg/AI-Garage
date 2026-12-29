@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AigSpinner } from "@/components/ui/aig-spinner";
+import { useConfirm } from "@/components/confirm-provider";
 import { updateOrgSlug } from "./actions";
 
 const ROOT = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "").split(":")[0];
@@ -21,6 +22,7 @@ export function OrgSlugEditor({
   branches: Branch[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [slug, setSlug] = useState(current);
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -28,6 +30,14 @@ export function OrgSlugEditor({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const next = slug.trim().toLowerCase();
+    const ok = await confirm({
+      title: `Change the address from ${current} to ${next}?`,
+      description: `Links with ${current} will go to ${next}. Nobody can use ${current} again, and this can't be undone.`,
+      confirmLabel: "Change address",
+      destructive: true,
+    });
+    if (!ok) return;
     setPending(true);
     setMsg(null);
     const fd = new FormData();
