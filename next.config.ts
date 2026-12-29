@@ -54,7 +54,6 @@ const CSP = [
 
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
@@ -81,7 +80,18 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // Garages show the booking form on their own websites (Settings, Booking).
+      // The sign-in cookie is SameSite=Lax, so nobody is signed in there.
+      { source: "/((?!book$).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      {
+        source: "/book",
+        headers: [
+          { key: "Content-Security-Policy", value: CSP.replace("frame-ancestors 'none'", "frame-ancestors *") },
+        ],
+      },
+    ];
   },
 
   // Tenant subdomains hit the dev server with a non-localhost Host header,
