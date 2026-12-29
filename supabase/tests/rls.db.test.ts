@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ensureDefaultTasksEverywhere } from "@/lib/automation-defaults";
 import { DUE_TASK_COLUMNS } from "@/lib/cron/schedule";
 import { bankInspectionFindings } from "@/lib/deferred-work";
 import { fetchPeriodMargin } from "@/lib/margin-data";
@@ -638,6 +639,21 @@ describe("customer_totals and user_id_by_email", () => {
     const { data, error } = await admin.from("scheduled_tasks").select(DUE_TASK_COLUMNS).limit(1);
     expect(error).toBeNull();
     for (const t of data as unknown as { location: { organization: object } }[]) expect(t.location.organization).toHaveProperty("tenant_plan");
+  });
+
+  it("sets up a new branch's automatic tasks, and keeps the ones a garage switched off", async () => {
+    const org = (await admin.from("organizations").select("id").eq("slug", "smith-motors").single()).data!.id;
+    const branch = await admin.from("locations").insert({ organization_id: org, slug: "tasks-test", name: "Tasks test" }).select("id").single();
+    const id = branch.data!.id;
+    try {
+      await admin.from("scheduled_tasks").insert({ location_id: id, task_type: "mot_reminders", enabled: false });
+      await ensureDefaultTasksEverywhere(admin);
+      const { data } = await admin.from("scheduled_tasks").select("task_type, enabled").eq("location_id", id);
+      expect(data).toHaveLength(9);
+      expect(data!.filter((t) => !t.enabled).map((t) => t.task_type)).toEqual(["mot_reminders"]);
+    } finally {
+      await admin.from("locations").delete().eq("id", id);
+    }
   });
 
   it("finds an account whatever case the email is typed in", async () => {

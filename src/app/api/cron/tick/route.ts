@@ -7,6 +7,7 @@ import { reconcileFinanceApplications } from "@/lib/finance/reconcile";
 import { recordCronRun } from "@/lib/platform/cron-runs";
 import { cronBaseUrl, dispatchCron, type DispatchResult } from "@/lib/cron/dispatch";
 import { taskRunsOnPlan, type OrgBilling } from "@/lib/tenant-plans";
+import { ensureDefaultTasksEverywhere } from "@/lib/automation-defaults";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,6 +16,7 @@ export const maxDuration = 60;
 // dispatches each to the appropriate cron route with location_id + task_type
 // filters, then advances next_run_at to the next occurrence. A task the garage's
 // plan doesn't include is only advanced, so it picks up again on an upgrade.
+// Also gives new branches their default tasks.
 
 type TaskRow = {
   id: string;
@@ -90,6 +92,12 @@ export async function GET(request: NextRequest) {
       : Promise.resolve({ ok: false, status: 0, error: "no public origin (set NEXT_PUBLIC_ROOT_DOMAIN or CRON_BASE_URL)" });
 
   const results = { ran: 0, failed: 0, passes: 0, errors: [] as string[] };
+  try {
+    await ensureDefaultTasksEverywhere(admin);
+  } catch (e) {
+    results.failed++;
+    results.errors.push(`default tasks: ${(e as Error).message}`);
+  }
   if (dueError) {
     results.failed++;
     results.errors.push(`due tasks: ${dueError.message}`);
