@@ -7,3 +7,10 @@ export function loginLinkError(code: string | string[] | undefined, nextStep: st
   if (typeof code !== "string" || !LINK_ERRORS.has(code)) return null;
   return `That link didn't work. It may have expired, already been used, or been replaced by a newer email. ${nextStep}`;
 }
+
+/** A failed password sign-in in plain words. Supabase says "Invalid login credentials". */
+export function passwordSignInError(error: { code?: string; message: string }): string {
+  return error.code === "invalid_credentials"
+    ? "That email and password don't match. Check both, or use Forgot password."
+    : error.message;
+}

@@ -7,6 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { createStaffTenantHandoff } from "@/lib/staff-tenant-handoff";
 import { handoffBindingCookie } from "@/lib/handoff-binding";
+import { passwordSignInError } from "@/lib/login-link-error";
 import { isEmailNotConfirmed, resendStaffConfirmation } from "@/lib/email-confirmation";
 
 const ROOT =
@@ -54,7 +55,7 @@ export async function signInStaff(
           : "Please confirm your email first, using the link we emailed you. Try again in a few minutes for a new one.",
       };
     }
-    return { error: error.message };
+    return { error: passwordSignInError(error) };
   }
 
   const {

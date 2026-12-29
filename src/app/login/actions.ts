@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { getCurrentTenant } from "@/lib/tenant-data";
+import { passwordSignInError } from "@/lib/login-link-error";
 import { isEmailNotConfirmed, resendCustomerConfirmation } from "@/lib/email-confirmation";
 import { sendSignInLink } from "@/lib/sign-in-link";
 
@@ -49,7 +50,7 @@ export async function signInCustomer(
           : "Please confirm your email first, using the link we emailed you. Try again in a few minutes for a new one.",
       };
     }
-    return { error: error.message };
+    return { error: passwordSignInError(error) };
   }
 
   const { data: { user } } = await supabase.auth.getUser();

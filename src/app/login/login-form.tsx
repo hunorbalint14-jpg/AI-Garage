@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
+import { authCardCls, authLinkCls } from "@/components/auth-styles";
 import { signInCustomer, sendCustomerMagicLink } from "./actions";
-import { onBrandColor } from "@/lib/brand-color";
 
 type Mode = "magic-link" | "password";
 
 export function CustomerLoginForm({
   garageName,
-  primaryColor = "#6265f1",
   initialError = null,
 }: {
-  garageName: string;
-  primaryColor?: string;
+  /** Unset on the AI Garage admin address, which has no customers. */
+  garageName?: string;
   initialError?: string | null;
 }) {
   const [mode, setMode] = useState<Mode>("magic-link");
@@ -42,22 +41,24 @@ export function CustomerLoginForm({
   }
 
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-md shadow-2xl">
-      <h1 className="text-2xl font-bold tracking-tight">Sign in to {garageName}</h1>
-      <p className="mt-1.5 text-sm text-gray-400">Use a one-time email link or your password.</p>
+    <div className={`${authCardCls} max-w-sm`}>
+      <h1 className="text-2xl font-bold tracking-tight">Sign in to {garageName ?? "AI Garage"}</h1>
+      <p className="mt-1.5 text-sm text-gray-300">Use a one-time email link or your password.</p>
 
-      <div className="mt-6 flex rounded-lg border border-white/10 p-0.5 text-sm">
+      <div role="group" aria-label="How to sign in" className="mt-6 flex rounded-lg border border-white/20 p-0.5 text-sm">
         {(["magic-link", "password"] as Mode[]).map((m) => (
           <button
             key={m}
             type="button"
-            onClick={() => setMode(m)}
-            className="flex-1 rounded-md py-1.5 text-center transition-all"
-            style={
-              mode === m
-                ? { backgroundColor: primaryColor, color: onBrandColor(primaryColor) }
-                : { color: "#9ca3af" }
-            }
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+              setError(null);
+              setMessage(null);
+            }}
+            className={`min-h-10 flex-1 rounded-md text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+              mode === m ? "bg-(--brand) font-semibold text-(--on-brand)" : "text-gray-300 hover:text-white"
+            }`}
           >
             {m === "magic-link" ? "Email link" : "Password"}
           </button>
@@ -65,64 +66,52 @@ export function CustomerLoginForm({
       </div>
 
       <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
-        <div>
-          <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-gray-300">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-white/30 focus:outline-none"
-          />
-        </div>
+        <AuthField
+          id="email"
+          label="Email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+        />
 
         {mode === "password" && (
           <>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-white/30 focus:outline-none"
-              />
-            </div>
-            <p className="text-right text-xs">
-              <a href="/forgot-password" className="text-gray-400 hover:text-white underline">
+            <AuthField
+              id="password"
+              label="Password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+            <p className="-mt-2 text-right text-sm text-gray-300">
+              <a href="/forgot-password" className={authLinkCls}>
                 Forgot password?
               </a>
             </p>
           </>
         )}
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        {message && <p className="text-sm text-green-400">{message}</p>}
+        <AuthError>{error}</AuthError>
+        {message && (
+          <p role="status" className="text-sm text-green-300">
+            {message}
+          </p>
+        )}
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
-          style={{ backgroundColor: primaryColor, color: onBrandColor(primaryColor), boxShadow: `0 8px 16px -8px ${primaryColor}60` }}
-        >
-          {pending && <AigSpinner />}
-          {mode === "magic-link" ? "Email me a link" : "Sign in"}
-        </button>
+        <AuthSubmit pending={pending}>{mode === "magic-link" ? "Email me a link" : "Sign in"}</AuthSubmit>
 
-        <p className="text-center text-xs text-gray-400">
-          New customer?{" "}
-          <a href="/register" className="text-white underline">
-            Create an account
-          </a>
-        </p>
+        {garageName && (
+          <p className="text-center text-sm text-gray-300">
+            New customer?{" "}
+            <a href="/register" className={`${authLinkCls} text-white`}>
+              Create an account
+            </a>
+          </p>
+        )}
       </form>
     </div>
   );
