@@ -69,7 +69,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
 
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="phone-cards w-full min-w-[720px] text-sm">
         <thead className="bg-muted/50 text-left">
           <tr>
             <th className="w-8 px-2 py-2" />
@@ -88,7 +88,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                   className="border-t cursor-pointer hover:bg-muted/30"
                   onClick={() => setOpenKey(isOpen ? null : item.groupKey)}
                 >
-                  <td className="px-2 py-2 text-muted-foreground">
+                  <td className="px-2 py-2 text-muted-foreground max-sm:flex-none max-sm:self-center">
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
                     ) : (
@@ -99,7 +99,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                     {formatDateTime(item.sentAt)}
                   </td>
                   <td className="px-4 py-2 capitalize">{item.type}</td>
-                  <td className="px-4 py-2 max-w-[280px] truncate" title={item.subject}>
+                  <td className="px-4 py-2 max-w-[280px] truncate max-sm:order-1 max-sm:flex-1" title={item.subject}>
                     {item.subject}
                   </td>
                   <td className="px-4 py-2">
@@ -113,7 +113,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                 {isOpen && (
                   <tr className="border-t bg-muted/20">
                     <td />
-                    <td colSpan={4} className="px-4 py-4">
+                    <td colSpan={4} className="px-4 py-4 max-sm:basis-full">
                       <div className="flex flex-col gap-4">
                         {item.channels.map((c) => {
                           const label =

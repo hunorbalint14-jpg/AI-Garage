@@ -64,7 +64,7 @@ export default async function StatementPage({
       </div>
 
       <div className="overflow-x-auto rounded-lg border print:border-black/30">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="phone-cards w-full min-w-[560px] text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
               <th className="px-3 py-2 font-medium">Date</th>
@@ -77,7 +77,7 @@ export default async function StatementPage({
           <tbody>
             <tr className="border-t bg-muted/20">
               <td className="px-3 py-2" colSpan={4}>Opening balance</td>
-              <td className="px-3 py-2 text-right tabular-nums font-medium">{fmt(s.opening)}</td>
+              <td className="px-3 py-2 text-right tabular-nums font-medium max-sm:order-1">{fmt(s.opening)}</td>
             </tr>
             {s.lines.map((l, i) => (
               <tr key={i} className="border-t">
@@ -85,9 +85,9 @@ export default async function StatementPage({
                 <td className="px-3 py-2 capitalize">
                   {l.kind === "invoice" ? `Invoice ${l.reference}` : `Payment · ${l.reference}`}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{l.debit !== null ? fmt(l.debit) : ""}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ws-green">{l.credit !== null ? fmt(l.credit) : ""}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{fmt(l.balance)}</td>
+                <td data-label={l.debit !== null ? "Invoiced" : undefined} className="px-3 py-2 text-right tabular-nums">{l.debit !== null ? fmt(l.debit) : ""}</td>
+                <td data-label={l.credit !== null ? "Paid" : undefined} className="px-3 py-2 text-right tabular-nums text-ws-green">{l.credit !== null ? fmt(l.credit) : ""}</td>
+                <td data-label="Balance" className="px-3 py-2 text-right tabular-nums max-sm:order-1">{fmt(l.balance)}</td>
               </tr>
             ))}
             {s.lines.length === 0 && (
@@ -97,7 +97,7 @@ export default async function StatementPage({
             )}
             <tr className="border-t-2 bg-muted/20 font-semibold">
               <td className="px-3 py-2" colSpan={4}>Closing balance</td>
-              <td className="px-3 py-2 text-right tabular-nums">{fmt(s.closing)}</td>
+              <td className="px-3 py-2 text-right tabular-nums max-sm:order-1">{fmt(s.closing)}</td>
             </tr>
           </tbody>
         </table>

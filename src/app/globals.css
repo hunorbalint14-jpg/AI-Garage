@@ -309,6 +309,24 @@
   display: block;
 }
 
+/* Staff lists on a phone. `phone-cards` on a <table> turns each row into a card:
+   the first cell is the title, a cell with `max-sm:order-1` sits right of it, the
+   rest flow underneath. `data-label` names a value the column heading explained. */
+@layer components {
+  @media (width < 40rem) {
+    .phone-cards { display: block; min-width: 0 !important; }
+    .phone-cards > thead { display: none; }
+    .phone-cards > tbody { display: block; }
+    .phone-cards > tbody > tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding: 0.75rem; }
+    .phone-cards > tbody:first-of-type > tr:first-child { border-top-width: 0 !important; }
+    .phone-cards > tbody > tr::before { content: ""; order: 2; flex-basis: 100%; }
+    .phone-cards > tbody > tr > td { order: 3; min-width: 0; padding: 0 !important; }
+    .phone-cards > tbody > tr > td:first-child { order: 1; flex: 1; }
+    .phone-cards > tbody > tr > td:empty { display: none; }
+    .phone-cards > tbody > tr > td[data-label]::before { content: attr(data-label) " "; font-size: 0.75rem; color: var(--muted-foreground); }
+  }
+}
+
 /* ============================================================
    AIGarage loading spinners (brand kit: AIGarage-brand/spinner).
    Inline spinner inherits text colour via currentColor; the
