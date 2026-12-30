@@ -91,11 +91,11 @@ const concepts: Section[] = [
     purpose: "The big picture: one system, two front doors.",
     prose: [
       "AI Garage is a single platform with two sides. The staff portal is the garage's back office — bookings, the workshop job board, invoicing, customers and settings. The customer portal is what a vehicle owner sees: their vehicles, MOT and service due dates, quotes to approve, invoices to pay and any membership plan.",
-      "The two sides share one database, so work flows through automatically. When a customer requests a booking, it lands on the garage's calendar. When the garage completes a job and raises an invoice, it appears in the customer's portal ready to pay. Nobody re-types anything.",
+      "The two sides share one database, so work flows through automatically. When a customer books online, it lands on the garage's calendar. When the garage completes a job and raises an invoice, it appears in the customer's portal ready to pay. Nobody re-types anything.",
       "Each garage business is an 'organisation' and reaches its portal on its own web address (e.g. smith-motors.ai-garage.co.uk). An organisation can have several branches; staff switch their active branch from the top bar, while customers register once and are recognised at every branch.",
     ],
     notes: [
-      "Rule of thumb: customers raise requests and approve/pay; staff do the work and the money. Everything a customer sees is produced by a staff action on the other side.",
+      "Rule of thumb: customers book, approve and pay; staff do the work and send the quotes and invoices. Everything a customer sees is produced by a staff action on the other side.",
     ],
   },
   {
@@ -107,14 +107,14 @@ const concepts: Section[] = [
     diagram: "lifecycle",
     purpose: "The end-to-end flow every visit follows, with an example.",
     prose: [
-      "1. Booking. A customer requests an appointment (or the garage books one in for them, or the AI receptionist takes the call). It shows on the calendar as 'scheduled'.",
+      "1. Booking. A customer books online, the garage books them in, or the AI receptionist takes the booking. An online booking is confirmed straight away. If the customer pays online for it, it shows as 'Payment pending' until they have paid, then 'Scheduled'.",
       "2. Job. On the day, staff turn the booking into a 'job' on the workshop board and assign a bay and a mechanic. Parts and labour are added as line items as the work happens.",
-      "3. Quote (if needed). If the mechanic finds extra work, they send the customer a quote — often with a photo or video. The customer approves or declines from their portal before that work goes ahead.",
+      "3. Quote (if needed). If the mechanic finds extra work, they send the customer a quote, with a short video if it helps. The customer approves or declines it from the link in the message or from their portal before that work goes ahead.",
       "4. Invoice. When the job is finished, staff raise an invoice from it. VAT, any plan discount and any membership credit are calculated automatically.",
-      "5. Paid. The customer pays by card from their portal (or in person). The invoice flips to 'paid' and feeds the garage's revenue and reports.",
+      "5. Paid. The customer pays by card from the invoice link or their portal, or in person. The invoice changes to 'Paid' and feeds the garage's revenue and reports.",
     ],
     notes: [
-      "Example: Charlie books an MOT. The garage runs it, spots a worn brake disc, and sends a £140 quote with a photo. Charlie approves it on his phone. The garage fits the brakes, raises one invoice for the MOT + brakes, and Charlie pays by card — all without a phone call.",
+      "Example: Charlie books an MOT. The garage runs it, spots a worn brake disc, and sends a £140 quote with a short video. Charlie approves it by phone, from the link. The garage fits the brakes, raises one invoice for the MOT + brakes, and Charlie pays by card — all without a phone call.",
     ],
   },
   {
@@ -128,11 +128,11 @@ const concepts: Section[] = [
     prose: [
       "The organisation is the account; each branch (location) is a workspace inside it. Everything operational — bookings, jobs, bays, invoices — belongs to a branch. Staff pick their active branch from the top-bar switcher and every page re-scopes to it.",
       "Org-level roles. Owner and admin can act in every branch and manage settings, the team and billing. Accountant is finance-only: dashboards, revenue, invoices, finance and reports across all branches, with no operational pages at all — ideal for a bookkeeper.",
-      "Branch staff. Everyone else belongs to one or more branches with a branch role (manager, service advisor, mechanic…). What they can open is controlled by permission groups on the Team page — operational, financial, quotes, catalogue, sensitive and MOT. A page someone can't access simply doesn't appear in their navigation.",
+      "Branch staff. Everyone else belongs to one or more branches with a branch role (manager, service advisor, mechanic…). What they can open depends on their permissions, not their job title. Each role comes with a ready-made set, and an owner or admin can change it for one person on the Team page. A page someone can't access simply doesn't appear in their navigation.",
       "Customers are org-wide: registering at one branch registers them with the whole garage group. Each customer has a home branch (used for reminders and marketing), while their vehicles remember the branch that services them.",
     ],
     notes: [
-      "If a teammate says a page is 'missing', it's almost always a role or permission — an owner/admin can adjust it in Team & roles in under a minute.",
+      "If a teammate says a page is 'missing', it's almost always a role or permission — an owner or admin can change it on the Team page.",
     ],
   },
   {
@@ -143,9 +143,10 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "How money moves — and who holds it.",
     prose: [
-      "Card payments run through Stripe. Crucially, the garage is the 'merchant of record' — money goes directly into the garage's own connected Stripe account, never through AI Garage. AI Garage only takes a small platform fee on top. This keeps the garage in control of its takings, refunds and chargebacks.",
-      "Deposits. A garage can require a deposit to approve a quote or hold a booking slot (set as a percentage in Settings, on every quote or only quotes above a set value). The deposit is taken up front and shown against the final invoice.",
-      "No-show protection. For paid appointment types, the customer can save a card when booking; if they don't turn up, the garage can charge the agreed no-show fee.",
+      "Card payments run through Stripe. Crucially, the garage is the 'merchant of record' — money goes directly into the garage's own connected Stripe account, never through AI Garage. AI Garage takes a fee from each card payment: 2% on Starter, 1% on Pro and nothing on Growth. Stripe's own charge is separate. This keeps the garage in control of its takings, refunds and chargebacks.",
+      "Paying for a booking. When a service has a price and the garage takes card payments, a customer who books online pays the full price then, unless their plan covers it. There is no deposit on bookings.",
+      "Deposits on quotes. A garage can ask for a deposit when a customer approves a quote online. The percentage is set in Settings → Payments & Quotes, for every quote or only quotes of a set value or more. The deposit is taken off the final invoice.",
+      "No-show protection. If the garage sets a no-show fee, a customer who books on the public booking page without paying is asked to save a card. Nothing is charged then, and the booking stands even if they skip it. If they don't turn up, staff can choose to charge the fee. It is never automatic.",
       "Spread the cost. On larger invoices the garage can offer regulated finance (e.g. Bumper) so the customer pays in instalments. The customer applies in a few taps from the invoice; the garage is still paid in full.",
     ],
     notes: [
@@ -154,18 +155,18 @@ const concepts: Section[] = [
   },
   {
     id: "memberships",
-    title: "Membership plans & the 'funding gate'",
+    title: "Membership plans — how prepaying works",
     persona: "public",
     route: "",
     noShot: true,
     diagram: "funding",
     purpose: "How prepaid service plans work — and why they're fair to both sides.",
     prose: [
-      "A plan (e.g. 'Complete Care': one MOT + one service a year, plus 10% off everything else) is a prepayment, not credit. The customer pays monthly or annually, and the included services are drawn down as they're used.",
-      "Included services are free at the point of booking only once the customer has paid in enough to cover them — the 'funding gate'. Until then, or once the period's allowance is used, the plan's everyday discount applies instead. This keeps the garage from ever being out of pocket and keeps the plan a simple prepayment in law.",
-      "Onboarding. Covered services start 12 months after joining, unless the garage enrols the customer right after a full service + MOT — then they begin as soon as the plan is funded.",
-      "Cancelling. A customer can cancel any time. They're refunded what they've paid in, minus any services already taken (charged at the normal walk-in price). They keep those services; nobody loses out. New plans also have a 14-day cooling-off period.",
-      "Minimum terms. A minimum contract term only applies to business and fleet customers. Consumer plans never lock anyone in: cancelling is always available online from the customer portal in a couple of taps — no phone call or notice period required.",
+      "A plan (e.g. 'Complete Care': one MOT + one service a year, plus 10% off everything else) is a prepayment, not credit. The customer pays monthly or yearly, and the included services are drawn down as they're used.",
+      "Included services are free at the point of booking only once the customer has paid in enough to cover them. Until then, or once the period's allowance is used, the plan's everyday discount applies instead. This keeps the garage from ever being out of pocket and keeps the plan a simple prepayment in law.",
+      "When it starts. Included services start 12 months after joining. If the customer joined right after a full service and MOT, staff can start them sooner from the customer's page; they are then free as soon as enough has been paid in.",
+      "Renewal reminders. Plans renew by themselves, so the customer gets an email first. On a yearly plan it goes about 30 days and again about 10 days before each renewal. On a monthly plan it goes about 10 days before every sixth payment. After a yearly renewal, another email says they have 14 days to change their mind. These emails can't be switched off.",
+      "Cancelling. There is no minimum term and no notice period, for any customer. The customer presses Cancel plan under Plans in their portal, and the plan stops straight away. They are refunded what they have paid in, minus the normal price of any included services they have used.",
     ],
     notes: [
       "Example: a member on 'Complete Care' books their included MOT. If their payments cover it, they pay £0 and the allowance shows 'MOT 0 of 1 left'. A second MOT in the same year falls back to the 10% member price.",
@@ -180,13 +181,16 @@ const concepts: Section[] = [
     diagram: "comms",
     purpose: "Every automatic email/SMS in one map, so nothing surprises you.",
     prose: [
-      "Event messages follow the work: a booking confirmation, a quote link, an invoice or a payment receipt is sent by the branch where that work happens, with that branch's name and address on it — so a customer of a multi-branch group always knows which site to attend.",
+      "Event messages follow the work: a booking confirmation, a quote link or an invoice is sent by the branch where that work happens, with that branch's name and address on it — so a customer of a multi-branch group always knows which site to attend.",
       "Scheduled messages follow the customer: MOT/service reminders and marketing campaigns go out from the customer's home branch, and each customer is contacted once even if their vehicles are serviced at several branches.",
-      "Channels. Email is always available; SMS and WhatsApp send where the garage has connected Twilio. Essential service messages (reminders, confirmations) send regardless of marketing consent; campaigns respect the customer's marketing opt-in.",
-      "Overdue invoices get a gentle automatic chase (dunning); pending quotes get reminder emails on the schedule set in Settings; completed visits can trigger a feedback request with the garage's Google review link. How often each of these can reach a customer is set out in 'How often customers hear from you'.",
+      "One reminder covers everything. If a customer has several cars, or an MOT and a service due together, they get one message listing it all, as long as those reminders are set to the same time of day. An MOT or service the car is already booked in for is left out. If the car is booked in for something else first, the message offers to do the work while it's there.",
+      "Channels. Messages go by email, text (SMS) or WhatsApp. There is nothing for the garage to connect. A customer can pick one channel under 'Send my reminders by' in their portal Settings, or staff can set 'Send reminders by' when editing the customer. It applies to MOT, service, road tax and booking reminders. If that channel can't be used, another one is tried. With no choice made, reminders go on every channel switched on in Automations that the customer has details for.",
+      "Replies. When a customer replies to an email, it goes to that branch's reply address, set by an owner or admin in Settings → Branches ('Email for customers' replies'). If a branch has none, nobody receives the reply, and the email tells the customer to call the garage instead.",
+      "Marketing consent. Essential service messages (reminders, confirmations) send regardless of marketing consent; campaigns respect the customer's marketing opt-in.",
+      "Overdue invoices get automatic reminders by email; quotes waiting for an answer get reminders the same way the quote was sent, on the schedule in Settings → Payments & Quotes; completed visits can trigger a feedback request with the garage's Google review link. How often each of these can reach a customer is set out in 'How often customers hear from you'.",
     ],
     notes: [
-      "Customers manage marketing consent themselves in their portal Settings; staff can see (not edit) consent on the customer record.",
+      "Customers can change their marketing consent in their portal Settings. Staff with the Customers permission can change it too, under Compliance on the customer's page. Only tick it when the customer has agreed.",
     ],
   },
   {
@@ -197,16 +201,16 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "The schedule and the limits for every automatic message, so customers are kept informed without being nagged.",
     prose: [
-      "Booking confirmations and quote reminders go out on every plan. The other messages here need Pro or above: MOT, service and road-tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups. If a trial or subscription ends they stop, and they start again with the same on/off choices on an upgrade.",
-      "MOT, service and road-tax reminders go out 30 days before the due date by default (change the number of days, the channels and the time of day per branch in Automations). The same reminder never goes to the same vehicle on the same channel twice within 30 days.",
-      "Booking confirmations go the day before the booking. Quote reminders go 3 and 7 days after a quote is sent, between 8:00 and 20:00, up to 2 reminders by default (Settings → Quote reminders). If a reminder window is missed, only one catch-up reminder goes, never a burst.",
+      "Booking confirmations, quote reminders and service plan renewal reminders go out on every plan. The other messages here need Pro or above: MOT, service and road-tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups. If a trial or subscription ends they stop, and they start again with the same on/off choices on an upgrade.",
+      "MOT, service and road-tax reminders go out 30 days before the due date by default (change the number of days, the channels and the time of day per branch in Automations). The same reminder never goes to the same vehicle on the same channel twice within 30 days. No reminder goes out for an MOT or service the car is already booked in for.",
+      "Booking confirmations go the day before the booking. Quote reminders go 3 and 7 days after a quote is sent, between 8:00 and 20:00, up to 2 reminders by default (Settings → Payments & Quotes). If a reminder window is missed, only one catch-up reminder goes, never a burst.",
       "Overdue invoice reminders go by email at 1, 7 and 14 days overdue: three reminders at most, then they stop. Each one also waits for the gap before it, so an invoice that is already several weeks overdue gets its first reminder, the second 6 days later and the final one 7 days after that, never three days in a row. Reminders stop as soon as the invoice is paid, and a customer never gets two on the same day. Trade account customers get one reminder covering all their overdue invoices instead of one per invoice.",
       "Feedback requests follow completed visits: at most one per customer every 30 days, sent on one channel, and never about a visit more than 14 days ago.",
-      "Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised (change the stages on the Automations card). A follow-up is held back if the customer had any other automatic message in the previous 7 days, so messages never stack up. They are marketing, so they only go to customers who have agreed to marketing messages, with an unsubscribe link.",
-      "Tyre-care suggestions only go when a member of staff approves them. They're blocked if the customer had any automatic message in the last 30 days, and are limited to 6 a year. Like campaigns and win-back offers, they're marketing, so they only go to customers who have agreed to marketing messages.",
+      "Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised (change the stages on the Automations card). A follow-up is held back if the customer had any other automatic message in the previous 7 days, so messages never stack up. They are marketing, so they only go to customers who have agreed to marketing messages, with an unsubscribe link. AI Garage is switching these on gradually, so they may not be on for your garage yet.",
+      "Tyre-care suggestions only go when a member of staff approves them. They're blocked if the customer had any automatic message in the last 30 days, and are limited to 6 a year. Like campaigns and win-back offers, they're marketing, so they only go to customers who have agreed to marketing messages. If Tyre care isn't in the staff menu, it isn't on for your garage yet.",
     ],
     notes: [
-      "Nothing automatic reaches customers while a branch is prelive. On the day a branch goes live, a first-day limit spreads out anything that was waiting (see 'Prelive and going live').",
+      "Apart from service plan renewal reminders, none of these messages go out while a branch isn't live yet. On the day it goes live, a first-day limit spreads out anything that was waiting.",
       "Invoices that were already overdue when the branch went live are not chased automatically, unless the owner chose to on the Go-live screen. Collect that older debt by hand. Sample (sandbox) invoices are never chased.",
     ],
   },
@@ -219,9 +223,28 @@ const concepts: Section[] = [
     purpose: "A quick key to the colours and symbols across the app.",
     prose: [
       "Due-date badges (vehicles). Red = overdue. Amber = due within 30 days. Grey = later. They appear on MOT, service and road-tax dates so the most urgent vehicle stands out at a glance.",
-      "The EV / high-voltage sign (⚡). On a job, a lightning/high-voltage flag means the vehicle is electric or hybrid with dangerous high-voltage systems. Only mechanics with a valid EV (SERMI) qualification should work on it — the garage tracks who's qualified, and their certificate expiry, in Settings. It's a safety flag, not a service type.",
-      "Booking & job statuses. Bookings move scheduled → in progress → complete (or cancelled / no-show). Jobs move open → completed → invoiced. Quotes move sent → viewed → approved / declined / expired. Invoices move draft → sent → paid (or overdue).",
+      "The EV / high-voltage sign (⚡). On a job, '⚡ HV' means the vehicle is electric or hybrid, with dangerous high-voltage systems. It is set from the DVLA fuel type when the job starts, and staff can switch it on or off on the job. Only technicians with an in-date IMI TechSafe level 2 or above should work on it. The job shows a warning if the person assigned doesn't have one, but doesn't stop the work. Levels are set on the Team page and listed in Settings → Compliance.",
+      "Booking & job statuses. Bookings go from Scheduled to In progress to Complete, or end as Cancelled or No show. 'Payment pending' means the customer hasn't finished paying online. Jobs go from In progress to 'Done, not invoiced' to Invoiced. Quotes go from Draft to Pending, then Approved, Declined, Expired or Cancelled. Invoices go from Draft to Sent to Paid, and show as Overdue after the due date.",
       "Coverage labels (member booking). 'Included in your plan' means £0 to pay; 'member price' means the plan discount has been applied to the amount shown.",
+    ],
+  },
+  {
+    id: "plan-features",
+    title: "What needs Pro or Growth",
+    persona: "public",
+    route: "",
+    noShot: true,
+    purpose: "Which features come with each AI Garage plan, and the fee on card payments.",
+    prose: [
+      "Starter (free, 1 branch). Bookings, jobs, quotes, invoices, card payments, the customer portal and vehicle lookups all work on Starter. Of the automatic messages, booking confirmations, quote reminders and service plan renewal reminders are included. Staff can still send MOT and service reminders themselves from the Reminders page. The fee is 2% of each card payment.",
+      "Pro (up to 3 branches). Adds the accounting link to Xero, QuickBooks or Sage, marketing campaigns, and the other automatic messages: MOT, service and road tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups. The fee is 1%.",
+      "Growth (7 branches, and more for an extra monthly price each). Adds the AI receptionist. There is no AI Garage fee on card payments.",
+      "AI help, such as drafting a message, works on every plan, with a monthly amount that grows with the plan: about 50 uses on Starter, 2,500 on Pro and 7,500 on Growth.",
+      "If a trial or a paid plan ends, the Pro and Growth features stop and the fee goes back to 2%. Bookings, jobs, invoices and payments carry on as before.",
+    ],
+    notes: [
+      "The owner can see the current plan, compare prices and change plan in Settings → Billing.",
+      "Stripe's own charge for each card payment is separate, and applies on every plan.",
     ],
   },
   {
@@ -232,15 +255,15 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "The outside services the garage can connect, and what each does.",
     prose: [
-      "Stripe — card payments, deposits and payouts, straight into the garage's own account (see Payments).",
-      "Xero, QuickBooks or Sage — accounting. Connect one and invoices, payments and refunds sync across so the books stay tidy without double entry — the digital link Making Tax Digital expects.",
+      "Stripe — card payments, deposits and payouts, straight into the garage's own account. An owner or admin connects it in Settings → Payments & Quotes.",
+      "Xero, QuickBooks or Sage — accounting, on Pro and Growth. Connect one in Settings → Integrations and invoices, payments and refunds sync across so the books stay tidy without double entry — the digital link Making Tax Digital expects.",
       "DVLA & DVSA — UK vehicle data. Enter a registration and the make/model, MOT history and recalls are pulled in automatically; MOT due dates are kept fresh.",
-      "Twilio — SMS and WhatsApp for reminders, booking confirmations and the AI receptionist's text replies.",
-      "Email (Resend) — transactional email: quotes, invoices, reminders and review requests.",
-      "Passkeys — modern, phishing-resistant sign-in (Face ID / fingerprint / security key) for staff and customers, instead of passwords.",
+      "Text messages and WhatsApp — for reminders, booking confirmations, quotes and the AI receptionist's replies. AI Garage provides these, so there is nothing to connect.",
+      "Email — quotes, invoices, reminders and feedback requests, sent in the garage's name. AI Garage provides this too. Add a reply address for each branch in Settings → Branches.",
+      "Passkeys — staff can sign in with a fingerprint, face or security key instead of a password. Customers don't have passkeys: they sign in with an email link or a password.",
     ],
     notes: [
-      "Integrations are optional and set up in staff Settings → Integrations. The app works without them; connecting each one removes manual work (e.g. no re-keying invoices into the accounting package — re-keying is also the thing Making Tax Digital rules don't allow).",
+      "Stripe and accounting are optional. The app works without them; connecting each one removes manual work (e.g. no re-keying invoices into the accounting package — re-keying is also the thing Making Tax Digital rules don't allow).",
     ],
   },
   {
@@ -252,8 +275,8 @@ const concepts: Section[] = [
     purpose: "Where staff go when something's unclear, broken or missing.",
     prose: [
       "Every staff page has a Support button (the life-ring, top right, next to the bell). It opens a small panel with an assistant that answers from this manual and from the garage's own settings — opening hours, connected integrations, services — and it respects roles, so it will never reveal something the signed-in person couldn't see in the app.",
-      "The account owner can also ask it to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back.",
-      "It can also pick up setup steps that were skipped or didn't work: look up the company on Companies House, draft team invites (each one is only emailed when the owner presses Send), and show buttons to connect Stripe or accounting, upload a logo or import customers.",
+      "The account owner can also ask it to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back. AI Garage switches this on, so it may not be on for your garage yet.",
+      "Where that is on, it can also pick up setup steps that were skipped or didn't work: look up the company on Companies House, draft team invites (each one is only emailed when the owner presses Send), and show buttons to connect Stripe or accounting, upload a logo or import customers.",
       "When the assistant can't help, 'Still stuck? Raise a ticket' sends the question to the AI Garage team with helpful context attached automatically (the page you were on, your branch and role, and an optional screenshot you can switch off).",
       "Replies land back in the widget and by email; the launcher shows a red badge when there's an unread reply. Bugs, questions and feature requests all go through the same place — feature requests the team adopts are marked 'planned' on your ticket.",
     ],
@@ -266,8 +289,10 @@ const concepts: Section[] = [
 const conceptsFaq: Faq[] = [
   { q: "Do customers need the app installed?", a: "No — the customer portal is a website. Customers use the link the garage sends (or the garage's own web address) on any phone or computer." },
   { q: "Can one person work at two branches?", a: "Yes. A staff member can belong to several branches and switches between them with the top-bar branch selector. Owners, admins and accountants see every branch automatically." },
-  { q: "Who holds the money when a customer pays?", a: "The garage. Payments go straight into the garage's own Stripe account — AI Garage never holds funds, it only takes a small platform fee per transaction." },
+  { q: "Who holds the money when a customer pays?", a: "The garage. Payments go straight into the garage's own Stripe account — AI Garage never holds funds. It takes a fee from each card payment: 2% on Starter, 1% on Pro and nothing on Growth." },
   { q: "What happens if we disconnect Stripe or our accounting package?", a: "Past data is untouched. Customers simply can't pay online (Stripe) or invoices stop syncing (Xero/QuickBooks/Sage) until you reconnect it in Settings (Payments & Quotes for Stripe, Integrations for accounting) — and anything issued in the meantime backfills automatically once reconnected." },
+  { q: "Can staff change a customer's marketing consent?", a: "Yes, with the Customers permission: open the customer and use Compliance. Customers can also change it in their portal Settings. It covers marketing only; booking messages and MOT reminders are sent either way." },
+  { q: "Where do customers' email replies go?", a: "To the branch's reply address, set in Settings → Branches. If the branch has none, nobody receives them, and the email tells the customer to call instead." },
   { q: "Why can't a colleague see a page I can see?", a: "Roles and permissions. Pages a person can't access are hidden from their navigation entirely. An owner or admin can change their permissions on the Team page." },
 ];
 

@@ -44,8 +44,8 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Card payments and Stripe",
     keywords: ["stripe", "card", "payment", "payout", "connect", "pay link", "deposit"],
     body: [
-      "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards.",
-      "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. A small platform fee per transaction is taken automatically.",
+      "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards. Bookings don't take a deposit: a customer who books a priced service online pays in full, unless their plan covers it.",
+      "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. AI Garage takes a fee from each card payment: 2% on Starter, 1% on Pro and nothing on Growth. Stripe's own charge is separate.",
       "If a customer says a payment failed, check the invoice status first: card failures show on the invoice, and they can simply retry from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
     ].join("\n"),
   },
@@ -148,7 +148,7 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["dvla", "registration", "number plate", "mot due", "reminder", "recall"],
     body: [
       "Typing a registration looks the vehicle up against DVLA/DVSA — make, model, MOT due date and MOT history fill automatically, including outstanding safety recalls where available.",
-      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. Customers can manage their contact preferences from their own portal.",
+      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. One message covers every car and everything due, and leaves out an MOT or service that is already booked in. Customers can choose email, text or WhatsApp under 'Send my reminders by' in their portal Settings, and staff can set it when editing the customer.",
     ].join("\n"),
   },
   {
@@ -197,7 +197,8 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["plan", "membership", "subscription", "funding", "prepayment", "coverage"],
     body: [
       "Service plans are prepayment plans: the customer pays monthly towards defined included services (e.g. an annual service and MOT). Coverage applies automatically at booking when the plan includes the service.",
-      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps accruing.",
+      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps accruing. Included services also start 12 months after joining, unless staff start them sooner from the customer's page.",
+      "Plans renew by themselves, and the customer gets a reminder email first: about 30 and 10 days before a yearly renewal, and about 10 days before every sixth monthly payment. After a yearly renewal they are told they have 14 days to change their mind. There is no minimum term for any customer. Cancelling stops the plan straight away and refunds what was paid in, minus the normal price of any included services used.",
     ].join("\n"),
   },
   {
@@ -213,11 +214,12 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "customer-comms",
     title: "What messages customers receive, and from whom",
-    keywords: ["email", "sms", "whatsapp", "branding", "sender", "notification", "confirmation"],
+    keywords: ["email", "sms", "whatsapp", "branding", "sender", "notification", "confirmation", "reply", "reply address", "consent"],
     body: [
       "Customers receive booking confirmations, quote links, invoices, payment receipts, and MOT/service reminders. Messages carry your organisation's branding, and always name the specific branch with its address so customers of multi-branch garages know which site to attend.",
       "Event-driven messages (a booking confirmation, an invoice) come from the branch where the work happens; scheduled reminders come from the customer's home branch.",
-      "Marketing messages (campaigns, win-back offers, tyre-care suggestions, deferred-work follow-ups) only go to customers who have given marketing consent for that channel, and each email or text carries an unsubscribe link. A customer who opts out can stop marketing emails, texts or both; it never stops messages about their bookings, jobs and invoices, or reminders like MOT due dates. Consent is shown and can be changed on the customer's record.",
+      "Marketing messages (campaigns, win-back offers, tyre-care suggestions, deferred-work follow-ups) only go to customers who have given marketing consent for that channel, and each email or text carries an unsubscribe link. A customer who opts out can stop marketing emails, texts or both; it never stops messages about their bookings, jobs and invoices, or reminders like MOT due dates. Staff with the Customers permission can see and change consent under Compliance on the customer's page.",
+      "Replies to an email go to that branch's reply address, set by an owner or admin in Settings → Branches ('Email for customers' replies'). If the branch has none, nobody receives the reply, and the email tells the customer to call the garage instead.",
     ].join("\n"),
   },
   {
@@ -327,13 +329,13 @@ export const ASSIST_KB: KbEntry[] = [
       "reminder schedule",
     ],
     body: [
-      "Which plan: every plan sends booking confirmations and quote reminders. MOT, service and tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups need Pro or above. On Starter, or when a trial or subscription ends, they stop; the on/off choices are kept and they start again on an upgrade.",
+      "Which plan: every plan sends booking confirmations, quote reminders and service plan renewal reminders. MOT, service and tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups need Pro or above. On Starter, or when a trial or subscription ends, they stop; the on/off choices are kept and they start again on an upgrade.",
       "MOT, service and road-tax reminders: 30 days before the due date by default. The days, channels and send hour are set per branch in Automations. The same reminder never goes to the same vehicle on the same channel twice within 30 days, and customers are contacted from their home branch. A customer with several things due gets one message covering them all, as long as those automations run at the same hour. No reminder goes out for work the car is already booked in for. If it's booked in for something else first, the message offers to do the MOT or service while it's there.",
       "Booking confirmations go the day before. Quote reminders go 3 and 7 days after sending, between 8:00 and 20:00, 2 at most by default (Settings → Payments & Quotes); a missed window catches up with a single reminder.",
-      "Overdue invoice reminders (dunning): email at 1, 7 and 14 days overdue, three at most, then they stop. Each reminder also waits the gap before it (6 days before the second, 7 before the third), so an invoice that's already weeks overdue gets its first reminder straight away and the others spaced out, never three days in a row. Never two on the same day; they stop when the invoice is paid. Trade account customers get one reminder covering all their overdue invoices. The schedule is fixed in the product and there's no setting to change it; the automation can be switched off per branch in Automations.",
+      "Overdue invoice reminders: email at 1, 7 and 14 days overdue, three at most, then they stop. Each reminder also waits the gap before it (6 days before the second, 7 before the third), so an invoice that's already weeks overdue gets its first reminder straight away and the others spaced out, never three days in a row. Never two on the same day; they stop when the invoice is paid. Trade account customers get one reminder covering all their overdue invoices. The schedule is fixed in the product and there's no setting to change it; the automation can be switched off per branch in Automations.",
       "Why an overdue invoice isn't being chased: the garage is on Starter (automatic chasing needs Pro); the customer has no email address; all three reminders have gone; it's waiting for its gap; the invoice was already overdue when the branch went live (older debt is collected by hand unless the owner opted in on the Go-live screen); it's a sample invoice; or Overdue invoice reminders is off for that branch.",
-      "Feedback requests follow completed visits: one per customer every 30 days, on one channel, and never about a visit more than 14 days ago. Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised, and are held back if the customer had any other automatic message in the previous 7 days. Tyre-care suggestions need staff approval, are blocked if the customer had any automatic message in the last 30 days, and are capped at 6 a year. Campaigns, win-back offers, tyre-care suggestions and deferred-work follow-ups are marketing and need the customer's marketing consent.",
-      "Nothing automatic goes to customers while a branch is prelive, and the first day after going live is capped so a backlog doesn't all send at once.",
+      "Feedback requests follow completed visits: one per customer every 30 days, on one channel, and never about a visit more than 14 days ago. Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised, and are held back if the customer had any other automatic message in the previous 7 days. Deferred-work follow-ups and tyre care are being switched on gradually by AI Garage, so they may not be on for the account yet. Tyre-care suggestions need staff approval, are blocked if the customer had any automatic message in the last 30 days, and are capped at 6 a year. Campaigns, win-back offers, tyre-care suggestions and deferred-work follow-ups are marketing and need the customer's marketing consent.",
+      "None of these go to customers while a branch isn't live yet (prelive), except service plan renewal reminders, and the first day after going live is capped so a backlog doesn't all send at once.",
     ].join("\n"),
   },
   {
