@@ -53,4 +53,12 @@ describe("sidebar agrees with the page gates", () => {
     expect(keys.includes("quotes")).toBe(canViewQuotes(ctx));
     expect(keys.includes("invoices")).toBe(canViewInvoices(ctx));
   });
+
+  it("Billing is for the owner, Audit log for owners and admins", () => {
+    const seen = (ctx: ReturnType<typeof mockStaffContext>) => navKeys(ctx).filter((k) => k === "billing" || k === "audit");
+    expect(seen(mockStaffContext({ orgRole: "owner" }))).toEqual(["billing", "audit"]);
+    expect(seen(mockStaffContext({ orgRole: "admin" }))).toEqual(["audit"]);
+    expect(seen(asRole("manager"))).toEqual([]);
+    expect(seen(asRole("bookkeeper"))).toEqual([]);
+  });
 });
