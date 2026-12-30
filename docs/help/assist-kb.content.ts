@@ -137,7 +137,7 @@ export const ASSIST_KB: KbEntry[] = [
       "numbering",
     ],
     body: [
-      "Settings → Payments & Quotes holds the VAT setup, and only the account owner can save it: whether the organisation is VAT-registered, and its VAT registration number. The number is format-checked (e.g. GB123456789) and prints on every invoice — a legal requirement for VAT invoices. Marked not registered, no invoice ever charges VAT.",
+      "Settings → Payments & Quotes (owner only) holds the VAT setup: whether the organisation is VAT-registered, and its VAT registration number. The number is format-checked (e.g. GB123456789) and prints on every invoice — a legal requirement for VAT invoices. Marked not registered, no invoice ever charges VAT.",
       "Business structure (sole trader / partnership / limited company) is recorded on the same page — it drives which tax guidance applies (Making Tax Digital for Income Tax affects sole traders, not limited companies).",
       "Invoice numbering is per branch: each branch has a prefix (e.g. SMI → SMI-INV-0042) and its own sequence. Numbers are allocated atomically and never reused; deleting a draft leaves a gap rather than re-issuing the number, which is what your accountant would expect.",
     ].join("\n"),
@@ -203,12 +203,11 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "staff-sign-in-security",
     title: "Staff sign-in, passkeys and session timeouts",
-    keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired", "locked out", "reset login", "reset colleague", "lost phone", "two-step", "two-factor", "accountant"],
+    keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired"],
     body: [
-      "Staff sign in with their email and password, or with a passkey (face, fingerprint or security key). You add a passkey in your account, under Security, or in Settings → Security & Legal.",
-      "Two-step sign-in means using a passkey as well as the password. It covers owners, admins and accountants. It is only a reminder until AI Garage switches it on for everyone. Once it's on, those roles must use their passkey each time they sign in, and a first passkey also needs a 6-digit code sent to their email.",
-      "Everyone is signed out 12 hours after they sign in, however busy they are. That's a security limit, not a fault.",
-      "Locked out? Press 'Forgot password?' on the sign-in page. An owner or admin can also help from the Team page, in the menu on the person's card. 'Reset login' makes a sign-in link to share, which works once and runs out in 1 hour. 'Set password' sets a new password. 'Reset two-step sign-in' removes their passkeys. An admin can't do this for an owner, nobody can for an account that is also used at another garage, and it doesn't work until the person has accepted their invite.",
+      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. Passkeys are added in Settings → Security & Legal.",
+      "Sessions end automatically 12 hours after sign-in regardless of activity — if you were signed out mid-shift, that's the security timeout, not a fault. Sign back in and your work is where you left it.",
+      "Locked out? An owner or admin can reset access from the Team page.",
     ].join("\n"),
   },
   {
@@ -227,7 +226,7 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["report", "revenue", "vat", "export", "audit", "history", "who did"],
     body: [
       "Revenue and Reports cover takings, VAT, aged debt, labour productivity and bay utilisation for the active branch. Accountants see these across all branches.",
-      "The audit log (Admin → Audit log) records what staff did, and when, so it answers questions like 'who changed this booking?'. Only owners and admins can open it. It can be filtered by Money, Quotes, Bookings and jobs, Customers and cars, Messages, Products and suppliers, Staff and sign-in, Settings and Support, and searched by a person's email.",
+      "Every staff action that changes data is recorded in the audit log (Settings-side, permission-gated) — useful for 'who changed this booking?' questions.",
     ].join("\n"),
   },
   {
@@ -242,19 +241,15 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "billing-tiers",
     title: "Your AI Garage subscription",
-    keywords: ["billing", "subscription", "tier", "price", "upgrade", "trial", "invoice for the platform", "cost", "platform fee", "starter", "pro", "growth", "branch limit", "extra branch", "payment failed", "trial ended", "cancel plan", "ai uses"],
+    keywords: ["billing", "subscription", "tier", "price", "upgrade", "trial", "invoice for the platform"],
     body: [
-      "Your AI Garage plan is on the Billing page (Admin → Billing), separate from your customers' invoices. Only the account owner can open it.",
-      "Starter is free: 2% platform fee on customers' payments, 1 branch, about 50 AI uses a month. Pro is £49 a month or £490 a year: 1% fee, up to 3 branches, about 2,500 AI uses, plus accounting sync, campaigns, automatic reminders, invoice chasing and review requests. Growth is £149 a month or £1,490 a year: no platform fee, 7 branches, about 7,500 AI uses, everything in Pro, plus the AI receptionist with 100 conversations a month. On Growth, each branch after the seventh is £25 a month.",
-      "To start a plan, press 'Pay monthly' or 'Pay yearly'. To change plan, update the card, cancel or see invoices from AI Garage, press 'Manage billing'.",
-      "New garages start on Starter, with no trial. When a free trial given by AI Garage ends, the account goes to Starter features and the 2% fee. Nothing is charged and nothing is deleted. When a payment fails, a banner gives a date to update the card by. The plan keeps working until then, and after that the account drops to Starter features and the 2% fee until it's paid.",
-      "Jobs, bookings, invoices and customers' payments always keep working, and existing branches stay open. Automatic reminders keep their settings and start again when the garage is back on Pro or Growth.",
-      "For a question about billing that isn't answered here, raise a ticket.",
+      "Your AI Garage subscription is managed in Settings → Billing (owners/admins), separate from your customers' invoices. Plan changes take effect from the next billing period.",
+      "For pricing questions or plan changes we can't answer here, raise a ticket and the team will help directly.",
     ].join("\n"),
   },
   {
     id: "prelive-go-live",
-    title: "Before a branch goes live, and going live",
+    title: "Prelive mode and going live",
     keywords: [
       "prelive",
       "pre live",
@@ -272,13 +267,13 @@ export const ASSIST_KB: KbEntry[] = [
       "chase old invoices",
       "overdue before go live",
       "switch on",
-    "not live"],
+    ],
     body: [
-      "A new branch isn't live (sometimes called prelive). It works normally with your real data, but nothing automatic goes to customers. Use this time to import your old system's data, practise with jobs and get your settings right. A blue strip at the top of the page says the branch isn't live yet, and the branch menu shows 'Not live'.",
-      "Held until you go live: MOT, service and tax reminders, booking confirmations, overdue invoice reminders, feedback requests, follow-ups about work a customer put off, and quote reminders. Still sent: anything a member of staff sends (a quote, an invoice, a campaign), the weekly summary email, password resets and staff invites. This overrides every switch on the Automations page, so if an automation is on but nothing is sending, this is usually why. The choices are kept and start when the branch goes live.",
-      "The Go live page (press 'What's waiting' on the blue strip) lists the messages being held, by type, with examples. 'Messages on your first day' limits how many go out in the first 24 hours; the rest go out over the next few days. Invoices that were already overdue before you went live aren't chased unless you tick the box, because old debt is often already settled or disputed.",
-      "Only the account owner can take a branch live, and it can't be undone on that page. Afterwards, turn single automations off in Automations. Each branch goes live separately, so opening a second one doesn't affect the first.",
-      "This isn't the same as sample data. Sample data is made up, to practise on. A branch that isn't live has your real data, with the automatic messages held.",
+      "A new branch starts prelive: it holds your real data and behaves normally, but nothing automatic reaches a customer. That's the safe window to import your old system's data, load history, raise practice jobs and get your settings right. A blue strip at the top of the staff portal says the branch isn't live yet, and the branch switcher shows a 'Not live' label.",
+      "Held while prelive: MOT, service and tax reminders, booking confirmations, overdue invoice chasers, feedback requests, deferred-work follow-ups and quote reminders. Still sent: anything a staff member presses send on (a quote, an invoice, a campaign), the weekly owner digest, password resets and staff invites — so you can test as you go. Prelive overrides every toggle on the Automations page, so if an automation is on but nothing is sending, this is usually why; the settings are kept and take effect at go-live.",
+      "The Go live screen (blue strip → 'What's waiting', or /staff/go-live) lists exactly what is waiting, grouped by type with examples, so the first day's post is visible before it's committed to. Two controls sit there: a limit on how many messages go out in the 24 hours after going live — anything over it isn't dropped, it goes on the next run so a big import drains over a few days — and whether invoices that were already overdue before go-live are chased at all, which is off by default because old debt is often settled off-system or disputed.",
+      "Only the account owner can take a branch live, and it can't be undone from that screen; afterwards, individual automations can be switched off in Automations. Prelive is per branch, so opening a second site never disturbs the first one's customers. Branches that were already running before this feature existed are live and unaffected.",
+      "Prelive is not the same as the sample-data sandbox: the sandbox is fake data to practise on, prelive is your real data with the outbound messages held.",
     ].join("\n"),
   },
   {
@@ -381,7 +376,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Customer data, GDPR and retention",
     keywords: ["gdpr", "privacy", "delete customer", "data protection", "retention", "dpa"],
     body: [
-      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Security & Legal.",
+      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Security & Legal. Data retention length is configurable per organisation.",
       "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. A customer who has invoices can't be deleted, because invoices must be kept for tax: erase their personal details instead ('Erase personal details' under Compliance on the customer's record). Erasing or deleting a customer also removes their AI receptionist chats.",
     ].join("\n"),
   },
@@ -390,7 +385,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "AI setup chat for new garages",
     keywords: ["copilot", "setup", "onboarding", "first login", "guided setup", "edit ai setup", "companies house", "restart setup", "set up again"],
     body: [
-      "On an owner's first sign-in, a new garage is set up in a chat, where AI Garage has switched it on. Without it, the owner fills in the 'Your answers' form instead. The chat asks short questions, mostly with buttons to pick from, about the business and VAT, opening hours, bays, MOTs, the price list, labour rate and quote rules, other branches, team, card payments, logo, customers and accounting.",
+      "On an owner's first sign-in, a new garage is set up in a chat. It asks short questions, mostly with buttons to pick from, about the business and VAT, opening hours, bays, MOTs, the price list, labour rate and quote rules, other branches, team, card payments, logo, customers and accounting.",
       "For a limited company or LLP it can look the company up on Companies House. The owner picks their company from the matches, and its registered name and office go on a card to apply.",
       "While the garage isn't live, opening hours, bays, the MOT arrangement and the AI profile save straight away with an Undo button. Business and VAT details, prices, quote rules and new branches always wait for the owner to press Apply. Once any branch is live, every change waits for Apply.",
       "Team invites are drafted on a card and each one is only emailed when the owner presses its Send. Stripe, accounting, the logo upload and the customer import are buttons the owner presses when ready, and the chat picks up again when they come back.",
@@ -409,32 +404,13 @@ export const ASSIST_KB: KbEntry[] = [
     ].join("\n"),
   },
   {
-    id: "team-permissions",
-    title: "Inviting staff, roles and permissions",
-    keywords: ["invite", "new starter", "team role", "template", "permissions", "change role", "role changed", "access not updated", "remove staff", "add a branch", "admin", "apply template"],
-    body: [
-      "Owners and admins press 'Invite team member' on the Team page. The role they choose ticks the usual permissions, which can be changed before sending. The invite goes to the person's own email, and inviting them again sends a fresh link.",
-      "Changing a team role (Settings → Security & Legal → 'Manage roles') doesn't change the people who already have it. They keep the access they had. To pass on the change, press Edit beside the person's branch on the Team page, choose the role again under 'Apply template', and save. The ready-made roles can't be changed, but can be copied.",
-      "Managing the team, changing the garage's settings, and deleting or exporting customers' personal data are for owners and admins only. Those permissions can't be given to anyone else.",
-    ].join("\n"),
-  },
-  {
-    id: "staff-notifications",
-    title: "Notifications and the weekly summary email",
-    keywords: ["bell", "mute", "turn off notifications", "weekly digest", "weekly summary", "notification preferences", "unread", "weekly email"],
-    body: [
-      "The bell shows notifications for the branch you're working in. The branch shares them, so when one person marks one as read, it is read for everyone. Single types can't be turned off.",
-      "The only choice is the weekly summary email, in your account under Notifications (press your initials at the bottom of the menu). It lists vehicles due an MOT or service. Owners, admins and accountants get it, and it isn't sent when nothing is due. It can also be switched off for a branch in Automations.",
-    ].join("\n"),
-  },
-  {
     id: "sign-in-emails",
     title: "Password reset and sign-in link emails",
     keywords: ["password reset", "forgot password", "email link", "magic link", "reset email", "spam", "link expired", "link not working", "confirm email"],
     body: [
       "Password resets, customer 'Email link' sign-ins and sign-up confirmations are sent by AI Garage's own email service. The link works in any browser, so it can be opened on another device from the one that asked for it.",
       "Each link expires after 1 hour and works once. Asking again sends a new link and the older ones stop working, so always use the newest email. If a link has expired, the page says so: ask for a new one.",
-      "If nothing arrives within a few minutes, check the spam or junk folder and that the address is spelled right. For a staff member, an owner or admin can also press 'Reset login' on the Team page to make a sign-in link to share with them.",
+      "If nothing arrives within a few minutes, check the spam or junk folder and that the address is spelled right. For a staff member, an owner or admin can also reset their access from the Team page.",
     ].join("\n"),
   },
   {
