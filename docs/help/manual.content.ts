@@ -1308,6 +1308,7 @@ const staff: Section[] = [
     title: "Courtesy cars",
     persona: "staff",
     route: "/staff/courtesy-cars",
+    capture: { waitFor: "text=· Today" },
     roles: "Bookings permission",
     purpose: "The cars you lend to customers: who has which one, when it's due back, and proof of its condition.",
     steps: [
@@ -1450,6 +1451,7 @@ const staff: Section[] = [
     title: "Your AI Garage subscription",
     persona: "staff",
     route: "/staff/settings/billing",
+    capture: { waitFor: "text=AI this month" },
     roles: "Owner",
     purpose: "Your garage's own plan with AI Garage: what it costs, what it includes and how much AI you've used.",
     steps: [

@@ -498,7 +498,7 @@ async function main() {
         full_name: "Priya Shah", email: "priya.shah@example.com", phone: "+447700900201",
         car: { registration: "WP20 HNZ", make: "Nissan", model: "Qashqai", year: 2020, mot_expiry: isoDate(daysFromNow(95)), service_due: isoDate(daysFromNow(0)) },
         booking: { scheduled_at: atHour(0, 9), type: "service", status: "in_progress", service_id: fullServiceId, bay_id: bayId("Bay 1"), duration_minutes: 120, notes: "Full service. Check the squeak from the front brakes." },
-        job: "Full service, front brake squeak",
+        job: "Annual service, front brake squeak",
       },
       {
         full_name: "Tom Becker", email: "tom.becker@example.com", phone: "+447700900202",
