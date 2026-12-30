@@ -5,7 +5,7 @@ import { AiLimitError } from "@/lib/ai-allowance";
 import { revalidatePath } from "next/cache";
 import { sendOutcome, type SendOutcome } from "@/lib/send-outcome";
 import { requireStaffContext } from "@/lib/staff-context";
-import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
+import { canDeleteRecords, hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimOwnerlessVehicle } from "@/lib/vehicle-owner";
 import { invoicesBlockDeletion } from "@/lib/customer-invoices";
@@ -672,7 +672,7 @@ export type DeleteCustomerResult = { error: string } | { success: true };
 
 export async function deleteCustomer(customerId: string): Promise<DeleteCustomerResult> {
   const ctx = await requireStaffContext();
-  if (!canDeleteCustomer(ctx)) return { error: "Permission denied." };
+  if (!canDeleteRecords(ctx)) return { error: "Permission denied." };
   const admin = createAdminClient();
 
   // Scope check first: the document removal below goes by customer id alone.
@@ -762,7 +762,7 @@ export type DeleteVehicleResult = { error: string } | { success: true };
 
 export async function deleteVehicle(vehicleId: string, customerId: string): Promise<DeleteVehicleResult> {
   const ctx = await requireStaffContext();
-  if (!hasPermission(ctx, "customers")) return { error: "Permission denied." };
+  if (!canDeleteRecords(ctx)) return { error: "Permission denied." };
   const admin = createAdminClient();
 
   const { error } = await admin
