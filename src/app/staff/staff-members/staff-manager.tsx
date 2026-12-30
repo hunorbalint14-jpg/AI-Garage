@@ -165,11 +165,11 @@ function PermissionsGrid({
                 <label
                   key={k}
                   className={`flex items-start gap-2 rounded-md border p-2 ${locked ? "opacity-60" : "cursor-pointer hover:bg-muted/40"} transition-colors`}
-                  title={locked ? "Owner/admin only — cannot be granted via template" : meta.desc}
+                  title={locked ? "Only owners and admins can do this" : meta.desc}
                 >
                   <input
                     type="checkbox"
-                    checked={perms[k]}
+                    checked={!locked && perms[k]}
                     onChange={(e) => onChange({ ...perms, [k]: e.target.checked })}
                     disabled={disabled || locked}
                     className="mt-0.5 shrink-0"
@@ -177,7 +177,7 @@ function PermissionsGrid({
                   <div className="min-w-0">
                     <p className="text-xs font-medium leading-tight">
                       {meta.label}
-                      {locked && <span className="ml-1 text-xs text-muted-foreground">(owner only)</span>}
+                      {locked && <span className="ml-1 text-xs text-muted-foreground">(owners and admins only)</span>}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">{meta.desc}</p>
                   </div>

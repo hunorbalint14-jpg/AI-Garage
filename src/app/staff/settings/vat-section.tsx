@@ -55,6 +55,7 @@ export function VatSection({
     <SettingsCard id="vat" title="VAT &amp; invoice numbering" onEdit={() => setSaved(false)}>
       <p className="text-sm text-muted-foreground">
           Applies to every invoice this garage issues. Ask your accountant if you&rsquo;re unsure.
+          {!canManage && " Only the account owner can change these settings."}
         </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
