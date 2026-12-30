@@ -208,21 +208,15 @@ export async function GET(request: NextRequest) {
 
     // Fetch due vehicles across all locations in this org
     const due = (column: string) => `and(${column}.gte.${dateIn(-OVERDUE_DAYS)},${column}.lte.${dateIn(WINDOW_DAYS)})`;
-    let vehicles: VehicleRow[];
-    try {
-      vehicles = await allRows<VehicleRow>((from, to) =>
-        admin
-          .from("vehicles")
-          .select("id, location_id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
-          .in("location_id", locationIds)
-          .or(`${due("mot_expiry")},${due("service_due")}`)
-          .order("id")
-          .range(from, to),
-      );
-    } catch (e) {
-      results.errors.push(`${org.id}: ${(e as Error).message}`);
-      continue;
-    }
+    const vehicles = await allRows<VehicleRow>((from, to) =>
+      admin
+        .from("vehicles")
+        .select("id, location_id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
+        .in("location_id", locationIds)
+        .or(`${due("mot_expiry")},${due("service_due")}`)
+        .order("id")
+        .range(from, to),
+    );
 
     // Build rows
     const rows: DigestRow[] = [];
@@ -313,9 +307,5 @@ export async function GET(request: NextRequest) {
 
   console.log("[cron/digest]", results);
   await recordCronRun(admin, "cron/digest", results.errors.length === 0, Date.now() - __t0, `digests ${results.digests}`);
-  // Nothing went out, so trying again can't send anyone a second copy.
-  if (results.errors.length > 0 && results.digests === 0) {
-    return NextResponse.json({ success: false, ...results }, { status: 500 });
-  }
   return NextResponse.json({ success: true, ...results });
 }
