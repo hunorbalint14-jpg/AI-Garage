@@ -958,7 +958,7 @@ const staff: Section[] = [
     ],
     notes: [
       "VAT is added on top of the prices you type. Tick No VAT on a line that shouldn't have it. If your garage isn't VAT registered, no VAT is added and the box isn't shown.",
-      "A saved draft can be sent or cancelled, but its items can't be edited. To change a draft, cancel it and write a new one.",
+      "To change a saved draft, open it and press Edit draft. To change the customer, vehicle or video, cancel it and write a new one.",
     ],
   },
   {
@@ -972,6 +972,7 @@ const staff: Section[] = [
     steps: [
       "Timeline shows when the quote was sent, first viewed, answered and when it expires, plus any reminders, deposit and reason for declining.",
       "Send reminder gives the customer the same link again, by email, text or WhatsApp. Automatic reminders are set in Settings → Payments & Quotes.",
+      "Edit draft changes a quote you haven't sent yet: its title, message, staff notes and items. The customer sees nothing until you send it.",
       "Revise and send again changes a pending or expired quote. Say what changed: the customer sees that note. The old link stops working, the time to answer starts again, and Versions keeps a list of the changes.",
       "Cancel quote stops the customer's link straight away.",
       "Once a quote is approved, press Book this work, choose the date, time and length, then Create booking. The approved items go onto the job when work starts.",
@@ -1079,7 +1080,7 @@ const staff: Section[] = [
     title: "Services",
     persona: "staff",
     route: "/staff/services",
-    roles: "Owner · Admin",
+    roles: "Services catalogue permission (managers have it by default)",
     purpose: "The work you offer at this branch, with prices and times.",
     steps: [
       "Services are grouped by category (MOT, servicing, brakes, tyres…).",
@@ -1094,11 +1095,11 @@ const staff: Section[] = [
     title: "Products",
     persona: "staff",
     route: "/staff/products",
-    roles: "Products permission to view · Owner or Admin to change",
+    roles: "Products permission",
     purpose: "Your parts, with prices, stock and when to reorder.",
     steps: [
       "Search, pick a category, or press Low stock to see only parts at or below their reorder level.",
-      "Owners and admins can change the SKU, cost, price, stock and reorder level in the list. Each change saves when you leave the box, and the row says Saved.",
+      "Change the SKU, cost, price, stock and reorder level in the list. Each change saves when you leave the box, and the row says Saved.",
       "Add product adds a new part. Every branch starts with a list of common parts at typical prices, so check them against your own.",
       "Order searches for the part at Euro Car Parts, GSF Car Parts, Halfords Trade or CarParts4Less in a new tab. It doesn't place an order.",
       "To restock, raise a purchase order. Receiving it adds the parts to stock.",
@@ -1202,7 +1203,7 @@ const staff: Section[] = [
       "The app emails customers before a plan renews, showing the date and the price: 5 to 10 days before every yearly renewal and every sixth monthly payment. Yearly plans also get one 25 to 30 days before.",
       "After a yearly renewal, the customer is emailed that they have 14 days to change their mind. They are also emailed when a plan is cancelled.",
       "Customers cancel under Plans in their own account. The plan stops at once, and they get back what they paid, less the normal price of any included services they used. The refund goes to their card from your Stripe account. Staff can't cancel a plan for them in the app.",
-      "If you have several branches, edit a plan from the branch where it was made. Only that branch's services can be included, and saving from another branch removes them.",
+      "If you have several branches, a plan includes services from the branch where it was made. You can edit it from any branch.",
     ],
   },
   {
