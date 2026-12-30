@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveQuoteDepositPct } from "./quote-deposit-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -33,7 +34,7 @@ export function QuoteDepositSection({
     setInfo(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveQuoteDepositPct(formData);
+      const result = await trySave(() => saveQuoteDepositPct(formData));
       if ("error" in result) setError(result.error);
       else if (result.pct === 0) setInfo("Deposits are off.");
       else setInfo(`Deposit set to ${result.pct}% on ${result.minTotal === null ? "every quote" : `quotes of ${gbp.format(result.minTotal)} or more`}.`);

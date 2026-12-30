@@ -8,6 +8,7 @@ import { ukDateTime } from "@/lib/business-hours";
 import { returnCourtesyCar, setLoanDueBack } from "./actions";
 import { uploadLoanPhotos } from "./fleet-section";
 import { newDamage, summariseDamage, type DamageMarker } from "@/lib/courtesy-damage";
+import { trySave } from "@/lib/try-save";
 import { DamageMap } from "./damage-map";
 import {
   EvidenceChip,
@@ -170,7 +171,7 @@ export function LoansSection({
     setError(null);
     const dueBackAt = String(new FormData(e.currentTarget).get("dueBackAt"));
     startTransition(async () => {
-      const result = await setLoanDueBack(loanId, dueBackAt);
+      const result = await trySave(() => setLoanDueBack(loanId, dueBackAt));
       if ("error" in result) setError(result.error);
       else setDueEditId(null);
     });
@@ -193,7 +194,7 @@ export function LoansSection({
           return;
         }
       }
-      const result = await returnCourtesyCar(formData);
+      const result = await trySave(() => returnCourtesyCar(formData));
       if ("error" in result) setError(result.error);
       else {
         setReturningId(null);

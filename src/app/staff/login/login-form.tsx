@@ -5,6 +5,7 @@ import { startAuthentication } from "@simplewebauthn/browser";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
 import { authCardCls, authLinkCls } from "@/components/auth-styles";
+import { trySave } from "@/lib/try-save";
 import { signInStaff } from "./actions";
 
 const PASSKEY_FAILED = "That passkey didn't work here. Sign in with your password instead.";
@@ -70,7 +71,7 @@ export function StaffLoginForm({
     setPendingAction("password");
     setError(null);
 
-    const result = await signInStaff(email, password);
+    const result = await trySave(() => signInStaff(email, password));
     if ("error" in result) {
       setError(result.error);
       setPendingAction(null);

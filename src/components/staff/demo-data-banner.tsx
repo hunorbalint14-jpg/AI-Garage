@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { FlaskConical } from "lucide-react";
 import { wipeDemoSandbox } from "@/app/staff/sandbox-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 // Persistent strip while demo rows exist (#506 PR 3). Everyone sees it —
 // technicians need to know the board is sample data — but only owner/admin
@@ -24,7 +25,7 @@ export function DemoDataBanner({ canWipe }: { canWipe: boolean }) {
       if (!ok) return;
       setError(null);
       startTransition(async () => {
-        const res = await wipeDemoSandbox();
+        const res = await trySave(() => wipeDemoSandbox());
         if ("error" in res) setError(res.error);
       });
     });

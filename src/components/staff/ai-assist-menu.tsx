@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rewriteWithAssist } from "@/app/staff/ai-assist/actions";
 import { ASSIST_PRESETS, type AssistChannel } from "@/lib/ai-assist-shared";
+import { trySave } from "@/lib/try-save";
 
 type Props = {
   channel: AssistChannel;
@@ -49,7 +50,7 @@ export function AiAssistMenu({ channel, getText, onText, onDraft, draftLabel = "
     if (!text.trim()) return;
     setError(null);
     startTransition(async () => {
-      const result = await rewriteWithAssist({ text, instruction, channel });
+      const result = await trySave(() => rewriteWithAssist({ text, instruction, channel }));
       if ("error" in result) {
         setError(result.error);
       } else {

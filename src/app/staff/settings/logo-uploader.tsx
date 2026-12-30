@@ -6,6 +6,7 @@ import { Upload, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { uploadOrgLogo, removeOrgLogo } from "./logo-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { SaveResult } from "./settings-card";
 
 export function LogoUploader({
@@ -28,7 +29,7 @@ export function LogoUploader({
     const formData = new FormData();
     formData.set("logo", file);
     start(async () => {
-      const result = await uploadOrgLogo(formData);
+      const result = await trySave(() => uploadOrgLogo(formData));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -53,7 +54,7 @@ export function LogoUploader({
     if (!ok) return;
     setError(null);
     start(async () => {
-      const result = await removeOrgLogo();
+      const result = await trySave(() => removeOrgLogo());
       if ("error" in result) setError(result.error);
       else setUrl(null);
     });

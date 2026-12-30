@@ -39,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Search, Plus, MoreVertical } from "lucide-react";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 const ROLE_OPTIONS = [
   { value: "manager", label: "Manager" },
@@ -339,7 +340,7 @@ export function StaffManager({
       if (v) formData.set(`perm_${k}`, "on");
     }
     startTransition(async () => {
-      const result = await inviteStaffMember(formData);
+      const result = await trySave(() => inviteStaffMember(formData));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -366,7 +367,7 @@ export function StaffManager({
     setResetLink(null);
     setCopied(false);
     startTransition(async () => {
-      const result = await resetStaffPassword(email);
+      const result = await trySave(() => resetStaffPassword(email));
       if ("error" in result) setError(result.error);
       else setResetLink({ email, link: result.link });
     });
@@ -385,7 +386,7 @@ export function StaffManager({
     if (!setPasswordFor) return;
     setError(null);
     startTransition(async () => {
-      const result = await setStaffPassword(setPasswordFor.userId, newPassword);
+      const result = await trySave(() => setStaffPassword(setPasswordFor.userId, newPassword));
       if ("error" in result) setError(result.error);
       else {
         flash(`Password set for ${setPasswordFor.name}.`);
@@ -404,7 +405,7 @@ export function StaffManager({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await resetStaffMfa(userId);
+      const result = await trySave(() => resetStaffMfa(userId));
       if ("error" in result) setError(result.error);
       else flash(`Two-step sign-in reset for ${name}.`);
     });
@@ -461,11 +462,11 @@ export function StaffManager({
     setError(null);
     startTransition(async () => {
       const tasks: Promise<{ error: string } | { success: true }>[] = [
-        updateStaffPermissions(userId, locationId, editPerms),
-        updateStaffRole(userId, locationId, editRole),
+        trySave(() => updateStaffPermissions(userId, locationId, editPerms)),
+        trySave(() => updateStaffRole(userId, locationId, editRole)),
       ];
       if (editMotTester !== prevMotTester || editMotQc !== prevMotQc) {
-        tasks.push(updateStaffMotFlags(userId, locationId, editMotTester, editMotQc));
+        tasks.push(trySave(() => updateStaffMotFlags(userId, locationId, editMotTester, editMotQc)));
       }
       if (
         editEvLevel !== prevEvLevel ||
@@ -473,12 +474,14 @@ export function StaffManager({
         editEvExpires !== (prevEvExpires ?? "")
       ) {
         tasks.push(
-          updateStaffEvQual(
-            userId,
-            locationId,
-            editEvLevel,
-            editEvCertified || null,
-            editEvExpires || null,
+          trySave(() =>
+            updateStaffEvQual(
+              userId,
+              locationId,
+              editEvLevel,
+              editEvCertified || null,
+              editEvExpires || null,
+            ),
           ),
         );
       }
@@ -507,7 +510,7 @@ export function StaffManager({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await removeStaffMember(userId, locationId);
+      const result = await trySave(() => removeStaffMember(userId, locationId));
       if ("error" in result) setError(result.error);
       else flash("Staff member removed.");
     });
@@ -536,7 +539,7 @@ export function StaffManager({
     if (!addAccess) return;
     setError(null);
     startTransition(async () => {
-      const result = await grantLocationAccess(
+      const result = await trySave(() => grantLocationAccess(
         addAccess.userId,
         addAccess.locationId,
         addAccess.role,
@@ -544,7 +547,7 @@ export function StaffManager({
         addAccess.permissions,
         addAccess.motTester,
         addAccess.motQcReviewer,
-      );
+      ));
       if ("error" in result) setError(result.error);
       else {
         flash("Branch added.");

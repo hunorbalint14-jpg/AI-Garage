@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
 import { CustomerVehiclePicker } from "@/components/staff/customer-vehicle-picker";
 import { DUE_TEXT_CLASS, dueUrgency } from "@/lib/customer-insights";
+import { trySave } from "@/lib/try-save";
 
 type Company = { id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null };
 type Customer = { id: string; full_name: string | null; email: string | null; phone: string | null };
@@ -46,7 +47,7 @@ export function FleetDetail({ company, customers, vehicles }: {
     setError(null);
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await updateFleetCompany(company.id, fd);
+      const result = await trySave(() => updateFleetCompany(company.id, fd));
       if ("error" in result) setError(result.error);
       else setEditing(false);
     });
@@ -63,7 +64,7 @@ export function FleetDetail({ company, customers, vehicles }: {
     setError(null);
     startTransition(async () => {
       // Goes to the fleet list when it works, so an answer is always a problem.
-      const result = await deleteFleetCompany(company.id);
+      const result = await trySave(() => deleteFleetCompany(company.id));
       if (result && "error" in result) setError(result.error);
     });
   }
@@ -72,7 +73,7 @@ export function FleetDetail({ company, customers, vehicles }: {
     if (!selectedCustomerId) return;
     setError(null);
     startTransition(async () => {
-      const result = await assignCustomerToFleet(selectedCustomerId, company.id);
+      const result = await trySave(() => assignCustomerToFleet(selectedCustomerId, company.id));
       if ("error" in result) return setError(result.error);
       setAddingCustomer(false);
       setSelectedCustomerId("");
@@ -88,7 +89,7 @@ export function FleetDetail({ company, customers, vehicles }: {
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await assignCustomerToFleet(customerId, null);
+      const result = await trySave(() => assignCustomerToFleet(customerId, null));
       if ("error" in result) setError(result.error);
     });
   }

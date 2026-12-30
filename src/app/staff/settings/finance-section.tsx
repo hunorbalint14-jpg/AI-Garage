@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { saveFinanceConfig, type FinanceConfigView } from "./finance-actions";
 import { Input } from "@/components/ui/input";
+import { trySave } from "@/lib/try-save";
 import { SaveResult, SettingsCard } from "./settings-card";
 
 // Customer finance ("Spread the cost" on quotes). Bumper-only for now;
@@ -36,14 +37,14 @@ export function FinanceSection({
       return;
     }
     startTransition(async () => {
-      const result = await saveFinanceConfig({
+      const result = await trySave(() => saveFinanceConfig({
         provider: "bumper",
         enabled,
         demoMode,
         minAmount: Number(minAmount),
         apiKey: apiKey || undefined,
         secret: secret || undefined,
-      });
+      }));
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { emailStatement } from "../payment-actions";
 
 export function EmailStatementButton({
@@ -32,7 +33,7 @@ export function EmailStatementButton({
     if (!ok) return;
     setResult(null);
     startTransition(async () => {
-      const res = await emailStatement(customerId, { fromIso, toIso });
+      const res = await trySave(() => emailStatement(customerId, { fromIso, toIso }));
       setResult("error" in res ? { ok: false, text: res.error } : { ok: true, text: `Sent to ${email}.` });
     });
   }

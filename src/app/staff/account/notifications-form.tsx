@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { updateDigestPref } from "./actions";
+import { trySave } from "@/lib/try-save";
 
 export function NotificationsForm({ weeklyDigest }: { weeklyDigest: boolean }) {
   const [on, setOn] = useState(weeklyDigest);
@@ -12,7 +13,7 @@ export function NotificationsForm({ weeklyDigest }: { weeklyDigest: boolean }) {
     setError(null);
     setOn(next);
     start(async () => {
-      const res = await updateDigestPref(next);
+      const res = await trySave(() => updateDigestPref(next));
       if ("error" in res) {
         setOn(!next); // revert on failure
         setError(res.error);

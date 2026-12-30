@@ -5,6 +5,7 @@ import { Download, AlertTriangle, Trash2 } from "lucide-react";
 import { updateConsent, anonymizeCustomer, exportCustomerData, deleteCustomerHard } from "./gdpr-actions";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 const REASON_LABEL = "Reason (kept in the audit log)";
 
@@ -40,7 +41,7 @@ export function GdprPanel({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const res = await updateConsent(customerId, email, sms);
+      const res = await trySave(() => updateConsent(customerId, email, sms));
       if ("error" in res) setError(res.error);
       else { setSaved(true); setTimeout(() => setSaved(false), 2000); }
     });
@@ -49,7 +50,7 @@ export function GdprPanel({
   function handleExport() {
     setError(null);
     startTransition(async () => {
-      const res = await exportCustomerData(customerId);
+      const res = await trySave(() => exportCustomerData(customerId));
       if ("error" in res) { setError(res.error); return; }
       const blob = new Blob([res.data], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -74,7 +75,7 @@ export function GdprPanel({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const res = await anonymizeCustomer(customerId, reason);
+      const res = await trySave(() => anonymizeCustomer(customerId, reason));
       if ("error" in res) setError(res.error);
     });
   }
@@ -92,7 +93,7 @@ export function GdprPanel({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const res = await deleteCustomerHard(customerId, reason);
+      const res = await trySave(() => deleteCustomerHard(customerId, reason));
       if ("error" in res) setError(res.error);
     });
   }

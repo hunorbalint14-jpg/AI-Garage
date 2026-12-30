@@ -280,7 +280,7 @@ export function InspectionCapture({
     const ok = await confirm({ title: `Delete this photo of ${item.label}?`, confirmLabel: "Delete photo", destructive: true });
     if (!ok) return;
     save(async () => {
-      const result = await removeInspectionMedia(mediaId);
+      const result = await trySave(() => removeInspectionMedia(mediaId));
       if (!("error" in result)) {
         setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, media: i.media.filter((m) => m.id !== mediaId) } : i)));
       }
@@ -402,7 +402,7 @@ export function InspectionCapture({
     });
     if (!ok) return;
     save(async () => {
-      const result = await removeInspectionFinding(item.id);
+      const result = await trySave(() => removeInspectionFinding(item.id));
       if (!("error" in result)) setItems((prev) => prev.filter((i) => i.id !== item.id));
       return result;
     });

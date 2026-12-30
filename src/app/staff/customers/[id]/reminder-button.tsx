@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { notSent } from "@/lib/send-outcome";
 import { sendReminder } from "../actions";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 
 type Props = {
   vehicleId: string;
@@ -20,7 +21,7 @@ export function ReminderButton({ vehicleId, reminderType, disabled }: Props) {
     setSent(null);
     setError(null);
     startTransition(async () => {
-      const result = await sendReminder(vehicleId, reminderType);
+      const result = await trySave(() => sendReminder(vehicleId, reminderType));
       if ("error" in result) {
         setError(result.error);
       } else {

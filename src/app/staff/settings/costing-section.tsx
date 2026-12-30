@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveLabourCostRate } from "./costing-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -28,7 +29,7 @@ export function CostingSection({
     setInfo(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveLabourCostRate(formData);
+      const result = await trySave(() => saveLabourCostRate(formData));
       if ("error" in result) setError(result.error);
       else setInfo("Labour rates saved.");
     });

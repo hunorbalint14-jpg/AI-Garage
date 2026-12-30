@@ -7,6 +7,7 @@ import { saveSiteSettings, draftSiteCopyAction, uploadGalleryPhoto, removeGaller
 import type { MiniSiteSectionKey } from "@/lib/minisite-data";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { SaveResult, SettingsCard } from "./settings-card";
 
 // Mini-site settings (#507 PR 2): publish toggle, section toggles, copy
@@ -52,7 +53,7 @@ export function SiteSection({
   async function handleDraft() {
     setError(null);
     setDrafting(true);
-    const res = await draftSiteCopyAction();
+    const res = await trySave(() => draftSiteCopyAction());
     setDrafting(false);
     if ("error" in res) return setError(res.error);
     setStrapline(res.strapline);
@@ -67,7 +68,7 @@ export function SiteSection({
     setGalleryBusy(true);
     const fd = new FormData();
     fd.set("photo", file);
-    const res = await uploadGalleryPhoto(fd);
+    const res = await trySave(() => uploadGalleryPhoto(fd));
     setGalleryBusy(false);
     if (photoRef.current) photoRef.current.value = "";
     if ("error" in res) return setError(res.error);
@@ -85,7 +86,7 @@ export function SiteSection({
     if (!ok) return;
     setError(null);
     setGalleryBusy(true);
-    const res = await removeGalleryPhoto(path);
+    const res = await trySave(() => removeGalleryPhoto(path));
     setGalleryBusy(false);
     if ("error" in res) return setError(res.error);
     setGallery((g) => g.filter((p) => p.path !== path));
@@ -96,7 +97,7 @@ export function SiteSection({
     setInfo(null);
     setError(null);
     startTransition(async () => {
-      const res = await saveSiteSettings({ published, sections, strapline, about });
+      const res = await trySave(() => saveSiteSettings({ published, sections, strapline, about }));
       if ("error" in res) setError(res.error);
       else setInfo(published ? "Saved. Your website is live." : "Saved. Your website is hidden.");
     });

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveWorkAuthSettings } from "./work-auth-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -28,7 +29,7 @@ export function WorkAuthSection({
     setInfo(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveWorkAuthSettings(formData);
+      const result = await trySave(() => saveWorkAuthSettings(formData));
       if ("error" in result) setError(result.error);
       else setInfo("Saved.");
     });

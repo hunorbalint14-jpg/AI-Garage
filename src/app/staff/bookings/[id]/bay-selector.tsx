@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { assignBay } from "../actions";
+import { trySave } from "@/lib/try-save";
 
 type Bay = { id: string; name: string };
 
@@ -27,7 +28,7 @@ export function BaySelector({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await assignBay(bookingId, value || null);
+      const result = await trySave(() => assignBay(bookingId, value || null));
       if ("error" in result) {
         setSelected(before);
         setError(result.error);

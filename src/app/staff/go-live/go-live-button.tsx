@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { goLive } from "./actions";
 import { useUnsavedLimits } from "./first-run-form";
 
@@ -45,7 +46,7 @@ export function GoLiveButton({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const res = await goLive();
+      const res = await trySave(() => goLive());
       if ("error" in res) setError(res.error);
       else router.refresh();
     });

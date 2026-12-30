@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 // Delete sits in a menu, away from the everyday buttons, and asks before it runs.
 function DeleteMenu({
@@ -73,7 +74,7 @@ export function CustomerMenu({ customerId }: { customerId: string }) {
           "Their vehicles, reminders, quotes and recorded payments are deleted too. Their jobs stay, but no longer show whose they are. This only works if they have no invoices, and you can't undo it.",
       }}
       onDelete={async () => {
-        const result = await deleteCustomer(customerId);
+        const result = await trySave(() => deleteCustomer(customerId));
         if ("success" in result) router.push("/staff/customers");
         return result;
       }}
@@ -102,8 +103,8 @@ export function VehicleMenu({
           "Its MOT history, reminders and tyre checks are deleted too. Past jobs and bookings stay, but no longer show the vehicle. You can't undo this.",
       }}
       onDelete={async () => {
-        const result = await deleteVehicle(vehicleId, customerId);
-        router.refresh();
+        const result = await trySave(() => deleteVehicle(vehicleId, customerId));
+        if ("success" in result) router.refresh();
         return result;
       }}
     />

@@ -16,6 +16,7 @@ import { ProposalCardView } from "@/components/staff/setup-copilot/proposal-card
 import { openBranchSetup } from "@/components/staff/setup-copilot/open-branch-setup";
 import { cardAsText } from "@/lib/setup-copilot-shared";
 import { SUGGESTIONS } from "@/lib/support-suggestions";
+import { trySave } from "@/lib/try-save";
 import type { ChatMsg } from "../support-panel";
 
 // What the assistant is told about its earlier answer: the text, and where any
@@ -146,7 +147,7 @@ export function AssistChat({
     if (!sessionId) return;
     setCardError(null);
     startCard(async () => {
-      const res = await startCopilotHandoff(sessionId, proposalId);
+      const res = await trySave(() => startCopilotHandoff(sessionId, proposalId));
       if ("error" in res) return setCardError({ index, text: res.error });
       window.location.assign(res.url);
     });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { draftMessagePreview, sendDraftedMessage } from "../actions";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
+import { trySave } from "@/lib/try-save";
 
 type Props = {
   customerId: string;
@@ -56,7 +57,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
     if (!topic.trim() || channels.size === 0) return;
     setError(null);
     startDrafting(async () => {
-      const result = await draftMessagePreview(customerId, topic.trim(), [...channels]);
+      const result = await trySave(() => draftMessagePreview(customerId, topic.trim(), [...channels]));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -69,13 +70,13 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
   function handleSend() {
     setError(null);
     startSending(async () => {
-      const result = await sendDraftedMessage(
+      const result = await trySave(() => sendDraftedMessage(
         customerId,
         topic,
         channels.has("email") ? (emailText || null) : null,
         channels.has("sms") ? (smsText || null) : null,
         channels.has("whatsapp") ? (emailText || null) : null,
-      );
+      ));
       if ("error" in result) {
         setError(result.error);
       } else {

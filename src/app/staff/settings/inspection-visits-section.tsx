@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VISIT_PLACES, type VisitSettings } from "@/lib/visits";
+import { trySave } from "@/lib/try-save";
 import { saveInspectionVisits } from "./inspection-visits-actions";
 import { SettingsCard } from "./settings-card";
 
@@ -32,7 +33,7 @@ export function InspectionVisitsSection({
     e.preventDefault();
     setResult(null);
     const formData = new FormData(e.currentTarget);
-    startTransition(async () => setResult(await saveInspectionVisits(formData)));
+    startTransition(async () => setResult(await trySave(() => saveInspectionVisits(formData))));
   }
 
   const number = (name: keyof VisitSettings, label: string, props: React.ComponentProps<typeof Input>) => (

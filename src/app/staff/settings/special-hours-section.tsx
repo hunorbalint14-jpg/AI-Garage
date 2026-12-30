@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 export type SpecialHoursRow = {
@@ -71,7 +72,7 @@ export function SpecialHoursSection({
     formData.set("closeMinute", String(closeMin));
     formData.set("note", note);
     startTransition(async () => {
-      const result = await addSpecialHours(formData);
+      const result = await trySave(() => addSpecialHours(formData));
       if ("error" in result) setError(result.error);
       else {
         setDate("");
@@ -95,7 +96,7 @@ export function SpecialHoursSection({
     const fd = new FormData();
     fd.set("id", r.id);
     startTransition(async () => {
-      const result = await removeSpecialHours(fd);
+      const result = await trySave(() => removeSpecialHours(fd));
       if ("error" in result) setError(result.error);
       else setInfo("Removed.");
     });
@@ -141,7 +142,7 @@ export function SpecialHoursSection({
       )}
 
       {canEdit && (
-        <form action={handleAdd} className="flex flex-col gap-3 rounded-md border border-dashed p-3">
+        <form onSubmit={(e) => { e.preventDefault(); handleAdd(new FormData(e.currentTarget)); }} className="flex flex-col gap-3 rounded-md border border-dashed p-3">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
               <Label htmlFor="special-date" className="text-xs">Date</Label>

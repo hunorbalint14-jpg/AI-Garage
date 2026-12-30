@@ -13,6 +13,7 @@ import {
   DIAGNOSTIC_OPTIONS,
   BOOKING_PREFERENCE_OPTIONS,
 } from "@/lib/ai-profile-shared";
+import { trySave } from "@/lib/try-save";
 
 const inputCls =
   "w-full rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-base text-ws-text placeholder:text-ws-text-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:opacity-50 md:text-sm";
@@ -55,7 +56,7 @@ export function AiAnswers({
     // Unsaved edits stay; otherwise pick up what the chat has recorded.
     if (unsaved) return;
     startLoad(async () => {
-      const res = await loadAiAnswers();
+      const res = await trySave(() => loadAiAnswers());
       if ("error" in res) return setError(res.error);
       setError(null);
       setSaved(res);
@@ -104,7 +105,7 @@ export function AiAnswers({
     if (!saved || !draft) return;
     setError(null);
     startSave(async () => {
-      const res = await saveOnboarding(changedAnswers(saved.answers, draft));
+      const res = await trySave(() => saveOnboarding(changedAnswers(saved.answers, draft)));
       if ("error" in res) return setError(res.error);
       setSaved(res);
       setDraft(res.answers);

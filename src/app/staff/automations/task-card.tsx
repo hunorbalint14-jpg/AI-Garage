@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { toggleTask, updateTaskSettings, updateSchedule, runTaskNow, updateDeferredFollowupDays, updateTyreThresholds, type TaskType, type TaskSettings } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { formatSchedule, type Frequency } from "@/lib/cron/schedule";
+import { trySave } from "@/lib/try-save";
 
 const CHANNELS = ["email", "sms", "whatsapp"] as const;
 const DAYS = [
@@ -83,7 +84,7 @@ export function TaskCard({
     setEnabled(next);
     setError(null);
     startTransition(async () => {
-      const res = await toggleTask(task.id, next);
+      const res = await trySave(() => toggleTask(task.id, next));
       if ("error" in res) { setEnabled(!next); setError(res.error); }
     });
   }
@@ -111,11 +112,11 @@ export function TaskCard({
       : null;
     startTransition(async () => {
       const [settingsRes, scheduleRes, offsetsRes, thresholdsRes] = await Promise.all([
-        updateTaskSettings(task.id, settings),
-        updateSchedule(task.id, frequency, hour, frequency === "weekly" ? dayOfWeek : null),
-        offsets ? updateDeferredFollowupDays(offsets) : Promise.resolve({ success: true as const }),
+        trySave(() => updateTaskSettings(task.id, settings)),
+        trySave(() => updateSchedule(task.id, frequency, hour, frequency === "weekly" ? dayOfWeek : null)),
+        offsets ? trySave(() => updateDeferredFollowupDays(offsets)) : Promise.resolve({ success: true as const }),
         meta.hasTyreThresholds
-          ? updateTyreThresholds(rotationMiles, balanceMiles)
+          ? trySave(() => updateTyreThresholds(rotationMiles, balanceMiles))
           : Promise.resolve({ success: true as const }),
       ]);
       if ("error" in settingsRes) { setError(settingsRes.error); return; }
@@ -140,7 +141,7 @@ export function TaskCard({
       if (!ok) return;
     }
     setRunning(true);
-    const res = await runTaskNow(task.task_type);
+    const res = await trySave(() => runTaskNow(task.task_type));
     if ("error" in res) setError(res.error);
     else setRan(res.message);
     setRunning(false);

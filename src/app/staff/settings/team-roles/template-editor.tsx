@@ -14,6 +14,7 @@ import {
 import { createRoleTemplate, updateRoleTemplate, deleteRoleTemplate, cloneRoleTemplate } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { NameDialog } from "@/components/staff/name-dialog";
+import { trySave } from "@/lib/try-save";
 import { SaveResult } from "../settings-card";
 
 export type RoleTemplateView = {
@@ -84,8 +85,8 @@ export function TemplateEditor({
     setError(null);
     setSuccess(null);
     startTransition(async () => {
-      const res = await cloneRoleTemplate(t.id, name);
-      if (!res.ok) setError(res.error);
+      const res = await trySave(() => cloneRoleTemplate(t.id, name));
+      if ("error" in res) setError(res.error);
       else setSuccess(`"${name}" added.`);
     });
   }
@@ -100,8 +101,8 @@ export function TemplateEditor({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const res = await deleteRoleTemplate(t.id);
-      if (!res.ok) setError(res.error);
+      const res = await trySave(() => deleteRoleTemplate(t.id));
+      if ("error" in res) setError(res.error);
       else setSuccess(`"${t.label}" deleted.`);
     });
   }
@@ -117,12 +118,12 @@ export function TemplateEditor({
     }
     startTransition(async () => {
       const res = creating
-        ? await createRoleTemplate(fd)
+        ? await trySave(() => createRoleTemplate(fd))
         : editingId
-        ? await updateRoleTemplate(editingId, fd)
+        ? await trySave(() => updateRoleTemplate(editingId, fd))
         : null;
       if (!res) return;
-      if (!res.ok) setError(res.error);
+      if ("error" in res) setError(res.error);
       else {
         setSuccess(creating ? "Role added." : "Role saved.");
         cancel();
@@ -135,7 +136,8 @@ export function TemplateEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      <SaveResult info={success} error={error} />
+      {/* An open form shows its own error, beside its buttons. */}
+      <SaveResult info={success} error={creating || editingId ? null : error} />
       {copying && (
         <NameDialog
           title={`Copy "${copying.label}"`}
@@ -172,6 +174,7 @@ export function TemplateEditor({
                     togglePerm={togglePerm}
                     pending={pending}
                   />
+                  {error && <p role="alert" className="mt-3 text-sm text-ws-red">{error}</p>}
                   <div className="mt-3 flex gap-2">
                     <Button type="submit" size="sm" loading={pending}>Save</Button>
                     <Button type="button" variant="outline" size="sm" onClick={cancel} disabled={pending}>Cancel</Button>
@@ -191,6 +194,7 @@ export function TemplateEditor({
             <li className="rounded-lg border border-primary/40 bg-card p-3">
               <form onSubmit={submit}>
                 <DraftFields draft={draft} setDraft={setDraft} togglePerm={togglePerm} pending={pending} />
+                {error && <p role="alert" className="mt-3 text-sm text-ws-red">{error}</p>}
                 <div className="mt-3 flex gap-2">
                   <Button type="submit" size="sm" disabled={!draft.label.trim()} loading={pending}>
                     Add role

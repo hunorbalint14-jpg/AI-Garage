@@ -5,6 +5,7 @@ import { updateBookingDetails } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 
 const inputClass =
   "w-full rounded-md border border-black/20 dark:border-white/25 bg-background text-foreground px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
@@ -41,7 +42,7 @@ export function EditDetails({
     setError(null);
     const form = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await updateBookingDetails(bookingId, form);
+      const result = await trySave(() => updateBookingDetails(bookingId, form));
       if ("error" in result) setError(result.error);
       else onDone();
     });

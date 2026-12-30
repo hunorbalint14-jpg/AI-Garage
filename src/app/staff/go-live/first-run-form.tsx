@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveFirstRunPolicy } from "./actions";
 
 // Going live can't be undone, so its button waits for limits that aren't saved yet.
@@ -41,10 +42,10 @@ export function FirstRunForm({
     setSaved(false);
     const trimmed = capValue.trim();
     startTransition(async () => {
-      const res = await saveFirstRunPolicy({
+      const res = await trySave(() => saveFirstRunPolicy({
         cap: trimmed === "" ? null : Number(trimmed),
         chasePreliveDebt: chase,
-      });
+      }));
       if ("error" in res) setError(res.error);
       else {
         setSaved(true);

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import type { InsightAction } from "@/lib/customer-insights";
 import { LABEL_CLASS } from "../customers-ui";
 import { notSent } from "@/lib/send-outcome";
+import { trySave } from "@/lib/try-save";
 import { sendReminder } from "../actions";
 
 // The full-width copilot band at the top of a customer record: what the numbers
@@ -44,7 +45,7 @@ export function CopilotBand({ brief, actions }: { brief: string; actions: Insigh
     }
     setRunning(action.key);
     startTransition(async () => {
-      const result = await sendReminder(action.vehicleId, action.reminderType);
+      const result = await trySave(() => sendReminder(action.vehicleId, action.reminderType));
       setRunning(null);
       if ("error" in result) setError(result.error);
       else {

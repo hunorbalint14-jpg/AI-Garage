@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { trySave } from "@/lib/try-save";
 
 export function CustomerForm() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export function CustomerForm() {
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await addCustomer(formData);
+      const result = await trySave(() => addCustomer(formData));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -40,7 +41,7 @@ export function CustomerForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(new FormData(e.currentTarget)); }} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="fullName">Full name</Label>
             <Input id="fullName" name="fullName" required autoComplete="off" />

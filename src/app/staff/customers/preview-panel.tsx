@@ -17,6 +17,7 @@ import {
   fmtGBP0,
 } from "./customers-ui";
 import { DUE_TEXT_CLASS, type InsightAction } from "@/lib/customer-insights";
+import { trySave } from "@/lib/try-save";
 
 // The right-hand preview: everything needed to act on a customer without
 // leaving the list. Read-only apart from the action rail, which runs the same
@@ -149,7 +150,7 @@ function ActionRail({ customerId, actions }: { customerId: string; actions: Insi
     }
     setRunning(action.key);
     startTransition(async () => {
-      const result = await sendReminder(action.vehicleId, action.reminderType);
+      const result = await trySave(() => sendReminder(action.vehicleId, action.reminderType));
       setRunning(null);
       if ("error" in result) setError(result.error);
       else {

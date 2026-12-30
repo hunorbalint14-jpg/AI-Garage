@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { setVisitFee } from "../actions";
 
 /** Shown while the call-out fee couldn't be worked out from the distance. */
@@ -19,7 +20,7 @@ export function VisitFeeForm({ bookingId }: { bookingId: string }) {
         setError(null);
         const fee = String(new FormData(e.currentTarget).get("fee"));
         startTransition(async () => {
-          const result = await setVisitFee(bookingId, fee);
+          const result = await trySave(() => setVisitFee(bookingId, fee));
           if ("error" in result) setError(result.error);
         });
       }}

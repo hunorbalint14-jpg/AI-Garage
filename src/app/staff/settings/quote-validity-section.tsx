@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveQuoteValidityDays } from "./quote-validity-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -25,7 +26,7 @@ export function QuoteValiditySection({
     setInfo(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveQuoteValidityDays(formData);
+      const result = await trySave(() => saveQuoteValidityDays(formData));
       if ("error" in result) setError(result.error);
       else setInfo(`Saved. New quotes stay open for ${result.days} days.`);
     });

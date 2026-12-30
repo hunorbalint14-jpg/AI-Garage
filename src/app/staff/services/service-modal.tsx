@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { FormDialog } from "@/components/staff/form-dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { VAT_TREATMENTS, VAT_TREATMENT_LABELS, isVatTreatment, treatmentForCategory, type VatTreatment } from "@/lib/vat";
+import { trySave } from "@/lib/try-save";
 
 export type ServiceRow = {
   id: string;
@@ -56,7 +57,7 @@ function ServiceForm({ service, offerPrePurchase, vatRegistered, onDone }: FormO
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await upsertService(formData, service?.id);
+      const result = await trySave(() => upsertService(formData, service?.id));
       if ("error" in result) setError(result.error);
       else onDone();
     });
@@ -150,7 +151,7 @@ export function ServiceCard({ service, ...options }: FormOptions & { service: Se
   function run(change: () => Promise<{ error: string } | { success: true }>) {
     setError(null);
     startTransition(async () => {
-      const result = await change();
+      const result = await trySave(change);
       if ("error" in result) setError(result.error);
     });
   }

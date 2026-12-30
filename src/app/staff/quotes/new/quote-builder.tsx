@@ -24,6 +24,7 @@ import { LineFields, QuoteTotals, inputClass, quoteTotals, type LineDraft } from
 import { labourPrefillPrice } from "@/lib/labour-rate";
 import type { LabourSource } from "@/lib/labour-history";
 import { LabourTimeOptions, bestLabourTime, type LabourTimes } from "@/components/staff/labour-time-options";
+import { trySave } from "@/lib/try-save";
 
 type Product = { id: string; name: string; unit_price: number; category: string };
 
@@ -121,7 +122,7 @@ function QuoteForm({
     setAiError(null);
     setEstimatingIdx(idx);
     startTransition(async () => {
-      const result = await suggestLabourTime(desc, selectedVehicle);
+      const result = await trySave(() => suggestLabourTime(desc, selectedVehicle));
       setEstimatingIdx(null);
       if ("error" in result) {
         setAiError(result.error);
@@ -143,11 +144,11 @@ function QuoteForm({
     setAiError(null);
     setSeeding(true);
     startTransition(async () => {
-      const result = await seedQuoteFromDiagnostic({
+      const result = await trySave(() => seedQuoteFromDiagnostic({
         symptom,
         vehicleDescription,
         vehicleReg: selectedVehicle?.registration ?? undefined,
-      });
+      }));
       setSeeding(false);
       if ("error" in result) {
         setAiError(result.error);
@@ -213,7 +214,7 @@ function QuoteForm({
     setPhase("uploading");
 
     startTransition(async () => {
-      const prep = await prepareStandaloneQuoteUpload(file.type, file.size, ext);
+      const prep = await trySave(() => prepareStandaloneQuoteUpload(file.type, file.size, ext));
       if ("error" in prep) {
         setError(prep.error);
         setPhase("error");
@@ -282,7 +283,7 @@ function QuoteForm({
     if (!parsed.ok) { setError(parsed.error); return; }
     setError(null);
     startTransition(async () => {
-      const created = await createStandaloneQuote({ ...commonArgs(parsed.items), sendImmediately: false });
+      const created = await trySave(() => createStandaloneQuote({ ...commonArgs(parsed.items), sendImmediately: false }));
       if ("error" in created) { setError(created.error); return; }
       router.push(`/staff/quotes/${created.quoteId}`);
     });
@@ -306,7 +307,7 @@ function QuoteForm({
     setError(null);
     setPhase("sending");
     startTransition(async () => {
-      const created = await createStandaloneQuote({ ...commonArgs(parsed.items), sendImmediately: true });
+      const created = await trySave(() => createStandaloneQuote({ ...commonArgs(parsed.items), sendImmediately: true }));
       if ("error" in created) {
         setError(created.error);
         setPhase("error");
@@ -320,7 +321,7 @@ function QuoteForm({
       // Dispatch email + SMS now using the token captured in the URL.
       const url = new URL(created.customerUrl);
       const token = url.searchParams.get("t") ?? "";
-      const sent = await sendFreshStandaloneQuote(created.quoteId, token);
+      const sent = await trySave(() => sendFreshStandaloneQuote(created.quoteId, token));
       setSentBy("error" in sent ? [] : sent.channels);
       setCustomerUrl(created.customerUrl);
       setPhase("sent");

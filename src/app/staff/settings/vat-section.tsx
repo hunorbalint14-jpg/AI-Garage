@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { trySave } from "@/lib/try-save";
 import { updateVatSettings } from "./vat-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -41,7 +42,7 @@ export function VatSection({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await updateVatSettings(formData);
+      const result = await trySave(() => updateVatSettings(formData));
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);

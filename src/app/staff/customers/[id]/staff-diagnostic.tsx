@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { runStaffDiagnostic } from "./diagnostic-action";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
+import { trySave } from "@/lib/try-save";
 import { TAP_CLASS } from "../customers-ui";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
@@ -35,7 +36,7 @@ export function StaffDiagnostic({ vehicles }: { vehicles: Vehicle[] }) {
     const v = vehicles.find((v) => v.id === vehicleId);
     const vDesc = v ? `${[v.make, v.registration].filter(Boolean).join(" ")}` : undefined;
     startTransition(async () => {
-      const res = await runStaffDiagnostic(symptom.trim(), vDesc);
+      const res = await trySave(() => runStaffDiagnostic(symptom.trim(), vDesc));
       if ("error" in res) setError(res.error);
       else setResult(res);
     });

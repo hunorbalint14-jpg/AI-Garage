@@ -6,6 +6,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { ProposalCardView, onBrand } from "@/components/staff/setup-copilot/proposal-card";
 import type { Proposal, TranscriptEntry } from "@/lib/setup-copilot-shared";
 import { answerText, type SetupQuestion } from "@/lib/setup-copilot-questions";
+import { trySave } from "@/lib/try-save";
 import {
   applyCopilotProposal,
   undoCopilotProposal,
@@ -146,7 +147,7 @@ export function CopilotChat({
     if (!sessionId) return;
     setError(null);
     startCard(async () => {
-      const res = await fn(sessionId, proposalId, edits);
+      const res = await trySave(() => fn(sessionId, proposalId, edits));
       if ("error" in res) setError(res.error);
       else setProposals(res.proposals);
     });
@@ -156,7 +157,7 @@ export function CopilotChat({
     if (!sessionId) return;
     setError(null);
     startCard(async () => {
-      const res = await fn();
+      const res = await trySave(fn);
       if ("error" in res) setError(res.error);
       else setProposals(res.proposals);
     });
@@ -166,7 +167,7 @@ export function CopilotChat({
     if (!sessionId) return;
     setError(null);
     startCard(async () => {
-      const res = await startCopilotHandoff(sessionId, proposalId);
+      const res = await trySave(() => startCopilotHandoff(sessionId, proposalId));
       if ("error" in res) {
         setError(res.error);
         return;
@@ -179,7 +180,7 @@ export function CopilotChat({
 
   function skip() {
     startCard(async () => {
-      const res = await skipCopilotSetup();
+      const res = await trySave(() => skipCopilotSetup());
       if ("error" in res) setError(res.error);
       // Hard navigation: this page is shell-bypassed and
       // RSC navigation out of it can glitch.

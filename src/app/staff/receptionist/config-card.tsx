@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { saveReceptionistConfig } from "./actions";
 
 export function ConfigCard({
@@ -28,11 +29,11 @@ export function ConfigCard({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await saveReceptionistConfig({
+      const result = await trySave(() => saveReceptionistConfig({
         enabled,
         forwardToPhone,
         forwardTimeoutSeconds: timeout,
-      });
+      }));
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);

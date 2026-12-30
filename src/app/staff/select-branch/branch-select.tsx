@@ -5,6 +5,7 @@ import { MapPin, Check } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { setActiveLocation } from "@/app/staff/active-location-actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 type Branch = { id: string; slug: string; name: string };
 
@@ -25,12 +26,15 @@ export function BranchSelect({
 }) {
   const [pending, startTransition] = useTransition();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function choose(id: string) {
     if (pending) return;
     setSelectedId(id);
+    setError(null);
     startTransition(async () => {
-      await setActiveLocation(id);
+      const result = await trySave(() => setActiveLocation(id));
+      if (result.error) return setError(result.error);
       // Hard navigation (not router.replace): the next stop may be the AI-setup
       // gate, a shell-bypassed full-screen route. Reaching a bypassed route via
       // client RSC navigation through a server redirect renders blank; a real
@@ -102,6 +106,7 @@ export function BranchSelect({
             );
           })}
         </div>
+        {error && <p role="alert" className="mt-3 text-sm text-ws-red">{error}</p>}
       </div>
     </div>
   );

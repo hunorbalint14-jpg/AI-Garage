@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { acceptDpa } from "./actions";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 
 export function AcceptForm() {
   const [checked, setChecked] = useState(false);
@@ -13,7 +14,7 @@ export function AcceptForm() {
     if (!checked) return;
     setError(null);
     startTransition(async () => {
-      const result = await acceptDpa();
+      const result = await trySave(() => acceptDpa());
       if (result && "error" in result) setError(result.error);
       else window.location.assign("/staff");
     });

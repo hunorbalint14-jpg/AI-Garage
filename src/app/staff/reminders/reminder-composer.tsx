@@ -7,6 +7,7 @@ import { dueLabel } from "@/lib/dashboard";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
 import { notSent } from "@/lib/send-outcome";
+import { trySave } from "@/lib/try-save";
 import { draftReminderPreview, sendReminderDraft } from "./actions";
 
 export type QueueVehicle = {
@@ -173,7 +174,7 @@ export function ReminderComposer({
   function triggerDraft(v: QueueVehicle, t: Tone) {
     setActionError(null);
     startDraft(async () => {
-      const result = await draftReminderPreview(v.vehicleId, v.primaryReminderType, t);
+      const result = await trySave(() => draftReminderPreview(v.vehicleId, v.primaryReminderType, t));
       if (!("error" in result)) {
         // "Draft reminder for me" fills both channels, overwriting what's there.
         setTexts((prev) => ({ ...prev, [v.vehicleId]: { email: result.email, sms: result.sms } }));
@@ -190,13 +191,13 @@ export function ReminderComposer({
     const emailToSend = channels.email ? editEmail : null;
     const smsToSend = channels.sms || channels.whatsapp ? editSms : null;
     startSend(async () => {
-      const result = await sendReminderDraft(
+      const result = await trySave(() => sendReminderDraft(
         selected.vehicleId,
         selected.primaryReminderType,
         emailToSend,
         smsToSend,
         channels,
-      );
+      ));
       if ("error" in result) {
         setDraft({ type: "compose" });
         setActionError(result.error);

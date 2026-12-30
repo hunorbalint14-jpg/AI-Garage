@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { trySave } from "@/lib/try-save";
 
 type Branch = { id: string; name: string };
 
@@ -33,7 +34,7 @@ export function HomeGarageSelect({
     setValue(next);
     setMsg(null);
     startTransition(async () => {
-      const res = await action(next);
+      const res = await trySave(() => action(next));
       const err =
         res && typeof res === "object" && "error" in res ? (res as { error?: string }).error : undefined;
       if (err) {

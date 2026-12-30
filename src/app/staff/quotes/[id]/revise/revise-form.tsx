@@ -6,6 +6,7 @@ import { Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { channelWords } from "@/lib/quote-service-shared";
+import { trySave } from "@/lib/try-save";
 import { CustomerLink } from "../../customer-link";
 import { LineFields, QuoteTotals, inputClass, type LineDraft } from "../../line-fields";
 import { reviseQuote, type StandaloneQuoteItemInput, type QuoteNotifyChannel } from "../../actions";
@@ -106,7 +107,7 @@ export function ReviseForm({
       labour_source: it.labour_source,
     }));
     startTransition(async () => {
-      const result = await reviseQuote({
+      const result = await trySave(() => reviseQuote({
         quoteId,
         title,
         description,
@@ -114,7 +115,7 @@ export function ReviseForm({
         items: payload,
         revisionNote,
         channels: selected,
-      });
+      }));
       if ("error" in result) {
         setError(result.error);
         return;

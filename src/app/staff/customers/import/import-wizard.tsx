@@ -6,6 +6,7 @@ import { Upload, FileCheck2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TARGET_FIELDS, type ColumnMapping, type ImportKind } from "@/lib/import-engine";
 import type { MappingSuggestion } from "@/lib/ai-import-mapping";
+import { trySave } from "@/lib/try-save";
 import { analyzeImport, commitImport, suggestMapping, type AnalyzeResult, type CommitResult } from "./wizard-actions";
 
 // Import wizard (#505 PR 2): kind + file → mapping (auto-matched, editable) →
@@ -66,7 +67,7 @@ export function ImportWizard() {
     setError(null);
     setCommitted(null);
     setBusy("analyze");
-    const res = await analyzeImport(fd);
+    const res = await trySave(() => analyzeImport(fd));
     setBusy(null);
     if ("error" in res) return setError(res.error);
     setAnalysis(res);
@@ -79,7 +80,7 @@ export function ImportWizard() {
     if (!fd) return;
     setSuggestNote(null);
     setBusy("suggest");
-    const res = await suggestMapping(fd);
+    const res = await trySave(() => suggestMapping(fd));
     setBusy(null);
     if ("error" in res) return setSuggestNote(res.error);
     setSuggestions(res.suggestions);
@@ -100,7 +101,7 @@ export function ImportWizard() {
     if (!fd) return;
     setError(null);
     setBusy("commit");
-    const res = await commitImport(fd);
+    const res = await trySave(() => commitImport(fd));
     setBusy(null);
     if ("error" in res) return setError(res.error);
     setCommitted(res);

@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { savePartsPricing } from "./parts-pricing-actions";
 import { Input } from "@/components/ui/input";
+import { trySave } from "@/lib/try-save";
 import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 // Parts pricing card (#567): banded cost→sell markup + a target margin. Bands
@@ -51,7 +52,7 @@ export function PartsPricingSection({
     ];
     const targetPct = target.trim() === "" ? null : Number(target);
     startTransition(async () => {
-      const res = await savePartsPricing({ bands: parsedBands, targetPct });
+      const res = await trySave(() => savePartsPricing({ bands: parsedBands, targetPct }));
       if ("error" in res) setError(res.error);
       else setInfo("Parts pricing saved.");
     });

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { TopupKind } from "@/lib/ai-topups";
+import { trySave } from "@/lib/try-save";
 import { startTenantCheckout, startAiTopupCheckout, openBillingPortal } from "./actions";
 
 export function UpgradeButtons({ tier, name, main = false }: { tier: "pro" | "growth"; name: string; main?: boolean }) {
@@ -14,7 +15,7 @@ export function UpgradeButtons({ tier, name, main = false }: { tier: "pro" | "gr
     setError(null);
     setChosen(interval);
     start(async () => {
-      const res = await startTenantCheckout(tier, interval);
+      const res = await trySave(() => startTenantCheckout(tier, interval));
       if ("error" in res) setError(res.error);
       else window.location.href = res.url;
     });
@@ -42,7 +43,7 @@ export function TopupButton({ kind, label }: { kind: TopupKind; label: string })
   function go() {
     setError(null);
     start(async () => {
-      const res = await startAiTopupCheckout(kind);
+      const res = await trySave(() => startAiTopupCheckout(kind));
       if ("error" in res) setError(res.error);
       else window.location.href = res.url;
     });
@@ -65,7 +66,7 @@ export function ManageBillingButton() {
   function go() {
     setError(null);
     start(async () => {
-      const res = await openBillingPortal();
+      const res = await trySave(() => openBillingPortal());
       if ("error" in res) setError(res.error);
       else window.location.href = res.url;
     });
