@@ -26,7 +26,7 @@ type AiRow = { feature: string; model: string; input_tokens: number; output_toke
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-[#23272f] bg-[#15181d] px-3 py-2">
-      <div className="text-[11px] text-[#8b93a1]">{label}</div>
+      <div className="text-xs text-[#8b93a1]">{label}</div>
       <div className="mt-0.5 text-lg font-semibold tabular-nums text-white">{value}</div>
     </div>
   );
@@ -179,7 +179,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
         </div>
         {orgTraffic && orgTraffic.visitors > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-4 overflow-hidden rounded-lg border border-[#23272f] bg-[#15181d] px-3 py-2.5">
-            <span className="text-[11px] text-[#8b93a1]">Daily visitors</span>
+            <span className="text-xs text-[#8b93a1]">Daily visitors</span>
             <Sparkline points={orgTraffic.spark} w={320} h={34} />
             <span
               className={`text-xs tabular-nums ${

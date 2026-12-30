@@ -67,7 +67,7 @@ export function IncidentsPanel({ incidents, resolved }: { incidents: Incident[];
             sevTone(top.severity) === "bad" ? "border-[#5a2424] bg-gradient-to-r from-[#3a1a1a] to-[#15181d]" : "border-[#5a4a1f] bg-gradient-to-r from-[#2e2410] to-[#15181d]"
           }`}
         >
-          <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${TONE_BADGE[sevTone(top.severity)]}`}>
+          <span className={`rounded border px-1.5 py-0.5 text-xs font-bold ${TONE_BADGE[sevTone(top.severity)]}`}>
             {top.severity}
           </span>
           <b>{top.title}</b>
@@ -114,7 +114,7 @@ function Timeline({ updates }: { updates: Incident["updates"] }) {
         <div key={u.id} className="grid grid-cols-[96px_1fr] gap-3 border-t border-[#23272f] py-2 first:border-t-0">
           <div>
             <div className="text-xs font-semibold text-[#c7ccd4]">{u.status}</div>
-            <div className="text-[11px] text-[#8b93a1]">
+            <div className="text-xs text-[#8b93a1]">
               {fmtWhen(u.created_at)}
               <span className={`block ${u.public ? "text-[#7aa2ff]" : ""}`}>{u.public ? "Public" : "Only admins"}</span>
             </div>
@@ -206,17 +206,17 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
   return (
     <div className={`rounded-xl border border-l-[3px] border-[#23272f] bg-[#15181d] p-4 ${TONE_BORDER[tone]}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${TONE_BADGE[tone]}`}>{inc.severity}</span>
+        <span className={`rounded border px-1.5 py-0.5 text-xs font-bold ${TONE_BADGE[tone]}`}>{inc.severity}</span>
         <span className="font-semibold">{inc.title}</span>
-        {inc.auto_declared && <span className="text-[11px] text-[#9aa1ad]">Declared automatically</span>}
+        {inc.auto_declared && <span className="text-xs text-[#9aa1ad]">Declared automatically</span>}
         {inc.published && <span className="text-xs text-[#7aa2ff]">On the status page</span>}
-        <span className="ml-auto font-mono text-[11px] text-[#8b93a1]">{inc.ref}</span>
+        <span className="ml-auto font-mono text-xs text-[#8b93a1]">{inc.ref}</span>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-[#9aa1ad]">
-        <span className={`rounded border px-1.5 py-0.5 text-[11px] ${TONE_BADGE[inc.status === "Monitoring" ? "warn" : tone]}`}>{inc.status}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#9aa1ad]">
+        <span className={`rounded border px-1.5 py-0.5 text-xs ${TONE_BADGE[inc.status === "Monitoring" ? "warn" : tone]}`}>{inc.status}</span>
         <span>Started {fmtWhen(inc.started_at)}</span>
         {inc.components.map((c) => (
-          <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-[11px] text-[#c7ccd4]">
+          <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-xs text-[#c7ccd4]">
             {c}
           </span>
         ))}
@@ -242,7 +242,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
             I&apos;m on it
           </button>
         )}
-        {inc.acked_at && <span className="text-[11px] text-[#5fdd9d]">Someone is on it</span>}
+        {inc.acked_at && <span className="text-xs text-[#5fdd9d]">Someone is on it</span>}
         <button
           type="button"
           disabled={pending}

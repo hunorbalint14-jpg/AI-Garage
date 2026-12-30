@@ -23,11 +23,11 @@ export default async function FeatureFlagsPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold">{flag.label}</h2>
-                <code className="rounded bg-[#0f1115] px-1.5 py-0.5 font-mono text-[11px] text-[#8b93a1]">
+                <code className="rounded bg-[#0f1115] px-1.5 py-0.5 font-mono text-xs text-[#8b93a1]">
                   {flag.key}
                 </code>
                 {flag.enabled !== flag.default && (
-                  <span className="rounded-[10px] border border-[#5a4a1f] bg-[#2e2410] px-1.5 text-[11px] font-semibold text-[#f5c451]">
+                  <span className="rounded-[10px] border border-[#5a4a1f] bg-[#2e2410] px-1.5 text-xs font-semibold text-[#f5c451]">
                     Changed
                   </span>
                 )}

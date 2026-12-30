@@ -27,6 +27,83 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2026.12",
+    date: "2026-12-30",
+    summary:
+      "Everything since the summer: customers book only free times, staff can start walk-in jobs, reminders go out once per customer, and the whole app is easier to read and use on a phone.",
+    entries: [
+      {
+        kind: "new",
+        title: "Start a job for a car that turns up without a booking",
+        body: "Press New job, find the customer by registration, name or phone, and say what the car is in for. The diary fills itself in.",
+      },
+      {
+        kind: "new",
+        title: "Customers pick from times that are really free",
+        body: "This works on your booking page, in the customer's account and on your own website. Staff are asked before they overfill a day.",
+      },
+      {
+        kind: "new",
+        title: "Inspections for people buying a car",
+        body: "Buyers can book and pay online and get a report. You can also offer to go to the seller's address for a call-out fee. Set this up in Settings, under Booking.",
+      },
+      {
+        kind: "new",
+        title: "Order low stock in one tap",
+        body: "Purchase orders lists parts that are running low, grouped by supplier, and fills in the order for you to check.",
+      },
+      {
+        kind: "new",
+        title: "Customers' replies come to you",
+        body: "Set an email address for each branch in Settings, under Branches. Without one, your emails say that nobody reads replies.",
+      },
+      {
+        kind: "new",
+        title: "Damage map and photo history for courtesy cars",
+        body: "Mark scratches and dents on a drawing of the car when it goes out and when it comes back.",
+      },
+      {
+        kind: "improved",
+        title: "One reminder per customer",
+        body: "It covers every car and everything that is due, and leaves out work that is already booked.",
+      },
+      {
+        kind: "improved",
+        title: "You hear about every online booking and change",
+        body: "The garage gets an email or a bell notification, and you can tell the customer when you move or cancel a booking.",
+      },
+      {
+        kind: "improved",
+        title: "The dashboard opens on today",
+        body: "Today's schedule and what needs doing first are at the top. Mechanics see their own open jobs first.",
+      },
+      {
+        kind: "improved",
+        title: "Easier to read and use on a phone",
+        body: "Text is bigger, lists fit the screen, and buttons and links are easier to tap.",
+      },
+      {
+        kind: "improved",
+        title: "Customers can stop marketing messages themselves",
+        body: "Campaign and win-back emails have an unsubscribe link, and texts have an opt-out link.",
+      },
+      {
+        kind: "fixed",
+        title: "Losing signal no longer loses what you typed",
+        body: "The page stays open and tells you when something may not have saved.",
+      },
+      {
+        kind: "fixed",
+        title: "VAT is added to quotes only when it applies",
+        body: "A garage that isn't VAT registered no longer adds it. A registered garage can tick No VAT on a line, such as an MOT fee.",
+      },
+      {
+        kind: "fixed",
+        title: "Only owners, admins and managers can delete a customer or a vehicle",
+      },
+    ],
+  },
+  {
     version: "2026.07.3",
     date: "2026-07-11",
     summary:

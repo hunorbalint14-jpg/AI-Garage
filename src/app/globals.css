@@ -260,6 +260,24 @@
   }
 }
 
+/* A line of text is too thin to tap, so on staff and admin pages its links reach a little above
+   and below it (WCAG asks for 24px). The margin takes back the space, so nothing moves. A link with
+   its own padding or touch size (TAP_CLASS) is left alone. */
+@layer components {
+  @media (pointer: coarse) {
+    :is(.staff, .admin)
+      :is(a, button, summary):is([class~="underline"], [class~="hover:underline"], summary):not(
+        [class*="py-"],
+        [class*=" p-"],
+        [class^="p-"],
+        [class*="pointer-coarse:"]
+      ) {
+      padding-block: 0.375rem;
+      margin-block: -0.375rem;
+    }
+  }
+}
+
 /* ── Animation keyframes ──────────────────────────────── */
 @keyframes blob {
   0%   { transform: translate(0, 0) scale(1); }

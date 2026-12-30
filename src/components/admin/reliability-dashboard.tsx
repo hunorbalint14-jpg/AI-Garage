@@ -29,7 +29,7 @@ const NOT_CHECKED = { label: "Not checked yet", dot: "bg-[#8b93a1]", text: "text
 function Kpi({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
-      <div className="text-[11px] font-semibold text-[#8b93a1]">{label}</div>
+      <div className="text-xs font-semibold text-[#8b93a1]">{label}</div>
       <div className={`mt-1.5 text-2xl font-semibold tabular-nums leading-none ${tone ?? "text-white"}`}>
         {value}
         {unit && <span className="ml-0.5 text-sm font-medium text-[#9aa1ad]">{unit}</span>}
@@ -159,9 +159,9 @@ export function ReliabilityDashboard({
                       {t.branches.length > 0 ? (
                         <details className="group">
                           <summary className="flex pointer-coarse:py-2 cursor-pointer list-none items-center gap-1.5 font-medium text-white">
-                            <span className="text-[11px] text-[#8b93a1] transition-transform group-open:rotate-90">▸</span>
+                            <span className="text-xs text-[#8b93a1] transition-transform group-open:rotate-90">▸</span>
                             {t.orgName}
-                            <span className="text-[11px] font-normal text-[#8b93a1]">
+                            <span className="text-xs font-normal text-[#8b93a1]">
                               {t.locationCount} branch{t.locationCount === 1 ? "" : "es"}
                             </span>
                           </summary>
@@ -169,7 +169,7 @@ export function ReliabilityDashboard({
                             {t.branches.map((b) => (
                               <li key={b.id} className="flex items-center gap-2 text-xs text-[#9aa1ad]">
                                 <span>{b.name}</span>
-                                <span className="font-mono text-[11px] text-[#8b93a1]">{b.slug}</span>
+                                <span className="font-mono text-xs text-[#8b93a1]">{b.slug}</span>
                               </li>
                             ))}
                           </ul>
@@ -181,7 +181,7 @@ export function ReliabilityDashboard({
                         href={`https://${t.host}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-[#8b93a1] hover:text-[#7aa2ff]"
+                        className="text-xs text-[#8b93a1] hover:text-[#7aa2ff]"
                       >
                         {t.host}
                       </a>

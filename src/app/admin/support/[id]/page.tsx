@@ -85,11 +85,11 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
                       : "border-[#23272f] bg-[#171b21]"
                 }`}
               >
-                <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-[#9aa1ad]">
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#9aa1ad]">
                   <span className="font-medium text-[#c7ccd4]">
                     {fromPlatform ? (m.author_name ?? "AI Garage") : (m.author_name ?? "Staff")}
                     {m.internal && (
-                      <span className="ml-2 rounded-[4px] border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px text-[11px] text-[#ffb020]">
+                      <span className="ml-2 rounded-[4px] border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px text-xs text-[#ffb020]">
                         Internal note
                       </span>
                     )}
@@ -119,7 +119,7 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
               .filter((r) => r.value)
               .map((r) => (
                 <div key={r.label}>
-                  <dt className="text-[11px] text-[#8b93a1]">{r.label}</dt>
+                  <dt className="text-xs text-[#8b93a1]">{r.label}</dt>
                   <dd className="mt-0.5 break-words text-[12.5px] text-[#c7ccd4]">
                     {r.label === "Garage" && ticket.organization_id ? (
                       <Link href={`/admin/orgs/${ticket.organization_id}`} className="text-[#7ec8ff] hover:underline">
@@ -135,7 +135,7 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
 
           {screenshotUrl && (
             <div className="mt-4 border-t border-[#23272f] pt-3">
-              <div className="mb-1.5 text-[11px] text-[#8b93a1]">
+              <div className="mb-1.5 text-xs text-[#8b93a1]">
                 Screenshot sent with the ticket
               </div>
               <a href={screenshotUrl} target="_blank" rel="noopener noreferrer">

@@ -91,7 +91,7 @@ function DeviceDonut({ rows }: { rows: [string, number][] }) {
         <text x={cx} y={cy - 1} textAnchor="middle" fill="#fff" fontSize={16} fontWeight={650}>
           {top.pct}%
         </text>
-        <text x={cx} y={cy + 13} textAnchor="middle" fill="#8b93a1" fontSize={11}>
+        <text x={cx} y={cy + 13} textAnchor="middle" fill="#8b93a1" fontSize={12}>
           {top.name}
         </text>
       </svg>
@@ -100,7 +100,7 @@ function DeviceDonut({ rows }: { rows: [string, number][] }) {
           <div key={s.name} className="flex items-center gap-2">
             <span className="h-2 w-2 flex-none rounded-[3px]" style={{ background: s.color }} />
             <span className="truncate">{s.name}</span>
-            <span className="ml-auto text-[11px] tabular-nums text-[#9aa1ad]">
+            <span className="ml-auto text-xs tabular-nums text-[#9aa1ad]">
               {fmt(s.v)} · {s.pct}%
             </span>
           </div>
@@ -115,7 +115,7 @@ function OrgTable({ rows, base }: { rows: OrgTrafficRow[]; base: Record<string, 
     <div className="overflow-x-auto @container">
       <table className="phone-cards w-full border-collapse text-[12.5px]">
         <thead>
-          <tr className="text-[11px] text-[#8b93a1]">
+          <tr className="text-xs text-[#8b93a1]">
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-left font-semibold">Garage</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Visitors</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Views</th>
@@ -132,7 +132,7 @@ function OrgTable({ rows, base }: { rows: OrgTrafficRow[]; base: Record<string, 
                 <Link href={`/admin/orgs/${o.id}`} className="font-semibold text-white hover:underline">
                   {o.name}
                 </Link>
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8b93a1]">
+                <div className="flex items-center gap-2 font-mono text-xs text-[#8b93a1]">
                   {o.slug}
                   <Link href={qs({ org: o.id }, base)} className="inline-block font-sans text-[#6aa9f0] pointer-coarse:py-2 hover:underline">
                     Only this garage
@@ -150,7 +150,7 @@ function OrgTable({ rows, base }: { rows: OrgTrafficRow[]; base: Record<string, 
               </td>
               <td
                 data-label="Change"
-                className={`px-2.5 py-2 text-right text-[11.5px] tabular-nums ${
+                className={`px-2.5 py-2 text-right text-xs tabular-nums ${
                   o.deltaPct === null ? "text-[#8b93a1]" : o.deltaPct >= 0 ? "text-[#5fdd9d]" : "text-[#ff7b7b]"
                 }`}
               >
@@ -270,7 +270,7 @@ export default async function AdminTrafficPage({
             {(devTab === "device" ? stats.browsers.slice(0, 6) : deviceRows).map(([label, v]) => (
               <div key={label} className="flex items-center justify-between gap-3 py-1 text-[12.5px]">
                 <span className="min-w-0 truncate">{label}</span>
-                <span className="text-[11.5px] tabular-nums text-[#9aa1ad]">{fmt(v)}</span>
+                <span className="text-xs tabular-nums text-[#9aa1ad]">{fmt(v)}</span>
               </div>
             ))}
             {deviceRows.length === 0 && <div className="py-5 text-center text-xs text-[#8b93a1]">Nothing in this time yet.</div>}
@@ -304,7 +304,7 @@ export default async function AdminTrafficPage({
         <RankPanel title="Came from" sub="Other websites that sent people here." rows={stats.referrers} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-xl border border-[#23272f] bg-[#171b21] px-4 py-2.5 text-[11.5px] text-[#9aa1ad]">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-xl border border-[#23272f] bg-[#171b21] px-4 py-2.5 text-xs text-[#9aa1ad]">
         {[
           ["No cookies", "we set nothing on visitors"],
           ["New code every day", "so the same person counts again the next day"],

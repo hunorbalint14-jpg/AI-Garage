@@ -92,7 +92,7 @@ export function WhatsNewPopup({ garageSince }: { garageSince?: string }) {
           {release.entries.map((entry, i) => (
             <li key={i} className="flex items-start gap-2.5">
               <span
-                className={`mt-0.5 w-[66px] flex-none rounded-full border px-1.5 py-px text-center text-xs uppercase tracking-[0.04em] ${KIND_STYLE[entry.kind]}`}
+                className={`mt-0.5 w-[78px] flex-none rounded-full border px-1.5 py-px text-center text-xs uppercase tracking-[0.04em] ${KIND_STYLE[entry.kind]}`}
               >
                 {entry.kind}
               </span>

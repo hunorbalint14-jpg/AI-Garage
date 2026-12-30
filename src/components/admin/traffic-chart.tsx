@@ -25,10 +25,10 @@ const SERIES_COLOR = "#16a34a"; // validated on #15181d (dataviz six-checks)
 const GHOST_COLOR = "#8b93a1";
 
 function Delta({ pct, suffix = "% on before" }: { pct: number | null; suffix?: string }) {
-  if (pct === null) return <div className="mt-0.5 text-[11.5px] text-[#8b93a1]">Nothing before to compare</div>;
+  if (pct === null) return <div className="mt-0.5 text-xs text-[#8b93a1]">Nothing before to compare</div>;
   const up = pct >= 0;
   return (
-    <div className={`mt-0.5 text-[11.5px] tabular-nums ${up ? "text-[#5fdd9d]" : "text-[#ff7b7b]"}`}>
+    <div className={`mt-0.5 text-xs tabular-nums ${up ? "text-[#5fdd9d]" : "text-[#ff7b7b]"}`}>
       {up ? "▲" : "▼"} {Math.abs(pct)}
       {suffix}
     </div>
@@ -55,7 +55,7 @@ function Tile({
   } ${onClick ? "cursor-pointer transition-colors hover:border-[#2a2f37]" : ""}`;
   const inner = (
     <>
-      <div className="text-[11px] text-[#8b93a1]">{label}</div>
+      <div className="text-xs text-[#8b93a1]">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{value}</div>
       {children}
     </>
@@ -135,7 +135,7 @@ export function TrafficChart({ buckets, visitors, pageviews, tiles }: TrafficCha
           <Delta pct={tiles.pageviews.delta} />
         </Tile>
         <Tile label="Views per visit" value={tiles.viewsPerVisit.value}>
-          <div className="mt-0.5 text-[11.5px] text-[#8b93a1]">Before: {tiles.viewsPerVisit.prev}</div>
+          <div className="mt-0.5 text-xs text-[#8b93a1]">Before: {tiles.viewsPerVisit.prev}</div>
         </Tile>
         <Tile
           label="Garages with visits"
@@ -147,7 +147,7 @@ export function TrafficChart({ buckets, visitors, pageviews, tiles }: TrafficCha
           }
         />
         <Tile label="Visits that book" value={tiles.conv.value}>
-          {tiles.conv.prev !== null && <div className="mt-0.5 text-[11.5px] text-[#8b93a1]">Before: {tiles.conv.prev}</div>}
+          {tiles.conv.prev !== null && <div className="mt-0.5 text-xs text-[#8b93a1]">Before: {tiles.conv.prev}</div>}
         </Tile>
       </div>
 
@@ -155,9 +155,9 @@ export function TrafficChart({ buckets, visitors, pageviews, tiles }: TrafficCha
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-[13px] font-semibold">
             {metric === "visitors" ? "Unique visitors" : "Page views"}
-            <span className="ml-2 text-[11px] font-normal text-[#8b93a1]">bots excluded</span>
+            <span className="ml-2 text-xs font-normal text-[#8b93a1]">bots excluded</span>
           </h2>
-          <div className="flex gap-4 text-[11px] text-[#9aa1ad]">
+          <div className="flex gap-4 text-xs text-[#9aa1ad]">
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-[3px] w-3.5 rounded" style={{ background: SERIES_COLOR }} />
               Now
@@ -191,14 +191,14 @@ export function TrafficChart({ buckets, visitors, pageviews, tiles }: TrafficCha
             {gridLines.map((g) => (
               <g key={g.y}>
                 <line x1={geom.padL} x2={geom.W - geom.padR} y1={g.y} y2={g.y} stroke="#1e2228" strokeWidth={1} />
-                <text x={geom.padL - 8} y={g.y + 3} textAnchor="end" fill="#8b93a1" fontSize={11}>
+                <text x={geom.padL - 8} y={g.y + 3} textAnchor="end" fill="#8b93a1" fontSize={12}>
                   {g.v.toLocaleString("en-GB")}
                 </text>
               </g>
             ))}
             {buckets.map((b, i) =>
               i % xLabelEvery === 0 ? (
-                <text key={b} x={geom.x(i)} y={geom.H - 6} textAnchor="middle" fill="#8b93a1" fontSize={11}>
+                <text key={b} x={geom.x(i)} y={geom.H - 6} textAnchor="middle" fill="#8b93a1" fontSize={12}>
                   {bucketLabel(b)}
                 </text>
               ) : null,
@@ -218,10 +218,10 @@ export function TrafficChart({ buckets, visitors, pageviews, tiles }: TrafficCha
           {hover !== null && (
             <div
               role="status"
-              className="pointer-events-none absolute top-1 z-10 min-w-[150px] rounded-lg border border-[#2a2f37] bg-[#0c0e12] px-2.5 py-2 text-[11.5px] shadow-xl"
+              className="pointer-events-none absolute top-1 z-10 min-w-[150px] rounded-lg border border-[#2a2f37] bg-[#0c0e12] px-2.5 py-2 text-xs shadow-xl"
               style={{ left: `clamp(0px, calc(${((geom.x(hover) / geom.W) * 100).toFixed(1)}% - 75px), calc(100% - 155px))` }}
             >
-              <div className="text-[11px] tracking-wide text-[#8b93a1]">{bucketLabel(buckets[hover])}</div>
+              <div className="text-xs tracking-wide text-[#8b93a1]">{bucketLabel(buckets[hover])}</div>
               <div className="mt-1 flex justify-between gap-4">
                 <span style={{ color: SERIES_COLOR }}>● Now</span>
                 <b className="tabular-nums text-white">{(data.cur[hover] ?? 0).toLocaleString("en-GB")}</b>

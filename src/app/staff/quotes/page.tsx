@@ -462,7 +462,7 @@ export default async function QuotesPage({
                       ) : (
                         <Link
                           href={`/staff/quotes/${r.id}`}
-                          className="border-b border-ws-border-2 text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                          className="text-xs font-medium text-ws-text-2 underline decoration-ws-border-2 underline-offset-4 transition-colors hover:text-ws-text"
                         >
                           View
                         </Link>

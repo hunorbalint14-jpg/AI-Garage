@@ -26,7 +26,7 @@ export function JobsPanel({ jobs }: { jobs: CronJob[] }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Scheduled jobs</h2>
-        <span className="text-[11px] text-[#8b93a1]">{notGreen === 0 ? "none failing" : `${notGreen} failing`}</span>
+        <span className="text-xs text-[#8b93a1]">{notGreen === 0 ? "none failing" : `${notGreen} failing`}</span>
       </div>
       <div className="overflow-x-auto rounded-xl border border-[#23272f]">
         <table className="phone-cards w-full border-collapse text-sm">
@@ -46,7 +46,7 @@ export function JobsPanel({ jobs }: { jobs: CronJob[] }) {
                 <tr key={j.job} className="border-t border-[#23272f]">
                   <td className="px-3 py-2">
                     <div className="font-mono font-medium text-white">{j.job}</div>
-                    {j.detail && <div className="text-[11px] text-[#8b93a1]">{j.detail}</div>}
+                    {j.detail && <div className="text-xs text-[#8b93a1]">{j.detail}</div>}
                   </td>
                   <td data-label="Runs" className="px-3 py-2 text-[#9aa1ad]">{j.schedule}</td>
                   <td data-label="Last run" className="px-3 py-2 text-right tabular-nums text-[#9aa1ad]">{lastRun(j.lastRunAt)}</td>

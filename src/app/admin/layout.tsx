@@ -69,7 +69,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Already a valid operator? Skip the login screen.
     if (user && allowed) redirect("/admin");
     return (
-      <div className={`${fontVars} min-h-screen bg-[#0f1115] font-sans text-[#e6e8eb]`} style={fontScope}>
+      <div className={`${fontVars} admin min-h-screen bg-[#0f1115] font-sans text-[#e6e8eb]`} style={fontScope}>
         {children}
       </div>
     );
@@ -90,7 +90,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div
-      className={`${fontVars} grid h-screen grid-cols-1 overflow-hidden bg-[#0f1115] font-sans text-[#e6e8eb] lg:grid-cols-[236px_1fr]`}
+      className={`${fontVars} admin grid h-screen grid-cols-1 overflow-hidden bg-[#0f1115] font-sans text-[#e6e8eb] lg:grid-cols-[236px_1fr]`}
       style={fontScope}
     >
       {/* Sidebar */}
@@ -104,7 +104,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight">AI Garage</span>
-            <span className="mt-0.5 text-[11px] font-medium text-[#8b93a1]">Platform admin</span>
+            <span className="mt-0.5 text-xs font-medium text-[#8b93a1]">Platform admin</span>
           </span>
         </Link>
 
@@ -113,7 +113,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <span className={`h-2 w-2 shrink-0 rounded-full ${sm.dot}`} />
           <div className="min-w-0">
             <div className="text-[12px] font-semibold leading-tight">{sm.label}</div>
-            <div className="mt-0.5 text-[11px] text-[#9aa1ad]">
+            <div className="mt-0.5 text-xs text-[#9aa1ad]">
               {summary
                 ? `${summary.tenantsHealthy} of ${summary.tenantsTotal} garages working`
                 : "Couldn't load the status"}
@@ -125,7 +125,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         {/* Footer */}
         <div className="mt-auto border-t border-[#23272f] px-1 pt-3">
-          <div className="truncate text-[11px] text-[#9aa1ad]">{user.email}</div>
+          <div className="truncate text-xs text-[#9aa1ad]">{user.email}</div>
         </div>
       </aside>
 

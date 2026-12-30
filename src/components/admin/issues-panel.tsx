@@ -34,7 +34,7 @@ export function IssuesPanel({
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Top errors</h2>
-        <span className="text-[11px] text-[#8b93a1]">
+        <span className="text-xs text-[#8b93a1]">
           Sentry, last 24 hours{events24h != null ? ` · ${fmtNum(events24h)} events` : ""}
         </span>
       </div>
@@ -57,14 +57,14 @@ export function IssuesPanel({
                 ) : (
                   <div className="truncate font-mono text-[12.5px] text-[#e6e8eb]">{iss.title}</div>
                 )}
-                {iss.culprit && <div className="truncate font-mono text-[11px] text-[#8b93a1]">{iss.culprit}</div>}
+                {iss.culprit && <div className="truncate font-mono text-xs text-[#8b93a1]">{iss.culprit}</div>}
               </div>
               <div className="shrink-0 text-right">
                 <div className="text-sm tabular-nums text-[#e6e8eb]">
                   {fmtNum(iss.events)}
-                  <span className="ml-1 text-[11px] text-[#8b93a1]">events</span>
+                  <span className="ml-1 text-xs text-[#8b93a1]">events</span>
                 </div>
-                <div className="text-[11px] text-[#9aa1ad]">
+                <div className="text-xs text-[#9aa1ad]">
                   {iss.users != null ? `${fmtNum(iss.users)} users` : "—"} · {ago(iss.lastSeen)}
                 </div>
               </div>
