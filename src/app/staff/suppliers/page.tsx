@@ -1,6 +1,7 @@
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { LoadFailed } from "@/components/staff/load-failed";
 import { PageHeader } from "@/components/staff/page-header";
 import { listSupplierIntegrations } from "@/lib/suppliers/connectors";
 import { SupplierManager, type Supplier } from "./supplier-manager";
@@ -17,7 +18,7 @@ export default async function SuppliersPage() {
   const canEdit = hasPermission(ctx, "products");
 
   const admin = createAdminClient();
-  const [{ data }, integrations] = await Promise.all([
+  const [{ data, error }, integrations] = await Promise.all([
     admin
       .from("suppliers")
       .select("id, name, contact_email, contact_phone, notes")
@@ -25,6 +26,8 @@ export default async function SuppliersPage() {
       .order("name", { ascending: true }),
     listSupplierIntegrations(ctx.location.id),
   ]);
+
+  if (error) console.error("[suppliers] list failed to load", error);
 
   type SupplierRow = Omit<Supplier, "ordering">;
   const suppliers: Supplier[] = ((data ?? []) as SupplierRow[]).map((s) => {
@@ -51,7 +54,7 @@ export default async function SuppliersPage() {
         title="Suppliers"
         description="The vendors you buy parts from. Used when raising purchase orders."
       />
-      <SupplierManager suppliers={suppliers} canEdit={canEdit} />
+      {error ? <LoadFailed what="Your suppliers" /> : <SupplierManager suppliers={suppliers} canEdit={canEdit} />}
     </div>
   );
 }

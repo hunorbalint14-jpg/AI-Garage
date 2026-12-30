@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { dismissDeferred, recoverDeferred, reopenDeferred } from "./actions";
 
 // Row lifecycle actions for the deferred-work pipeline (#498 PR 4).
@@ -18,7 +19,7 @@ export function DeferredRowActions({ id, status }: { id: string; status: string 
   async function run(fn: () => Promise<{ error: string } | { success: true }>) {
     setBusy(true);
     setError(null);
-    const res = await fn();
+    const res = await trySave(fn);
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setDismissing(false);
@@ -40,21 +41,24 @@ export function DeferredRowActions({ id, status }: { id: string; status: string 
   return (
     <div className="flex flex-col items-end gap-1.5">
       {dismissing ? (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <label htmlFor={`reason-${id}`} className="w-full text-left text-xs text-muted-foreground">
+            Reason (optional)
+          </label>
           <input
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && run(() => dismissDeferred(id, reason))}
-            placeholder="Reason (optional)"
-            className="w-40 rounded-md border bg-transparent px-2 py-1 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            id={`reason-${id}`}
+            className="w-40 rounded-md border bg-transparent px-2 py-1 text-base md:text-xs pointer-coarse:min-h-11 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             disabled={busy}
           />
           <Button size="sm" variant="outline" onClick={() => run(() => dismissDeferred(id, reason))} loading={busy}>
-            Confirm
+            Dismiss
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setDismissing(false)} disabled={busy}>
-            ✕
+            Cancel
           </Button>
         </div>
       ) : (
