@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VISIT_PLACES, type VisitSettings } from "@/lib/visits";
 import { saveInspectionVisits } from "./inspection-visits-actions";
+import { SettingsCard } from "./settings-card";
 
 export function InspectionVisitsSection({
   locationId,
@@ -72,14 +73,11 @@ export function InspectionVisitsSection({
   );
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Pre-purchase inspections at {locationName}</h2>
-        <p className="text-sm text-muted-foreground mt-1">
+    <SettingsCard title={`Pre-purchase inspections at ${locationName}`} onEdit={() => setResult(null)}>
+      <p className="text-sm text-muted-foreground">
           Where you inspect cars for people who want to buy one. You can go to the seller, for a call-out fee that&apos;s added to
           the price of the inspection.
         </p>
-      </div>
 
       <form onSubmit={handleSubmit}>
         <input type="hidden" name="locationId" value={locationId} />
@@ -167,6 +165,6 @@ export function InspectionVisitsSection({
       <div aria-live="polite" className="text-sm">
         {result && ("error" in result ? <p className="text-ws-red">{result.error}</p> : <p className="text-ws-green">Saved.</p>)}
       </div>
-    </section>
+    </SettingsCard>
   );
 }

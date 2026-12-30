@@ -53,7 +53,7 @@ export default async function TeamRolesPage() {
 
       <PageHeader
         title="Team roles"
-        description="System templates ship with sensible UK garage defaults. Clone one and tweak it to fit your shop, or create a profile from scratch."
+        description="What each kind of job can see and do. Copy a ready-made role and change it, or start a new one."
       />
 
       <TemplateEditor system={systemTemplates} custom={customTemplates} />

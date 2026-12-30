@@ -4,7 +4,7 @@ import { slugifyName } from "@/lib/slug";
 import { findSlugConflict } from "@/lib/slug-availability";
 import { tierFor, tenantBillingActive, TIERS, type OrgBilling } from "@/lib/tenant-plans";
 
-// Creating a branch (location), shared by Settings → Locations and the setup
+// Creating a branch (location), shared by Settings → Branches and the setup
 // copilot. New branches start PRELIVE (live_at unset), so opening a second
 // site can't message anyone until the owner goes live there (#585).
 

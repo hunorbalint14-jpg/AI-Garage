@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveQuoteDepositPct } from "./quote-deposit-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
@@ -34,23 +35,20 @@ export function QuoteDepositSection({
     startTransition(async () => {
       const result = await saveQuoteDepositPct(formData);
       if ("error" in result) setError(result.error);
-      else if (result.pct === 0) setInfo("Deposit-on-approval disabled.");
+      else if (result.pct === 0) setInfo("Deposits are off.");
       else setInfo(`Deposit set to ${result.pct}% on ${result.minTotal === null ? "every quote" : `quotes of ${gbp.format(result.minTotal)} or more`}.`);
     });
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Quote deposit</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Take a card deposit when the customer approves a quote online. Set to <strong>0</strong> to disable, or set a smallest quote so small jobs don&rsquo;t need one. The deposit is charged via your existing Stripe Connect account; items are applied to the job after the deposit clears.
-        </p>
-      </div>
+    <SettingsCard id="quote-deposit" title="Quote deposit" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        Take a card deposit when the customer approves a quote online. Set it to <strong>0</strong> for no deposit, or set a smallest quote so small jobs don&rsquo;t need one. The deposit is taken through your Stripe account, and the work is added to the job once it&rsquo;s paid.
+      </p>
 
       {!stripeActive && (
         <p className="text-xs text-ws-amber">
-          Connect Stripe above first — deposits won&rsquo;t work without an active card-payments account.
+          Connect Stripe in Card payments first. Deposits need it.
         </p>
       )}
 
@@ -94,8 +92,7 @@ export function QuoteDepositSection({
       {!canManage && (
         <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>
       )}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

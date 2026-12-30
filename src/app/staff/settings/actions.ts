@@ -35,18 +35,18 @@ export async function updateOrganization(
   const googleReviewUrl = (formData.get("googleReviewUrl") as string | null)?.trim() || null;
   const privacyPolicyUrl = (formData.get("privacyPolicyUrl") as string | null)?.trim() || null;
 
-  if (!name) return { error: "Organization name is required." };
+  if (!name) return { error: "Enter your business name." };
   if (primaryColor && !/^#[0-9a-fA-F]{6}$/.test(primaryColor)) {
-    return { error: "Primary color must be a valid hex colour (e.g. #1f2937)." };
+    return { error: "Choose a colour from the box." };
   }
   // These links are sent to customers (review page redirect, booking form,
   // mini-site, emails). Only plain web links: a javascript: URL here would run
   // script in this garage's site for every customer who follows it (#14).
   if (googleReviewUrl && !httpUrlOrNull(googleReviewUrl)) {
-    return { error: "Google review URL must be a web address starting with https://" };
+    return { error: "The Google review link must be a web address starting with https://" };
   }
   if (privacyPolicyUrl && !httpUrlOrNull(privacyPolicyUrl)) {
-    return { error: "Privacy policy URL must be a web address starting with https://" };
+    return { error: "The privacy policy link must be a web address starting with https://" };
   }
 
   const admin = createAdminClient();
@@ -285,7 +285,7 @@ export async function addLocation(
   }
 
   const name = (formData.get("name") as string | null)?.trim();
-  if (!name) return { error: "Location name is required." };
+  if (!name) return { error: "Enter a name for the branch." };
 
   const admin = createAdminClient();
 
@@ -311,7 +311,7 @@ export async function addLocation(
     } else {
       const allowed = maxLocations === Number.POSITIVE_INFINITY ? "unlimited" : maxLocations;
       return {
-        error: `Your plan includes ${allowed} location${maxLocations === 1 ? "" : "s"}. Upgrade in Settings → Billing to add more.`,
+        error: `Your plan includes ${allowed} ${maxLocations === 1 ? "branch" : "branches"}. Upgrade in Settings → Billing to add more.`,
       };
     }
   }
@@ -370,8 +370,8 @@ export async function renameLocation(formData: FormData): Promise<LocationAction
   // Address is optional; empty clears it. Cap length so a paste can't bloat
   // every reminder/confirmation body.
   const address = ((formData.get("address") as string | null) ?? "").trim().slice(0, 500) || null;
-  if (!locationId) return { error: "Location is required." };
-  if (!name) return { error: "Location name is required." };
+  if (!locationId) return { error: "Choose a branch." };
+  if (!name) return { error: "Enter a name for the branch." };
 
   const admin = createAdminClient();
   const { data: loc } = await admin
@@ -380,7 +380,7 @@ export async function renameLocation(formData: FormData): Promise<LocationAction
     .eq("id", locationId)
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
-  if (!loc) return { error: "Location not found." };
+  if (!loc) return { error: "We couldn't find that branch." };
 
   const { error } = await admin.from("locations").update({ name, address }).eq("id", locationId);
   if (error) return { error: error.message };
@@ -410,7 +410,7 @@ export async function setPrimaryLocation(formData: FormData): Promise<LocationAc
   if (!hasPermission(ctx, "org_settings")) return { error: "Permission denied." };
 
   const locationId = (formData.get("locationId") as string | null)?.trim();
-  if (!locationId) return { error: "Location is required." };
+  if (!locationId) return { error: "Choose a branch." };
 
   const admin = createAdminClient();
   const { data: loc } = await admin
@@ -419,7 +419,7 @@ export async function setPrimaryLocation(formData: FormData): Promise<LocationAc
     .eq("id", locationId)
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
-  if (!loc) return { error: "Location not found." };
+  if (!loc) return { error: "We couldn't find that branch." };
 
   const { error } = await admin
     .from("organizations")

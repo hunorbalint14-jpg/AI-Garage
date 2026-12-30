@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { updateVatSettings } from "./vat-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 // VAT & invoice-numbering settings (#451). VAT registration is org-level (the
 // legal entity); the invoice prefix is per-branch so multi-site paperwork is
@@ -34,7 +35,9 @@ export function VatSection({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     setError(null);
     setSaved(false);
     startTransition(async () => {
@@ -42,21 +45,18 @@ export function VatSection({
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);
-        setTimeout(() => setSaved(false), 1500);
+        
       }
     });
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-4">
-      <div>
-        <h2 className="text-base font-semibold">VAT &amp; invoice numbering</h2>
-        <p className="text-sm text-muted-foreground mt-1">
+    <SettingsCard id="vat" title="VAT &amp; invoice numbering" onEdit={() => setSaved(false)}>
+      <p className="text-sm text-muted-foreground">
           Applies to every invoice this garage issues. Ask your accountant if you&rsquo;re unsure.
         </p>
-      </div>
 
-      <form action={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="vatRegistered">VAT registered</Label>
@@ -107,8 +107,8 @@ export function VatSection({
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Used to point you at the right tax obligations (e.g. MTD for Income Tax applies to
-                sole traders, not limited companies).
+                So we can tell you which tax rules apply. Making Tax Digital for Income Tax is for sole
+                traders, not limited companies.
               </p>
             )}
           </div>
@@ -155,10 +155,9 @@ export function VatSection({
 
         <div className="flex items-center gap-3">
           <Button type="submit" variant="outline" disabled={!canManage} loading={pending}>Save VAT settings</Button>
-          {saved && <span className="text-sm text-ws-green">Saved.</span>}
-          {error && <span role="alert" className="text-sm text-ws-red">{error}</span>}
+          <SaveResult info={saved ? "Saved." : null} error={error} />
         </div>
       </form>
-    </section>
+    </SettingsCard>
   );
 }

@@ -54,14 +54,14 @@ function diffPermissions(prev: Permissions, next: Permissions): Record<string, [
 export async function createRoleTemplate(formData: FormData): Promise<Result<{ id: string }>> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") {
-    return { ok: false, error: "Owner or admin only." };
+    return { ok: false, error: "Only owners and admins can do this." };
   }
 
   const labelRaw = (formData.get("label") as string | null)?.trim() ?? "";
   const description = (formData.get("description") as string | null)?.trim() || null;
-  if (!labelRaw) return { ok: false, error: "Label is required." };
+  if (!labelRaw) return { ok: false, error: "Enter a name for the role." };
   const key = slugifyKey(labelRaw);
-  if (!key) return { ok: false, error: "Label must contain at least one alphanumeric character." };
+  if (!key) return { ok: false, error: "The name needs at least one letter or number." };
 
   const permissions = parsePermissionsFromForm(formData);
 
@@ -82,7 +82,7 @@ export async function createRoleTemplate(formData: FormData): Promise<Result<{ i
     .single();
 
   if (error) {
-    if (error.code === "23505") return { ok: false, error: "A template with that name already exists." };
+    if (error.code === "23505") return { ok: false, error: "You already have a role with that name." };
     return { ok: false, error: error.message };
   }
 
@@ -104,12 +104,12 @@ export async function createRoleTemplate(formData: FormData): Promise<Result<{ i
 export async function updateRoleTemplate(id: string, formData: FormData): Promise<Result> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") {
-    return { ok: false, error: "Owner or admin only." };
+    return { ok: false, error: "Only owners and admins can do this." };
   }
 
   const labelRaw = (formData.get("label") as string | null)?.trim() ?? "";
   const description = (formData.get("description") as string | null)?.trim() || null;
-  if (!labelRaw) return { ok: false, error: "Label is required." };
+  if (!labelRaw) return { ok: false, error: "Enter a name for the role." };
   const nextPerms = parsePermissionsFromForm(formData);
 
   const admin = createAdminClient();
@@ -122,9 +122,9 @@ export async function updateRoleTemplate(id: string, formData: FormData): Promis
   const row = existing as
     | { id: string; organization_id: string | null; is_system: boolean; key: string; label: string; permissions: Partial<Permissions> | null }
     | null;
-  if (!row) return { ok: false, error: "Template not found." };
-  if (row.is_system) return { ok: false, error: "System templates cannot be edited." };
-  if (row.organization_id !== ctx.organization.id) return { ok: false, error: "Not your template." };
+  if (!row) return { ok: false, error: "We couldn't find that role." };
+  if (row.is_system) return { ok: false, error: "Ready-made roles can't be changed." };
+  if (row.organization_id !== ctx.organization.id) return { ok: false, error: "Not your role." };
 
   const { error } = await admin
     .from("role_templates")
@@ -158,7 +158,7 @@ export async function updateRoleTemplate(id: string, formData: FormData): Promis
 export async function deleteRoleTemplate(id: string): Promise<Result> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") {
-    return { ok: false, error: "Owner or admin only." };
+    return { ok: false, error: "Only owners and admins can do this." };
   }
 
   const admin = createAdminClient();
@@ -170,9 +170,9 @@ export async function deleteRoleTemplate(id: string): Promise<Result> {
   const row = existing as
     | { id: string; organization_id: string | null; is_system: boolean; key: string; label: string }
     | null;
-  if (!row) return { ok: false, error: "Template not found." };
-  if (row.is_system) return { ok: false, error: "System templates cannot be deleted." };
-  if (row.organization_id !== ctx.organization.id) return { ok: false, error: "Not your template." };
+  if (!row) return { ok: false, error: "We couldn't find that role." };
+  if (row.is_system) return { ok: false, error: "Ready-made roles can't be deleted." };
+  if (row.organization_id !== ctx.organization.id) return { ok: false, error: "Not your role." };
 
   const { error } = await admin.from("role_templates").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
@@ -195,13 +195,13 @@ export async function deleteRoleTemplate(id: string): Promise<Result> {
 export async function cloneRoleTemplate(sourceId: string, newLabel: string): Promise<Result<{ id: string }>> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") {
-    return { ok: false, error: "Owner or admin only." };
+    return { ok: false, error: "Only owners and admins can do this." };
   }
 
   const trimmed = newLabel.trim();
-  if (!trimmed) return { ok: false, error: "Label is required." };
+  if (!trimmed) return { ok: false, error: "Enter a name for the role." };
   const key = slugifyKey(trimmed);
-  if (!key) return { ok: false, error: "Label must contain at least one alphanumeric character." };
+  if (!key) return { ok: false, error: "The name needs at least one letter or number." };
 
   const admin = createAdminClient();
   const { data: source } = await admin
@@ -210,7 +210,7 @@ export async function cloneRoleTemplate(sourceId: string, newLabel: string): Pro
     .eq("id", sourceId)
     .maybeSingle();
   const src = source as { permissions: Partial<Permissions> | null; description: string | null } | null;
-  if (!src) return { ok: false, error: "Source template not found." };
+  if (!src) return { ok: false, error: "We couldn't find the role to copy." };
 
   const { data, error } = await admin
     .from("role_templates")
@@ -228,7 +228,7 @@ export async function cloneRoleTemplate(sourceId: string, newLabel: string): Pro
     .single();
 
   if (error) {
-    if (error.code === "23505") return { ok: false, error: "A template with that name already exists." };
+    if (error.code === "23505") return { ok: false, error: "You already have a role with that name." };
     return { ok: false, error: error.message };
   }
 

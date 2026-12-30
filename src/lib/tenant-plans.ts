@@ -141,7 +141,7 @@ export function taskRunsOnPlan(taskType: string, org: OrgBilling, now?: Date): b
 }
 
 export const UPGRADE_MESSAGE: Record<FeatureKey, string> = {
-  accounting: "Accounting sync (Xero / QuickBooks) is a Pro feature. Upgrade your plan in Settings → Billing.",
+  accounting: "Accounting sync (Xero, QuickBooks or Sage) is a Pro feature. Upgrade your plan in Settings → Billing.",
   campaigns: "Campaigns are a Pro feature. Upgrade your plan in Settings → Billing.",
   automations: "Automations are a Pro feature. Upgrade your plan in Settings → Billing.",
   receptionist: "The AI receptionist is a Growth feature. Upgrade your plan in Settings → Billing.",

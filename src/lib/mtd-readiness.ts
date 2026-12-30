@@ -108,7 +108,7 @@ export async function getMtdReadiness(orgId: string): Promise<MtdReadiness> {
       detail:
         unsynced === 0
           ? "No unsynced invoices, payments or refunds in the window."
-          : `${unsynced} record${unsynced === 1 ? "" : "s"} not yet in ${PROVIDER_LABELS[connection.provider]} — the nightly sweep retries automatically, or use "Retry sync now".`,
+          : `${unsynced} record${unsynced === 1 ? "" : "s"} not yet in ${PROVIDER_LABELS[connection.provider]} — the nightly sweep retries automatically, or press "Try again now".`,
     });
 
     // Money view, NOT windowed to the connection date — this is what catches
@@ -124,7 +124,7 @@ export async function getMtdReadiness(orgId: string): Promise<MtdReadiness> {
       detail:
         drift <= 0.005
           ? `All ${gbp.format(health.paidTotal30d)} paid in the last 30 days is in ${PROVIDER_LABELS[connection.provider]}.`
-          : `${gbp.format(drift)} of the last 30 days' payments hasn't reached ${PROVIDER_LABELS[connection.provider]}. If "Retry sync now" finds nothing, the documents predate the connection window (issued while disconnected, or before a provider switch) — export the sales CSV for that period so your accountant can import the gap.`,
+          : `${gbp.format(drift)} of the last 30 days' payments hasn't reached ${PROVIDER_LABELS[connection.provider]}. If "Try again now" finds nothing, the documents predate the connection window (issued while disconnected, or before a provider switch) — export the sales CSV for that period so your accountant can import the gap.`,
     });
   }
 
@@ -145,7 +145,7 @@ export async function getMtdReadiness(orgId: string): Promise<MtdReadiness> {
       detail:
         (badMot ?? 0) === 0
           ? "MOT services are outside the scope of VAT, as HMRC expects."
-          : `${badMot} MOT-named service${badMot === 1 ? "" : "s"} not marked outside-scope — check Settings → Services (statutory MOT fees carry no VAT).`,
+          : `${badMot} MOT-named service${badMot === 1 ? "" : "s"} not marked outside-scope — check them in Shop → Services (statutory MOT fees carry no VAT).`,
     });
   }
 

@@ -7,6 +7,7 @@ import {
   refreshStripeAccountStatus,
   openStripeDashboard,
 } from "./payments-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 type Props = {
   hasStripeAccount: boolean;
@@ -49,10 +50,10 @@ export function PaymentsSection({
       else
         setInfo(
           result.chargesEnabled && result.payoutsEnabled
-            ? "Stripe is fully active — you can accept card payments."
+            ? "Stripe is ready. You can take card payments."
             : result.detailsSubmitted
-            ? "Stripe details submitted; awaiting verification."
-            : "Onboarding still incomplete — click Continue Stripe setup to finish.",
+            ? "Stripe has your details and is checking them."
+            : "Stripe still needs some details. Press Continue Stripe setup to finish.",
         );
     });
   }
@@ -75,17 +76,11 @@ export function PaymentsSection({
       : <span className="rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-medium">Not connected</span>;
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold flex items-center gap-2">
-            Card payments {badge}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Connect Stripe to take card payments from customers via a pay-link on every invoice. Funds settle directly to your bank account. Stripe charges 1.5% + 20p per UK card transaction; AI Garage adds a small platform fee on top.
-          </p>
-        </div>
-      </div>
+    <SettingsCard id="card-payments" title="Card payments" badge={badge}>
+      <p className="text-sm text-muted-foreground">
+        Connect Stripe so customers can pay by card from a link on every invoice. The money goes straight to your bank
+        account. Stripe charges 1.5% + 20p for each UK card payment, and AI Garage adds a small fee on top.
+      </p>
 
       {status === "disconnected" && (
         <div>
@@ -125,13 +120,12 @@ export function PaymentsSection({
       )}
 
       <ul className="text-xs text-muted-foreground space-y-1 pt-1 border-t">
-        <li>Charges enabled: {chargesEnabled ? "yes" : "no"}</li>
-        <li>Payouts enabled: {payoutsEnabled ? "yes" : "no"}</li>
-        <li>Onboarding details submitted: {detailsSubmitted ? "yes" : "no"}</li>
+        <li>Taking card payments: {chargesEnabled ? "on" : "not yet"}</li>
+        <li>Paying out to your bank: {payoutsEnabled ? "on" : "not yet"}</li>
+        <li>Your details sent to Stripe: {detailsSubmitted ? "yes" : "not yet"}</li>
       </ul>
 
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

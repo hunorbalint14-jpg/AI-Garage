@@ -267,7 +267,7 @@ const conceptsFaq: Faq[] = [
   { q: "Do customers need the app installed?", a: "No — the customer portal is a website. Customers use the link the garage sends (or the garage's own web address) on any phone or computer." },
   { q: "Can one person work at two branches?", a: "Yes. A staff member can belong to several branches and switches between them with the top-bar branch selector. Owners, admins and accountants see every branch automatically." },
   { q: "Who holds the money when a customer pays?", a: "The garage. Payments go straight into the garage's own Stripe account — AI Garage never holds funds, it only takes a small platform fee per transaction." },
-  { q: "What happens if we disconnect Stripe or our accounting package?", a: "Past data is untouched. Customers simply can't pay online (Stripe) or invoices stop syncing (Xero/QuickBooks/Sage) until it's reconnected in Settings → Integrations — and anything issued in the meantime backfills automatically once reconnected." },
+  { q: "What happens if we disconnect Stripe or our accounting package?", a: "Past data is untouched. Customers simply can't pay online (Stripe) or invoices stop syncing (Xero/QuickBooks/Sage) until you reconnect it in Settings (Payments & Quotes for Stripe, Integrations for accounting) — and anything issued in the meantime backfills automatically once reconnected." },
   { q: "Why can't a colleague see a page I can see?", a: "Roles and permissions. Pages a person can't access are hidden from their navigation entirely. An owner or admin can change their permissions on the Team page." },
 ];
 
@@ -550,7 +550,7 @@ const staff: Section[] = [
       "Create a new booking with 'New booking'. Turning a booking into a job moves it to the workshop board.",
     ],
     troubleshooting: [
-      { problem: "Can't book a slot", fix: "Check the branch's opening hours (Settings → Business) and any special-day closure for that date — online booking only offers open days. Staff can still book outside hours from New booking, by confirming the warning." },
+      { problem: "Can't book a slot", fix: "Check the branch's opening hours (Settings → Booking) and any special-day closure for that date — online booking only offers open days. Staff can still book outside hours from New booking, by confirming the warning." },
       { problem: "Customer says they never got the confirmation", fix: "Open the booking and re-send the confirmation. Check the email address on the customer record and ask them to check spam." },
     ],
   },
@@ -1018,18 +1018,20 @@ const staff: Section[] = [
     persona: "staff",
     route: "/staff/settings",
     roles: "Owner · Admin",
-    purpose: "Organisation configuration: branding, hours, locations, integrations and compliance.",
+    purpose: "Your garage's details, opening hours, branches, payments and connections.",
     steps: [
-      "Business: logo, brand colour, contact details, and per-day opening hours with one-off special days (bank holidays).",
-      "Locations: add branches and set the primary location. On a new branch that isn't live yet, the owner can press Guided setup: a short chat that sets the branch's address, opening hours, bays, MOT arrangement and team, and can copy the price list from another branch.",
-      "Integrations: connect Stripe and your accounting package (Xero, QuickBooks or Sage), and check the Making Tax Digital readiness card.",
-      "Payments & Quotes: set the quote deposit (and the smallest quote it applies to), quote validity and quote reminders.",
-      "Compliance: accept the Data Processing Agreement and choose whether two-step sign-in is required.",
+      "Business: logo, brand colour and contact details.",
+      "Booking: opening hours for each day, one-off special days (bank holidays), and the booking form for your own website.",
+      "Branches: add branches and choose the main one. On a new branch that isn't live yet, the owner can press Guided setup: a short chat that sets the branch's address, opening hours, bays, MOT arrangement and team, and can copy the price list from another branch.",
+      "Integrations: connect your accounting package (Xero, QuickBooks or Sage), and check the Making Tax Digital card.",
+      "Payments & Quotes: connect Stripe for card payments, and set VAT, labour rates, the quote deposit (and the smallest quote it applies to), quote validity and quote reminders.",
+      "Compliance: SERMI, electric vehicle training, and downloads of your data.",
+      "Security & Legal: passkeys, team roles and the Data Processing Agreement.",
     ],
     notes: ["Some actions (managing the team, GDPR) stay locked to owner/admin even when other permissions are granted."],
     troubleshooting: [
       { problem: "Changed opening hours but old bookings look wrong", fix: "Hour changes affect future availability only — existing bookings keep their slot. Move them by hand if needed." },
-      { problem: "Stripe shows 'charges not enabled'", fix: "Stripe onboarding isn't finished — reopen the Stripe connect flow from Integrations and complete the remaining steps." },
+      { problem: "Card payments say 'not yet'", fix: "Stripe onboarding isn't finished — go to Settings → Payments & Quotes, press Continue Stripe setup and finish the steps." },
     ],
   },
   {
@@ -1066,7 +1068,7 @@ const staff: Section[] = [
   },
   {
     id: "team-roles",
-    title: "Role templates",
+    title: "Team roles",
     persona: "staff",
     route: "/staff/settings/team-roles",
     roles: "Owner · Admin",
@@ -1198,7 +1200,7 @@ const staff: Section[] = [
     roles: "Owner · Admin · Accountant",
     purpose: "Gross profit on every job, on the dashboard, and in the weekly digest.",
     prose: [
-      "Set your labour cost rate once (Settings → Business → costing) and give parts a unit cost as you add them — stock items carry their cost automatically. Every job then shows a margin strip: parts cost, labour cost at your rate, and gross profit.",
+      "Set your labour cost rate once (Settings → Payments & Quotes → Labour rates) and give parts a unit cost as you add them — stock items carry their cost automatically. Every job then shows a margin strip: parts cost, labour cost at your rate, and gross profit.",
       "Reports adds the month's gross profit, margin percentage and your effective labour rate (invoiced ÷ hours clocked). The dashboard's finance tiles carry the same numbers, and the weekly digest includes a short AI note on what's dragging margin — with the one action worth taking.",
       "Part lines with no cost are counted and flagged rather than guessed — the reports tell you how many lines are missing costs so the numbers earn trust gradually.",
     ],
@@ -1327,7 +1329,7 @@ const staffFaq: Faq[] = [
   { q: "Why was I signed out?", a: "Staff sessions end 12 hours after sign-in, full stop — it's a security measure. Sign back in and your work is where you left it." },
   { q: "A page my colleague has is missing for me — why?", a: "Permissions. Pages you can't access are hidden from navigation. An owner/admin can grant the permission group on the Team page." },
   { q: "Customer says they didn't get an email — where do I look?", a: "Open the thing you sent (booking, quote, invoice) and re-send it; check the email address on the customer record; ask them to check spam. Reminder history on the customer shows delivery status for reminders." },
-  { q: "How do I close early on a bank holiday?", a: "Settings → Business → add a special day for that date (closed, or custom hours). It beats the weekly pattern for that day and the booking widget respects it immediately." },
+  { q: "How do I close early on a bank holiday?", a: "Settings → Booking → add a special day for that date (closed, or custom hours). It beats the weekly pattern for that day and the booking widget respects it immediately." },
   { q: "Where do refunds happen?", a: "On the invoice. Refunds are issued from your own Stripe account; a credit note records the paperwork and it all lands in the audit log." },
   { q: "What's the difference between Reminders and Campaigns?", a: "Reminders are per-vehicle service messages (MOT/service due) and send regardless of marketing consent. Campaigns are marketing to many customers at once and only go to customers who've opted in." },
   { q: "Where do I ask for a new feature?", a: "The Support widget (life-ring, top right) → raise a ticket → type 'Feature request'. Ones the team adopts show as 'planned' on your ticket." },

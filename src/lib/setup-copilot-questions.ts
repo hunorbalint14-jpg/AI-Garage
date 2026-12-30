@@ -237,7 +237,7 @@ const BANK = {
     choices: [
       { label: "Just this one", meaning: "nothing to record" },
       { label: "Yes, I have more sites", meaning: "ask them to type each site's name, and address if handy, in free text; then propose_branches" },
-      { label: "Not yet", meaning: "nothing to record; they can add sites later in Settings > Locations" },
+      { label: "Not yet", meaning: "nothing to record; they can add sites later in Settings > Branches" },
     ],
     help: "Each site gets its own hours, bays, team and booking page, and sends no automatic messages until you take it live. Your plan decides how many sites are included.",
   },
@@ -339,7 +339,7 @@ const BANK = {
   branch_address: {
     prompt: "What's the address of {branch}?",
     mode: "single",
-    choices: [{ label: "I'll add it later", meaning: "nothing to record; they can add it in Settings > Locations" }],
+    choices: [{ label: "I'll add it later", meaning: "nothing to record; they can add it in Settings > Branches" }],
     help: "It goes on booking confirmations, reminders and invoices, so customers know which branch to go to.",
     otherPlaceholder: "e.g. 12 High Street, Leeds LS1 4AB",
   },

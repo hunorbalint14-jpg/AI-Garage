@@ -4,6 +4,9 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 import { disconnectAccounting, retryAccountingSync } from "./accounting-actions";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 export type AccountingHealthView = {
   unsyncedInvoices: number;
@@ -45,6 +48,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [retryNote, setRetryNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function handleConnect(provider: "xero" | "quickbooks" | "sage") {
     window.location.href = `/api/${provider}/connect/begin`;
@@ -62,9 +66,10 @@ export function AccountingSection({ connection, health, canManage }: Props) {
       destructive: true,
     });
     if (!ok) return;
+    setError(null);
     startTransition(async () => {
-      await disconnectAccounting();
-      window.location.reload();
+      const result = await disconnectAccounting();
+      if ("error" in result) setError(result.error);
     });
   }
 
@@ -75,10 +80,9 @@ export function AccountingSection({ connection, health, canManage }: Props) {
       if ("error" in res) {
         setRetryNote(res.error);
       } else if (res.attempted === 0) {
-        setRetryNote("Nothing to retry — everything in the window is synced.");
+        setRetryNote("Nothing to retry. Everything has been sent.");
       } else {
-        setRetryNote(`Retried ${res.attempted}; ${res.synced} synced. Failures appear below.`);
-        window.location.reload();
+        setRetryNote(`Tried ${res.attempted} again and ${res.synced} went through. Any that failed are listed below.`);
       }
     });
   }
@@ -90,11 +94,9 @@ export function AccountingSection({ connection, health, canManage }: Props) {
   const healthy = health ? unsyncedTotal === 0 && health.failures30d === 0 : false;
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-4">
-      <div>
-        <h2 className="text-base font-semibold flex items-center gap-2">
-          Accounting
-          {connection ? (
+    <SettingsCard
+      title="Accounting"
+      badge={connection ? (
             <span className="rounded-full bg-ws-green-bg text-ws-green px-2 py-0.5 text-xs font-medium">
               {connection.label} connected
             </span>
@@ -103,12 +105,11 @@ export function AccountingSection({ connection, health, canManage }: Props) {
               Not connected
             </span>
           )}
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Push every AI Garage invoice, payment and refund to your accounting system automatically.
-          Your accountant sees the books up to date without manual entry.
-        </p>
-      </div>
+    >
+      <p className="text-sm text-muted-foreground">
+        Sends every AI Garage invoice, payment and refund to your accounting system for you, so your accountant&apos;s
+        books are up to date and nobody types them in again.
+      </p>
 
       {connection?.needsReconnect ? (
         <div className="rounded-md border border-ws-red/40 bg-ws-red-bg px-4 py-3 flex flex-col gap-2">
@@ -175,19 +176,32 @@ export function AccountingSection({ connection, health, canManage }: Props) {
         </div>
       )}
 
+      <SaveResult error={error} />
+
       {/* CSV import/export is itself a valid MTD digital link — the
           compliant route for accountants on other software. Re-keying
           from screen or PDF is the banned path this replaces. */}
       {canManage && (
-        <p className="text-xs text-muted-foreground">
-          Accountant on something else?{" "}
-          <a className="underline underline-offset-2 hover:text-foreground" href="/staff/settings/export/accounting" download>
-            Download the sales CSV
-          </a>{" "}
-          — one row per invoice line with VAT treatment, ready to import into any MTD-compatible
-          package (add <code className="font-mono">?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code> for a VAT
-          period).
-        </p>
+        <form action="/staff/settings/export/accounting" className="flex flex-col gap-3 border-t pt-3">
+          <div>
+            <h3 className="text-sm font-semibold">Sales file for your accountant</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              For an accountant who uses other software. It has one row for each invoice line, with its VAT, ready to
+              import. Leave the dates empty for everything.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="export-from" className="text-xs">From</Label>
+              <Input id="export-from" name="from" type="date" className="w-40" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="export-to" className="text-xs">To</Label>
+              <Input id="export-to" name="to" type="date" className="w-40" />
+            </div>
+            <Button type="submit" variant="outline">Download CSV</Button>
+          </div>
+        </form>
       )}
 
       {!canManage && !connection && (
@@ -199,12 +213,12 @@ export function AccountingSection({ connection, health, canManage }: Props) {
       {/* ── Books health ─────────────────────────────────────────── */}
       {connection && health && (
         <div className="rounded-md border p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold flex items-center gap-2">
-              Books health
+              Are your books up to date?
               {healthy ? (
                 <span className="rounded-full bg-ws-green-bg text-ws-green px-2 py-0.5 text-xs font-medium">
-                  In sync
+                  Up to date
                 </span>
               ) : (
                 <span className="rounded-full bg-ws-amber-bg text-ws-amber px-2 py-0.5 text-xs font-medium">
@@ -214,26 +228,26 @@ export function AccountingSection({ connection, health, canManage }: Props) {
             </h3>
             {canManage && !healthy && (
               <Button size="sm" variant="outline" onClick={handleRetry} loading={pending}>
-                Retry sync now
+                Try again now
               </Button>
             )}
           </div>
 
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Unsynced invoices</dt>
+              <dt className="text-xs text-muted-foreground">Invoices not sent</dt>
               <dd className={`font-medium ${health.unsyncedInvoices > 0 ? "text-ws-amber" : ""}`}>
                 {health.unsyncedInvoices}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Unsynced payments</dt>
+              <dt className="text-xs text-muted-foreground">Payments not sent</dt>
               <dd className={`font-medium ${health.unsyncedPayments > 0 ? "text-ws-amber" : ""}`}>
                 {health.unsyncedPayments}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Unsynced refunds</dt>
+              <dt className="text-xs text-muted-foreground">Refunds not sent</dt>
               <dd className={`font-medium ${health.unsyncedCreditNotes > 0 ? "text-ws-amber" : ""}`}>
                 {health.unsyncedCreditNotes}
               </dd>
@@ -255,7 +269,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
             .
           </p>
 
-          {retryNote && <p className="text-xs text-muted-foreground">{retryNote}</p>}
+          <p role="status" className="text-xs text-muted-foreground">{retryNote}</p>
 
           {health.recentFailures.length > 0 && (
             <div className="flex flex-col gap-1">
@@ -284,6 +298,6 @@ export function AccountingSection({ connection, health, canManage }: Props) {
           )}
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

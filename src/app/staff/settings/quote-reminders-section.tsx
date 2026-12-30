@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveQuoteReminderSettings } from "./quote-reminder-actions";
+import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 export function QuoteRemindersSection({
   initialEnabled,
@@ -48,15 +49,12 @@ export function QuoteRemindersSection({
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Quote reminders</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Chase customers who haven&apos;t responded to a quote. Automatic reminders go out on the
-          schedule below (and stop at expiry); staff can also send one manually from any pending
-          quote.
-        </p>
-      </div>
+    <SettingsCard id="quote-reminders" title="Quote reminders" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        Chase customers who haven&apos;t responded to a quote. Automatic reminders go out on the
+        schedule below (and stop at expiry); staff can also send one manually from any pending
+        quote.
+      </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex items-center gap-2 text-sm">
@@ -86,12 +84,15 @@ export function QuoteRemindersSection({
                 />
                 <button
                   type="button"
-                  onClick={() => setDays((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => {
+                    setInfo(null);
+                    setDays((prev) => prev.filter((_, i) => i !== idx));
+                  }}
                   disabled={pending || !canManage || !enabled || days.length === 1}
-                  aria-label="Remove day"
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                  aria-label={d ? `Remove the reminder on day ${d}` : "Remove this reminder"}
+                  className={ICON_BUTTON}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </span>
             ))}
@@ -126,13 +127,12 @@ export function QuoteRemindersSection({
       </form>
 
       <p className="text-xs text-muted-foreground">
-        Reminders reuse the channels the quote originally went out on. Platform defaults: day 3 &amp; 7, max 2.
+        Reminders go out the same way as the quote did: email, text or WhatsApp. If you change nothing, they go on days 3 and 7.
       </p>
       {!canManage && (
         <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>
       )}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

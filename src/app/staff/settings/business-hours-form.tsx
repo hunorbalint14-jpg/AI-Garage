@@ -9,6 +9,8 @@ import {
   QUARTER_HOUR_OPTIONS,
   type WeeklyHours,
 } from "@/lib/business-hours";
+import { SaveResult, SettingsCard } from "./settings-card";
+import { NativeSelect } from "@/components/ui/native-select";
 
 type DayState = { open: boolean; openMin: number; closeMin: number };
 
@@ -44,6 +46,7 @@ export function BusinessHoursForm({
 
   // Fan one day's hours out to a set of target weekdays (Cal.com "copy to").
   function copyTo(sourceWd: number, targets: number[]) {
+    setSaved(false);
     setDays((prev) => {
       const src = prev[sourceWd];
       const next = { ...prev };
@@ -77,7 +80,7 @@ export function BusinessHoursForm({
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
+        
       }
     });
   }
@@ -86,13 +89,10 @@ export function BusinessHoursForm({
   const monday = days[1];
 
   return (
-    <section className="rounded-lg border p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-1">
-        Opening hours
-      </h2>
-      <p className="mb-4 text-xs text-muted-foreground">
-        Set the hours for each day. Closed days gate the public booking widget and the AI receptionist —
-        customers can&apos;t book when you&apos;re shut.
+    <SettingsCard title="Opening hours" onEdit={() => setSaved(false)}>
+      <p className="text-xs text-muted-foreground">
+        Set the hours for each day. Customers can&apos;t book online or through the AI
+        receptionist when you&apos;re closed.
       </p>
 
       <form action={handleSubmit} className="flex flex-col gap-2">
@@ -140,14 +140,14 @@ export function BusinessHoursForm({
             <button
               type="button"
               onClick={() => copyTo(1, [2, 3, 4, 5])}
-              className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted/50"
+              className="min-h-11 rounded-md border px-2.5 text-xs font-medium hover:bg-muted/50 sm:min-h-7"
             >
               Mon–Fri
             </button>
             <button
               type="button"
               onClick={() => copyTo(1, [2, 3, 4, 5, 6, 0])}
-              className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted/50"
+              className="min-h-11 rounded-md border px-2.5 text-xs font-medium hover:bg-muted/50 sm:min-h-7"
             >
               All days
             </button>
@@ -164,10 +164,9 @@ export function BusinessHoursForm({
             </Button>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-        {saved && <p className="text-sm text-ws-green">Saved.</p>}
+        <SaveResult info={saved ? "Saved." : null} error={error} />
       </form>
-    </section>
+    </SettingsCard>
   );
 }
 
@@ -183,19 +182,18 @@ function TimeSelect({
   onChange: (v: number) => void;
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="rounded-md border bg-background px-2 py-1.5 text-sm disabled:opacity-50"
     >
       {QUARTER_HOUR_OPTIONS.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 

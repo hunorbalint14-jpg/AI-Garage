@@ -21,6 +21,6 @@ describe.each([
   it("returns owner-only error", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({}));
     const res = await run();
-    expect(res).toEqual({ ok: false, error: "Owner or admin only." });
+    expect(res).toEqual({ ok: false, error: "Only owners and admins can do this." });
   });
 });

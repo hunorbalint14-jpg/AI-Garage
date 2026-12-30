@@ -15,7 +15,7 @@ export type StaffQualView = {
 
 export function EvQualsRoster({ rows }: { rows: StaffQualView[] }) {
   if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">No staff at this location yet.</p>;
+    return <p className="text-sm text-muted-foreground">No staff at this branch yet.</p>;
   }
 
   return (
@@ -27,7 +27,7 @@ export function EvQualsRoster({ rows }: { rows: StaffQualView[] }) {
             <th className="px-3 py-2 font-medium">IMI TechSafe level</th>
             <th className="px-3 py-2 font-medium">Certified</th>
             <th className="px-3 py-2 font-medium">Expires</th>
-            <th className="px-3 py-2 font-medium">HV status</th>
+            <th className="px-3 py-2 font-medium">High-voltage work</th>
           </tr>
         </thead>
         <tbody>
@@ -51,7 +51,7 @@ export function EvQualsRoster({ rows }: { rows: StaffQualView[] }) {
                           : "bg-ws-hover text-ws-text-2"
                     }`}
                   >
-                    {qualified ? "HV qualified" : row.expired ? "Expired" : "Not qualified"}
+                    {qualified ? "Qualified" : row.expired ? "Expired" : "Not qualified"}
                   </span>
                 </td>
               </tr>

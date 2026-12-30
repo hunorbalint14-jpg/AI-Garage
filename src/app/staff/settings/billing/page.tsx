@@ -22,8 +22,20 @@ export const metadata = { title: "Billing" };
 
 const LIVE_STATUSES = ["active", "trialing", "past_due"];
 
+// Stripe's subscription statuses, in words.
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  trialing: "Free trial",
+  past_due: "Payment failed",
+  unpaid: "Payment failed",
+  canceled: "Cancelled",
+  incomplete: "Payment not finished",
+  incomplete_expired: "Payment not finished",
+  paused: "Paused",
+};
+
 const FEATURE_LABELS: Record<string, string> = {
-  accounting: "Accounting sync (Xero / QuickBooks)",
+  accounting: "Accounting sync (Xero, QuickBooks or Sage)",
   campaigns: "Marketing campaigns",
   automations: "Automatic reminders, invoice chasing & review requests",
 };
@@ -122,8 +134,8 @@ export default async function BillingPage({
     const extra = Math.max(0, (locationCount ?? 0) - current.maxLocations);
     overageLine =
       extra > 0
-        ? `Locations: ${current.maxLocations} included + ${extra} × £${Math.round(current.perExtraLocationPence / 100)}/mo (${locationCount} total)`
-        : `Locations: ${locationCount ?? 0} of ${current.maxLocations} included · beyond that £${Math.round(current.perExtraLocationPence / 100)}/site/mo`;
+        ? `Branches: ${locationCount}. Your plan includes ${current.maxLocations}, and the other ${extra} cost £${Math.round(current.perExtraLocationPence / 100)} a month each`
+        : `Branches: ${locationCount ?? 0} of the ${current.maxLocations} your plan includes. Each one after that costs £${Math.round(current.perExtraLocationPence / 100)} a month`;
   }
   const stateLine =
     billingState.state === "grace"
@@ -157,7 +169,7 @@ export default async function BillingPage({
             </p>
             <p className="text-xs text-muted-foreground">
               {effectiveFee === 0 ? "No platform fee" : `${effectiveFee}% platform fee`}
-              {org.tenant_subscription_status ? ` · ${org.tenant_subscription_status}` : ""}
+              {org.tenant_subscription_status ? ` · ${STATUS_LABELS[org.tenant_subscription_status] ?? org.tenant_subscription_status}` : ""}
               {trialActive ? ` · ${current.name} trial until ${fmtDate(org.tenant_trial_end)}` : ""}
               {org.tenant_current_period_end && subscribed
                 ? ` · renews ${fmtDate(org.tenant_current_period_end)}`
@@ -171,8 +183,8 @@ export default async function BillingPage({
           <p
             className={`mt-3 rounded-md border px-3 py-2 text-sm leading-snug ${
               billingState.state === "lapsed"
-                ? "border-red-500/30 bg-red-500/10 text-red-200"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                ? "border-ws-red-border bg-ws-red-bg text-ws-red"
+                : "border-ws-amber-border bg-ws-amber-bg text-ws-amber"
             }`}
           >
             {stateLine}
@@ -198,11 +210,16 @@ export default async function BillingPage({
           return (
             <div key={key} className={`flex flex-col gap-3 rounded-lg border p-4 ${isCurrent ? "border-primary" : ""}`}>
               <div>
-                <p className="font-semibold">{t.name}</p>
+                <h2 className="font-semibold">{t.name}</h2>
                 <p className="text-sm">
                   {fmtPrice(t.monthlyPence)}
-                  {t.monthlyPence > 0 ? "/mo" : ""}
+                  {t.monthlyPence > 0 ? " a month" : ""}
                 </p>
+                {t.annualPence > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    or {fmtPrice(t.annualPence)} a year, two months free
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {t.feePercent === 0 ? "No platform fee" : `${t.feePercent}% platform fee`}
                 </p>
@@ -211,10 +228,10 @@ export default async function BillingPage({
               <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 <li>
                   {t.maxLocations === Number.POSITIVE_INFINITY
-                    ? "Unlimited locations"
+                    ? "Unlimited branches"
                     : t.perExtraLocationPence
-                      ? `Up to ${t.maxLocations} locations, then ${fmtPrice(t.perExtraLocationPence)}/site`
-                      : `${t.maxLocations} location${t.maxLocations === 1 ? "" : "s"}`}
+                      ? `Up to ${t.maxLocations} branches, then ${fmtPrice(t.perExtraLocationPence)} a month each`
+                      : `${t.maxLocations} ${t.maxLocations === 1 ? "branch" : "branches"}`}
                 </li>
                 <li>About {aiUses(t.aiMonthlyPence)} AI uses a month</li>
                 {t.receptionistConversations > 0 && (
@@ -233,7 +250,7 @@ export default async function BillingPage({
                 // The stamped tier is inactive (trial ended / lapsed) with no
                 // live subscription — without this the "current" card has no
                 // button and a never-subscribed org has no portal either.
-                <UpgradeButtons tier={key} main />
+                <UpgradeButtons tier={key} name={t.name} main />
               ) : subscribed ? (
                 // Already on a paid plan — upgrades/downgrades/cancel go through
                 // the billing portal so we never create a second subscription.
@@ -244,7 +261,7 @@ export default async function BillingPage({
                 <span className="text-xs text-muted-foreground">Manage from the billing portal</span>
               ) : (
                 // Pro is the plan the public price page points to.
-                <UpgradeButtons tier={key} main={current.key === "starter" && key === "pro"} />
+                <UpgradeButtons tier={key} name={t.name} main={current.key === "starter" && key === "pro"} />
               )}
             </div>
           );
@@ -306,7 +323,7 @@ function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
               />
             </div>
             {percent >= 100 && (
-              <p className="text-sm text-amber-600 dark:text-amber-400">
+              <p className="text-sm text-ws-amber">
                 {topup[b.kind] > 0
                   ? "This month's allowance is used up, so your top-up is being used."
                   : b.kind === "receptionist"
@@ -315,7 +332,7 @@ function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
               </p>
             )}
             {percent >= 80 && percent < 100 && topup[b.kind] <= 0 && (
-              <p className="text-sm text-amber-600 dark:text-amber-400">Nearly used up.</p>
+              <p className="text-sm text-ws-amber">Nearly used up.</p>
             )}
             {topup[b.kind] > 0 && <p className="text-sm">Top-up: {b.left}</p>}
           </div>

@@ -54,8 +54,8 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const from = url.searchParams.get("from");
-  const to = url.searchParams.get("to");
+  const from = url.searchParams.get("from") || null;
+  const to = url.searchParams.get("to") || null;
   const dateOk = (s: string | null) => s === null || /^\d{4}-\d{2}-\d{2}$/.test(s);
   if (!dateOk(from) || !dateOk(to)) return new Response("Bad date", { status: 400 });
 

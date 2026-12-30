@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { savePartsPricing } from "./parts-pricing-actions";
+import { Input } from "@/components/ui/input";
+import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 // Parts pricing card (#567): banded cost→sell markup + a target margin. Bands
 // are "cost up to £X → ×Y", with a final open-ended catch-all. Drives the AI
@@ -55,23 +57,18 @@ export function PartsPricingSection({
     });
   }
 
-  const inputCls = "rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground";
-
   return (
-    <section className="rounded-lg border p-4 flex flex-col gap-3">
-      <div>
-        <h2 className="text-sm font-semibold">Parts pricing</h2>
-        <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
+    <SettingsCard id="parts-pricing" title="Parts pricing" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
           How cost becomes sell for suggested parts. Bands apply by cost — cheaper parts usually carry a higher
           multiplier. The target margin flags any suggested line that sells below it.
         </p>
-      </div>
 
       <div className="flex flex-col gap-2">
         {bands.map((b, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Cost up to £</span>
-            <input
+            <Input
               aria-label={`Band ${i + 1}: cost up to (£)`}
               type="number"
               min={0}
@@ -79,10 +76,10 @@ export function PartsPricingSection({
               value={b.upToCost}
               onChange={(e) => setBand(i, { upToCost: e.target.value })}
               disabled={!canEdit || pending}
-              className={`${inputCls} w-24`}
+              className="w-24"
             />
             <span className="text-muted-foreground">→ ×</span>
-            <input
+            <Input
               aria-label={`Band ${i + 1}: multiply cost by`}
               type="number"
               min={1}
@@ -90,24 +87,27 @@ export function PartsPricingSection({
               value={b.multiplier}
               onChange={(e) => setBand(i, { multiplier: e.target.value })}
               disabled={!canEdit || pending}
-              className={`${inputCls} w-20`}
+              className="w-20"
             />
             {canEdit && (
               <button
                 type="button"
-                onClick={() => setBands((bs) => bs.filter((_, idx) => idx !== i))}
+                onClick={() => {
+                  setInfo(null);
+                  setBands((bs) => bs.filter((_, idx) => idx !== i));
+                }}
                 disabled={pending}
-                aria-label="Remove band"
-                className="rounded p-1 text-muted-foreground hover:text-foreground"
+                aria-label={`Remove band ${i + 1}`}
+                className={ICON_BUTTON}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Everything above → ×</span>
-          <input
+          <Input
             aria-label="Everything above: multiply cost by"
             type="number"
             min={1}
@@ -115,24 +115,26 @@ export function PartsPricingSection({
             value={catchMult}
             onChange={(e) => setCatchMult(e.target.value)}
             disabled={!canEdit || pending}
-            className={`${inputCls} w-20`}
+            className="w-20"
           />
         </div>
         {canEdit && (
-          <button
+          <Button
             type="button"
             onClick={() => setBands((bs) => [...bs, { upToCost: "", multiplier: "" }])}
             disabled={pending}
-            className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground"
+            variant="outline"
+            size="sm"
+            className="self-start"
           >
             <Plus className="h-3.5 w-3.5" /> Add a band
-          </button>
+          </Button>
         )}
       </div>
 
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         Target margin (%, empty = no flag)
-        <input
+        <Input
           type="number"
           min={0}
           max={95}
@@ -141,7 +143,7 @@ export function PartsPricingSection({
           onChange={(e) => setTarget(e.target.value)}
           disabled={!canEdit || pending}
           placeholder="e.g. 40"
-          className={`${inputCls} w-28`}
+          className="w-28 text-foreground"
         />
       </label>
 
@@ -150,12 +152,11 @@ export function PartsPricingSection({
           <Button size="sm" variant="outline" onClick={save} loading={pending}>
             Save
           </Button>
-          {info && <p className="text-sm text-ws-green">{info}</p>}
-          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
+          <SaveResult info={info} error={error} />
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">Only owners and admins can change parts pricing.</p>
       )}
-    </section>
+    </SettingsCard>
   );
 }
