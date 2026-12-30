@@ -144,6 +144,7 @@ export async function emailStatement(
   const res = await sendEmail({
     to: cust.email,
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     subject: `Statement of account — ${garageLabel(identity)}`,
     text: `${intro}\n\n${plain(activity)}\n\nTo pay now\n${plain(owed)}\n\n${garageLocationBlock(identity)}`,
     bodyHtml:

@@ -296,6 +296,7 @@ export async function sendQuoteWithToken(
     const result = await sendEmail({
       to: customer.email,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject,
       text,
       cta: { url, label: "View video & quote" },

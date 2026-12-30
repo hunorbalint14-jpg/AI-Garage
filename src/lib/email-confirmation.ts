@@ -65,6 +65,8 @@ export async function sendCustomerConfirmationEmail(input: {
   to: string;
   fullName: string | null;
   organizationId: string;
+  /** Their home branch: replies go there. */
+  locationId: string | null;
   garage: GarageIdentity;
   primaryColor?: string | null;
   logoUrl?: string | null;
@@ -95,6 +97,7 @@ export async function sendCustomerConfirmationEmail(input: {
   const sent = await sendEmail({
     to,
     organizationId: input.organizationId,
+    locationId: input.locationId,
     subject: `Confirm your email for ${label}`,
     text: `${body}\n\nConfirm email & sign in: ${confirmUrl}\n\n${garageLocationBlock(garage)}`,
     html,
@@ -140,6 +143,7 @@ export async function resendCustomerConfirmation(email: string, organizationId: 
     to: email,
     fullName: cust.full_name,
     organizationId,
+    locationId: cust.preferred_location_id,
     garage: { orgName: org.name, locationName: loc?.name ?? null, address: loc?.address ?? null },
     primaryColor: org.primary_color,
     logoUrl: org.logo_url,
