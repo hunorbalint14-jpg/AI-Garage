@@ -509,22 +509,27 @@ describe("customer_totals and user_id_by_email", () => {
     const before = (await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [greenLocation] })).data[greenCustomerId];
     const invoices = await admin.from("invoices").insert([inv(1, "sent", 100, 30), inv(2, "sent", 50, 60), inv(3, "paid", 80, 80), inv(4, "draft", 999, 0)]).select("id");
     if (invoices.error) throw invoices.error;
-    const job = await admin.from("jobs").insert({ location_id: greenLocation, customer_id: greenCustomerId, status: "complete", completed_at: at }).select("id").single();
-    if (job.error) throw job.error;
+    const later = "2099-02-03T10:00:00+00:00";
+    const visit = { location_id: greenLocation, customer_id: greenCustomerId };
+    const jobs = await admin
+      .from("jobs")
+      .insert([{ ...visit, status: "complete", completed_at: at }, { ...visit, status: "invoiced", completed_at: later }, { ...visit, status: "open", completed_at: null }])
+      .select("id");
+    if (jobs.error) throw jobs.error;
     try {
       const totals = await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [greenLocation] });
       expect(totals.error).toBeNull();
       const now = totals.data[greenCustomerId];
       expect(now.balance - (before?.balance ?? 0)).toBeCloseTo(70);
       expect(now.spent - (before?.spent ?? 0)).toBeCloseTo(80);
-      expect(now.visits - (before?.visits ?? 0)).toBe(1);
-      expect(now.last_paid >= at && now.last_job >= at).toBe(true);
+      expect(now.visits - (before?.visits ?? 0)).toBe(2);
+      expect(now.last_paid >= at && now.last_job === later).toBe(true);
       expect(totals.data).not.toHaveProperty(smithCustomerId);
       const noBranch = await admin.rpc("customer_totals", { p_organization_id: greenOrg, p_location_ids: [] });
       expect(noBranch.data[greenCustomerId]).toMatchObject({ visits: 0, last_job: null });
     } finally {
       await admin.from("invoices").delete().in("id", invoices.data.map((i) => i.id));
-      await admin.from("jobs").delete().eq("id", job.data.id);
+      await admin.from("jobs").delete().in("id", jobs.data.map((j) => j.id));
     }
   });
 
