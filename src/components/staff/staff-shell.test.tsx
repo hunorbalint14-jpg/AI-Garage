@@ -68,3 +68,8 @@ it("moves into the tablet side panel, closes it with Escape and returns to the l
   expect(document.activeElement).toBe(work);
   vi.unstubAllGlobals();
 });
+
+it("keeps screen-reader-only text inside the scrolling page area, so there is no blank space below it", () => {
+  // jsdom has no layout: this only guards the class that makes the scroller the containing block.
+  expect(screen.getByRole("main").classList.contains("relative")).toBe(true);
+});
