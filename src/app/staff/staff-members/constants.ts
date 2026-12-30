@@ -89,6 +89,7 @@ export const HARD_OWNER_ADMIN_PERMS: PermissionKey[] = [
   "staff_manage",
   "org_settings",
   "gdpr_actions",
+  "audit_log",
 ];
 
 const allFalse: Permissions = {

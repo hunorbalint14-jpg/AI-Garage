@@ -357,7 +357,7 @@ export default async function SettingsPage({
             activeLocationName={ctx.location.name}
             invoicePrefix={locations.find((l) => l.id === ctx.location.id)?.invoice_prefix ?? ""}
             motSubcontracted={locations.find((l) => l.id === ctx.location.id)?.mot_subcontracted === true}
-            canManage={isOwner}
+            canManage={ctx.orgRole === "owner"}
           />
 
           <CostingSection
