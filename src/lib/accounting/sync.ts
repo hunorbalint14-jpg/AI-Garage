@@ -17,7 +17,7 @@ import type { AccountingConnection, LineTaxTreatment, SalesLine } from "./types"
 // and return null rather than throw, so fire-and-forget callers (server
 // actions, webhooks) never break the user-facing flow on a sync failure.
 
-type SyncEntity = "invoice" | "payment" | "credit_note" | "payout" | "contact";
+type SyncEntity = "invoice" | "payment" | "credit_note" | "contact";
 
 async function logSync(args: {
   organizationId: string;
@@ -794,91 +794,6 @@ export async function pushCreditNoteToAccounting(creditNoteId: string): Promise<
       provider: conn.provider,
       entityType: "credit_note",
       entityId: creditNoteId,
-      status: "failed",
-      error: err,
-    });
-    return null;
-  }
-}
-
-// Push a Stripe payout as a bank-side transaction (Xero: Receive Money;
-// QuickBooks: Deposit). Idempotent on (organization_id, stripe_payout_id)
-// via accounting_payouts so webhook retries don't duplicate.
-//
-// Reconciliation flow on the garage side: the customer's card payment was
-// already recorded against the invoice; when Stripe pays out net to the
-// garage's real bank, this posts a matching transaction the accountant
-// can tick off against the bank feed line (same amount + date).
-export async function pushPayoutToAccounting(args: {
-  stripePayoutId: string;
-  stripeAccountId: string;
-  amountPence: number;
-  arrivalDate: string; // YYYY-MM-DD
-}): Promise<string | null> {
-  const admin = createAdminClient();
-
-  const { data: org } = await admin
-    .from("organizations")
-    .select("id")
-    .eq("stripe_account_id", args.stripeAccountId)
-    .maybeSingle();
-  if (!org) {
-    console.log("[accounting] payout for unknown stripe account", args.stripeAccountId);
-    return null;
-  }
-
-  const { data: existing } = await admin
-    .from("accounting_payouts")
-    .select("external_transaction_id")
-    .eq("organization_id", org.id)
-    .eq("stripe_payout_id", args.stripePayoutId)
-    .maybeSingle();
-  if (existing) {
-    console.log("[accounting] payout already pushed", {
-      stripePayoutId: args.stripePayoutId,
-      externalTransactionId: existing.external_transaction_id,
-    });
-    return existing.external_transaction_id as string | null;
-  }
-
-  const conn = await getAccountingConnection(org.id);
-  if (!conn) return null;
-
-  try {
-    const externalId = await PROVIDERS[conn.provider].createPayout(conn, {
-      reference: args.stripePayoutId,
-      amount: args.amountPence / 100,
-      date: args.arrivalDate,
-    });
-
-    await admin.from("accounting_payouts").insert({
-      organization_id: org.id,
-      provider: conn.provider,
-      stripe_payout_id: args.stripePayoutId,
-      stripe_account_id: args.stripeAccountId,
-      external_transaction_id: externalId,
-      amount_pence: args.amountPence,
-      arrival_date: args.arrivalDate,
-    });
-    await logSync({
-      organizationId: org.id,
-      provider: conn.provider,
-      entityType: "payout",
-      externalId,
-      status: "synced",
-    });
-    console.log("[accounting] payout pushed", {
-      stripePayoutId: args.stripePayoutId,
-      provider: conn.provider,
-      externalId,
-    });
-    return externalId;
-  } catch (err) {
-    console.error("[accounting] payout push failed", { stripePayoutId: args.stripePayoutId, provider: conn.provider }, err);
-    await logSync({
-      organizationId: org.id,
-      provider: conn.provider,
-      entityType: "payout",
       status: "failed",
       error: err,
     });

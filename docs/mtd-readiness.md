@@ -122,8 +122,8 @@ These are correctness bugs today, independent of any MTD positioning:
 - **Stripe-dashboard refunds** (`charge.refunded`): credit note row written,
   never pushed. **`payment_intent.succeeded`** payments: marked paid, not
   pushed (only `checkout.session.completed` pushes).
-- **Stripe fees**: payouts post net; all three providers document "fees
-  remain an imbalance the accountant resolves" — a recurring manual journal.
+- **Stripe fees and payouts**: not sent; the accountant matches payouts to the
+  bank feed and books the fees — a recurring manual journal.
 - **`deleteInvoice`** removes a *sent* invoice locally without voiding the
   authorised provider invoice — orphaned live sales invoice, and the job can
   be re-invoiced under a new number. No VAT-period locking anywhere.

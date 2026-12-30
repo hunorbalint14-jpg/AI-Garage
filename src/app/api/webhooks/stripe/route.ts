@@ -5,7 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { generateInvoiceForPaidBooking } from "@/lib/booking-invoice";
 import { recordBookingPayment } from "@/lib/booking-refund";
 import { tellCustomer, tellGarage } from "@/lib/booking-messages";
-import { pushCreditNoteToAccounting, pushPaymentToAccounting, pushPayoutToAccounting } from "@/lib/accounting/sync";
+import { pushCreditNoteToAccounting, pushPaymentToAccounting } from "@/lib/accounting/sync";
 import { applyQuoteDeposit } from "@/lib/quote-deposit";
 import { applyStandaloneQuoteDeposit } from "@/lib/quote-apply";
 import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/credit-notes";
@@ -717,33 +717,6 @@ async function handleStripeEvent(
           "[stripe-webhook] invoice.paid: no plan_subscriptions row after grace window; dropping accrual",
           { sub: subId, amountPaid },
         );
-      }
-      break;
-    }
-
-    case "payout.paid": {
-      // Fires on the connected account when Stripe pays the garage's
-      // balance out to their real bank. We post a matching bank-side
-      // transaction to their accounting provider (Xero Receive Money /
-      // QuickBooks Deposit) so their accountant can reconcile.
-      const payout = event.data.object as Stripe.Payout;
-      const stripeAccountId = event.account;
-      if (!stripeAccountId) {
-        console.log("[stripe-webhook] payout.paid missing account", { id: payout.id });
-        break;
-      }
-      const arrivalDate = new Date(payout.arrival_date * 1000)
-        .toISOString()
-        .split("T")[0];
-      try {
-        await pushPayoutToAccounting({
-          stripePayoutId: payout.id,
-          stripeAccountId,
-          amountPence: payout.amount,
-          arrivalDate,
-        });
-      } catch (err) {
-        console.error("[stripe-webhook] payout.paid accounting push failed", err);
       }
       break;
     }

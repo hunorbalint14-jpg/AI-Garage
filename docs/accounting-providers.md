@@ -11,7 +11,7 @@ Business Cloud Accounting). The seam separates *what* we sync
 |---|---|
 | `types.ts` | `AccountingProvider` interface, payload types, provider ids/labels |
 | `connection.ts` | Load/save/delete connections, token decrypt + refresh, provider registry, mapping-wipe on provider switch |
-| `sync.ts` | Orchestration: `pushInvoiceToAccounting`, `pushPaymentToAccounting`, `pushCreditNoteToAccounting`, `pushPayoutToAccounting`; line building; idempotency; sync log |
+| `sync.ts` | Orchestration: `pushInvoiceToAccounting`, `pushPaymentToAccounting`, `pushCreditNoteToAccounting`; line building; idempotency; sync log |
 | `health.ts` | `getBooksHealth` — unsynced counts, failures, 30-day paid-vs-synced coverage |
 | `xero-provider.ts` | xero-node client, OAuth helpers, Xero quirks (AUTHORISED status, AIG- number prefix, OUTPUT2/NONE tax types, Reference-field dedupe) |
 | `quickbooks-provider.ts` | Raw v3 REST client, OAuth helpers, QBO quirks (ItemRef via a single "AI Garage Sales" service item, realm tax-code resolution, 21-char DocNumber dedupe, Undeposited Funds payments) |
@@ -28,8 +28,8 @@ Business Cloud Accounting). The seam separates *what* we sync
   One provider per org makes one set of columns sufficient;
   `saveAccountingConnection` wipes them when the org switches provider or
   company (reference-tag dedupe rebuilds them on a reconnect).
-- `accounting_payouts` — Stripe payout → bank-transaction idempotency ledger
-  (`organization_id, stripe_payout_id` unique).
+- `accounting_payouts` — history only. Stripe payouts used to be posted as sales
+  income, on top of the invoice and its payment, so they are no longer sent.
 - `accounting_sync_log` — one row per push attempt (`synced` / `failed` +
   error). Read by the books-health panel (Settings → Integrations); readable
   by org finance (owner/admin/accountant), written by service role.

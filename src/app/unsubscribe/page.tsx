@@ -63,7 +63,7 @@ export default async function UnsubscribePage({
     <Shell>
       <h1 className="text-xl font-semibold text-white">Stop marketing messages</h1>
       <p className="mt-2 text-sm text-gray-300">
-        Choose what you&apos;d like to stop receiving from {ctx.orgName}: offers, and suggestions such as tyre care.
+        Choose what you&apos;d like to stop receiving from {ctx.orgName}: offers, and suggestions such as tyre care or repairs we advised.
       </p>
 
       {nothingLeft ? (

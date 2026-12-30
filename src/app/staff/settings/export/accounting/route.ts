@@ -8,6 +8,8 @@ import {
 } from "@/lib/accounting/sync";
 import { vatRateFor } from "@/lib/vat";
 import { csvCell } from "@/lib/csv";
+import { allRows } from "@/lib/all-rows";
+import { mapWithConcurrency } from "@/lib/concurrency";
 
 // Accounting-import sales export (MTD digital-link fallback,
 // docs/mtd-readiness.md WS5). VAT Notice 700/22 names CSV import/export a
@@ -20,8 +22,6 @@ import { csvCell } from "@/lib/csv";
 //
 // GET /staff/settings/export/accounting?from=YYYY-MM-DD&to=YYYY-MM-DD
 // Optional date range filters on issued_at (credit notes: created_at).
-
-const MAX_DOCS = 5000;
 
 const HEADER = [
   "doc_type",
@@ -70,12 +70,9 @@ export async function GET(req: Request) {
     .eq("organization_id", ctx.organization.id)
     .not("is_demo", "is", true)
     .order("issued_at", { ascending: true })
-    .limit(MAX_DOCS);
+    .order("id");
   if (from) invQuery = invQuery.gte("issued_at", from);
   if (to) invQuery = invQuery.lte("issued_at", to);
-  const { data: invData, error: invErr } = await invQuery;
-  if (invErr) return new Response(`Export failed: ${invErr.message}`, { status: 500 });
-
   type Inv = {
     id: string;
     invoice_number: string;
@@ -92,19 +89,14 @@ export async function GET(req: Request) {
     booking_id: string | null;
     customer: { full_name: string | null; email: string | null } | null;
   };
-  const invoices = (invData ?? []) as unknown as Inv[];
-
   let cnQuery = admin
     .from("credit_notes")
     .select("id, credit_number, reason, subtotal, vat_amount, created_at, customer:customers(full_name, email)")
     .eq("organization_id", ctx.organization.id)
     .order("created_at", { ascending: true })
-    .limit(MAX_DOCS);
+    .order("id");
   if (from) cnQuery = cnQuery.gte("created_at", from);
   if (to) cnQuery = cnQuery.lte("created_at", `${to}T23:59:59.999Z`);
-  const { data: cnData, error: cnErr } = await cnQuery;
-  if (cnErr) return new Response(`Export failed: ${cnErr.message}`, { status: 500 });
-
   type Cn = {
     id: string;
     credit_number: string | null;
@@ -114,14 +106,26 @@ export async function GET(req: Request) {
     created_at: string;
     customer: { full_name: string | null; email: string | null } | null;
   };
-  const creditNotes = (cnData ?? []) as unknown as Cn[];
+
+  let invoices: Inv[];
+  let creditNotes: Cn[];
+  try {
+    [invoices, creditNotes] = await Promise.all([
+      allRows<Inv>((a, b) => invQuery.range(a, b)),
+      allRows<Cn>((a, b) => cnQuery.range(a, b)),
+    ]);
+  } catch (e) {
+    return new Response(`Export failed: ${(e as Error).message}`, { status: 500 });
+  }
 
   const lines: string[] = [HEADER.join(",")];
   const push = (cells: unknown[]) => lines.push(cells.map(csvCell).join(","));
 
-  for (const inv of invoices) {
-    const salesLines = await salesLinesForInvoiceRow(inv, orgVatRegistered);
-    for (const l of salesLines) {
+  const linesOf = await mapWithConcurrency(invoices, 10, (inv) => salesLinesForInvoiceRow(inv, orgVatRegistered));
+  for (const [i, inv] of invoices.entries()) {
+    const got = linesOf[i];
+    if (got.status === "rejected") return new Response(`Export failed: ${inv.invoice_number}`, { status: 500 });
+    for (const l of got.value) {
       push([
         "invoice",
         inv.invoice_number,

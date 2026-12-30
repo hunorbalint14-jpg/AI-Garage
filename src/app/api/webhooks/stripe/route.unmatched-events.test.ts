@@ -14,7 +14,6 @@ vi.mock("@/lib/booking-invoice", () => ({ generateInvoiceForPaidBooking: vi.fn()
 vi.mock("@/lib/accounting/sync", () => ({
   pushCreditNoteToAccounting: vi.fn(),
   pushPaymentToAccounting: vi.fn(),
-  pushPayoutToAccounting: vi.fn(),
 }));
 vi.mock("@/lib/quote-deposit", () => ({ applyQuoteDeposit: vi.fn() }));
 vi.mock("@/lib/quote-apply", () => ({ applyStandaloneQuoteDeposit: vi.fn() }));

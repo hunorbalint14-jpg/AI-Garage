@@ -26,7 +26,7 @@ type TaskRow = {
   hour: number;
   day_of_week: number | null;
   next_run_at: string | null;
-  location: { organization: OrgBilling };
+  location: { organization: OrgBilling & { id: string } };
 };
 
 const TASK_ROUTE: Record<string, string> = {
@@ -104,17 +104,19 @@ export async function GET(request: NextRequest) {
   }
 
   // MOT, service and road tax reminders due at the same time go in one request,
-  // so a customer with more than one gets one message.
+  // so a customer with more than one gets one message. The weekly digest covers
+  // all of a garage's branches due at that time, so its owner gets one email.
   const groups = Map.groupBy(
     tasks.filter((t) => TASK_ROUTE[t.task_type]),
-    (t) => `${TASK_ROUTE[t.task_type]}|${t.location_id}`,
+    (t) => `${TASK_ROUTE[t.task_type]}|${t.task_type === "weekly_digest" ? t.location.organization.id : t.location_id}`,
   );
   await mapPool([...groups.values()], DISPATCH_CONCURRENCY, async (group) => {
-    const [{ location_id, task_type, location }] = group;
+    const [{ task_type, location }] = group;
+    const location_id = [...new Set(group.map((t) => t.location_id))].join(",");
     // Every task in a group shares a route, so the plan allows all or none.
     const runs = taskRunsOnPlan(task_type, location.organization, now);
     if (runs) {
-      const taskTypes = group.map((t) => t.task_type).join(",");
+      const taskTypes = [...new Set(group.map((t) => t.task_type))].join(",");
       const params = new URLSearchParams({ location_id, task_type: taskTypes });
       const r = await dispatch(`${TASK_ROUTE[task_type]}?${params}`);
       if (r.ok) {

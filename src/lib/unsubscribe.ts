@@ -11,7 +11,7 @@ import { chunk } from "@/lib/concurrency";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-export type UnsubscribeSource = "tyre_care" | "campaign" | "win_back";
+export type UnsubscribeSource = "tyre_care" | "campaign" | "win_back" | "deferred_followup";
 
 /**
  * 16 random bytes (128 bits) — unguessable, and short enough that an SMS
