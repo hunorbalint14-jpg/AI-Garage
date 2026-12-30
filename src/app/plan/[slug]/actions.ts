@@ -7,10 +7,10 @@ import {
   alreadyOnPlan,
   ensurePlanStripePrices,
   planPriceForInterval,
-  PLATFORM_FEE_PERCENT,
   type ServicePlanRow,
   type PlanInterval,
 } from "@/lib/service-plans";
+import { effectiveFeePercent, type OrgBilling } from "@/lib/tenant-plans";
 
 export type AcceptResult = { error: string } | { url: string };
 
@@ -51,12 +51,14 @@ export async function acceptPlanInvite(
 
   const { data: locRow } = await admin
     .from("locations")
-    .select("slug, organization:organizations!organization_id(id, slug, stripe_account_id, stripe_charges_enabled)")
+    .select("slug, organization:organizations!organization_id(id, slug, stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end)")
     .eq("id", invite.location_id)
     .maybeSingle();
   const loc = locRow as unknown as {
     slug: string;
-    organization: { id: string; slug: string; stripe_account_id: string | null; stripe_charges_enabled: boolean | null } | null;
+    organization:
+      | ({ id: string; slug: string; stripe_account_id: string | null; stripe_charges_enabled: boolean | null } & OrgBilling)
+      | null;
   } | null;
   const org = loc?.organization;
   if (!loc || !org?.stripe_account_id || !org.stripe_charges_enabled) {
@@ -102,7 +104,8 @@ export async function acceptPlanInvite(
         mode: "subscription",
         customer_email: customerEmail,
         line_items: [{ price: priceId, quantity: 1 }],
-        subscription_data: { application_fee_percent: PLATFORM_FEE_PERCENT, metadata },
+        // The garage's rate today; Stripe keeps it for the life of the subscription.
+        subscription_data: { application_fee_percent: effectiveFeePercent(org) || undefined, metadata },
         metadata,
         success_url: `${origin}/plan/${slug}/done`,
         cancel_url: `${origin}/plan/${slug}?t=${encodeURIComponent(token)}`,

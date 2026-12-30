@@ -73,7 +73,8 @@ vi.mock("@/lib/accounting/sync", () => ({
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { stripe, platformFeePence } = await import("@/lib/stripe");
-const { PLATFORM_FEE_PERCENT, recordSubscriptionFromStripe } = await import("@/lib/service-plans");
+const { recordSubscriptionFromStripe } = await import("@/lib/service-plans");
+const { TIERS } = await import("@/lib/tenant-plans");
 
 const EMAIL = "customer@example.com";
 const HOUR = 3_600_000;
@@ -350,7 +351,7 @@ describe("money moves", () => {
       {
         customer: customer.id,
         items: [{ price: prices.stripe_price_annual_id! }],
-        application_fee_percent: PLATFORM_FEE_PERCENT,
+        application_fee_percent: TIERS.starter.feePercent,
         metadata: { kind: "service_plan", service_plan_id: "plan_1", customer_id: "c_1", location_id: "l_1", interval: "year" },
       },
       onGarage,
