@@ -46,6 +46,8 @@ export type StandaloneQuoteItemInput = {
   labour_source?: LabourSource | null;
   /** This line carries no VAT, such as an MOT test fee. */
   no_vat?: boolean;
+  /** The health check finding a job quote's line came from. Kept when a draft is edited. */
+  inspection_item_id?: string | null;
 };
 
 
@@ -975,12 +977,12 @@ export async function convertQuoteToBooking(args: {
 }
 
 // ---------------------------------------------------------------------------
-// updateStandaloneQuoteDraft — edit title/description/items on a draft.
+// updateQuoteDraft — edit title/description/items on a draft of either type.
 // Refuses when status !== 'draft'.
 // ---------------------------------------------------------------------------
 export type UpdateDraftResult = { error: string } | { success: true };
 
-export async function updateStandaloneQuoteDraft(args: {
+export async function updateQuoteDraft(args: {
   quoteId: string;
   title?: string;
   description?: string;
@@ -993,28 +995,30 @@ export async function updateStandaloneQuoteDraft(args: {
 
   const { data } = await admin
     .from("quotes")
-    .select("id, location_id, status")
+    .select("id, quote_type, job_id, location_id, status")
     .eq("id", args.quoteId)
     .maybeSingle();
-  type Row = { id: string; location_id: string; status: string };
+  type Row = { id: string; quote_type: "job" | "standalone"; job_id: string | null; location_id: string; status: string };
   const q = data as Row | null;
   if (!q || q.location_id !== ctx.location.id) return { error: "Quote not found." };
   if (q.status !== "draft") return { error: "Only draft quotes can be edited." };
 
   const updates: Record<string, unknown> = {};
+  let oldItems: { id: string; inspection_item_id: string | null }[] = [];
+  let newItemIds: string[] = [];
   if (args.title !== undefined) updates.title = args.title?.trim() || null;
   if (args.description !== undefined) updates.description = args.description?.trim() || null;
   if (args.customerMessage !== undefined) updates.customer_message = args.customerMessage?.trim() || null;
 
   if (args.items) {
-    if (!args.items.length) return { error: "At least one line item required." };
+    if (!args.items.length) return { error: "Add at least one line item." };
     for (const it of args.items) {
       if (!it.description?.trim()) return { error: "Every item needs a description." };
       if (!["part", "labour", "other"].includes(it.type)) return { error: "Invalid item type." };
-      if (!Number.isFinite(it.quantity) || it.quantity <= 0) return { error: "Quantity must be > 0." };
-      if (!Number.isFinite(it.unit_price) || it.unit_price < 0) return { error: "Unit price must be >= 0." };
+      if (!Number.isFinite(it.quantity) || it.quantity <= 0) return { error: "Quantity must be greater than 0." };
+      if (!Number.isFinite(it.unit_price) || it.unit_price < 0) return { error: "Unit price must be 0 or greater." };
     }
-    const refErr = await checkQuoteLineRefs(admin, productRefs(args.items), { locationId: ctx.location.id });
+    const refErr = await checkQuoteLineRefs(admin, args.items, { locationId: ctx.location.id, jobId: q.job_id });
     if (refErr) return { error: refErr };
     const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
     const { subtotal, vat, total } = computeTotals(args.items, vatRate);
@@ -1023,7 +1027,6 @@ export async function updateStandaloneQuoteDraft(args: {
     updates.vat_amount = vat;
     updates.total = total;
 
-    await admin.from("quote_items").delete().eq("quote_id", args.quoteId);
     const itemRows = args.items.map((it, idx) => ({
       quote_id: args.quoteId,
       description: it.description.trim(),
@@ -1033,16 +1036,57 @@ export async function updateStandaloneQuoteDraft(args: {
       no_vat: !!it.no_vat,
       product_id: it.product_id ?? null,
       labour_source: it.type === "labour" ? labourSource(it.labour_source) : null,
+      inspection_item_id: it.inspection_item_id ?? null,
       sort_order: idx,
     }));
-    await admin.from("quote_items").insert(itemRows);
+    const { data: old, error: oldErr } = await admin
+      .from("quote_items")
+      .select("id, inspection_item_id")
+      .eq("quote_id", args.quoteId);
+    if (oldErr) return { error: "The quote couldn't be saved. Try again." };
+    oldItems = (old ?? []) as typeof oldItems;
+    // The new lines go in before the old ones come out, so a failure never empties the quote.
+    const { data: added, error: itemsErr } = await admin.from("quote_items").insert(itemRows).select("id");
+    if (itemsErr) return { error: `Failed to save items: ${itemsErr.message}` };
+    newItemIds = ((added ?? []) as { id: string }[]).map((r) => r.id);
   }
 
   if (Object.keys(updates).length > 0) {
-    const { error } = await admin.from("quotes").update(updates).eq("id", args.quoteId);
-    if (error) return { error: error.message };
+    const { data: saved, error } = await admin
+      .from("quotes")
+      .update(updates)
+      .eq("id", args.quoteId)
+      .eq("status", "draft")
+      .select("id");
+    if (error || !saved?.length) {
+      if (newItemIds.length) await admin.from("quote_items").delete().in("id", newItemIds);
+      return { error: error?.message ?? "This quote was sent or cancelled while you were editing it." };
+    }
   }
 
+  if (oldItems.length) {
+    const { error } = await admin.from("quote_items").delete().in("id", oldItems.map((r) => r.id));
+    if (error) return { error: "The old lines couldn't be removed, so the quote shows both. Open it and save again." };
+    // A finding taken off the draft can be quoted again.
+    const kept = new Set(args.items?.map((it) => it.inspection_item_id));
+    const released = oldItems.flatMap((r) => (r.inspection_item_id && !kept.has(r.inspection_item_id) ? [r.inspection_item_id] : []));
+    if (released.length) {
+      await admin.from("inspection_items").update({ outcome: "none" }).in("id", released).eq("outcome", "quoted");
+    }
+  }
+
+  await logAudit({
+    organizationId: ctx.organization.id,
+    actorUserId: ctx.user.id,
+    actorEmail: ctx.user.email ?? null,
+    action: "quote.edit",
+    entityType: q.quote_type === "job" ? "job_quote" : "standalone_quote",
+    entityId: args.quoteId,
+    metadata: { total: updates.total, items: args.items?.length },
+  });
+
+  revalidatePath("/staff/quotes");
+  if (q.job_id) revalidatePath(`/staff/jobs/${q.job_id}`);
   revalidatePath(`/staff/quotes/${args.quoteId}`);
   return { success: true };
 }

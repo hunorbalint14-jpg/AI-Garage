@@ -52,6 +52,7 @@ const LABELS: Record<AuditAction, readonly [Group, string]> = {
   "tenant.cancel": ["Money", "AI Garage subscription cancelled"],
   "tenant.ai_topup": ["Money", "Extra AI use bought"],
   "quote.create": ["Quotes", "Quote created"],
+  "quote.edit": ["Quotes", "Draft quote changed"],
   "quote.send": ["Quotes", "Quote sent"],
   "quote.cancel": ["Quotes", "Quote cancelled"],
   "quote.view": ["Quotes", "Quote opened by the customer"],

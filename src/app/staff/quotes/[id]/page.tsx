@@ -203,6 +203,7 @@ export default async function QuoteDetailPage({
           vehicleReg: displayVehicle?.registration ?? null,
         }}
         can={{
+          edit: canDraftQuotes(ctx),
           revise: canDraftQuotes(ctx) && hasPermission(ctx, "quotes_send"),
           send: hasPermission(ctx, "quotes_send"),
           book: hasPermission(ctx, "bookings"),

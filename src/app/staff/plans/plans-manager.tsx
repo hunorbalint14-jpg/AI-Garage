@@ -7,12 +7,13 @@ import { upsertServicePlan, togglePlanActive, deleteServicePlan } from "./action
 import { useConfirm } from "@/components/confirm-provider";
 import { trySave } from "@/lib/try-save";
 
-export type ServiceOption = { id: string; name: string };
+export type ServiceOption = { id: string; name: string; location_id: string; active: boolean };
 
 export type IncludedItem = { service_id: string; quantity_per_period: number };
 
 export type PlanRow = {
   id: string;
+  location_id: string;
   name: string;
   description: string | null;
   price_monthly_pence: number | null;
@@ -43,7 +44,19 @@ function discountLabel(plan: Pick<PlanRow, "discount_type" | "discount_value">):
 
 type ActionResult = { error: string } | { success: true };
 
-export function PlansManager({ plans, services }: { plans: PlanRow[]; services: ServiceOption[] }) {
+/** What a plan at this branch can include: its active services, and any switched-off one already on it. */
+const servicesFor = (services: ServiceOption[], locationId: string, included: IncludedItem[] = []) =>
+  services.filter((s) => s.location_id === locationId && (s.active || included.some((i) => i.service_id === s.id)));
+
+export function PlansManager({
+  plans,
+  services,
+  locationId,
+}: {
+  plans: PlanRow[];
+  services: ServiceOption[];
+  locationId: string;
+}) {
   const confirm = useConfirm();
   const serviceName = new Map(services.map((s) => [s.id, s.name]));
   const [editing, setEditing] = useState<string | null>(null); // plan id, "new", or null
@@ -69,7 +82,7 @@ export function PlansManager({ plans, services }: { plans: PlanRow[]; services: 
     <div className="flex flex-col gap-4">
       <div>
         {editing === "new" ? (
-          <PlanForm services={services} onSubmit={(e) => handleSubmit(e)} onCancel={() => setEditing(null)} pending={pending} />
+          <PlanForm services={servicesFor(services, locationId)} onSubmit={(e) => handleSubmit(e)} onCancel={() => setEditing(null)} pending={pending} />
         ) : (
           <Button
             onClick={() => {
@@ -95,7 +108,7 @@ export function PlansManager({ plans, services }: { plans: PlanRow[]; services: 
               <PlanForm
                 key={p.id}
                 plan={p}
-                services={services}
+                services={servicesFor(services, p.location_id, p.included)}
                 onSubmit={(e) => handleSubmit(e, p.id)}
                 onCancel={() => setEditing(null)}
                 pending={pending}

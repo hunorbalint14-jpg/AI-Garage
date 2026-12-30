@@ -1,4 +1,5 @@
 import { requireStaffContext } from "@/lib/staff-context";
+import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { seedDefaultProducts } from "@/lib/product-defaults";
 import { LoadFailed } from "@/components/staff/load-failed";
@@ -24,7 +25,7 @@ type ProductRow = {
 export default async function ProductsPage() {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
-  const canEdit = ctx.orgRole === "owner" || ctx.orgRole === "admin";
+  const canEdit = hasPermission(ctx, "products");
 
   await seedDefaultProducts(ctx.location.id);
 

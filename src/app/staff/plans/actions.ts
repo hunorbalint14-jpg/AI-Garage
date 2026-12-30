@@ -35,38 +35,59 @@ function parseDiscount(formData: FormData): { discount_type: "none" | "percent" 
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-// Replace a plan's included-services bundle from the form's JSON field. Only
-// keeps services that belong to this location; dedupes by service; clamps qty.
-async function syncPlanItems(admin: Admin, locationId: string, planId: string, formData: FormData) {
-  let parsed: unknown = [];
+type PlanItem = { service_id: string; quantity_per_period: number };
+
+// The included services on the form, checked against the plan's own branch
+// (which may not be the one the person is in). Null means the form had no
+// services to choose from, so the plan's list stays as it is.
+async function readPlanItems(
+  admin: Admin,
+  locationId: string,
+  formData: FormData,
+): Promise<{ error: string } | { items: PlanItem[] | null }> {
+  const raw = formData.get("includedServices");
+  if (typeof raw !== "string") return { items: null };
+  let parsed: unknown;
   try {
-    parsed = JSON.parse((formData.get("includedServices") as string | null) ?? "[]");
+    parsed = JSON.parse(raw);
   } catch {
-    parsed = [];
+    parsed = null;
   }
+  if (!Array.isArray(parsed)) return { error: "The included services couldn't be read. Reload the page and try again." };
+
   const byId = new Map<string, number>();
-  if (Array.isArray(parsed)) {
-    for (const x of parsed) {
-      const sid = (x as { service_id?: unknown }).service_id;
-      const qty = Number((x as { quantity_per_period?: unknown }).quantity_per_period);
-      if (typeof sid === "string" && Number.isFinite(qty) && qty > 0) {
-        byId.set(sid, Math.max(1, Math.round(qty)));
-      }
+  for (const x of parsed) {
+    const sid = (x as PlanItem | null)?.service_id;
+    const qty = Number((x as PlanItem | null)?.quantity_per_period);
+    if (typeof sid === "string" && Number.isFinite(qty) && qty > 0) {
+      byId.set(sid, Math.max(1, Math.round(qty)));
     }
   }
 
   const ids = [...byId.keys()];
-  let allowed = new Set<string>();
   if (ids.length) {
-    const { data } = await admin.from("services").select("id").eq("location_id", locationId).in("id", ids);
-    allowed = new Set((data ?? []).map((s) => (s as { id: string }).id));
+    const { data, error } = await admin.from("services").select("id").eq("location_id", locationId).in("id", ids);
+    if (error) return { error: "The included services couldn't be checked. Try again." };
+    if ((data ?? []).length !== ids.length) {
+      return { error: "An included service is no longer offered at this plan's branch. Reload the page and try again." };
+    }
   }
+  return { items: ids.map((id) => ({ service_id: id, quantity_per_period: byId.get(id)! })) };
+}
 
-  await admin.from("service_plan_items").delete().eq("service_plan_id", planId);
-  const rows = ids
-    .filter((id) => allowed.has(id))
-    .map((id) => ({ service_plan_id: planId, service_id: id, quantity_per_period: byId.get(id)! }));
-  if (rows.length) await admin.from("service_plan_items").insert(rows);
+// Adds the new list before removing the old one, so a failure never empties a plan.
+async function savePlanItems(admin: Admin, planId: string, items: PlanItem[] | null): Promise<boolean> {
+  if (!items) return true;
+  const { data: old, error: readErr } = await admin.from("service_plan_items").select("id").eq("service_plan_id", planId);
+  if (readErr) return false;
+  if (items.length) {
+    const { error } = await admin.from("service_plan_items").insert(items.map((it) => ({ service_plan_id: planId, ...it })));
+    if (error) return false;
+  }
+  const oldIds = ((old ?? []) as { id: string }[]).map((r) => r.id);
+  if (!oldIds.length) return true;
+  const { error } = await admin.from("service_plan_items").delete().in("id", oldIds);
+  return !error;
 }
 
 // Best-effort: create the plan's Stripe Product + Price(s) on the connected
@@ -106,19 +127,28 @@ export async function upsertServicePlan(formData: FormData, planId?: string): Pr
   const discount = parseDiscount(formData);
 
   if (planId) {
-    const { data: updated, error } = await admin
+    // Without this check a foreign planId would reach savePlanItems and replace
+    // another garage's included services (AI Scan alert #16).
+    const { data: plan } = await admin
+      .from("service_plans")
+      .select("location_id")
+      .eq("id", planId)
+      .eq("organization_id", ctx.organization.id)
+      .maybeSingle();
+    if (!plan) return { error: "Plan not found." };
+    const included = await readPlanItems(admin, (plan as { location_id: string }).location_id, formData);
+    if ("error" in included) return included;
+
+    const { error } = await admin
       .from("service_plans")
       .update({ name, description, ...discount })
       .eq("id", planId)
-      .eq("organization_id", ctx.organization.id)
-      .select("id");
+      .eq("organization_id", ctx.organization.id);
     if (error) return { error: error.message };
-    // A zero-row update is not an error to PostgREST. Without this check a
-    // foreign planId fell through to syncPlanItems, which wipes and refills
-    // that plan's included services: another garage's plan (AI Scan alert #16).
-    if (!updated?.length) return { error: "Plan not found." };
 
-    await syncPlanItems(admin, ctx.location.id, planId, formData);
+    if (!(await savePlanItems(admin, planId, included.items))) {
+      return { error: "The included services didn't save. Try again." };
+    }
 
     await logAudit({
       organizationId: ctx.organization.id,
@@ -138,6 +168,8 @@ export async function upsertServicePlan(formData: FormData, planId?: string): Pr
   if (monthly == null && annual == null) {
     return { error: "Set a monthly and/or annual price." };
   }
+  const included = await readPlanItems(admin, ctx.location.id, formData);
+  if ("error" in included) return included;
 
   const { data, error } = await admin
     .from("service_plans")
@@ -157,7 +189,7 @@ export async function upsertServicePlan(formData: FormData, planId?: string): Pr
     .single();
   if (error || !data) return { error: error?.message ?? "Could not create the plan." };
 
-  await syncPlanItems(admin, ctx.location.id, data.id, formData);
+  const itemsSaved = await savePlanItems(admin, data.id, included.items);
   await tryEnsurePrices(admin, ctx.organization.id, data as ServicePlanRow);
 
   await logAudit({
@@ -171,6 +203,7 @@ export async function upsertServicePlan(formData: FormData, planId?: string): Pr
   });
 
   revalidatePath("/staff/plans");
+  if (!itemsSaved) return { error: "The plan was created, but its included services didn't save. Edit the plan to add them." };
   return { success: true };
 }
 
