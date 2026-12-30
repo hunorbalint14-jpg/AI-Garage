@@ -46,7 +46,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards. Bookings don't take a deposit: a customer who books a priced service online pays in full, unless their plan covers it.",
       "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. AI Garage takes a fee from each card payment: 2% on Starter, 1% on Pro and nothing on Growth. Stripe's own charge is separate.",
-      "If a customer says a payment failed, check the invoice status first: card failures show on the invoice, and they can simply retry from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
+      "If a customer says a payment failed, check the invoice status first: a failed payment leaves it unpaid, and they can try again from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
     ].join("\n"),
   },
   {
@@ -194,21 +194,25 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "quotes-lifecycle",
     title: "Quotes: sending, reminders and expiry",
-    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote"],
+    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote", "revise", "edit quote", "cancel quote", "draft quote", "photo", "video", "vat on quote"],
     body: [
       "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page, or asks a question first. On the link they can tick only the items they want; signed in to their account, they can only approve the whole quote. Approval can take a deposit if configured.",
       "Pending quotes get automatic reminders by email, SMS or WhatsApp, whichever the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes, and apply to every branch. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
-      "To book in an approved quote, open it and press 'Convert to booking', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
+      "A new quote needs a customer record, so add a walk-in as a new customer first. It can carry one video (up to 80 MB) but not photos. 'Write a draft' under AI assist fills in a title, a message and a labour line from a described problem; staff check it and set the prices.",
+      "Prices on a quote are typed before VAT and VAT is added on top. A line can be ticked 'No VAT', and a garage that isn't VAT registered never has VAT added.",
+      "To change a pending or expired quote, open it and press 'Revise and send again', and say what changed. The customer gets a new link and the old one stops working. A draft can be sent or cancelled but its items can't be edited, so cancel it and write a new one. An approved, declined or cancelled quote can't be revised.",
+      "To book in an approved quote, open it and press 'Book this work', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
     ].join("\n"),
   },
   {
     id: "plans-funding",
     title: "Service plans and the funding rule",
-    keywords: ["plan", "membership", "subscription", "funding", "prepayment", "coverage"],
+    keywords: ["plan", "membership", "subscription", "funding", "prepayment", "coverage", "plan price", "change price", "renewal", "cancel plan", "cooling off", "14 days"],
     body: [
-      "Service plans are prepayment plans: the customer pays monthly towards defined included services (e.g. an annual service and MOT). Coverage applies automatically at booking when the plan includes the service.",
-      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps accruing. Included services also start 12 months after joining, unless staff start them sooner from the customer's page.",
-      "Plans renew by themselves, and the customer gets a reminder email first: about 30 and 10 days before a yearly renewal, and about 10 days before every sixth monthly payment. After a yearly renewal they are told they have 14 days to change their mind. There is no minimum term for any customer. Cancelling stops the plan straight away and refunds what was paid in, minus the normal price of any included services used.",
+      "Service plans are prepayment plans: the customer pays monthly or yearly towards defined included services (e.g. an annual service and MOT). Coverage applies automatically at booking when the plan includes the service.",
+      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps building up. Included services also start 12 months after joining, unless staff press 'Start benefits now' on the customer's page because they joined straight after a full service and MOT.",
+      "A plan's price can't be changed once the plan exists. Create a new plan at the new price and deactivate the old one: nobody new can join it, and those on it keep it at the old price. A plan with subscribers can't be deleted. Edit a plan from the branch where it was made, because saving it from another branch removes its included services.",
+      "Customers are emailed 5 to 10 days before every yearly renewal and every sixth monthly payment, and 25 to 30 days before a yearly one too. After a yearly renewal they are told they have 14 days to change their mind. There is no minimum term. They cancel under Plans in their own account; staff can't cancel it for them in the app. The plan stops at once and the refund, what they paid less the normal price of included services used, goes to their card from the garage's Stripe account.",
     ].join("\n"),
   },
   {
@@ -235,9 +239,10 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "reports-and-audit",
     title: "Reports, revenue and the audit log",
-    keywords: ["report", "revenue", "vat", "export", "audit", "history", "who did"],
+    keywords: ["report", "revenue", "vat", "export", "audit", "history", "who did", "profit", "margin", "gross profit", "missing cost"],
     body: [
-      "Revenue and Reports cover takings, VAT, aged debt, labour productivity and bay utilisation for the active branch. Accountants see these across all branches.",
+      "Revenue covers money received, outstanding and overdue. Reports covers unpaid invoices by age, profit, VAT, how busy the workshop was and customer ratings. Owners, admins and accountants see all branches and can pick one; other staff see their own branch and need the Revenue & margin or Reports permission, which managers have by default.",
+      "Profit is on each job (Revenue & margin permission), in Reports and in the weekly email. It isn't on the dashboard. A dash instead of a figure means a part has no cost or the labour cost rate isn't set in Settings → Payments & Quotes.",
       "Every staff action that changes data is recorded in the audit log (Settings-side, permission-gated) — useful for 'who changed this booking?' questions.",
     ].join("\n"),
   },
@@ -302,6 +307,9 @@ export const ASSIST_KB: KbEntry[] = [
       "trade account",
       "confirmation",
       "factor",
+      "part delivery",
+      "receive",
+      "stock",
       "gsf",
       "euro car parts",
     ],
@@ -309,6 +317,8 @@ export const ASSIST_KB: KbEntry[] = [
       "Each supplier on the Suppliers page can be set up for ordering (per branch, owners/admins and staff with product access). The Ordering badge on the supplier's row shows how orders reach them: an order email, a catalogue link (punch-out), both, off, or not set up yet.",
       "With an order email set, 'Send to supplier' on a draft purchase order sends the order for you — it names the branch that placed it, your trade account number, your PO reference and the line table — and the PO moves to Ordered. With only a catalogue link, you get an 'Open supplier basket' link instead: nothing has been sent, the PO stays a draft, so finish the order on the supplier's own site and then use 'Mark ordered'. The catalogue link can carry {reg} and {query}, which are filled in with the vehicle and the part you're searching for.",
       "When the supplier replies, 'Import confirmation' takes their confirmation email or printout pasted in as text. It reads their order reference and the confirmed unit costs and updates the matching purchase-order lines, matching on part number first and then on description. Totals and VAT lines are ignored, and any line it can't match confidently is reported rather than guessed at — so the count it gives you tells you whether anything needs a manual check. The pasted text is kept, so a bad read can be looked at again.",
+      "'Receive into stock' receives the whole order at once: every part from the product list is added to stock, and parts ordered for a job put their cost on that job. Part deliveries can't be received line by line, and a received order can't be undone. If only some parts turned up, wait for the rest before receiving it.",
+      "On the Products page, 'Order' searches for the part at Euro Car Parts, GSF Car Parts, Halfords Trade or CarParts4Less in a new tab. It doesn't place an order.",
       "There is no live stock or price lookup from a supplier yet, and no automatic order acknowledgement — this manual route is designed to work with any factor. Trade-API connections to specific suppliers are planned; if you want yours connected, raise a feature request naming the factor and your account.",
       "Any credentials entered for a supplier are encrypted and can never be read back, only replaced.",
     ].join("\n"),
@@ -409,10 +419,11 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "labour-rates",
     title: "Labour charge-out rate and cost rate",
-    keywords: ["labour rate", "hourly rate", "charge out", "charge-out", "cost rate", "per hour"],
+    keywords: ["parts pricing", "markup", "target margin", "labour rate", "hourly rate", "charge out", "charge-out", "cost rate", "per hour"],
     body: [
       "Settings → Payments & Quotes → Labour rates has two figures. The charge-out rate is what customers pay per hour, before VAT. It fills in new labour lines on job quotes, jobs and standalone quotes, and can be changed on any line.",
       "The cost rate is what an hour of technician time costs the business (wages and overheads divided by productive hours). It drives labour cost and gross profit on jobs and reports; left empty, those figures show as unknown.",
+      "Parts pricing, on the same page, sets how a part's cost becomes its selling price when AI suggests parts on a job, with different multipliers by cost. The target margin marks a suggested part that earns less. Neither changes the prices on the Products page.",
     ].join("\n"),
   },
   {
@@ -437,12 +448,13 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "paid-online-invoices",
     title: "Money already paid online on job invoices",
-    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refunded invoice", "booking payment", "invoice total", "pay link", "double charge"],
+    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refund", "refunded invoice", "money back", "booking payment", "invoice total", "pay link", "double charge"],
     body: [
       "A booking the customer paid online starts its job with that service at £0, so it isn't charged twice. A quote deposit paid online is recorded as a payment against the job's invoice.",
       "The invoice's pay link and finance offer only charge what is still owed, and only once the invoice has been sent. A plan service reserved at booking covers its own line; the member discount then applies to the rest of the work.",
       "A customer who approved a quote but left Stripe's page before paying the deposit can still pay it: their quote link and their account show a \"Pay deposit\" button.",
-      "Only draft and sent invoices can be sent, marked paid or deleted. A refunded or part-paid invoice can't be.",
+      "Only an unpaid invoice can be sent, marked paid or deleted. 'Mark as paid' covers everything still owed. A paid or refunded invoice can't be changed that way.",
+      "Refunds are on the invoice, in full or in part. If the invoice was paid online, the money goes back to the card by itself and can take 5 to 10 working days. Any other refund is only recorded: staff must give the customer the money back themselves, the same way they paid.",
     ].join("\n"),
   },
   {
