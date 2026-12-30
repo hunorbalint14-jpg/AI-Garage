@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { markCarBought } from "./actions";
 
 export function BoughtCar({
@@ -27,7 +28,7 @@ export function BoughtCar({
   function handleBought() {
     setError(null);
     startTransition(async () => {
-      const result = await markCarBought(slug, token, quoteWanted);
+      const result = await trySave(() => markCarBought(slug, token, quoteWanted));
       if ("error" in result) setError(result.error);
       else router.refresh();
     });

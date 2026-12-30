@@ -12,6 +12,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { computeTotals } from "@/lib/quote-service-shared";
 import { respondToCheck } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 export type PricedFinding = {
   inspectionItemId: string;
@@ -110,7 +111,7 @@ export function CheckResponse({
     if (missing) return setError(missing);
     setBusy(true);
     setError(null);
-    const res = await respondToCheck(slug, token, { approvedQuoteItemIds: [...selected], signedName: signedName.trim() });
+    const res = await trySave(() => respondToCheck(slug, token, { approvedQuoteItemIds: [...selected], signedName: signedName.trim() }));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     if (res.depositUrl) {
@@ -123,7 +124,7 @@ export function CheckResponse({
   async function submitDecline() {
     setBusy(true);
     setError(null);
-    const res = await respondToCheck(slug, token, { declineReason: reason.trim() || null });
+    const res = await trySave(() => respondToCheck(slug, token, { declineReason: reason.trim() || null }));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setDone("declined");

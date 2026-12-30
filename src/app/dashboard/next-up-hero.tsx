@@ -118,7 +118,9 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
     fd.set("scheduledAt", `${chosen.date}T${chosen.time}`);
     fd.set("locationId", bookable.locationId);
     startTransition(async () => {
-      const result = await requestBooking(fd);
+      const result = await requestBooking(fd).catch(() => ({
+        error: "The connection dropped, so your booking may not have gone through. Refresh this page to check before you try again.",
+      }));
       if ("error" in result) setError(result.error);
       else if (result.paymentUrl) window.location.href = result.paymentUrl;
       else setBooked(slotLong(chosen.date, chosen.time));

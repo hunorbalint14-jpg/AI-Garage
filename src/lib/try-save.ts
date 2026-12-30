@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 
-export const CONNECTION_LOST = "The connection dropped, so this may not have saved. Check your signal and try again.";
+export const CONNECTION_LOST = "The connection dropped, so this may not have gone through. Check your signal and try again.";
 
 /**
  * Runs a server action from the browser. If the connection drops, the answer

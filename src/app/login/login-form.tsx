@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
 import { authCardCls, authLinkCls } from "@/components/auth-styles";
+import { trySave } from "@/lib/try-save";
 import { signInCustomer, sendCustomerMagicLink } from "./actions";
 
 type Mode = "magic-link" | "password";
@@ -29,11 +30,11 @@ export function CustomerLoginForm({
     setMessage(null);
 
     if (mode === "magic-link") {
-      const result = await sendCustomerMagicLink(email);
+      const result = await trySave(() => sendCustomerMagicLink(email));
       if ("error" in result) setError(result.error);
       else setMessage(`If ${email} has an account, a sign-in link is on its way. Check your spam folder too.`);
     } else {
-      const result = await signInCustomer(email, password);
+      const result = await trySave(() => signInCustomer(email, password));
       if ("error" in result) setError(result.error);
       else window.location.href = "/dashboard";
     }

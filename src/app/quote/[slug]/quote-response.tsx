@@ -9,6 +9,7 @@ import { depositPctForTotal } from "@/lib/deposit-policy";
 import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
 import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 type QuoteItem = {
   no_vat?: boolean;
@@ -104,7 +105,7 @@ export function QuoteResponse({
     // — keeps the metadata cleaner and avoids transmitting a giant ID list.
     const ids = allSelected ? [] : selectedIds;
     startTransition(async () => {
-      const result = await approveQuote(slug, token, ids, { signedName: signedName.trim() });
+      const result = await trySave(() => approveQuote(slug, token, ids, { signedName: signedName.trim() }));
       if ("error" in result) {
         setError(result.error);
         setStage("error");
@@ -120,12 +121,10 @@ export function QuoteResponse({
 
   function handleDeclineSubmit() {
     setError(null);
-    setStage("submitting");
     startTransition(async () => {
-      const result = await declineQuote(slug, token, reason.trim() || null);
+      const result = await trySave(() => declineQuote(slug, token, reason.trim() || null));
       if ("error" in result) {
         setError(result.error);
-        setStage("error");
         return;
       }
       setStage("declined");
@@ -144,7 +143,7 @@ export function QuoteResponse({
     setError(null);
     setStage("submitting");
     startTransition(async () => {
-      const result = await declineAndRebook(slug, token);
+      const result = await trySave(() => declineAndRebook(slug, token));
       if ("error" in result) {
         setError(result.error);
         setStage("error");

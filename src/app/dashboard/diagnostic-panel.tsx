@@ -8,6 +8,7 @@ import { runCustomerDiagnostic } from "./diagnostic-actions";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
 import { onBrandColor } from "@/lib/brand-color";
 import { PhoneLink } from "@/components/phone-link";
+import { trySave } from "@/lib/try-save";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
 
@@ -50,7 +51,7 @@ export function DiagnosticPanel({ vehicles, orgColor, garageName, garagePhone }:
     const vehicle = vehicles.find((v) => v.id === vehicleId);
     const vehicleDesc = vehicle ? `${[vehicle.make, vehicle.model, vehicle.registration].filter(Boolean).join(" ")}` : undefined;
     startTransition(async () => {
-      const res = await runCustomerDiagnostic(symptom.trim(), vehicleDesc);
+      const res = await trySave(() => runCustomerDiagnostic(symptom.trim(), vehicleDesc));
       if ("error" in res) setError(res.error);
       else setResult(res);
     });

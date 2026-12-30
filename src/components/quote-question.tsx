@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { PhoneLink } from "@/components/phone-link";
 import type { AskResult } from "@/lib/quote-question";
+import { trySave } from "@/lib/try-save";
 
 /** Call the garage or send it a question about a quote. Takes the page's own text colour. */
 export function QuoteQuestion({
@@ -25,7 +26,7 @@ export function QuoteQuestion({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const res = await send(question);
+      const res = await trySave(() => send(question));
       if ("error" in res) setError(res.error);
       else setStage("sent");
     });

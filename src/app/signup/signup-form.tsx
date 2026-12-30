@@ -7,6 +7,7 @@ import { authCardCls, authLinkCls } from "@/components/auth-styles";
 import { signUpGarage } from "./actions";
 import { slugifyName } from "@/lib/slug";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
+import { trySave } from "@/lib/try-save";
 
 const ROOT_HOSTNAME = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000").split(":")[0];
 
@@ -24,7 +25,7 @@ export function SignupForm() {
     const formData = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const result = await signUpGarage(formData);
+      const result = await trySave(() => signUpGarage(formData));
       if ("error" in result) {
         setError(result.error);
       } else {
