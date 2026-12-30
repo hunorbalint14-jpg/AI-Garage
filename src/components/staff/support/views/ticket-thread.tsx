@@ -36,7 +36,7 @@ export function TicketThread({
 
   if (!thread) {
     return (
-      <div className="p-6 text-center text-xs text-ws-text-3">LOADING…</div>
+      <div role="status" className="p-6 text-center text-xs text-ws-text-3">Loading…</div>
     );
   }
 
@@ -64,16 +64,16 @@ export function TicketThread({
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <button
           onClick={onBack}
-          className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
+          className="min-h-11 self-start text-xs text-ws-text-2 hover:text-ws-text sm:min-h-6"
         >
-          ← ALL TICKETS
+          ← All tickets
         </button>
         <div>
-          <div className="text-sm font-semibold text-ws-text">{ticket.subject}</div>
+          <h2 className="text-sm font-semibold text-ws-text">{ticket.subject}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-ws-text-3">{shortTicketRef(ticket.id)}</span>
             <StatusPill status={ticket.status} />
-            <span className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
+            <span className="text-xs text-ws-text-3">
               {TYPE_LABELS[ticket.type]} · {fmtWhen(ticket.created_at)}
             </span>
           </div>
@@ -111,15 +111,15 @@ export function TicketThread({
         })}
 
         {ticket.status === "resolved" && (
-          <div className="text-center text-xs tracking-[0.04em] text-ws-text-3">
-            RESOLVED — REPLYING REOPENS THE TICKET
+          <div className="text-center text-xs text-ws-text-3">
+            Resolved. Replying opens it again.
           </div>
         )}
       </div>
 
       {terminal ? (
         <div className="border-t border-ws-border px-3.5 py-3 text-center text-xs text-ws-text-3">
-          This ticket is closed — raise a new one if you need more help.
+          This ticket is closed. Raise a new one if you need more help.
         </div>
       ) : (
         <div className="border-t border-ws-border px-3 py-2.5">
@@ -129,13 +129,14 @@ export function TicketThread({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendReply()}
               placeholder="Reply to the team…"
-              className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none placeholder:text-ws-text-3 sm:text-sm"
+              aria-label="Your reply"
+              className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none focus-visible:border-ws-text-2 focus-visible:ring-2 focus-visible:ring-ws-text-2/40 placeholder:text-ws-text-3 sm:text-sm"
             />
             <button
               onClick={sendReply}
-              disabled={pending}
+              disabled={pending || !draft.trim()}
               aria-label="Send reply"
-              className="grid h-9 w-9 flex-none place-items-center rounded-lg disabled:opacity-50"
+              className="grid h-11 w-11 sm:h-9 sm:w-9 flex-none place-items-center rounded-lg disabled:opacity-50"
               style={{ background: brandColor, color: onBrand }}
             >
               <Send className="h-[15px] w-[15px]" />
