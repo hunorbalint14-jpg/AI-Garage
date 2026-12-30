@@ -17,6 +17,7 @@ import {
   type NewPOItem,
 } from "./actions";
 import type { ReorderGroup } from "@/lib/inventory";
+import { trySave } from "@/lib/try-save";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-provider";
 
 export type POProduct = { id: string; name: string; cost_price: number | null; unit_price: number };
@@ -148,7 +149,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
     setPunchoutUrl(null);
     setSentNote(null);
     startTransition(async () => {
-      const r = await sendPurchaseOrderToSupplier(po.id);
+      const r = await trySave(() => sendPurchaseOrderToSupplier(po.id));
       if ("error" in r) {
         setError(r.error);
         return;
@@ -167,7 +168,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
     setError(null);
     setImportNote(null);
     startTransition(async () => {
-      const r = await importSupplierConfirmation(po.id, confirmationText);
+      const r = await trySave(() => importSupplierConfirmation(po.id, confirmationText));
       if ("error" in r) {
         setError(r.error);
         return;
@@ -189,7 +190,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
     if (confirmOpts && !(await confirm(confirmOpts))) return;
     setError(null);
     startTransition(async () => {
-      const r = await fn();
+      const r = await trySave(fn);
       if ("error" in r) setError(r.error);
       else router.refresh();
     });
@@ -198,7 +199,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
   return (
     <div className="rounded-lg border">
       <div className="flex items-center justify-between gap-3 p-3">
-        <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-left">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-2 text-left pointer-coarse:min-h-11">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span>
             <span className="font-medium">{po.reference || "PO"}</span>
@@ -267,7 +268,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
             </div>
           )}
 
-          {sentNote && <p className="mt-2 text-sm text-ws-green">{sentNote}</p>}
+          {sentNote && <p role="status" className="mt-2 text-sm text-ws-green">{sentNote}</p>}
           {punchoutUrl && (
             <a
               href={punchoutUrl}
@@ -292,7 +293,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
                 onChange={(e) => setConfirmationText(e.target.value)}
                 rows={6}
                 disabled={pending}
-                className="w-full rounded border bg-background p-2 font-mono text-xs"
+                className="w-full rounded border bg-background p-2 font-mono text-base md:text-xs"
                 placeholder={"Our order reference: GSF-889321\n2 x Brake Disc Pair Front (BD-9921) £42.50 each"}
               />
               <div className="mt-2 flex gap-2">
@@ -305,7 +306,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
               </div>
             </div>
           )}
-          {importNote && <p className="mt-2 text-sm text-ws-green">{importNote}</p>}
+          {importNote && <p role="status" className="mt-2 text-sm text-ws-green">{importNote}</p>}
           {error && <p role="alert" className="mt-2 text-sm text-ws-red">{error}</p>}
         </div>
       )}
@@ -314,6 +315,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
 }
 
 type DraftLine = { productId: string; description: string; quantity: string; unitCost: string; jobItemId?: string | null };
+const lineLabel = (idx: number) => `mb-1 text-xs ${idx > 0 ? "sm:sr-only" : ""}`;
 const emptyLine = (): DraftLine => ({ productId: "", description: "", quantity: "1", unitCost: "0" });
 
 function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; suppliers: POSupplier[]; products: POProduct[]; onDone: () => void }) {
@@ -345,7 +347,7 @@ function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; sup
   }
 
   const total = lines.reduce((s, l) => s + (parseFloat(l.quantity) || 0) * (parseFloat(l.unitCost) || 0), 0);
-  const inputClass = "w-full rounded-md border bg-background px-2 py-1.5 text-sm";
+  const inputClass = "w-full rounded-md border bg-background px-2 py-1.5 text-base md:text-sm pointer-coarse:min-h-11";
 
   function submit() {
     setError(null);
@@ -363,7 +365,9 @@ function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; sup
       return;
     }
     startTransition(async () => {
-      const r = await createPurchaseOrder({ supplierId: supplierId || null, reference: reference.trim() || null, notes: null, items });
+      const r = await trySave(() =>
+        createPurchaseOrder({ supplierId: supplierId || null, reference: reference.trim() || null, notes: null, items }),
+      );
       if ("error" in r) setError(r.error);
       else {
         onDone();
@@ -393,29 +397,43 @@ function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; sup
       <div className="flex flex-col gap-2">
         <Label className="text-xs">Line items</Label>
         {lines.map((l, idx) => (
-          <div key={idx} className="grid grid-cols-[1fr_1fr_70px_90px_auto] items-center gap-2">
-            <select aria-label="Product" value={l.productId} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
-              <option value="">Custom / no product</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-            <input aria-label="Description" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value, productId: l.productId ? "" : l.productId })} placeholder="Description" disabled={pending} className={inputClass} />
-            <input aria-label="Quantity" type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} placeholder="Qty" disabled={pending} className={`${inputClass} text-right`} />
-            <input aria-label="Unit price (£)" type="number" min="0" step="0.01" value={l.unitCost} onChange={(e) => setLine(idx, { unitCost: e.target.value })} placeholder="Unit £" disabled={pending} className={`${inputClass} text-right`} />
-            <button type="button" onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, i) => i !== idx) : ls))} disabled={pending} className="text-muted-foreground hover:text-ws-red" aria-label="Remove line">
+          // On a phone each line is a small card with every box named. On a wider
+          // screen it's one row, and the first row's names head the columns.
+          <div key={idx} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 max-sm:rounded-md max-sm:border max-sm:p-3 sm:grid-cols-[1fr_1fr_70px_90px_auto]">
+            <div className="max-sm:col-span-3">
+              <Label htmlFor={`po-line-${idx}-product`} className={lineLabel(idx)}>Product</Label>
+              <select id={`po-line-${idx}-product`} value={l.productId} onChange={(e) => pickProduct(idx, e.target.value)} disabled={pending} className={inputClass}>
+                <option value="">Custom / no product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="max-sm:col-span-3">
+              <Label htmlFor={`po-line-${idx}-description`} className={lineLabel(idx)}>Description</Label>
+              <input id={`po-line-${idx}-description`} value={l.description} onChange={(e) => setLine(idx, { description: e.target.value, productId: l.productId ? "" : l.productId })} disabled={pending} className={inputClass} />
+            </div>
+            <div>
+              <Label htmlFor={`po-line-${idx}-quantity`} className={lineLabel(idx)}>Quantity</Label>
+              <input id={`po-line-${idx}-quantity`} type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} disabled={pending} className={`${inputClass} text-right`} />
+            </div>
+            <div>
+              <Label htmlFor={`po-line-${idx}-cost`} className={lineLabel(idx)}>Unit cost (£)</Label>
+              <input id={`po-line-${idx}-cost`} type="number" min="0" step="0.01" value={l.unitCost} onChange={(e) => setLine(idx, { unitCost: e.target.value })} disabled={pending} className={`${inputClass} text-right`} />
+            </div>
+            <button type="button" onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, i) => i !== idx) : ls))} disabled={pending || lines.length === 1} className="grid h-9 w-8 place-items-center text-muted-foreground hover:text-ws-red disabled:opacity-30 pointer-coarse:size-11" aria-label={`Remove line ${idx + 1}`}>
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
         ))}
         <div>
-          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])} disabled={pending} className="text-sm text-primary underline">
+          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])} disabled={pending} className="text-sm text-primary underline pointer-coarse:min-h-11">
             + Add line
           </button>
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <span className="text-sm text-muted-foreground">Total: <span className="font-medium tabular-nums text-foreground">{fmt(total)}</span></span>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>Cancel</Button>
