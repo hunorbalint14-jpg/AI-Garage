@@ -14,7 +14,7 @@ function tone(v: number | null, warn: number, bad: number): string {
 function StatTile({ label, value, valueTone }: { label: string; value: string; valueTone?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
-      <div className="text-[11px] font-semibold text-[#8b93a1]">{label}</div>
+      <div className="text-xs font-semibold text-[#8b93a1]">{label}</div>
       <div className={`mt-1.5 text-xl font-semibold tabular-nums leading-none ${valueTone ?? "text-white"}`}>
         {value}
       </div>

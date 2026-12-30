@@ -58,7 +58,7 @@ export default async function AdminsPage() {
               <tr key={a.user_id} className="border-t border-[#23272f]">
                 <td className="[overflow-wrap:anywhere] px-3 py-2">
                   {emailById.get(a.user_id) ?? a.user_id}
-                  {a.user_id === user?.id && <span className="ml-2 text-[11px] text-[#8b93a1]">(you)</span>}
+                  {a.user_id === user?.id && <span className="ml-2 text-xs text-[#8b93a1]">(you)</span>}
                 </td>
                 <td data-label="Added" className="px-3 py-2 text-[#9aa1ad]">
                   {new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}

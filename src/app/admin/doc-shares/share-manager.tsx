@@ -111,7 +111,7 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
         {/* ONE-TIME REVEAL */}
         {issued ? (
           <div className="mt-5 rounded-lg border border-[#2a5a3a] bg-[#13301f] p-4">
-            <div className="mb-2 text-[11px] text-[#5fdd9d]">
+            <div className="mb-2 text-xs text-[#5fdd9d]">
               Shown once. Copy it now.
             </div>
             <div className="flex items-center gap-3">
@@ -156,7 +156,7 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
           <div className="overflow-x-auto @container/list">
             <table className="phone-cards w-full text-sm">
               <thead>
-                <tr className="bg-[#171b21] text-left text-[11px] text-[#8b93a1]">
+                <tr className="bg-[#171b21] text-left text-xs text-[#8b93a1]">
                   <th className="px-5 py-2 font-medium">Document</th>
                   <th className="px-2 py-2 font-medium">Note</th>
                   <th className="px-2 py-2 font-medium">Made by</th>
@@ -223,7 +223,7 @@ const fmtWhen = (d: string) =>
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] text-[#8b93a1]">
+      <span className="mb-1 block text-xs text-[#8b93a1]">
         {label}
       </span>
       {children}
@@ -248,7 +248,7 @@ function StatusPill({ status }: { status: ShareStatus }) {
     exhausted: "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]",
   };
   return (
-    <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] ${tone[status]}`}>
+    <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${tone[status]}`}>
       {{ active: "Active", expired: "Expired", revoked: "Revoked", exhausted: "View limit reached" }[status]}
     </span>
   );

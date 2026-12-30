@@ -27,7 +27,7 @@ export function EventsPanel({ events }: { events: PlatformEvent[] }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">What happened</h2>
-        <span className="text-[11px] text-[#8b93a1]">last 24 hours</span>
+        <span className="text-xs text-[#8b93a1]">last 24 hours</span>
       </div>
       <div className="overflow-hidden rounded-xl border border-[#23272f] bg-[#15181d]">
         {events.length === 0 ? (
@@ -37,13 +37,13 @@ export function EventsPanel({ events }: { events: PlatformEvent[] }) {
         ) : (
           events.map((e) => (
             <div key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-[#23272f] px-4 py-2 first:border-t-0">
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#8b93a1]">{clock(e.at)}</span>
+              <span className="shrink-0 font-mono text-xs tabular-nums text-[#8b93a1]">{clock(e.at)}</span>
               <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[e.severity]}`}>
                 <span className="sr-only">{e.severity}</span>
               </span>
-              <span className={`w-16 shrink-0 text-[11px] ${SRC_TEXT[e.source]}`}>{e.source}</span>
+              <span className={`w-16 shrink-0 text-xs ${SRC_TEXT[e.source]}`}>{e.source}</span>
               <span className="min-w-0 break-words sm:flex-1 max-sm:order-last max-sm:basis-full text-[12.5px] text-[#c7ccd4]">{e.message}</span>
-              {e.tenant && <span className="shrink-0 text-[11px] text-[#8b93a1]">{e.tenant}</span>}
+              {e.tenant && <span className="shrink-0 text-xs text-[#8b93a1]">{e.tenant}</span>}
             </div>
           ))
         )}

@@ -36,7 +36,7 @@ export default function WhatsNewPage() {
               return (
                 <li key={i} className="flex items-start gap-3">
                   <span
-                    className={`mt-0.5 w-[72px] flex-none rounded-full border px-2 py-0.5 text-center text-xs font-semibold uppercase tracking-wide ${kind.cls}`}
+                    className={`mt-0.5 w-[84px] flex-none rounded-full border px-2 py-0.5 text-center text-xs font-semibold uppercase tracking-wide ${kind.cls}`}
                   >
                     {kind.label}
                   </span>

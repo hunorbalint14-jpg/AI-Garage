@@ -120,11 +120,11 @@ export function OrgTable({ rows }: { rows: AdminOrgRow[] }) {
                 <Link href={`/admin/orgs/${r.id}`} className="font-medium text-white hover:underline">
                   {r.name}
                 </Link>
-                <div className="font-mono text-[11px] text-[#8b93a1]">{r.slug}</div>
+                <div className="font-mono text-xs text-[#8b93a1]">{r.slug}</div>
               </td>
               <td className="px-3 py-2 text-[#c7ccd4]">{r.plan}</td>
               <td className="px-3 py-2 narrow:order-1">
-                <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] ${BILLING_STYLE[r.billing]}`}>
+                <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-xs ${BILLING_STYLE[r.billing]}`}>
                   {BILLING_LABEL[r.billing]}
                 </span>
               </td>

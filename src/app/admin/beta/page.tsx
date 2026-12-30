@@ -121,7 +121,7 @@ export default async function AdminBetaPage() {
 
       <div className="overflow-x-auto @container/list rounded-xl border border-[#22262e]">
         <table className="phone-cards w-full min-w-[880px] text-sm">
-          <thead className="bg-[#14181e] text-left text-[11px] text-[#8b93a1]">
+          <thead className="bg-[#14181e] text-left text-xs text-[#8b93a1]">
             <tr>
               <th className="px-4 py-2.5 font-medium">Feature</th>
               <th className="px-4 py-2.5 font-medium">Launched</th>
@@ -139,7 +139,7 @@ export default async function AdminBetaPage() {
               <tr key={s.key} className="border-t border-[#22262e]">
                 <td className="px-4 py-2.5">
                   <span className="font-medium">{s.label}</span>
-                  <span className="mt-0.5 block text-[11px] text-[#8b93a1]">{s.chipNote}</span>
+                  <span className="mt-0.5 block text-xs text-[#8b93a1]">{s.chipNote}</span>
                 </td>
                 <td data-label="Launched" className="whitespace-nowrap px-4 py-2.5 text-[#9aa1ad]">{fmtDate(s.launchedOn)}</td>
                 <td data-label="Days out" className="px-4 py-2.5 text-right tabular-nums">{s.days}</td>

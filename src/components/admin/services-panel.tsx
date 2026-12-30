@@ -45,14 +45,14 @@ export function ServicesPanel({
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {telemetry.map((s) => (
-            <div key={s.name} className={`rounded-xl border bg-[#15181d] px-3.5 py-3 ${s.status === "pending" ? "border-[#23272f] opacity-70" : BORDER[s.status]}`}>
+            <div key={s.name} className={`rounded-xl border bg-[#15181d] px-3.5 py-3 ${s.status === "pending" ? "border-dashed border-[#23272f]" : BORDER[s.status]}`}>
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${DOT[s.status]}`} />
                 <span className="text-[13px] font-semibold">{s.name}</span>
-                <span className="ml-auto text-[11px] text-[#8b93a1]">{s.last}</span>
+                <span className="ml-auto text-xs text-[#8b93a1]">{s.last}</span>
               </div>
-              <div className="mt-1 text-[11px] text-[#8b93a1]">{s.detail}</div>
-              <div className="text-[11px] text-[#9aa1ad]">
+              <div className="mt-1 text-xs text-[#8b93a1]">{s.detail}</div>
+              <div className="text-xs text-[#9aa1ad]">
                 Used for <span className="text-[#c7ccd4]">{s.feeds}</span>
               </div>
             </div>
@@ -64,7 +64,7 @@ export function ServicesPanel({
       <div>
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="text-sm font-semibold">Services we use</h2>
-          <span className="text-[11px] text-[#8b93a1]">{degraded === 0 ? "all working" : `${degraded} of ${services.length} not working`}</span>
+          <span className="text-xs text-[#8b93a1]">{degraded === 0 ? "all working" : `${degraded} of ${services.length} not working`}</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
@@ -72,19 +72,19 @@ export function ServicesPanel({
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${DOT[s.status]}`} />
                 <span className="text-[13.5px] font-semibold">{s.name}</span>
-                <span className="ml-auto text-[11px] text-[#8b93a1]">{s.vendor}</span>
+                <span className="ml-auto text-xs text-[#8b93a1]">{s.vendor}</span>
               </div>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <div className="text-[11px] text-[#8b93a1]">Speed</div>
+                  <div className="text-xs text-[#8b93a1]">Speed</div>
                   <div className="text-sm text-[#e6e8eb]">{s.latencyMs != null ? `${s.latencyMs}ms` : "—"}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[11px] text-[#8b93a1]">Checked</div>
-                  <div className="text-[11px] text-[#9aa1ad]">{ago(s.lastCheckedAt)}</div>
+                  <div className="text-xs text-[#8b93a1]">Checked</div>
+                  <div className="text-xs text-[#9aa1ad]">{ago(s.lastCheckedAt)}</div>
                 </div>
               </div>
-              <div className="mt-1 text-[11px] text-[#8b93a1]">{s.detail}</div>
+              <div className="mt-1 text-xs text-[#8b93a1]">{s.detail}</div>
             </div>
           ))}
         </div>
@@ -100,7 +100,7 @@ export function ServicesPanel({
               <div key={slo.name} className="grid grid-cols-[minmax(0,1.4fr)_2fr] items-center gap-4 border-t border-[#23272f] py-3 first:border-t-0">
                 <div>
                   <div className="text-[13px] font-medium">{slo.name}</div>
-                  <div className="text-[11px] text-[#8b93a1]">Target {slo.target}% · {slo.window}</div>
+                  <div className="text-xs text-[#8b93a1]">Target {slo.target}% · {slo.window}</div>
                 </div>
                 <div className="flex items-center gap-3.5">
                   <div className="h-2 flex-1 overflow-hidden rounded border border-[#23272f] bg-[#171b21]">
@@ -110,7 +110,7 @@ export function ServicesPanel({
                     <span className={`text-sm font-semibold ${slo.current == null ? "text-[#8b93a1]" : ok ? "text-[#5fdd9d]" : "text-[#ff7b7b]"}`}>
                       {slo.current != null ? `${slo.current}%` : "—"}
                     </span>
-                    <span className="text-[11px] text-[#8b93a1]">
+                    <span className="text-xs text-[#8b93a1]">
                       {"allowance left "}{slo.budgetPct != null ? `${Math.round(slo.budgetPct)}%` : "—"}
                     </span>
                   </div>

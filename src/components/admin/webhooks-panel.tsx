@@ -12,7 +12,7 @@ export function WebhooksPanel({ webhooks }: { webhooks: WebhookHealth[] }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Messages from other services</h2>
-        <span className="text-[11px] text-[#8b93a1]">webhooks, last 24 hours</span>
+        <span className="text-xs text-[#8b93a1]">webhooks, last 24 hours</span>
       </div>
       {webhooks.length === 0 ? (
         <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-6 text-center text-sm text-[#8b93a1]">

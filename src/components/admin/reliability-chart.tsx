@@ -70,7 +70,7 @@ export function TrendChart({
         <path d={area} fill={`url(#${gid})`} />
         <path d={line} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-[#8b93a1]">
+      <div className="mt-1 flex justify-between text-xs text-[#8b93a1]">
         <span>
           Lowest {min.toLocaleString("en-GB")}
           {suffix}

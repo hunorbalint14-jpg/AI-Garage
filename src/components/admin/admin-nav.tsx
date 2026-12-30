@@ -57,7 +57,7 @@ export function AdminNav({
           >
             {item.label}
             {badge && (
-              <span className="rounded-[10px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 text-[11px] font-semibold text-[#ff7b7b]">
+              <span className="rounded-[10px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 text-xs font-semibold text-[#ff7b7b]">
                 {badge.n}
                 <span className="sr-only"> {badge.label}</span>
               </span>

@@ -48,7 +48,7 @@ export function RankPanel({
               style={{ width: `${((v / max) * 100).toFixed(1)}%` }}
             />
             <span className="relative z-[1] min-w-0 truncate text-[12.5px]">{label}</span>
-            <span className="relative z-[1] flex-none text-[11.5px] tabular-nums text-[#9aa1ad]">
+            <span className="relative z-[1] flex-none text-xs tabular-nums text-[#9aa1ad]">
               {v.toLocaleString("en-GB")}
             </span>
           </div>

@@ -36,12 +36,12 @@ function TestAlertButton() {
         type="button"
         onClick={run}
         disabled={pending}
-        className="rounded border border-[#2a2f37] bg-[#171b21] px-2 py-1 text-[11px] text-[#9aa1ad] transition-colors hover:text-white disabled:opacity-50"
+        className="rounded border border-[#2a2f37] bg-[#171b21] px-2 py-1 text-xs text-[#9aa1ad] transition-colors hover:text-white disabled:opacity-50"
       >
         {pending ? "Sending…" : "Send test alert"}
       </button>
       {result && (
-        <span role={failed ? "alert" : "status"} className={`text-[11px] ${failed ? "text-[#ff7b7b]" : "text-[#22c55e]"}`}>{result}</span>
+        <span role={failed ? "alert" : "status"} className={`text-xs ${failed ? "text-[#ff7b7b]" : "text-[#22c55e]"}`}>{result}</span>
       )}
     </span>
   );
@@ -72,35 +72,35 @@ function RuleRow({ rule }: { rule: AlertRuleView }) {
     <tr className={`border-t border-[#23272f] ${rule.firing ? "bg-gradient-to-r from-[#3a1a1a] to-transparent" : ""}`}>
       <td className="px-3 py-2">
         <div className="font-medium text-white">{rule.name}</div>
-        <div className="font-mono text-[11px] text-[#8b93a1]">
+        <div className="font-mono text-xs text-[#8b93a1]">
           {rule.metric} {rule.operator} {rule.threshold} · {rule.window_secs}s
         </div>
       </td>
       <td data-label="From" className="px-3 py-2 text-xs text-[#9aa1ad]">{rule.source}</td>
       <td className="px-3 py-2">
-        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${SEV_BADGE[rule.severity]}`}>{rule.severity}</span>
+        <span className={`rounded border px-1.5 py-0.5 text-xs font-bold ${SEV_BADGE[rule.severity]}`}>{rule.severity}</span>
       </td>
       <td className="px-3 py-2">
         <div className="flex flex-wrap gap-1">
           {(rule.channels ?? []).map((c) => (
-            <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-[11px] text-[#9aa1ad]">
+            <span key={c} className="rounded border border-[#2a2f37] bg-[#171b21] px-1.5 py-0.5 text-xs text-[#9aa1ad]">
               {c}
             </span>
           ))}
-          {rule.auto_declare && <span className="rounded border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-0.5 text-[11px] text-[#ff7b7b]">Declares an incident</span>}
+          {rule.auto_declare && <span className="rounded border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-0.5 text-xs text-[#ff7b7b]">Declares an incident</span>}
         </div>
       </td>
       <td data-label="Now" className="px-3 py-2 text-center">
-        {rule.firing ? <span className="text-[11px] font-semibold text-[#ff7b7b]">● Alerting</span> : <span className="text-[11px] text-[#8b93a1]">OK</span>}
+        {rule.firing ? <span className="text-xs font-semibold text-[#ff7b7b]">● Alerting</span> : <span className="text-xs text-[#8b93a1]">OK</span>}
       </td>
       <td data-label="Last reached" className="px-3 py-2 text-center">
         {rule.last_delivery === "none" ? (
           // The one state worth shouting about: it fired and nobody was told.
-          <span className="text-[11px] font-semibold text-[#ff7b7b]">Reached nobody</span>
+          <span className="text-xs font-semibold text-[#ff7b7b]">Reached nobody</span>
         ) : rule.last_delivery ? (
-          <span className="text-[11px] text-[#9aa1ad]">{rule.last_delivery}</span>
+          <span className="text-xs text-[#9aa1ad]">{rule.last_delivery}</span>
         ) : (
-          <span className="text-[11px] text-[#8b93a1]">Not sent yet</span>
+          <span className="text-xs text-[#8b93a1]">Not sent yet</span>
         )}
       </td>
       <td className="px-3 py-2 text-right narrow:order-1">
@@ -129,7 +129,7 @@ export function AlertsPanel({ rules }: { rules: AlertRuleView[] }) {
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-semibold">Alert rules</h2>
-        {firing > 0 && <span className="rounded border border-[#5a2424] bg-[#3a1a1a] px-2 py-0.5 text-[11px] text-[#ff7b7b]">{firing} alerting</span>}
+        {firing > 0 && <span className="rounded border border-[#5a2424] bg-[#3a1a1a] px-2 py-0.5 text-xs text-[#ff7b7b]">{firing} alerting</span>}
         <TestAlertButton />
       </div>
       <div className="overflow-x-auto @container/list rounded-xl border border-[#23272f]">

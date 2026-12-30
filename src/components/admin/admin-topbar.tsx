@@ -68,7 +68,7 @@ export function AdminTopbar({
           className="hidden items-center gap-2 rounded-lg border border-[#2a2f37] bg-[#171b21] px-2.5 py-1.5 text-[12px] font-semibold text-[#c7ccd4] transition-colors hover:border-[#343b45] hover:text-white pointer-coarse:py-2.5 sm:flex"
         >
           <span aria-hidden className={`h-2 w-2 rounded-full ${statusDot}`} />
-          Status page<span aria-hidden className="text-[11px] text-[#8b93a1]">↗</span>
+          Status page<span aria-hidden className="text-xs text-[#8b93a1]">↗</span>
         </a>
         {children}
       </div>

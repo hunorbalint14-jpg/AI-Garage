@@ -127,20 +127,20 @@ export default async function AdminSupportPage({
                     {t.subject}
                   </Link>
                   {!t.first_response_at && t.status === "open" && (
-                    <span className="ml-2 rounded-[4px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-px text-[11px] text-[#ff7b7b]">
+                    <span className="ml-2 rounded-[4px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-px text-xs text-[#ff7b7b]">
                       Not answered yet
                     </span>
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-[#c7ccd4]">{t.org?.name ?? "—"}</td>
-                <td className="px-3 py-2.5 font-mono text-[11px] text-[#9aa1ad]">
+                <td className="px-3 py-2.5 font-mono text-xs text-[#9aa1ad]">
                   <Link href={`/admin/support/${t.id}`} className="hover:text-white">
                     {shortTicketRef(t.id)}
                   </Link>
                 </td>
                 <td className="px-3 py-2.5 text-[#9aa1ad]">{TYPE_LABELS[t.type]}</td>
                 <td className="px-3 py-2.5 narrow:order-1">
-                  <span className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] ${STATUS_CHIP[t.status]}`}>
+                  <span className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs ${STATUS_CHIP[t.status]}`}>
                     {STATUS_LABELS[t.status]}
                   </span>
                 </td>
