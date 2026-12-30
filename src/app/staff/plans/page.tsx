@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 import { PageHeader } from "@/components/staff/page-header";
 import { PlansManager, type PlanRow, type ServiceOption } from "./plans-manager";
 
@@ -13,11 +14,11 @@ export default async function PlansPage() {
   if (!hasPermission(ctx, "services")) redirect("/staff");
 
   const admin = createAdminClient();
-  const [plansRes, orgRes, subsRes, servicesRes] = await Promise.all([
+  const [plansRes, orgRes, subsRes] = await Promise.all([
     admin
       .from("service_plans")
       .select(
-        "id, name, description, price_monthly_pence, price_annual_pence, stripe_product_id, stripe_price_monthly_id, stripe_price_annual_id, active, discount_type, discount_value",
+        "id, location_id, name, description, price_monthly_pence, price_annual_pence, stripe_product_id, stripe_price_monthly_id, stripe_price_annual_id, active, discount_type, discount_value",
       )
       .eq("organization_id", ctx.organization.id)
       .order("active", { ascending: false })
@@ -32,12 +33,6 @@ export default async function PlansPage() {
       .select("service_plan_id, status")
       .eq("organization_id", ctx.organization.id)
       .in("status", ["active", "trialing", "past_due"]),
-    admin
-      .from("services")
-      .select("id, name")
-      .eq("location_id", ctx.location.id)
-      .eq("active", true)
-      .order("name", { ascending: true }),
   ]);
 
   const counts = new Map<string, number>();
@@ -45,13 +40,29 @@ export default async function PlansPage() {
     if (s.service_plan_id) counts.set(s.service_plan_id, (counts.get(s.service_plan_id) ?? 0) + 1);
   }
 
-  const planIds = ((plansRes.data ?? []) as { id: string }[]).map((p) => p.id);
-  const { data: itemRows } = planIds.length
-    ? await admin
-        .from("service_plan_items")
-        .select("service_plan_id, service_id, quantity_per_period")
-        .in("service_plan_id", planIds)
-    : { data: [] };
+  const planRows = (plansRes.data ?? []) as Omit<PlanRow, "subscriberCount" | "included">[];
+  const planIds = planRows.map((p) => p.id);
+  // A plan includes its own branch's services, so load those branches' too.
+  const branchIds = [...new Set([ctx.location.id, ...planRows.map((p) => p.location_id)])];
+  const [{ data: itemRows, error: itemsErr }, services] = await Promise.all([
+    planIds.length
+      ? admin
+          .from("service_plan_items")
+          .select("service_plan_id, service_id, quantity_per_period")
+          .in("service_plan_id", planIds)
+      : { data: [], error: null },
+    allRows<ServiceOption>((from, to) =>
+      admin
+        .from("services")
+        .select("id, name, location_id, active")
+        .in("location_id", branchIds)
+        .order("name", { ascending: true })
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  // Shown as "nothing included", the next save would make it true.
+  if (itemsErr) throw new Error(itemsErr.message);
   const includedByPlan = new Map<string, { service_id: string; quantity_per_period: number }[]>();
   for (const it of (itemRows ?? []) as { service_plan_id: string; service_id: string; quantity_per_period: number }[]) {
     const list = includedByPlan.get(it.service_plan_id) ?? [];
@@ -59,9 +70,7 @@ export default async function PlansPage() {
     includedByPlan.set(it.service_plan_id, list);
   }
 
-  const services = (servicesRes.data ?? []) as ServiceOption[];
-
-  const plans = ((plansRes.data ?? []) as Omit<PlanRow, "subscriberCount" | "included">[]).map((p) => ({
+  const plans = planRows.map((p) => ({
     ...p,
     subscriberCount: counts.get(p.id) ?? 0,
     included: includedByPlan.get(p.id) ?? [],
@@ -85,7 +94,7 @@ export default async function PlansPage() {
         </div>
       )}
 
-      <PlansManager plans={plans} services={services} />
+      <PlansManager plans={plans} services={services} locationId={ctx.location.id} />
     </div>
   );
 }

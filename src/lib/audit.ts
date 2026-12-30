@@ -225,6 +225,7 @@ export type AuditAction =
   | "job.high_voltage_toggle"
   // DVI / mid-job upsell quotes
   | "quote.create"
+  | "quote.edit"
   | "quote.send"
   | "quote.cancel"
   | "quote.view"

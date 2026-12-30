@@ -7,7 +7,7 @@ import { canDraftQuotes } from "@/lib/staff-access";
 import { hasPermission } from "@/lib/permissions";
 import { invoicedVatRate } from "@/lib/vat";
 
-export const metadata = { title: "Revise quote" };
+export const metadata = { title: "Edit quote" };
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,7 @@ export default async function ReviseQuotePage({
 }) {
   const { id } = await params;
   const ctx = await requireStaffContext();
-  if (!canDraftQuotes(ctx) || !hasPermission(ctx, "quotes_send")) notFound();
+  if (!canDraftQuotes(ctx)) notFound();
   const admin = createAdminClient();
 
   const { data } = await admin
@@ -45,15 +45,19 @@ export default async function ReviseQuotePage({
     .maybeSingle();
   const quote = data as unknown as QuoteRow | null;
   if (!quote || quote.location_id !== ctx.location.id) notFound();
-  if (quote.status !== "pending" && quote.status !== "expired") {
+  const isDraft = quote.status === "draft";
+  if (!isDraft && !hasPermission(ctx, "quotes_send")) notFound();
+  if (!isDraft && quote.status !== "pending" && quote.status !== "expired") {
     redirect(`/staff/quotes/${id}`);
   }
 
-  const { data: itemRows } = await admin
+  const { data: itemRows, error: itemsErr } = await admin
     .from("quote_items")
-    .select("description, type, quantity, unit_price, product_id, no_vat, labour_source")
+    .select("description, type, quantity, unit_price, product_id, no_vat, labour_source, inspection_item_id")
     .eq("quote_id", id)
     .order("sort_order");
+  // Shown as an empty quote, a save would make it one.
+  if (itemsErr) throw new Error(itemsErr.message);
   const items = (itemRows ?? []) as {
     description: string;
     type: "part" | "labour" | "other";
@@ -62,6 +66,7 @@ export default async function ReviseQuotePage({
     product_id: string | null;
     no_vat: boolean;
     labour_source: "garage" | "ai" | null;
+    inspection_item_id: string | null;
   }[];
 
   const vatRate = await invoicedVatRate(admin, ctx.organization.id, "standard");
@@ -75,14 +80,16 @@ export default async function ReviseQuotePage({
         </Link>
       </div>
       <div>
-        <h1 className="text-2xl font-bold">Revise and send again</h1>
+        <h1 className="text-2xl font-bold">{isDraft ? "Edit draft quote" : "Revise and send again"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          This makes version {quote.revision_number + 1}. The customer&apos;s current link stops
-          working, and they get a new one with your note about what changed.
+          {isDraft
+            ? "The customer sees nothing until you send it."
+            : `This makes version ${quote.revision_number + 1}. The customer's current link stops working, and they get a new one with your note about what changed.`}
         </p>
       </div>
       <ReviseForm
         quoteId={quote.id}
+        isDraft={isDraft}
         initialTitle={quote.title ?? ""}
         initialDescription={quote.description ?? ""}
         initialCustomerMessage={quote.customer_message ?? ""}

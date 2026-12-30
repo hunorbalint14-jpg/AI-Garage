@@ -51,7 +51,7 @@ export function QuoteDetailActions({
   reminder?: ReminderProps;
   convert?: ConvertProps;
   /** What this person may do. The actions check again. */
-  can: { revise: boolean; send: boolean; book: boolean };
+  can: { edit: boolean; revise: boolean; send: boolean; book: boolean };
 }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -171,13 +171,14 @@ export function QuoteDetailActions({
   }
 
   const canSend = can.send && status === "draft";
+  const canEdit = can.edit && status === "draft";
   const canCancel = can.send && (status === "pending" || status === "draft");
   const canRevise = can.revise && (status === "pending" || status === "expired");
   const canRemind = can.send && status === "pending" && !!reminder;
   const canConvert =
     can.book && status === "approved" && convert?.quoteType === "standalone" && !convert.convertedBookingId;
 
-  if (!canSend && !canCancel && !canRevise && !canConvert && status !== "approved") {
+  if (!canSend && !canEdit && !canCancel && !canRevise && !canConvert && status !== "approved") {
     return null;
   }
 
@@ -189,6 +190,18 @@ export function QuoteDetailActions({
           <Button onClick={handleSend} disabled={pending}>
             <Send className="mr-2 h-4 w-4" /> Send to customer
           </Button>
+        )}
+        {canEdit && (
+          <Button
+            variant="outline"
+            disabled={pending}
+            nativeButton={false}
+            render={
+              <Link href={`/staff/quotes/${quoteId}/revise`}>
+                <PenLine className="mr-2 h-4 w-4" /> Edit draft
+              </Link>
+            }
+          />
         )}
         {canRevise && (
           <Button
