@@ -36,7 +36,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Opening hours are set per day of the week in Settings → Booking (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
       "One-off exceptions (bank holidays, staff days out) are dated overrides: add a special day with custom hours or closed. Overrides beat the weekly pattern for that date.",
-      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', is refused: cancel it and create a new one instead. Changing hours does not move existing bookings.",
+      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', also warns first, and staff can go ahead. Changing hours does not move existing bookings.",
     ].join("\n"),
   },
   {
@@ -156,10 +156,10 @@ export const ASSIST_KB: KbEntry[] = [
     title: "The attention queue on the dashboard",
     keywords: ["attention queue", "needs attention", "overdue vehicle", "urgent", "soon", "due within 14 days"],
     body: [
-      "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: '+12d' means due in 12 days, '5d ago' means 5 days overdue.",
+      "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: 'in 12 days' means due in 12 days, '5 days ago' means 5 days overdue.",
       "Status: OVERDUE means the MOT or service date has passed, URGENT means one is due within 14 days, SOON means within 60 days, and BOOKED means the car is already booked in for what's due. It lists the 20 most urgent vehicles from the active branch, and the counts above the list include every vehicle due. Vehicles with no customer attached are left out, and the queue only shows to staff with the Reminders permission.",
-      "When a car is booked in for its MOT or service, that column shows the date it's coming in ('In 29 Dec') and it no longer counts as overdue or urgent. A vehicle leaves the queue when its dates move more than 60 days ahead, not when a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
-      "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name to open their record and book the vehicle in.",
+      "When a car is booked in for its MOT or service, that column shows the date it's coming in ('Booked 29 Dec') and it no longer counts as overdue or urgent. A vehicle leaves the queue when its dates move more than 60 days ahead, not when a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
+      "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name (on a phone, tap the card) to open their record and book the vehicle in.",
     ].join("\n"),
   },
   {
@@ -176,9 +176,19 @@ export const ASSIST_KB: KbEntry[] = [
     title: "How bays show on the booking calendar",
     keywords: ["bay", "bays", "ramp", "calendar", "day schedule", "unassigned", "double booking"],
     body: [
-      "Each bay set up under Shop → Bays in the menu (needs the Bays permission) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
+      "Each bay set up under Shop → Bays in the menu (needs the Bays permission, which managers have by default) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
       "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay, and dragging needs a mouse. On a phone or tablet, tap the booking, then use 'Change time' or pick a bay.",
-      "A bay takes one booking at a time: an overlapping booking on the same bay is refused. A booking without a bay at a time when every bay is busy shows a warning first; press 'Create anyway' to squeeze it in. Bookings that overlap in the same row are drawn one under the other. Inspections at the seller's address don't use a bay.",
+      "A bay takes one booking at a time: an overlapping booking on the same bay is refused. A booking without a bay at a time when every bay is busy shows a warning first; press 'Create anyway' to squeeze it in. Moving a booking to such a time warns in the same way. Bookings that overlap in the same row are drawn one under the other. Inspections at the seller's address don't use a bay.",
+    ].join("\n"),
+  },
+  {
+    id: "lost-connection",
+    title: "Losing signal while working",
+    keywords: ["connection dropped", "no signal", "offline", "wifi", "not saved", "lost work", "didn't save", "out of date"],
+    body: [
+      "AI Garage needs an internet connection. There is no offline mode. If the signal drops while something is saving, the page says 'The connection dropped, so this may not have gone through. Check your signal and try again.' Check whether the change is there before trying again, so nothing is added twice.",
+      "On a health check, typed text that didn't save stays on the page and 'Save the text again' sends it. A mark (OK, Advise, Urgent) that didn't save goes back to how it was, and a photo that didn't upload has to be added again. On a courtesy car check-out, the loan can be saved while the photos or signature are not: 'Send again' uploads them, and closing the window loses them.",
+      "'This page is out of date' means AI Garage was updated while the page was open. Pressing Refresh loses anything typed and not yet saved, so finish or copy it first.",
     ].join("\n"),
   },
   {
