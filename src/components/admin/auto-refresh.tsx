@@ -19,14 +19,14 @@ export function AutoRefresh({ intervalMs = 45_000 }: { intervalMs?: number }) {
   }
 
   useEffect(() => {
-    const id = setInterval(refresh, intervalMs);
+    const id = setInterval(() => !document.hidden && refresh(), intervalMs);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intervalMs]);
 
   return (
-    <div className="flex items-center gap-3 text-xs text-[#5a6170]">
-      <span suppressHydrationWarning>
+    <div className="flex items-center gap-3 text-xs text-[#8b93a1]">
+      <span suppressHydrationWarning className="hidden sm:inline">
         Updated {lastRefreshed.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
       </span>
       <button

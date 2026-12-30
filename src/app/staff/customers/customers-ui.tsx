@@ -39,6 +39,10 @@ export type DeckRow = {
   vehicles: { registration: string; model: string; due: string; urgency: Urgency }[];
 };
 
+/** Makes a small text link or button easy to hit with a finger; a mouse sees no change. */
+export const TAP_CLASS =
+  "pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center";
+
 export const LABEL_CLASS =
   "text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3";
 
@@ -171,15 +175,16 @@ export function SignalChip({ signal }: { signal: AiSignal }) {
   );
 }
 
-/** "MOT · 17D" / "SERVICE · OVERDUE 12D" pill on the record's vehicle cards. */
+/** "MOT in 17 days" / "Service 12 days overdue" pill on the record's vehicle cards. */
 export function DuePill({ label, days }: { label: string; days: number | null }) {
+  const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
   const text =
-    days === null ? "—" : days < 0 ? `OVERDUE ${-days}D` : `${days}D`;
+    days === null ? "no date" : days === 0 ? "due today" : days < 0 ? `${plural(-days)} overdue` : `in ${plural(days)}`;
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] text-xs font-semibold tracking-[0.04em] ${TONE_CLASS[dueUrgency(days)]}`}
+      className={`inline-flex items-center rounded-[6px] border px-2 py-[3px] text-xs font-semibold ${TONE_CLASS[dueUrgency(days)]}`}
     >
-      {label} · {text}
+      {label} {text}
     </span>
   );
 }

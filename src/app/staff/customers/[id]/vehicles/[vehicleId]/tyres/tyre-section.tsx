@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { saveTyreCheck, deleteTyreCheck } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { TAP_CLASS } from "../../../../customers-ui";
 
 type TyreCheck = {
   id: string;
@@ -39,7 +40,7 @@ function depthColor(d: number | null): string {
 function depthBadge(d: number | null, replaced: boolean) {
   if (replaced) return <span className="text-xs rounded-full bg-ws-blue-bg text-ws-blue px-2 py-0.5">Replaced</span>;
   if (d === null) return <span className="text-muted-foreground">—</span>;
-  return <span className={depthColor(d)}>{d}mm{d <= LEGAL_MIN ? " ⚠️" : ""}</span>;
+  return <span className={depthColor(d)}>{d}mm{d <= LEGAL_MIN ? " (too low)" : ""}</span>;
 }
 
 const INPUT = "w-20 rounded border border-black/20 bg-transparent px-2 py-1 text-sm text-center focus:outline-none focus:ring-1 focus:ring-ring";
@@ -83,7 +84,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="text-xs underline text-muted-foreground hover:text-foreground"
+          className={`${TAP_CLASS} text-xs underline text-muted-foreground hover:text-foreground`}
         >
           {open ? "Cancel" : "+ Add check"}
         </button>
@@ -219,7 +220,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
                       type="button"
                       onClick={() => handleDelete(c.id)}
                       disabled={pending}
-                      className="text-xs text-muted-foreground hover:text-ws-red transition-colors"
+                      className={`${TAP_CLASS} justify-end text-xs text-muted-foreground hover:text-ws-red transition-colors`}
                     >
                       Delete
                     </button>

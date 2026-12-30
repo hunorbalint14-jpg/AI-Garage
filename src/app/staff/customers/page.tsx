@@ -256,11 +256,11 @@ export default async function CustomersPage({
           registration: v.registration,
           model: [v.make, v.model].filter(Boolean).join(" ") || "—",
           due:
-            soonest === undefined ? "—" : soonest < 0 ? `overdue ${-soonest}d` : `due ${soonest}d`,
+            soonest === undefined ? "—" : soonest < 0 ? `${-soonest}d overdue` : `due in ${soonest}d`,
           urgency: dueUrgency(soonest ?? null),
         };
       }),
-      searchKey: norm([c.full_name ?? "", c.phone ?? "", ...vehicles.map((v) => v.registration)].join(" ")),
+      searchKey: norm([c.full_name ?? "", c.email ?? "", c.phone ?? "", (c.phone ?? "").replace(/^\+44/, "0"), ...vehicles.map((v) => v.registration)].join(" ")),
       sortName: (c.full_name ?? "").toLowerCase(),
       lastVisitAt,
     };
@@ -302,9 +302,9 @@ export default async function CustomersPage({
   const branchLabel =
     branch === "all"
       ? multiBranch
-        ? "ALL BRANCHES"
-        : (ctx.organization.name || "").toUpperCase()
-      : (ctx.accessibleLocations.find((l) => l.id === branch)?.name ?? "").toUpperCase();
+        ? "all branches"
+        : ctx.organization.name
+      : ctx.accessibleLocations.find((l) => l.id === branch)?.name ?? "";
 
   const brandColor = ctx.branding.primaryColor ?? "#6265f1";
 

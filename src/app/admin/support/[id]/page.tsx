@@ -36,33 +36,33 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
     : null;
 
   const contextRows: { label: string; value: string | null }[] = [
-    { label: "Organisation", value: ticket.org?.name ?? null },
+    { label: "Garage", value: ticket.org?.name ?? null },
     { label: "Branch", value: ticket.context.branch_name ?? null },
     {
-      label: "Requester",
+      label: "From",
       value: ticket.requester_name
         ? `${ticket.requester_name}${ticket.requester_email ? ` · ${ticket.requester_email}` : ""}`
         : ticket.requester_email,
     },
     { label: "Role", value: ticket.context.org_role ?? ticket.context.location_role ?? null },
     { label: "Page", value: ticket.context.path ?? null },
-    { label: "User agent", value: ticket.context.user_agent ?? null },
+    { label: "Browser", value: ticket.context.user_agent ?? null },
     { label: "App version", value: ticket.context.app_version ?? null },
-    { label: "Sentry event", value: ticket.context.sentry_event_id ?? null },
+    { label: "Error report", value: ticket.context.sentry_event_id ?? null },
     { label: "Raised", value: fmtWhen(ticket.created_at) },
-    { label: "First response", value: ticket.first_response_at ? fmtWhen(ticket.first_response_at) : "— awaiting" },
+    { label: "First answer", value: ticket.first_response_at ? fmtWhen(ticket.first_response_at) : "Not answered yet" },
     { label: "Resolved", value: ticket.resolved_at ? fmtWhen(ticket.resolved_at) : null },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Link href="/admin/support" className="text-[12px] text-[#9aa1ad] hover:text-white">
-          ← Support queue
+        <Link href="/admin/support" className="inline-block py-1 text-[12px] text-[#9aa1ad] pointer-coarse:py-2.5 hover:text-white">
+          ← All tickets
         </Link>
         <h2 className="mt-1 text-[17px] font-semibold text-white">
           {ticket.subject}{" "}
-          <span className="font-mono text-[12px] font-normal text-[#5a6170]">
+          <span className="font-mono text-[12px] font-normal text-[#8b93a1]">
             {shortTicketRef(ticket.id)} · {TYPE_LABELS[ticket.type]} · {STATUS_LABELS[ticket.status]} ·{" "}
             {PRIORITY_LABELS[ticket.priority]}
           </span>
@@ -87,10 +87,10 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
               >
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-[#9aa1ad]">
                   <span className="font-medium text-[#c7ccd4]">
-                    {fromPlatform ? (m.author_name ?? "Platform admin") : (m.author_name ?? "Staff")}
+                    {fromPlatform ? (m.author_name ?? "AI Garage") : (m.author_name ?? "Staff")}
                     {m.internal && (
-                      <span className="ml-2 rounded-[4px] border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px font-mono text-[9px] tracking-wide text-[#ffb020]">
-                        INTERNAL
+                      <span className="ml-2 rounded-[4px] border border-[#5a4218] bg-[#3a2c14] px-1.5 py-px text-[11px] text-[#ffb020]">
+                        Internal note
                       </span>
                     )}
                   </span>
@@ -111,17 +111,17 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
 
         {/* Context panel */}
         <aside className="h-fit rounded-xl border border-[#23272f] bg-[#171b21] p-4">
-          <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#9aa1ad]">
-            Context
+          <h3 className="mb-3 text-[12px] font-semibold text-[#9aa1ad]">
+            Details
           </h3>
           <dl className="flex flex-col gap-2.5">
             {contextRows
               .filter((r) => r.value)
               .map((r) => (
                 <div key={r.label}>
-                  <dt className="font-mono text-[10px] uppercase tracking-wide text-[#5a6170]">{r.label}</dt>
+                  <dt className="text-[11px] text-[#8b93a1]">{r.label}</dt>
                   <dd className="mt-0.5 break-words text-[12.5px] text-[#c7ccd4]">
-                    {r.label === "Organisation" && ticket.organization_id ? (
+                    {r.label === "Garage" && ticket.organization_id ? (
                       <Link href={`/admin/orgs/${ticket.organization_id}`} className="text-[#7ec8ff] hover:underline">
                         {r.value}
                       </Link>
@@ -135,8 +135,8 @@ export default async function AdminTicketPage({ params }: { params: Promise<{ id
 
           {screenshotUrl && (
             <div className="mt-4 border-t border-[#23272f] pt-3">
-              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wide text-[#5a6170]">
-                Screenshot at raise time
+              <div className="mb-1.5 text-[11px] text-[#8b93a1]">
+                Screenshot sent with the ticket
               </div>
               <a href={screenshotUrl} target="_blank" rel="noopener noreferrer">
                 {/* Signed URL expires in 30 min — plain img, no next/image loader. */}

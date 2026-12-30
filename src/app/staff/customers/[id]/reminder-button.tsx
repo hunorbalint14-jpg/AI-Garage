@@ -35,6 +35,7 @@ export function ReminderButton({ vehicleId, reminderType, disabled }: Props) {
   return (
     <div className="flex flex-col items-start gap-1">
       <Button
+        className="pointer-coarse:min-h-11"
         type="button"
         size="xs"
         variant="outline"

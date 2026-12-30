@@ -6,6 +6,8 @@ import { updateConsent, anonymizeCustomer, exportCustomerData, deleteCustomerHar
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 
+const REASON_LABEL = "Reason (kept in the audit log)";
+
 type Props = {
   customerId: string;
   customerName: string;
@@ -59,9 +61,17 @@ export function GdprPanel({
     });
   }
 
-  function handleAnonymize() {
-    const reason = prompt(`This will permanently remove PII (name, email, phone) for ${customerName}. Financial records (invoices) are kept for tax compliance.\n\nReason (required for audit log):`);
-    if (!reason?.trim()) return;
+  async function handleAnonymize() {
+    let reason = "";
+    const ok = await confirm({
+      title: `Erase the personal details of ${customerName}?`,
+      description:
+        "This removes their name, email and phone, and you can't undo it. Invoices are kept, because tax rules need them.",
+      confirmLabel: "Erase personal details",
+      destructive: true,
+      input: { label: REASON_LABEL, onChange: (value) => (reason = value) },
+    });
+    if (!ok) return;
     setError(null);
     startTransition(async () => {
       const res = await anonymizeCustomer(customerId, reason);
@@ -70,16 +80,16 @@ export function GdprPanel({
   }
 
   async function handleHardDelete() {
+    let reason = "";
     const ok = await confirm({
-      title: `Hard-delete ${customerName}?`,
+      title: `Delete ${customerName} and everything about them?`,
       description:
-        "Removes every record for this customer permanently — vehicles, bookings, reminders, the lot. Only allowed when no invoices exist. This cannot be undone.",
-      confirmLabel: "Hard delete",
+        "Their vehicles, bookings and reminders are deleted too. This only works if they have no invoices, and you can't undo it.",
+      confirmLabel: "Delete everything",
       destructive: true,
+      input: { label: REASON_LABEL, onChange: (value) => (reason = value) },
     });
     if (!ok) return;
-    const reason = prompt("Reason (required for audit log):");
-    if (!reason?.trim()) return;
     setError(null);
     startTransition(async () => {
       const res = await deleteCustomerHard(customerId, reason);
@@ -91,41 +101,39 @@ export function GdprPanel({
     return (
       <p className="flex items-center gap-2 text-sm text-ws-amber">
         <AlertTriangle className="h-4 w-4 flex-none" />
-        Customer data anonymized on {new Date(anonymizedAt).toLocaleDateString("en-GB")}. PII removed; financial
-        records retained.
+        Personal details erased on {new Date(anonymizedAt).toLocaleDateString("en-GB")}. Invoices are kept.
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="flex items-center gap-2 text-sm text-ws-text-2">
+      <label className="flex items-center gap-2 text-sm text-ws-text-2 pointer-coarse:min-h-11">
         <input
           type="checkbox"
           checked={email}
           onChange={(e) => setEmail(e.target.checked)}
           className="h-4 w-4 accent-current"
         />
-        Email marketing consent
+        Agreed to marketing by email
       </label>
-      <label className="mb-1 flex items-center gap-2 text-sm text-ws-text-2">
+      <label className="mb-1 flex items-center gap-2 text-sm text-ws-text-2 pointer-coarse:min-h-11">
         <input
           type="checkbox"
           checked={sms}
           onChange={(e) => setSms(e.target.checked)}
           className="h-4 w-4 accent-current"
         />
-        SMS marketing consent
+        Agreed to marketing by SMS
       </label>
 
-      <p className="text-xs uppercase tracking-[0.04em] text-ws-text-3">
+      <p className="text-xs text-ws-text-3">
         {consentUpdatedAt
-          ? `Consent updated ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
-          : "Consent never recorded"}
+          ? `Last changed ${new Date(consentUpdatedAt).toLocaleDateString("en-GB")}`
+          : "No date recorded for this choice"}
       </p>
       <p className="text-xs text-ws-text-3">
-        Marketing only. Transactional messages (booking confirmations, MOT reminders) always send under
-        legitimate interest.
+        This is for marketing only. Booking confirmations and MOT reminders are sent either way.
       </p>
 
       <Button size="sm" variant="outline" onClick={handleSaveConsent} loading={pending} className="mt-1 self-start">
@@ -137,7 +145,7 @@ export function GdprPanel({
           type="button"
           onClick={handleExport}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 text-ws-text-2 underline underline-offset-2 hover:text-ws-text disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 text-ws-text-2 underline underline-offset-2 hover:text-ws-text disabled:opacity-50 pointer-coarse:min-h-11"
         >
           <Download className="h-3.5 w-3.5" />
           Export data
@@ -147,10 +155,10 @@ export function GdprPanel({
             type="button"
             onClick={handleAnonymize}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 text-amber-400 underline underline-offset-2 hover:brightness-110 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-ws-amber underline underline-offset-2 hover:brightness-110 disabled:opacity-50 pointer-coarse:min-h-11"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            Erase PII
+            Erase personal details
           </button>
         )}
         {isOwner && (
@@ -158,10 +166,10 @@ export function GdprPanel({
             type="button"
             onClick={handleHardDelete}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 text-ws-red underline underline-offset-2 hover:brightness-110 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-ws-red underline underline-offset-2 hover:brightness-110 disabled:opacity-50 pointer-coarse:min-h-11"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Hard delete
+            Delete everything
           </button>
         )}
       </div>

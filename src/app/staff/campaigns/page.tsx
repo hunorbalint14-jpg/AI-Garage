@@ -96,6 +96,7 @@ export default async function CampaignsPage() {
         lastSentAt: row.sent_at,
         emailSent: 0,
         smsSent: 0,
+        whatsappSent: 0,
         failed: 0,
         delivered: 0,
         opened: 0,
@@ -112,6 +113,7 @@ export default async function CampaignsPage() {
 
     if (row.status === "sent" && row.channel === "email") entry.emailSent++;
     else if (row.status === "sent" && row.channel === "sms") entry.smsSent++;
+    else if (row.status === "sent" && row.channel === "whatsapp") entry.whatsappSent++;
     else if (row.status !== "sent") {
       entry.failed++;
       if (row.error_message) {
@@ -142,15 +144,16 @@ export default async function CampaignsPage() {
     (acc, c) => {
       acc.emailSent += c.emailSent;
       acc.smsSent += c.smsSent;
+      acc.whatsappSent += c.whatsappSent;
       acc.delivered += c.delivered;
       acc.opened += c.opened;
       acc.clicked += c.clicked;
       acc.failed += c.failed;
       return acc;
     },
-    { emailSent: 0, smsSent: 0, delivered: 0, opened: 0, clicked: 0, failed: 0 },
+    { emailSent: 0, smsSent: 0, whatsappSent: 0, delivered: 0, opened: 0, clicked: 0, failed: 0 },
   );
-  const totalSent = totals.emailSent + totals.smsSent;
+  const totalSent = totals.emailSent + totals.smsSent + totals.whatsappSent;
   const deliveryDenom = totals.emailSent;
   const openDenom = totals.delivered || totals.emailSent;
 
@@ -165,9 +168,9 @@ export default async function CampaignsPage() {
 
       <BroadcastForm reach={{ email: emailRes.count ?? 0, text: textRes.count ?? 0 }} branch={ctx.location.name} />
 
-      {rows.length >= 500 && (
+      {rows.length >= 5000 && (
         <p className="text-xs text-muted-foreground">
-          Stats are computed from the latest 500 sends — older campaigns may show partial numbers.
+          These numbers cover your latest 5,000 messages, so older campaigns may show too few.
         </p>
       )}
 
@@ -183,7 +186,7 @@ export default async function CampaignsPage() {
             <KpiCard
               label="Total sent"
               value={totalSent}
-              sub={`${totals.emailSent} email · ${totals.smsSent} SMS`}
+              sub={`${totals.emailSent} email · ${totals.smsSent} SMS · ${totals.whatsappSent} WhatsApp`}
             />
             <KpiCard
               label="Delivered"
@@ -204,11 +207,11 @@ export default async function CampaignsPage() {
 
           <h2 className="mt-2 text-lg font-semibold">Campaign history</h2>
           <p className="text-xs text-muted-foreground">
-            Click any row to expand and see the message that was sent, send time, and individual failure reasons.
+            Open a row to read the message and see who it didn&apos;t reach.
           </p>
           <CampaignHistory campaigns={campaigns} />
           <p className="text-xs text-muted-foreground">
-            Delivery, open, and click tracking are email-only and require Resend webhooks (delivered/opened/clicked) configured on your domain.
+            Delivered, opened and clicked are for emails only.
           </p>
         </section>
       )}

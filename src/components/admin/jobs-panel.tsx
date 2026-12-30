@@ -1,10 +1,10 @@
 import type { CronJob } from "@/lib/platform/cron-runs";
 
 function statusMeta(ok: boolean | null): { label: string; dot: string; text: string } {
-  if (ok === null) return { label: "no runs", dot: "bg-[#5a6170]", text: "text-[#5a6170]" };
+  if (ok === null) return { label: "Not run yet", dot: "bg-[#8b93a1]", text: "text-[#8b93a1]" };
   return ok
-    ? { label: "ok", dot: "bg-[#5fdd9d]", text: "text-[#5fdd9d]" }
-    : { label: "failed", dot: "bg-[#ff7b7b]", text: "text-[#ff7b7b]" };
+    ? { label: "OK", dot: "bg-[#5fdd9d]", text: "text-[#5fdd9d]" }
+    : { label: "Failed", dot: "bg-[#ff7b7b]", text: "text-[#ff7b7b]" };
 }
 
 function lastRun(iso: string | null): string {
@@ -26,16 +26,16 @@ export function JobsPanel({ jobs }: { jobs: CronJob[] }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Scheduled jobs</h2>
-        <span className="text-[11px] text-[#5a6170]">cron via Vercel · {notGreen} not green</span>
+        <span className="text-[11px] text-[#8b93a1]">{notGreen === 0 ? "none failing" : `${notGreen} failing`}</span>
       </div>
       <div className="overflow-x-auto rounded-xl border border-[#23272f]">
-        <table className="w-full border-collapse text-sm">
+        <table className="phone-cards w-full border-collapse text-sm">
           <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
             <tr>
               <th className="px-3 py-2 text-left font-medium">Job</th>
-              <th className="px-3 py-2 text-left font-medium">Schedule</th>
+              <th className="px-3 py-2 text-left font-medium">Runs</th>
               <th className="px-3 py-2 text-right font-medium">Last run</th>
-              <th className="px-3 py-2 text-right font-medium">Duration</th>
+              <th className="px-3 py-2 text-right font-medium">Took</th>
               <th className="px-3 py-2 text-left font-medium">Status</th>
             </tr>
           </thead>
@@ -46,12 +46,12 @@ export function JobsPanel({ jobs }: { jobs: CronJob[] }) {
                 <tr key={j.job} className="border-t border-[#23272f]">
                   <td className="px-3 py-2">
                     <div className="font-mono font-medium text-white">{j.job}</div>
-                    {j.detail && <div className="text-[11px] text-[#5a6170]">{j.detail}</div>}
+                    {j.detail && <div className="text-[11px] text-[#8b93a1]">{j.detail}</div>}
                   </td>
-                  <td className="px-3 py-2 text-[#9aa1ad]">{j.schedule}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-[#9aa1ad]">{lastRun(j.lastRunAt)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{duration(j.durationMs)}</td>
-                  <td className="px-3 py-2">
+                  <td data-label="Runs" className="px-3 py-2 text-[#9aa1ad]">{j.schedule}</td>
+                  <td data-label="Last run" className="px-3 py-2 text-right tabular-nums text-[#9aa1ad]">{lastRun(j.lastRunAt)}</td>
+                  <td data-label="Took" className="px-3 py-2 text-right tabular-nums">{duration(j.durationMs)}</td>
+                  <td className="px-3 py-2 max-sm:order-1">
                     <span className="inline-flex items-center gap-2">
                       <span className={`h-2 w-2 rounded-full ${m.dot}`} />
                       <span className={`text-xs ${m.text}`}>{m.label}</span>

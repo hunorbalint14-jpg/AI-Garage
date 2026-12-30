@@ -93,7 +93,7 @@ export async function draftWinBackPreview(vehicleId: string): Promise<WinBackPre
 
   const vehicle = await loadWinBackVehicle(vehicleId, ctx.organization.id);
   if (!vehicle || !vehicle.customer) return { error: "Vehicle or customer not found." };
-  if (vehicle.customer.anonymized_at) return { error: "Customer has been anonymised." };
+  if (vehicle.customer.anonymized_at) return { error: "This customer's details have been erased." };
 
   const firstName = vehicle.customer.full_name?.split(" ")[0] ?? "there";
   const vehicleDescription =
@@ -185,7 +185,7 @@ export async function sendWinBack(
 
   const vehicle = await loadWinBackVehicle(vehicleId, ctx.organization.id);
   if (!vehicle || !vehicle.customer) return { error: "Vehicle or customer not found." };
-  if (vehicle.customer.anonymized_at) return { error: "Customer has been anonymised." };
+  if (vehicle.customer.anonymized_at) return { error: "This customer's details have been erased." };
 
   // The composer lets staff leave the subject blank — never send an email
   // without one. Same deterministic template as draftWinBackPreview.

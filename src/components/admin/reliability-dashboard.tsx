@@ -19,16 +19,16 @@ import type { PlatformEvent } from "@/lib/platform/events";
 type Status = "all" | "operational" | "degraded" | "down";
 
 const STATUS_META: Record<TenantHealth["status"], { label: string; dot: string; text: string }> = {
-  operational: { label: "Operational", dot: "bg-[#5fdd9d]", text: "text-[#5fdd9d]" },
-  degraded: { label: "Degraded", dot: "bg-[#f5c451]", text: "text-[#f5c451]" },
+  operational: { label: "Working", dot: "bg-[#5fdd9d]", text: "text-[#5fdd9d]" },
+  degraded: { label: "Slow or failing", dot: "bg-[#f5c451]", text: "text-[#f5c451]" },
   down: { label: "Down", dot: "bg-[#ff7b7b]", text: "text-[#ff7b7b]" },
 };
 
 function Kpi({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
-      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#5a6170]">{label}</div>
-      <div className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums leading-none ${tone ?? "text-white"}`}>
+      <div className="text-[11px] font-semibold text-[#8b93a1]">{label}</div>
+      <div className={`mt-1.5 text-2xl font-semibold tabular-nums leading-none ${tone ?? "text-white"}`}>
         {value}
         {unit && <span className="ml-0.5 text-sm font-medium text-[#9aa1ad]">{unit}</span>}
       </div>
@@ -85,33 +85,32 @@ export function ReliabilityDashboard({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-[12.5px] text-[#9aa1ad]">Synthetic uptime &amp; latency across every tenant.</p>
+      <p className="text-[12.5px] text-[#9aa1ad]">Is everything up, and how fast is it? Every garage&apos;s pages are checked every few minutes.</p>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-        <Kpi label="Availability (1h)" value={kpis.uptime != null ? kpis.uptime.toFixed(2) : "—"} unit={kpis.uptime != null ? "%" : ""} tone="text-[#5fdd9d]" />
+        <Kpi label="Uptime, last hour" value={kpis.uptime != null ? kpis.uptime.toFixed(2) : "—"} unit={kpis.uptime != null ? "%" : ""} tone={kpis.uptime != null ? "text-[#5fdd9d]" : "text-white"} />
         <Kpi
-          label="Error rate (5m)"
+          label="Errors, last 5 minutes"
           value={kpis.errorRate != null ? kpis.errorRate.toFixed(2) : "—"}
           unit={kpis.errorRate != null ? "%" : ""}
           tone={kpis.errorRate == null ? "text-white" : kpis.errorRate > 2 ? "text-[#ff7b7b]" : kpis.errorRate > 1 ? "text-[#f5c451]" : "text-[#5fdd9d]"}
         />
-        <Kpi label="p95 latency" value={kpis.p95 != null ? String(kpis.p95) : "—"} unit={kpis.p95 != null ? "ms" : ""} />
+        <Kpi label="Slowest 5% of requests" value={kpis.p95 != null ? String(kpis.p95) : "—"} unit={kpis.p95 != null ? "ms" : ""} />
         <Kpi label="Active incidents" value={String(kpis.activeIncidents)} tone={kpis.activeIncidents > 0 ? "text-[#ff7b7b]" : "text-white"} />
-        <Kpi label="Operational" value={`${kpis.operational}/${kpis.total}`} tone="text-[#5fdd9d]" />
-        <Kpi label="Degraded" value={String(kpis.degraded)} tone={kpis.degraded > 0 ? "text-[#f5c451]" : "text-white"} />
+        <Kpi label="Garages working" value={`${kpis.operational} of ${kpis.total}`} tone="text-[#5fdd9d]" />
+        <Kpi label="Slow or failing" value={String(kpis.degraded)} tone={kpis.degraded > 0 ? "text-[#f5c451]" : "text-white"} />
         <Kpi label="Down" value={String(kpis.down)} tone={kpis.down > 0 ? "text-[#ff7b7b]" : "text-white"} />
       </div>
-      <p className="-mt-3 text-xs text-[#5a6170]">Request volume lands with the Vercel adapter in a later update.</p>
 
       {/* Trends */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <h2 className="mb-2 text-sm font-semibold">Availability · 24h</h2>
+          <h2 className="mb-2 text-sm font-semibold">Uptime, last 24 hours</h2>
           <TrendChart data={trend.availability} tone="ok" suffix="%" />
         </div>
         <div>
-          <h2 className="mb-2 text-sm font-semibold">p95 latency · 24h</h2>
+          <h2 className="mb-2 text-sm font-semibold">Slowest 5% of requests, last 24 hours</h2>
           <TrendChart data={trend.p95} tone="info" suffix="ms" />
         </div>
       </div>
@@ -136,16 +135,16 @@ export function ReliabilityDashboard({
 
       {/* Tenant roster */}
       <div>
-        <h2 className="mb-2 text-sm font-semibold">Tenants</h2>
+        <h2 className="mb-2 text-sm font-semibold">Garages</h2>
         <ReliabilityFilters status={filter.status} q={filter.q} counts={kpis} />
         <div className="overflow-x-auto rounded-xl border border-[#23272f]">
-          <table className="w-full border-collapse text-sm">
+          <table className="phone-cards w-full border-collapse text-sm">
             <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Tenant</th>
+                <th className="px-3 py-2 text-left font-medium">Garage</th>
                 <th className="px-3 py-2 text-left font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">p95</th>
-                <th className="px-3 py-2 text-right font-medium">Uptime 24h</th>
+                <th className="px-3 py-2 text-right font-medium">Slowest 5%</th>
+                <th className="px-3 py-2 text-right font-medium">Uptime, 24 hours</th>
                 <th className="px-3 py-2 text-right font-medium">Last checked</th>
               </tr>
             </thead>
@@ -157,10 +156,10 @@ export function ReliabilityDashboard({
                     <td className="px-3 py-2 align-top">
                       {t.branches.length > 0 ? (
                         <details className="group">
-                          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-white">
-                            <span className="text-[10px] text-[#5a6170] transition-transform group-open:rotate-90">▸</span>
+                          <summary className="flex pointer-coarse:py-2 cursor-pointer list-none items-center gap-1.5 font-medium text-white">
+                            <span className="text-[11px] text-[#8b93a1] transition-transform group-open:rotate-90">▸</span>
                             {t.orgName}
-                            <span className="text-[10px] font-normal text-[#5a6170]">
+                            <span className="text-[11px] font-normal text-[#8b93a1]">
                               {t.locationCount} branch{t.locationCount === 1 ? "" : "es"}
                             </span>
                           </summary>
@@ -168,7 +167,7 @@ export function ReliabilityDashboard({
                             {t.branches.map((b) => (
                               <li key={b.id} className="flex items-center gap-2 text-xs text-[#9aa1ad]">
                                 <span>{b.name}</span>
-                                <span className="font-mono text-[10px] text-[#5a6170]">{b.slug}</span>
+                                <span className="font-mono text-[11px] text-[#8b93a1]">{b.slug}</span>
                               </li>
                             ))}
                           </ul>
@@ -180,20 +179,20 @@ export function ReliabilityDashboard({
                         href={`https://${t.host}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-mono text-[10px] text-[#5a6170] hover:text-[#7aa2ff]"
+                        className="text-[11px] text-[#8b93a1] hover:text-[#7aa2ff]"
                       >
                         {t.host}
                       </a>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2 max-sm:order-1">
                       <span className="inline-flex items-center gap-2">
                         <span className={`h-2 w-2 rounded-full ${m.dot}`} />
                         <span className={`text-xs ${m.text}`}>{m.label}</span>
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">{t.p95Ms != null ? `${t.p95Ms}ms` : "—"}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">{t.uptime24h != null ? `${t.uptime24h}%` : "—"}</td>
-                    <td className="px-3 py-2 text-right text-xs text-[#9aa1ad]">
+                    <td data-label="Slowest 5%" className="px-3 py-2 text-right tabular-nums">{t.p95Ms != null ? `${t.p95Ms}ms` : "—"}</td>
+                    <td data-label="Uptime" className="px-3 py-2 text-right tabular-nums">{t.uptime24h != null ? `${t.uptime24h}%` : "—"}</td>
+                    <td data-label="Last checked" className="px-3 py-2 text-right text-xs text-[#9aa1ad]">
                       {t.lastCheckedAt
                         ? new Date(t.lastCheckedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
                         : "never"}
@@ -203,8 +202,8 @@ export function ReliabilityDashboard({
               })}
               {tenants.rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-sm text-[#5a6170]">
-                    No tenants match. Synthetic checks populate this once the uptime cron has run.
+                  <td colSpan={5} className="px-3 py-8 text-center text-sm text-[#8b93a1]">
+                    No garages match.
                   </td>
                 </tr>
               )}
@@ -219,18 +218,18 @@ export function ReliabilityDashboard({
           </span>
           <div className="flex items-center gap-2">
             {hasPrev ? (
-              <Link href={pageHref(filter.page - 1)} className="rounded border border-[#2a2f37] px-2.5 py-1 hover:bg-white/[0.04] hover:text-white">
+              <Link href={pageHref(filter.page - 1)} className="rounded border border-[#2a2f37] px-2.5 py-1 pointer-coarse:py-2.5 hover:bg-white/[0.04] hover:text-white">
                 ← Prev
               </Link>
             ) : (
-              <span className="rounded border border-[#23272f] px-2.5 py-1 opacity-40">← Prev</span>
+              <span className="rounded border border-[#23272f] px-2.5 py-1 pointer-coarse:py-2.5 opacity-40">← Prev</span>
             )}
             {hasNext ? (
-              <Link href={pageHref(filter.page + 1)} className="rounded border border-[#2a2f37] px-2.5 py-1 hover:bg-white/[0.04] hover:text-white">
+              <Link href={pageHref(filter.page + 1)} className="rounded border border-[#2a2f37] px-2.5 py-1 pointer-coarse:py-2.5 hover:bg-white/[0.04] hover:text-white">
                 Next →
               </Link>
             ) : (
-              <span className="rounded border border-[#23272f] px-2.5 py-1 opacity-40">Next →</span>
+              <span className="rounded border border-[#23272f] px-2.5 py-1 pointer-coarse:py-2.5 opacity-40">Next →</span>
             )}
           </div>
         </div>

@@ -47,7 +47,7 @@ export function NotificationsList({ notifications }: { notifications: StaffNotif
             type="button"
             onClick={handleMarkAllRead}
             disabled={pending}
-            className="text-xs underline disabled:opacity-50"
+            className="text-xs underline disabled:opacity-50 pointer-coarse:min-h-11"
           >
             Mark all as read
           </button>
@@ -72,7 +72,7 @@ export function NotificationsList({ notifications }: { notifications: StaffNotif
                 type="button"
                 onClick={() => handleRead(n.id)}
                 disabled={pending}
-                className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label="Mark read"
               >
                 <Check className="h-4 w-4" />

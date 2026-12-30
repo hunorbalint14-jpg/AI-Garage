@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchOrgOverview, formatGbp } from "@/lib/platform-stats";
+import { aiFeatureLabel, fetchOrgOverview, formatGbp } from "@/lib/platform-stats";
 
-export const metadata = { title: "AI use" };
+export const metadata = { title: "AI usage" };
 
 export const dynamic = "force-dynamic";
 
@@ -50,17 +50,17 @@ export default async function AdminAiPage() {
     <div className="flex flex-col gap-6">
       <p className="text-[12.5px] text-[#9aa1ad]">
         Last 30 days · {formatGbp(totalPence, { minor: true })} estimated · {totalCalls.toLocaleString("en-GB")} calls.
-        Cost is an estimate from token counts — see <span className="font-mono">ai-usage.ts</span>.
+        The cost is an estimate from the amount of text sent and received.
       </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <h2 className="mb-2 text-sm font-semibold">By organisation</h2>
+          <h2 className="mb-2 text-sm font-semibold">By garage</h2>
           <div className="overflow-x-auto rounded-xl border border-[#23272f]">
             <table className="w-full border-collapse text-sm">
               <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Organisation</th>
+                  <th className="px-3 py-2 text-left font-medium">Garage</th>
                   <th className="px-3 py-2 text-right font-medium">Calls</th>
                   <th className="px-3 py-2 text-right font-medium">Tokens</th>
                   <th className="px-3 py-2 text-right font-medium">Est. cost</th>
@@ -81,7 +81,7 @@ export default async function AdminAiPage() {
                 ))}
                 {leaderboard.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#5a6170]">
+                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#8b93a1]">
                       No AI usage in the last 30 days.
                     </td>
                   </tr>
@@ -106,7 +106,7 @@ export default async function AdminAiPage() {
               <tbody>
                 {features.map(([feature, v]) => (
                   <tr key={feature} className="border-t border-[#23272f]">
-                    <td className="px-3 py-2 font-mono text-xs text-[#c7ccd4]">{feature}</td>
+                    <td className="px-3 py-2 text-[#c7ccd4]">{aiFeatureLabel(feature)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{v.calls.toLocaleString("en-GB")}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{v.tokens.toLocaleString("en-GB")}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatGbp(v.pence, { minor: true })}</td>
@@ -114,7 +114,7 @@ export default async function AdminAiPage() {
                 ))}
                 {features.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#5a6170]">
+                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#8b93a1]">
                       No AI usage in the last 30 days.
                     </td>
                   </tr>
