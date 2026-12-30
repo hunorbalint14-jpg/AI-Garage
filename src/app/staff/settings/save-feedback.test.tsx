@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("./actions", () => ({ updateOrganization: vi.fn() }));
 vi.mock("./logo-actions", () => ({ uploadOrgLogo: vi.fn(), removeOrgLogo: vi.fn() }));
@@ -26,8 +26,11 @@ describe("what Settings says after a save", () => {
     expect(await screen.findByText("Not a web address.")).toBeTruthy();
     expect(name.value).toBe("Smith & Son");
 
+    // The error shows a moment before the button can be pressed again.
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" });
+    await waitFor(() => expect(save.disabled).toBe(false));
     vi.mocked(updateOrganization).mockResolvedValueOnce({ success: true });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(save);
     expect(await screen.findByText("Saved.")).toBeTruthy();
     fireEvent.change(name, { target: { value: "Smith" } });
     expect(screen.queryByText("Saved.")).toBeNull();
