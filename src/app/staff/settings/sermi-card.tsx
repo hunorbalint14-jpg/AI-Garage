@@ -95,7 +95,7 @@ export function SermiCard({ sermi, canManage }: { sermi: SermiView; canManage: b
           </div>
         )}
       </form>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

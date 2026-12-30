@@ -674,7 +674,7 @@ export function FleetSection({
                   </Button>
                 </div>
                 {lookupHint && <span className="mt-1 block text-xs text-ws-green">{lookupHint}</span>}
-                {lookupError && <span className="mt-1 block text-xs text-ws-red">{lookupError}</span>}
+                {lookupError && <span role="alert" className="mt-1 block text-xs text-ws-red">{lookupError}</span>}
               </label>
               <label className="text-xs text-ws-text-2">
                 Make

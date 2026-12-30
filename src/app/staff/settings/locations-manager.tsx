@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Loc = { id: string; slug: string; name: string; address: string | null; live_at: string | null };
+type Loc = { id: string; slug: string; name: string; address: string | null; reply_email: string | null; live_at: string | null };
 
-// Settings → Locations: edit a branch's name + postal address and choose the
+// Settings → Locations: edit a branch's name, postal address and reply email, and choose the
 // org's primary branch. The address prints on every client-facing comm, so a
 // customer knows which site to attend. Slug/subdomain edits are intentionally
 // absent (platform-admin-only).
@@ -30,6 +30,7 @@ export function LocationsManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftAddress, setDraftAddress] = useState("");
+  const [draftReplyEmail, setDraftReplyEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function startEdit(l: Loc) {
@@ -37,6 +38,7 @@ export function LocationsManager({
     setEditingId(l.id);
     setDraftName(l.name);
     setDraftAddress(l.address ?? "");
+    setDraftReplyEmail(l.reply_email ?? "");
   }
 
   function saveRename(id: string) {
@@ -50,6 +52,7 @@ export function LocationsManager({
     fd.set("locationId", id);
     fd.set("name", name);
     fd.set("address", draftAddress.trim());
+    fd.set("replyEmail", draftReplyEmail.trim());
     startTransition(async () => {
       const res = await renameLocation(fd);
       if ("error" in res) setError(res.error);
@@ -77,7 +80,7 @@ export function LocationsManager({
 
   return (
     <div className="flex flex-col gap-1.5">
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       {locations.map((l) => {
         const isPrimary = l.id === primaryLocationId;
         const editing = editingId === l.id;
@@ -151,11 +154,35 @@ export function LocationsManager({
                   placeholder={"12 High Street\nCamden\nNW1 0AB"}
                   className="w-full resize-none rounded-md border border-black/20 bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 dark:border-white/25"
                 />
+                <Label htmlFor={`reply-${l.id}`} className="mt-1.5 text-xs text-muted-foreground">
+                  Email for customers&apos; replies
+                </Label>
+                <Input
+                  id={`reply-${l.id}`}
+                  type="email"
+                  value={draftReplyEmail}
+                  onChange={(e) => setDraftReplyEmail(e.target.value)}
+                  disabled={pending}
+                  placeholder="bookings@yourgarage.co.uk"
+                  aria-describedby={`reply-hint-${l.id}`}
+                  className="max-w-sm"
+                />
+                <p id={`reply-hint-${l.id}`} className="text-xs text-muted-foreground">
+                  When a customer replies to an email from this branch, it goes here. If you leave it empty, emails ask
+                  them to call you instead.
+                </p>
               </div>
             ) : (
-              <p className="whitespace-pre-line text-xs text-muted-foreground">
-                {l.address?.trim() ? l.address : "No address set — add one so it shows on customer confirmations."}
-              </p>
+              <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <p className="whitespace-pre-line">
+                  {l.address?.trim() ? l.address : "No address set — add one so it shows on customer confirmations."}
+                </p>
+                <p className="break-words">
+                  {l.reply_email
+                    ? `Customers' replies go to ${l.reply_email}`
+                    : "No reply email set. Customers' replies to your emails reach nobody."}
+                </p>
+              </div>
             )}
           </div>
         );

@@ -171,7 +171,7 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
             {success}
           </span>
         )}
-        {error && <span className="text-sm text-ws-red">{error}</span>}
+        {error && <span role="alert" className="text-sm text-ws-red">{error}</span>}
       </div>
     </section>
   );

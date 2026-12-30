@@ -499,8 +499,12 @@
   74%, 100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse,
-  .animate-ping,
+  /* Not "none": an entrance effect still has to reach its end state. */
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
   .aig-spin-inline path,
   .aig-mark * { animation: none !important; }
   .aig-spin-inline path,

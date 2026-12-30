@@ -198,7 +198,7 @@ function ReceptionistRow({ loc }: { loc: ReceptionistLoc }) {
         </div>
       )}
 
-      {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role="alert" className={`mt-2 text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</p>}
     </div>
   );
 }

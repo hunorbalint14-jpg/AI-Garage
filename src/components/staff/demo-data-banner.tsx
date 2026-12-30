@@ -37,7 +37,7 @@ export function DemoDataBanner({ canWipe }: { canWipe: boolean }) {
         Sample data is loaded — rows wearing the <span className="rounded border border-amber-500/40 px-1 text-xs uppercase tracking-wider">demo</span> badge
         are here to explore with, not real work.
       </span>
-      {error && <span className="text-red-300">{error}</span>}
+      {error && <span role="alert" className="text-red-300">{error}</span>}
       {canWipe && (
         <button
           type="button"

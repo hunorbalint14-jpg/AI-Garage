@@ -280,6 +280,7 @@ export async function approveAndSendTyreRecommendation(
     const result = await sendEmail({
       to: customer.email!,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject,
       text: `${emailText}\n\n${garageLocationBlock(identity)}`,
       cta: { url: bookUrl, label: "Book it in" },

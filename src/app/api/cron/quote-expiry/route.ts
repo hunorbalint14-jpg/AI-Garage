@@ -211,6 +211,7 @@ async function processQuoteReminders(
       title: q.title,
       total: Number(q.total ?? 0),
       organizationId: q.organization_id,
+      locationId: q.location.id,
       garageName: org.name,
       locationName: q.location.name,
       address: q.location.address,

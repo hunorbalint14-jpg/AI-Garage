@@ -83,7 +83,7 @@ export function SupportPanel(props: PanelProps) {
       type: "question",
       subject: lastQ.slice(0, 120),
       body: lastQ
-        ? `Asked Assist: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
+        ? `I asked the assistant: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
         : "",
       screenshotOn: true,
     });
@@ -121,19 +121,20 @@ export function SupportPanel(props: PanelProps) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-ws-text">
               Support
-              <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px text-xs tracking-[0.04em] text-ws-amber">
-                BETA
+              <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px text-xs text-ws-amber">
+                Beta
               </span>
             </div>
-            <div className="mt-0.5 text-xs tracking-[0.04em] text-ws-text-3">
-              ANSWERS FIRST · HUMANS ON STANDBY
+            <div className="mt-0.5 text-xs text-ws-text-3">
+              Quick answers, and people when you need them
             </div>
           </div>
           <button
             onClick={() => props.setView("tickets")}
-            className="relative rounded-md border border-ws-border px-2 py-[5px] text-xs tracking-[0.04em] text-ws-text-2 hover:bg-ws-hover hover:text-ws-text"
+            aria-label={`Your tickets, ${props.openTicketCount} open${props.unread > 0 ? `, ${props.unread} new ${props.unread === 1 ? "reply" : "replies"}` : ""}`}
+            className="relative min-h-11 rounded-md border border-ws-border px-2.5 text-xs text-ws-text-2 sm:min-h-8 hover:bg-ws-hover hover:text-ws-text"
           >
-            TICKETS · {props.openTicketCount}
+            Tickets · {props.openTicketCount}
             {props.unread > 0 && (
               <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full border-2 border-ws-card bg-red-600" />
             )}
@@ -141,16 +142,15 @@ export function SupportPanel(props: PanelProps) {
           <button
             onClick={props.onClose}
             aria-label="Close"
-            className="grid h-[26px] w-[26px] place-items-center rounded-md text-ws-text-3 hover:bg-ws-hover hover:text-ws-text"
+            className="grid h-11 w-11 place-items-center rounded-md text-ws-text-3 sm:h-8 sm:w-8 hover:bg-ws-hover hover:text-ws-text"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {props.view === "chat" && (
           <AssistChat
             pathname={props.pathname}
-            role={props.role}
             brandColor={props.brandColor}
             onBrand={props.onBrand}
             messages={props.messages}
@@ -165,7 +165,6 @@ export function SupportPanel(props: PanelProps) {
         {props.view === "escalate" && (
           <EscalateForm
             pathname={props.pathname}
-            role={props.role}
             branchName={props.branchName}
             buildSha={props.buildSha}
             brandColor={props.brandColor}
@@ -176,7 +175,7 @@ export function SupportPanel(props: PanelProps) {
             onSent={(ref) => {
               setSentRef(ref);
               props.setView("sent");
-              router.refresh(); // the TICKETS count comes from the server layout
+              router.refresh(); // the ticket count comes from the server layout
             }}
           />
         )}

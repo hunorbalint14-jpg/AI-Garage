@@ -113,7 +113,7 @@ export function VehicleForm({ customerId }: { customerId: string }) {
               </Button>
             </div>
             {lookupHint && <p className="text-xs text-ws-green">{lookupHint}</p>}
-            {lookupError && <p className="text-xs text-ws-red">{lookupError}</p>}
+            {lookupError && <p role="alert" className="text-xs text-ws-red">{lookupError}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -160,7 +160,7 @@ export function VehicleForm({ customerId }: { customerId: string }) {
           </div>
 
 
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
           <Button type="submit" loading={pending}>
             Save vehicle

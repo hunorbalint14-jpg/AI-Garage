@@ -38,7 +38,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "assistant",
-      body: `Hi ${props.firstName} — ask me anything about AI Garage. I answer from the manual, and hand you to the team when it needs a human.`,
+      body: `Hi ${props.firstName}. Ask me anything about AI Garage. I answer from the manual, and pass you to our team when you need a person.`,
     },
   ]);
   const [thread, setThread] = useState<{ ticket: SupportTicket; messages: SupportTicketMessage[] } | null>(null);
@@ -153,18 +153,18 @@ export function SupportLauncher(props: SupportLauncherProps) {
               <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-ws-text-2">
                 {props.latestUnread.snippet}
               </div>
-              <div className="mt-1.5 flex gap-3">
+              <div className="mt-1 flex gap-2">
                 <button
                   onClick={() => {
                     setPeek(false);
                     void openThread(props.latestUnread!.ticketId);
                   }}
                   style={{ color: props.brandColor }}
-                  className="text-xs font-semibold"
+                  className="py-1.5 text-xs font-semibold"
                 >
                   View reply →
                 </button>
-                <button onClick={() => setPeek(false)} className="text-xs text-ws-text-3">
+                <button onClick={() => setPeek(false)} className="px-2 py-1.5 text-xs text-ws-text-3">
                   Dismiss
                 </button>
               </div>

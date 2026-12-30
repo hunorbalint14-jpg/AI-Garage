@@ -134,6 +134,7 @@ describe("sendCustomerConfirmationEmail", () => {
       to: "jo@example.com",
       fullName: "Jo Bloggs",
       organizationId: "o_smith",
+      locationId: "loc-1",
       garage: { orgName: "Smith Motors", locationName: "Camden", address: "12 High St\nNW1 0AB" },
       primaryColor: "#123456",
       logoUrl: null,

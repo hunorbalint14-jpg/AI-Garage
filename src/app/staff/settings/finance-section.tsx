@@ -133,7 +133,7 @@ export function FinanceSection({
         encrypted before storage and can&apos;t be viewed again, only replaced.
       </p>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       {canManage && (
         <div>

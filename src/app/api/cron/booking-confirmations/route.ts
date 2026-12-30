@@ -203,6 +203,7 @@ ${visit ? "Thank you!" : "See you soon!"}`,
         ? await sendEmail({
             to: customer.email!,
             organizationId: location.organization?.id,
+            locationId,
             subject,
             text: emailText,
             cta: { url: confirmUrl, label: "Confirm booking" },

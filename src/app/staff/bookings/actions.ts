@@ -101,6 +101,7 @@ async function sendBookingConfirmation(args: {
   garageLogoUrl: string | null;
   garageColor: string | null;
   organizationId: string;
+  locationId: string;
   manageUrl: string;
   type: string;
   scheduledAt: string;
@@ -111,7 +112,7 @@ async function sendBookingConfirmation(args: {
   toPay?: { pence: number; url: string } | null;
 }): Promise<{ email: boolean; sms: boolean }> {
   const { visit = null, toPay = null } = args;
-  const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, garageColor, organizationId, manageUrl, type, scheduledAt, registration } = args;
+  const { customerName, customerEmail, customerPhone, garageName, locationName, address, garagePhone, garageLogoUrl, garageColor, organizationId, locationId, manageUrl, type, scheduledAt, registration } = args;
   const firstName = customerName.split(" ")[0] || "there";
   const dateStr = formatBookingDateTime(scheduledAt);
   const typeLabel = bookingTypeLabel(type);
@@ -169,6 +170,7 @@ ${garageName}`;
     const emailResult = await sendEmail({
       to: customerEmail,
       organizationId,
+      locationId,
       subject: `Booking confirmed — ${typeLabel} ${at} ${where}`,
       text: emailText,
       html: emailHtml,
@@ -375,6 +377,7 @@ export async function createBooking(formData: FormData): Promise<CreateBookingRe
       garageLogoUrl: orgRes.data?.logo_url ?? null,
       garageColor: orgRes.data?.primary_color ?? null,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       manageUrl: tenantPortalUrl(ctx.organization.slug),
       type,
       scheduledAt: isoScheduled,
@@ -446,6 +449,7 @@ export async function setVisitFee(bookingId: string, rawFee: string): Promise<Up
     garageLogoUrl: org?.logo_url ?? null,
     garageColor: org?.primary_color ?? null,
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     manageUrl: tenantPortalUrl(ctx.organization.slug),
     type: booking.type,
     scheduledAt: booking.scheduled_at,
@@ -932,7 +936,7 @@ export async function markVisitWasted(bookingId: string): Promise<UpdateBookingS
     where,
   ];
   if (booking.customer?.email) {
-    await sendEmail({ to: booking.customer.email, organizationId: ctx.organization.id, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
+    await sendEmail({ to: booking.customer.email, organizationId: ctx.organization.id, locationId: ctx.location.id, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
   } else if (booking.customer?.phone) {
     await sendSms({ to: booking.customer.phone, body: body.join(" ") });
   }
