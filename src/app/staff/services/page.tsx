@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
+import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PageHeader } from "@/components/staff/page-header";
@@ -11,7 +12,7 @@ const CATEGORY_ORDER = ["mot", "servicing", "brakes", "tyres", "exhausts", "clut
 
 export default async function ServicesPage() {
   const ctx = await requireStaffContext();
-  if (!ctx.orgRole) redirect("/staff");
+  if (!hasPermission(ctx, "services")) redirect("/staff");
 
   const admin = createAdminClient();
 

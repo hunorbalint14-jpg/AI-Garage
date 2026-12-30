@@ -9,12 +9,13 @@ import { channelWords } from "@/lib/quote-service-shared";
 import { trySave } from "@/lib/try-save";
 import { CustomerLink } from "../../customer-link";
 import { LineFields, QuoteTotals, inputClass, type LineDraft } from "../../line-fields";
-import { reviseQuote, type StandaloneQuoteItemInput, type QuoteNotifyChannel } from "../../actions";
+import { reviseQuote, updateQuoteDraft, type StandaloneQuoteItemInput, type QuoteNotifyChannel } from "../../actions";
 
 type DraftItem = LineDraft & {
   product_id: string;
   /** Cleared when the hours are changed by hand. */
   labour_source?: "garage" | "ai" | null;
+  inspection_item_id?: string | null;
 };
 
 const newDraftItem = (): DraftItem => ({
@@ -27,6 +28,7 @@ const newDraftItem = (): DraftItem => ({
 
 export function ReviseForm({
   quoteId,
+  isDraft,
   initialTitle,
   initialDescription,
   initialCustomerMessage,
@@ -37,10 +39,12 @@ export function ReviseForm({
   vatRate,
 }: {
   quoteId: string;
+  /** Not sent yet: saves the changes and tells nobody. */
+  isDraft: boolean;
   initialTitle: string;
   initialDescription: string;
   initialCustomerMessage: string;
-  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null; no_vat: boolean; labour_source: "garage" | "ai" | null }[];
+  initialItems: { description: string; type: "part" | "labour" | "other"; quantity: number; unit_price: number; product_id: string | null; no_vat: boolean; labour_source: "garage" | "ai" | null; inspection_item_id: string | null }[];
   customerName: string | null;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -66,6 +70,7 @@ export function ReviseForm({
           product_id: it.product_id ?? "",
           no_vat: it.no_vat,
           labour_source: it.labour_source,
+          inspection_item_id: it.inspection_item_id,
         }))
       : [newDraftItem()],
   );
@@ -88,6 +93,24 @@ export function ReviseForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    const payload: StandaloneQuoteItemInput[] = items.map((it) => ({
+      description: it.description,
+      type: it.type,
+      quantity: parseFloat(it.quantity) || 0,
+      unit_price: parseFloat(it.unit_price) || 0,
+      product_id: it.product_id || null,
+      no_vat: it.no_vat,
+      labour_source: it.labour_source,
+      inspection_item_id: it.inspection_item_id,
+    }));
+    if (isDraft) {
+      startTransition(async () => {
+        const result = await trySave(() => updateQuoteDraft({ quoteId, title, description, customerMessage, items: payload }));
+        if ("error" in result) setError(result.error);
+        else router.push(`/staff/quotes/${quoteId}`);
+      });
+      return;
+    }
     if (!revisionNote.trim()) {
       setError("Say what changed. The customer sees this note.");
       return;
@@ -97,15 +120,6 @@ export function ReviseForm({
       setError("Choose how to tell the customer.");
       return;
     }
-    const payload: StandaloneQuoteItemInput[] = items.map((it) => ({
-      description: it.description,
-      type: it.type,
-      quantity: parseFloat(it.quantity) || 0,
-      unit_price: parseFloat(it.unit_price) || 0,
-      product_id: it.product_id || null,
-      no_vat: it.no_vat,
-      labour_source: it.labour_source,
-    }));
     startTransition(async () => {
       const result = await trySave(() => reviseQuote({
         quoteId,
@@ -204,63 +218,67 @@ export function ReviseForm({
         <QuoteTotals items={items} vatRate={vatRate} />
       </section>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="revisionNote">
-          What changed? <span className="text-ws-red">*</span>
-        </Label>
-        <textarea
-          id="revisionNote"
-          rows={2}
-          required
-          placeholder="e.g. Added rear brake pads; removed wiper replacement as discussed"
-          value={revisionNote}
-          onChange={(e) => setRevisionNote(e.target.value)}
-          disabled={pending}
-          className={inputClass + " resize-none"}
-        />
-        <p className="text-xs text-muted-foreground">
-          Shown to {customerName ?? "the customer"} on the updated quote and in the notification.
-        </p>
-      </div>
+      {!isDraft && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="revisionNote">
+              What changed? <span className="text-ws-red">*</span>
+            </Label>
+            <textarea
+              id="revisionNote"
+              rows={2}
+              required
+              placeholder="e.g. Added rear brake pads; removed wiper replacement as discussed"
+              value={revisionNote}
+              onChange={(e) => setRevisionNote(e.target.value)}
+              disabled={pending}
+              className={inputClass + " resize-none"}
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown to {customerName ?? "the customer"} on the updated quote and in the notification.
+            </p>
+          </div>
 
-      <div className="flex flex-col gap-1.5">
-        <p id="notify-by" className="text-sm font-medium">Tell the customer by</p>
-        <div role="group" aria-labelledby="notify-by" className="flex flex-wrap gap-4 text-sm">
-          <label className={`flex items-center gap-2 ${hasEmail ? "" : "opacity-50"}`}>
-            <input
-              type="checkbox"
-              checked={channels.email}
-              disabled={pending || !hasEmail}
-              onChange={(e) => setChannels((c) => ({ ...c, email: e.target.checked }))}
-            />
-            Email{!hasEmail && " (no address)"}
-          </label>
-          <label className={`flex items-center gap-2 ${hasPhone ? "" : "opacity-50"}`}>
-            <input
-              type="checkbox"
-              checked={channels.sms}
-              disabled={pending || !hasPhone}
-              onChange={(e) => setChannels((c) => ({ ...c, sms: e.target.checked }))}
-            />
-            Text{!hasPhone && " (no phone)"}
-          </label>
-          <label className={`flex items-center gap-2 ${hasPhone ? "" : "opacity-50"}`}>
-            <input
-              type="checkbox"
-              checked={channels.whatsapp}
-              disabled={pending || !hasPhone}
-              onChange={(e) => setChannels((c) => ({ ...c, whatsapp: e.target.checked }))}
-            />
-            WhatsApp{!hasPhone && " (no phone)"}
-          </label>
-        </div>
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <p id="notify-by" className="text-sm font-medium">Tell the customer by</p>
+            <div role="group" aria-labelledby="notify-by" className="flex flex-wrap gap-4 text-sm">
+              <label className={`flex items-center gap-2 ${hasEmail ? "" : "opacity-50"}`}>
+                <input
+                  type="checkbox"
+                  checked={channels.email}
+                  disabled={pending || !hasEmail}
+                  onChange={(e) => setChannels((c) => ({ ...c, email: e.target.checked }))}
+                />
+                Email{!hasEmail && " (no address)"}
+              </label>
+              <label className={`flex items-center gap-2 ${hasPhone ? "" : "opacity-50"}`}>
+                <input
+                  type="checkbox"
+                  checked={channels.sms}
+                  disabled={pending || !hasPhone}
+                  onChange={(e) => setChannels((c) => ({ ...c, sms: e.target.checked }))}
+                />
+                Text{!hasPhone && " (no phone)"}
+              </label>
+              <label className={`flex items-center gap-2 ${hasPhone ? "" : "opacity-50"}`}>
+                <input
+                  type="checkbox"
+                  checked={channels.whatsapp}
+                  disabled={pending || !hasPhone}
+                  onChange={(e) => setChannels((c) => ({ ...c, whatsapp: e.target.checked }))}
+                />
+                WhatsApp{!hasPhone && " (no phone)"}
+              </label>
+            </div>
+          </div>
+        </>
+      )}
 
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       <div className="flex gap-2">
         <Button type="submit" loading={pending}>
-          <Send className="mr-2 h-4 w-4" /> Send new version
+          {isDraft ? "Save draft" : <><Send className="mr-2 h-4 w-4" /> Send new version</>}
         </Button>
         <Button
           type="button"

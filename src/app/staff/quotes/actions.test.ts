@@ -38,7 +38,7 @@ const {
   createStandaloneQuote,
   sendStandaloneQuoteDraft,
   sendFreshStandaloneQuote,
-  updateStandaloneQuoteDraft,
+  updateQuoteDraft,
   cancelStandaloneQuote,
   reviseQuote,
   sendManualReminder,
@@ -65,9 +65,9 @@ describe("draft-perm actions", () => {
     expect(res).toEqual({ error: "Permission denied." });
   });
 
-  it("updateStandaloneQuoteDraft denies without quotes_draft", async () => {
+  it("updateQuoteDraft denies without quotes_draft", async () => {
     vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ quotes_draft: false }));
-    expect(await updateStandaloneQuoteDraft({ quoteId: "q" })).toEqual({ error: "Permission denied." });
+    expect(await updateQuoteDraft({ quoteId: "q" })).toEqual({ error: "Permission denied." });
   });
 });
 
@@ -154,9 +154,45 @@ describe("line products must be the branch's own", () => {
     expect(db.writes).toEqual([]);
   });
 
-  it("updateStandaloneQuoteDraft refuses another branch's product", async () => {
+  it("updateQuoteDraft refuses another branch's product", async () => {
     const db = fake([{ id: "q_1", location_id: "l_test", status: "draft" }]);
-    expect(await updateStandaloneQuoteDraft({ quoteId: "q_1", items: [foreignLine] })).toEqual(refused);
+    expect(await updateQuoteDraft({ quoteId: "q_1", items: [foreignLine] })).toEqual(refused);
+    expect(db.writes).toEqual([]);
+  });
+});
+
+describe("updateQuoteDraft", () => {
+  const line = { description: "Pads", type: "part" as const, quantity: 2, unit_price: 10 };
+  const fake = (quote: Record<string, unknown> = {}) => {
+    const db = createTableFake({
+      quotes: [{ id: "q_1", quote_type: "job", job_id: "j_1", location_id: "l_test", status: "draft", total: 1, ...quote }],
+      quote_items: [
+        { id: "qi_1", quote_id: "q_1", description: "Old 1", inspection_item_id: "f_1" },
+        { id: "qi_2", quote_id: "q_1", description: "Old 2", inspection_item_id: "f_2" },
+      ],
+      inspection_items: [
+        { id: "f_1", inspection_id: "i_1", outcome: "quoted" },
+        { id: "f_2", inspection_id: "i_1", outcome: "quoted" },
+      ],
+      inspections: [{ id: "i_1", job_id: "j_1", location_id: "l_test" }],
+      organizations: [{ id: "o_test", vat_registered: true }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    vi.mocked(requireStaffContext).mockResolvedValue(mockStaffContextMember({ quotes_draft: true }));
+    return db;
+  };
+
+  it("replaces the lines and total, keeps a finding's link and frees the one taken off", async () => {
+    const db = fake();
+    expect(await updateQuoteDraft({ quoteId: "q_1", items: [{ ...line, inspection_item_id: "f_1" }] })).toEqual({ success: true });
+    expect(db.tables.quote_items).toEqual([expect.objectContaining({ description: "Pads", inspection_item_id: "f_1" })]);
+    expect(db.tables.quotes[0]).toMatchObject({ status: "draft", total: 24 });
+    expect(db.tables.inspection_items.map((f) => f.outcome)).toEqual(["quoted", "none"]);
+  });
+
+  it("refuses a quote that has been sent", async () => {
+    const db = fake({ status: "pending" });
+    expect(await updateQuoteDraft({ quoteId: "q_1", items: [line] })).toEqual({ error: "Only draft quotes can be edited." });
     expect(db.writes).toEqual([]);
   });
 });
