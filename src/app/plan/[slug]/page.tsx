@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPlanInviteAccess } from "@/lib/plan-invites";
 import { AnimatedBackground } from "@/components/animated-background";
+import { PlanTerms } from "@/components/plan-terms";
 import { LinkMessage } from "@/components/link-message";
 import { SubscribeButtons } from "./subscribe-buttons";
 
@@ -38,7 +39,7 @@ export default async function PlanInvitePage({
       .maybeSingle(),
     admin
       .from("locations")
-      .select("name, organization:organizations!organization_id(name, primary_color, logo_url)")
+      .select("name, address, reply_email, organization:organizations!organization_id(name, primary_color, logo_url, phone)")
       .eq("id", invite.location_id)
       .maybeSingle(),
   ]);
@@ -57,7 +58,9 @@ export default async function PlanInvitePage({
     | null;
   const loc = locRes.data as unknown as {
     name: string;
-    organization: { name: string; primary_color: string; logo_url: string | null } | null;
+    address: string | null;
+    reply_email: string | null;
+    organization: { name: string; primary_color: string; logo_url: string | null; phone: string | null } | null;
   } | null;
   const org = loc?.organization;
 
@@ -100,12 +103,19 @@ export default async function PlanInvitePage({
         <p className="mt-2 text-sm text-gray-400">Each payment covers {included.join(", ")}</p>
       )}
 
+      <div className="mt-6">
+        <PlanTerms
+          plan={{ monthlyPence: plan.price_monthly_pence, annualPence: plan.price_annual_pence, includesServices: included.length > 0 }}
+          garage={{ orgName: org.name, locationName: loc.name, address: loc.address, phone: org.phone, email: loc.reply_email }}
+        />
+      </div>
+
       <p className="mb-3 mt-6 text-sm font-medium">How would you like to pay?</p>
 
       <SubscribeButtons slug={slug} token={t ?? ""} orgColor={color} monthly={monthly} annual={annual} />
 
       <p className="mt-6 text-xs text-gray-400">
-        Secure card payment via Stripe. You can cancel at any time.
+        Secure card payment via Stripe.
       </p>
         </div>
       </main>

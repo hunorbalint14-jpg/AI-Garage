@@ -154,8 +154,9 @@ describe("cron/tick dispatch", () => {
       "https://ai-garage.co.uk/api/cron/traffic-rollup",
       "https://ai-garage.co.uk/api/cron/accounting-backfill",
       "https://ai-garage.co.uk/api/cron/trial-ending",
+      "https://ai-garage.co.uk/api/cron/service-plans",
     ]);
-    expect(body).toMatchObject({ passes: 4, failed: 1 });
+    expect(body).toMatchObject({ passes: 5, failed: 1 });
     const [, job, ok, , detail] = recordCronRun.mock.calls[0];
     expect(job).toBe("cron/tick");
     expect(ok).toBe(false);

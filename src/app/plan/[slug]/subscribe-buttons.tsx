@@ -44,7 +44,7 @@ export function SubscribeButtons({
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor), boxShadow: `0 12px 24px -8px ${orgColor}60` }}
           >
             {pending && picked === "month" && <AigSpinner />}
-            {`${monthly} a month`}
+            {`Subscribe and pay ${monthly} a month`}
           </button>
         )}
         {annual && (
@@ -54,7 +54,7 @@ export function SubscribeButtons({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
           >
             {pending && picked === "year" && <AigSpinner />}
-            {`${annual} a year`}
+            {`Subscribe and pay ${annual} a year`}
           </button>
         )}
       </div>
