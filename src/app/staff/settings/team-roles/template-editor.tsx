@@ -309,7 +309,7 @@ function DraftFields({
                   >
                     <input
                       type="checkbox"
-                      checked={draft.permissions[k]}
+                      checked={!locked && draft.permissions[k]}
                       onChange={() => togglePerm(k)}
                       disabled={pending || locked}
                       className="mt-0.5 shrink-0"

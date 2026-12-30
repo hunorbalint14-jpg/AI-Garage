@@ -21,6 +21,8 @@ export type NavItem = {
   permission?: PermissionKey;
   /** Hide unless the user is org owner or admin (used for surfaces that are not gated by a single permission). */
   adminOnly?: boolean;
+  /** Hide unless the user is the account owner. */
+  ownerOnly?: boolean;
   /** Early-access surface — renders a BETA chip beside the label. */
   beta?: boolean;
 };
@@ -95,8 +97,8 @@ export const NAV_MODULES: NavModule[] = [
       { key: "settings", href: "/staff/settings",     label: "Settings",   icon: Settings },
       // Deliberately ungated: every staff member can read the release notes.
       { key: "whats-new", href: "/staff/whats-new",   label: "What's new", icon: Sparkles },
-      { key: "billing",  href: "/staff/settings/billing", label: "Billing", icon: CreditCard, adminOnly: true },
-      { key: "audit",    href: "/staff/audit-log",    label: "Audit log",  icon: ShieldCheck,  permission: "audit_log" },
+      { key: "billing",  href: "/staff/settings/billing", label: "Billing", icon: CreditCard, ownerOnly: true },
+      { key: "audit",    href: "/staff/audit-log",    label: "Audit log",  icon: ShieldCheck,  adminOnly: true },
       { key: "dev",      href: "/staff/dev",          label: "Dev tools",  icon: FlaskConical, adminOnly: true },
     ],
   },
@@ -123,6 +125,7 @@ export function filterModulesForRole(ctxOrOrgRole: FilterCtx | "owner" | "admin"
 
   const itemAllowed = (i: NavItem): boolean => {
     if (isAccountant) return ACCOUNTANT_ITEMS.has(i.key);
+    if (i.ownerOnly && ctx.orgRole !== "owner") return false;
     if (i.adminOnly && !isOwnerOrAdmin) return false;
     if (i.permission && !isOwnerOrAdmin) {
       return ctx.locationPermissions?.[i.permission] === true;

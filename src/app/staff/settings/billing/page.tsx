@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
@@ -52,7 +51,9 @@ export default async function BillingPage({
 }) {
   const { upgraded, topup } = await searchParams;
   const ctx = await requireStaffContext();
-  if (ctx.orgRole !== "owner") redirect("/staff");
+  if (ctx.orgRole !== "owner") {
+    return <PageHeader title="Billing" description="Only the account owner can open Billing. Ask them to change the plan or the card." />;
+  }
 
   const admin = createAdminClient();
   const billingCols =

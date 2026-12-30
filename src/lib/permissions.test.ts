@@ -33,10 +33,12 @@ describe("hasPermission", () => {
       staff_manage: true,
       org_settings: true,
       gdpr_actions: true,
+      audit_log: true,
     });
     expect(hasPermission(ctx, "staff_manage")).toBe(false);
     expect(hasPermission(ctx, "org_settings")).toBe(false);
     expect(hasPermission(ctx, "gdpr_actions")).toBe(false);
+    expect(hasPermission(ctx, "audit_log")).toBe(false);
   });
 
   it("returns false when no perms object", () => {

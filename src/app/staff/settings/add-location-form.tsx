@@ -30,7 +30,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
         const price = `£${Math.round(result.pricePence / 100)}`;
         const ok = await confirm({
           title: `Add this branch for ${price} a month?`,
-          description: `Your Growth plan includes ${result.included} branches. Each one after that adds ${price} a month to your bill, starting today. Remove the branch later and the charge stops.`,
+          description: `Your Growth plan includes ${result.included} branches. Each one after that adds ${price} a month to your bill, starting today. To close a branch later, contact AI Garage support. The charge stops once it is removed.`,
           confirmLabel: `Add for ${price} a month`,
         });
         if (!ok) return;
