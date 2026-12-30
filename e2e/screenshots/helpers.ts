@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { Page } from "@playwright/test";
 import {
   DEMO_TENANT_SLUG,
   DEMO_PASSWORD,
@@ -26,3 +27,9 @@ export const CREDS = {
   customerEmail: DEMO_CUSTOMER.email,
   password: DEMO_PASSWORD,
 };
+
+// An example answer in the assistant's words, so the pictures don't need an AI
+// key and don't change with each run. Keep it true to docs/help/manual.content.ts.
+export async function exampleAnswer(page: Page, answer: string, source: { label: string; href: string }) {
+  await page.route("**/api/support/assist", (route) => route.fulfill({ json: { answer, sources: [source] } }));
+}

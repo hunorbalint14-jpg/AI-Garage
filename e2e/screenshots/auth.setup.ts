@@ -23,6 +23,9 @@ setup("authenticate staff", async ({ page }) => {
     await page.locator("button", { hasText: /.+/ }).first().click();
     await page.waitForURL(/\/staff$/, { timeout: 30_000 });
   }
+  // Otherwise the two-factor reminder sits on top of every picture.
+  const nudge = page.getByRole("button", { name: "Dismiss", exact: true }).first();
+  if (await nudge.isVisible()) await nudge.click();
   await page.context().storageState({ path: STAFF_STATE });
 });
 

@@ -13,8 +13,9 @@
  *   docs/internal/user-guide.html          — full manual (all parts)
  *   docs/internal/user-guide-customer.html — concepts + customer guide only
  *
- * Missing screenshots degrade to a "pending" placeholder and missing videos
- * are simply skipped, so content and capture can advance independently.
+ * A picture or video that wasn't captured this time is taken from the manual
+ * built before, so a change to the words alone needs only `npm run help:build`.
+ * One that was never captured shows a "pending" placeholder.
  *
  * Extras rendered from the manifest: role badges, troubleshooting blocks,
  * per-part FAQs, interactive steppers (multi-state shots), embedded videos,
@@ -24,6 +25,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp"; // comes with Next.js
 import { MANUAL, type Part, type Section } from "../docs/help/manual.content";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,17 +46,44 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function dataUri(file: string, mime: string): string | null {
-  if (!fs.existsSync(file)) return null;
-  return `data:${mime};base64,${fs.readFileSync(file).toString("base64")}`;
+// What the last build shows, by "portal/id": the tag's size and src.
+const previous = new Map<string, string>();
+const FULL = path.join(ROOT, "docs/internal/user-guide.html");
+if (fs.existsSync(FULL)) {
+  for (const [, key, attrs] of fs.readFileSync(FULL, "utf-8").matchAll(/data-media="([^"]+)" ([^>]+)>/g)) {
+    previous.set(key, attrs);
+  }
+}
+
+// WebP keeps the text sharp at about a third of the size of PNG.
+const pictures = new Map<string, string>();
+async function loadPictures() {
+  for (const file of fs.existsSync(IMAGES_DIR) ? (fs.readdirSync(IMAGES_DIR, { recursive: true }) as string[]) : []) {
+    if (!file.endsWith(".png")) continue;
+    const { data, info } = await sharp(path.join(IMAGES_DIR, file)).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    pictures.set(
+      file.slice(0, -".png".length).split(path.sep).join("/"),
+      // The size keeps the place of a picture still loading, so links land where they should.
+      `width="${info.width}" height="${info.height}" src="data:image/webp;base64,${data.toString("base64")}"`,
+    );
+  }
+}
+
+const pictureAttrs = (key: string) => pictures.get(key) ?? previous.get(key) ?? null;
+
+function videoAttrs(portal: string, section: Section): string | null {
+  const file = path.join(VIDEOS_DIR, portal, `${section.id}.webm`);
+  if (!fs.existsSync(file)) return previous.get(`${portal}/${section.id}.webm`) ?? null;
+  return `src="data:video/webm;base64,${fs.readFileSync(file).toString("base64")}"`;
 }
 
 function imageTag(portal: string, section: Section): string {
-  const uri = dataUri(path.join(IMAGES_DIR, portal, `${section.id}.png`), "image/png");
-  if (uri) {
-    return `<img class="shot" loading="lazy" alt="${esc(section.title)} screenshot" src="${uri}" />`;
+  const key = `${portal}/${section.id}`;
+  const attrs = pictureAttrs(key);
+  if (attrs) {
+    return `<img class="shot" loading="lazy" alt="${esc(section.title)} page" data-media="${key}" ${attrs}>`;
   }
-  return `<div class="shot shot--pending"><span>Screenshot pending</span><code>${portal}/${section.id}.png</code></div>`;
+  return `<div class="shot shot--pending"><span>Picture to follow</span></div>`;
 }
 
 function roleBadge(section: Section, portal: string): string {
@@ -81,11 +110,11 @@ function troubleshootBlock(section: Section): string {
 
 function videoBlock(portal: string, section: Section): string {
   if (!section.video) return "";
-  const uri = dataUri(path.join(VIDEOS_DIR, portal, `${section.id}.webm`), "video/webm");
-  if (!uri) return "";
+  const attrs = videoAttrs(portal, section);
+  if (!attrs) return "";
   return `
     <figure class="clip">
-      <video controls muted playsinline preload="metadata" src="${uri}"></video>
+      <video controls muted playsinline preload="metadata" data-media="${portal}/${section.id}.webm" ${attrs}></video>
       <figcaption>${esc(section.video.caption)}</figcaption>
     </figure>`;
 }
@@ -95,28 +124,29 @@ function stepperBlock(portal: string, section: Section): string {
   if (!section.stepper?.length) return "";
   const frames = section.stepper
     .map((step, i) => {
-      const uri = dataUri(path.join(IMAGES_DIR, portal, `${section.id}--${i + 1}.png`), "image/png");
-      return uri ? { uri, caption: step.caption } : null;
+      const key = `${portal}/${section.id}--${i + 1}`;
+      const attrs = pictureAttrs(key);
+      return attrs ? { key, attrs, caption: step.caption } : null;
     })
-    .filter((f): f is { uri: string; caption: string } => !!f);
+    .filter((f): f is { key: string; attrs: string; caption: string } => !!f);
   if (frames.length < 2) return ""; // a one-frame stepper is just a screenshot
   const id = `stepper-${++stepperSeq}`;
   const imgs = frames
     .map(
       (f, i) =>
-        `<img class="stepper__frame${i === 0 ? " is-active" : ""}" alt="Step ${i + 1}" src="${f.uri}" data-caption="${esc(f.caption)}" />`,
+        `<img class="stepper__frame${i === 0 ? " is-active" : ""}" alt="" data-caption="${esc(f.caption)}" data-media="${f.key}" ${f.attrs}>`,
     )
     .join("");
-  const dots = frames.map((_, i) => `<button class="stepper__dot${i === 0 ? " is-active" : ""}" data-i="${i}" aria-label="Step ${i + 1}"></button>`).join("");
+  const dots = frames.map((_, i) => `<button class="stepper__dot" data-i="${i}" aria-label="Step ${i + 1}"${i === 0 ? ' aria-current="step"' : ""}></button>`).join("");
   return `
     <div class="stepper" id="${id}">
       <div class="stepper__stage">${imgs}</div>
       <div class="stepper__bar">
-        <button class="stepper__nav" data-dir="-1" aria-label="Previous step">←</button>
+        <button class="stepper__nav" data-dir="-1">Back</button>
         <div class="stepper__dots">${dots}</div>
-        <button class="stepper__nav" data-dir="1" aria-label="Next step">→</button>
+        <button class="stepper__nav" data-dir="1">Next</button>
       </div>
-      <p class="stepper__caption">${esc(frames[0].caption)}</p>
+      <p class="stepper__caption" aria-live="polite">Step 1 of ${frames.length}: ${esc(frames[0].caption)}</p>
     </div>`;
 }
 
@@ -287,7 +317,6 @@ const CSS = `
       --rule:#cfd1c8; --paper:#f5f4f0; --card:#ffffff; --amber:#b45309;
     }
     *{box-sizing:border-box;}
-    html{scroll-behavior:smooth;}
     html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
       font-family:"Space Grotesk",system-ui,-apple-system,sans-serif;line-height:1.55;}
     a{color:inherit;}
@@ -299,13 +328,21 @@ const CSS = `
     .toc__brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
     .toc__brand img{height:24px;}
     .toc__group{margin-bottom:20px;}
-    .toc__h{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.16em;
-      text-transform:uppercase;color:var(--ink-3);margin-bottom:8px;}
+    .toc__h{font-size:12px;font-weight:600;color:var(--ink-3);margin-bottom:8px;}
     .toc ul{list-style:none;margin:0;padding:0;}
     .toc li{margin:0;}
-    .toc a{display:block;padding:4px 8px;font-size:13px;color:var(--ink-2);
+    .toc a{display:block;padding:5px 8px;font-size:14px;color:var(--ink-2);
       border-radius:6px;text-decoration:none;}
     .toc a:hover{background:#fff;color:var(--ink);}
+    .toc .toc__back{padding:0;margin-bottom:16px;}
+    .toc__list summary{display:none;}
+    .to-contents{display:none;}
+    .none{margin:32px 0;color:var(--ink-2);}
+    .skip{position:absolute;left:-9999px;}
+    .skip:focus{left:12px;top:12px;z-index:2;padding:10px 14px;background:#fff;border:1px solid var(--ink);border-radius:8px;}
+    :focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+    .sec,.toc{scroll-margin-top:12px;}
+    [hidden]{display:none !important;}
     .toc li.is-hidden{display:none;}
     .toc__group.is-hidden{display:none;}
     /* ---- search ---- */
@@ -313,17 +350,16 @@ const CSS = `
     .search input{width:100%;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;
       font:inherit;font-size:13px;background:#fff;color:var(--ink);}
     .search input:focus{outline:2px solid var(--green);outline-offset:1px;border-color:transparent;}
-    .search__meta{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-3);
-      margin-top:6px;min-height:14px;}
+    .search__meta{font-size:12px;color:var(--ink-3);
+      margin-top:6px;min-height:18px;}
     mark{background:#fef08a;color:inherit;border-radius:2px;padding:0 1px;}
     /* ---- main column ---- */
     main{padding:40px 44px 96px;min-width:0;}
     .cover{border-bottom:1px solid var(--rule);padding-bottom:24px;margin-bottom:8px;}
-    .eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.16em;
-      text-transform:uppercase;color:var(--ink-3);}
+    .eyebrow{font-size:12px;font-weight:600;color:var(--ink-3);}
     .cover h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:10px 0 8px;}
     .cover p{color:var(--ink-3);margin:0;max-width:60ch;}
-    .cover .meta{margin-top:14px;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-3);}
+    .cover .meta{margin-top:14px;font-size:12px;color:var(--ink-3);}
     .part__head{margin:48px 0 8px;padding-top:8px;}
     .part__head h2{font-size:24px;letter-spacing:-.01em;margin:0;}
     .part__head p{color:var(--ink-3);margin:4px 0 0;}
@@ -334,9 +370,8 @@ const CSS = `
     .part.is-hidden{display:none;}
     .sec__head h3{font-size:18px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
     .sec__head .purpose{color:var(--ink-3);margin:4px 0 0;font-size:14px;}
-    .role{font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.1em;
-      text-transform:uppercase;border:1px solid var(--rule);border-radius:999px;
-      padding:3px 9px;color:var(--ink-3);font-weight:400;}
+    .role{font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:999px;
+      padding:2px 9px;color:var(--ink-3);}
     .role--gated{border-color:#f0d9b5;background:#fdf6e9;color:var(--amber);}
     .sec__body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
       gap:24px;margin-top:16px;align-items:start;}
@@ -350,7 +385,6 @@ const CSS = `
     .shot--pending{aspect-ratio:16/10;display:flex;flex-direction:column;gap:8px;
       align-items:center;justify-content:center;color:var(--ink-3);
       background:repeating-linear-gradient(45deg,#fbfbf9,#fbfbf9 10px,#f1f1ec 10px,#f1f1ec 20px);}
-    .shot--pending code{font-size:11px;}
     .steps{list-style:none;margin:0;padding:0;counter-reset:step;}
     .steps li{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;}
     .steps p{margin:0;font-size:14px;color:var(--ink-2);}
@@ -359,14 +393,12 @@ const CSS = `
       display:grid;place-items:center;margin-top:1px;}
     .notes{margin-top:8px;border-left:3px solid var(--green);background:#f3faf4;
       border-radius:0 8px 8px 0;padding:10px 14px;}
-    .notes__h{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;
-      text-transform:uppercase;color:#15803d;margin-bottom:4px;}
+    .notes__h{font-size:12px;font-weight:600;color:#15803d;margin-bottom:4px;}
     .notes ul{margin:0;padding-left:18px;}
     .notes li{font-size:13px;color:var(--ink-2);margin-bottom:4px;}
     .fix{margin-top:10px;border-left:3px solid var(--amber);background:#fdf6e9;
       border-radius:0 8px 8px 0;padding:10px 14px;}
-    .fix__h{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;
-      text-transform:uppercase;color:var(--amber);margin-bottom:4px;}
+    .fix__h{font-size:12px;font-weight:600;color:var(--amber);margin-bottom:4px;}
     .fix ul{margin:0;padding-left:0;list-style:none;}
     .fix li{font-size:13px;color:var(--ink-2);margin-bottom:8px;}
     .fix li strong{display:block;font-weight:600;color:var(--ink);}
@@ -383,8 +415,7 @@ const CSS = `
     .clip{margin:18px 0 4px;}
     .clip video{width:100%;max-width:840px;display:block;border:1px solid var(--rule);
       border-radius:8px;background:#000;}
-    .clip figcaption{font-family:"JetBrains Mono",monospace;font-size:10.5px;
-      letter-spacing:.06em;color:var(--ink-3);margin-top:8px;}
+    .clip figcaption{font-size:12px;color:var(--ink-3);margin-top:8px;}
     /* ---- stepper ---- */
     .stepper{margin:18px 0 4px;max-width:840px;}
     .stepper__stage{position:relative;border:1px solid var(--rule);border-radius:8px;
@@ -392,18 +423,19 @@ const CSS = `
     .stepper__frame{width:100%;height:auto;display:none;}
     .stepper__frame.is-active{display:block;}
     .stepper__bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;}
-    .stepper__nav{border:1px solid var(--rule);background:#fff;border-radius:999px;width:30px;height:30px;
-      cursor:pointer;font:inherit;color:var(--ink-2);}
+    .stepper__nav{border:1px solid var(--rule);background:#fff;border-radius:999px;min-height:44px;padding:0 18px;
+      cursor:pointer;font:inherit;font-size:14px;color:var(--ink-2);}
     .stepper__nav:hover{background:var(--ink);color:#fff;}
-    .stepper__dots{display:flex;gap:8px;}
-    .stepper__dot{width:9px;height:9px;border-radius:999px;border:1px solid var(--ink-3);
-      background:transparent;cursor:pointer;padding:0;}
-    .stepper__dot.is-active{background:var(--ink);border-color:var(--ink);}
+    .stepper__dots{display:flex;}
+    .stepper__dot{width:28px;height:44px;border:0;background:transparent;cursor:pointer;padding:0;
+      display:grid;place-items:center;}
+    .stepper__dot::before{content:"";width:10px;height:10px;border-radius:999px;border:1px solid var(--ink-3);}
+    .stepper__dot[aria-current]::before{background:var(--ink);border-color:var(--ink);}
     .stepper__caption{text-align:center;font-size:13.5px;color:var(--ink-2);margin:8px 0 0;min-height:20px;}
     /* ---- diagrams ---- */
     .dg{border:1px dashed var(--rule);border-radius:10px;background:#fbfbf8;
       padding:20px 22px;margin:4px 0 18px;}
-    .dg__foot{font-size:12.5px;color:var(--ink-3);margin-top:14px;font-family:"JetBrains Mono",monospace;}
+    .dg__foot{font-size:12.5px;color:var(--ink-3);margin-top:14px;}
     .dg__row{display:flex;align-items:center;gap:0;flex-wrap:wrap;}
     .dg-node{border:1px solid var(--ink);border-radius:8px;background:#fff;padding:10px 16px;
       font-weight:600;font-size:14px;opacity:0;animation:dg-in .5s ease-out forwards;}
@@ -415,8 +447,7 @@ const CSS = `
       background:var(--green);animation:dg-travel 2.6s linear infinite;}
     @keyframes dg-in{to{opacity:1;}}
     @keyframes dg-travel{0%{left:0;opacity:0;}12%{opacity:1;}88%{opacity:1;}100%{left:calc(100% - 6px);opacity:0;}}
-    .dg-fund__labels{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;
-      font-size:10.5px;color:var(--ink-3);margin-bottom:8px;}
+    .dg-fund__labels{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-bottom:8px;}
     .dg-fund__gate-label{color:var(--amber);}
     .dg-fund__track{position:relative;height:16px;border:1px solid var(--rule);border-radius:999px;
       background:#fff;overflow:hidden;}
@@ -435,7 +466,7 @@ const CSS = `
     .dg-comms__to{font-size:13px;color:var(--ink-2);}
     .dg-org__root{border:1px solid var(--ink);border-radius:8px;background:#fff;padding:10px 16px;
       font-weight:600;text-align:center;max-width:420px;margin:0 auto;opacity:0;animation:dg-in .5s ease-out forwards;}
-    .dg-org__root span,.dg-org__branch span{display:block;font-weight:400;font-size:11.5px;color:var(--ink-3);margin-top:2px;}
+    .dg-org__root span,.dg-org__branch span{display:block;font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px;}
     .dg-org__branches{display:flex;gap:16px;justify-content:center;margin:16px 0;}
     .dg-org__branch{border:1px solid var(--rule);border-radius:8px;background:#fff;padding:10px 16px;
       font-weight:600;text-align:center;opacity:0;animation:dg-in .5s ease-out forwards;}
@@ -445,17 +476,24 @@ const CSS = `
       .dg-node,.dg-arrow,.dg-org__root,.dg-org__branch,.dg-org__customers{animation:none;opacity:1;}
       .dg-arrow__pulse,.dg-comms__dot{animation:none;}
       .dg-fund__fill{animation:none;width:78%;}
-      html{scroll-behavior:auto;}
     }
     footer{margin-top:56px;padding-top:20px;border-top:1px dashed var(--rule);
-      font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-3);
+      font-size:12px;color:var(--ink-3);
       display:flex;align-items:center;gap:10px;}
     footer .dot{width:8px;height:8px;border-radius:999px;background:var(--green);}
     @media (max-width:900px){
       .wrap{grid-template-columns:1fr;}
       .toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--rule);}
       .sec__body{grid-template-columns:1fr;}
-      main{padding:28px 20px 64px;}
+      main{padding:28px 20px 88px;}
+      .toc a{padding:11px 8px;}
+      .toc .toc__back{padding:8px 0;}
+      .search input{font-size:16px;padding:11px 12px;}
+      .toc__list summary{display:list-item;list-style-position:inside;cursor:pointer;padding:12px 14px;border:1px solid var(--rule);
+        border-radius:8px;background:#fff;font-weight:600;}
+      .toc__list[open] summary{margin-bottom:16px;}
+      .to-contents{display:block;position:fixed;right:16px;bottom:16px;padding:11px 16px;border-radius:999px;
+        background:var(--ink);color:#fff;font-size:14px;font-weight:600;text-decoration:none;}
       .dg-comms__lane{grid-template-columns:1fr;gap:6px;}
     }
 `;
@@ -471,11 +509,14 @@ const JS = `
       return { el: sec, text: (sec.textContent || "").toLowerCase(), id: sec.id };
     });
     var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a[href^='#']"));
+    var none = document.getElementById("search-none");
+    var list = document.getElementById("toc-list");
     function apply() {
       var q = input.value.trim().toLowerCase();
+      var words = q.split(/\\s+/);
       var shown = 0;
       index.forEach(function (item) {
-        var hit = !q || item.text.indexOf(q) !== -1;
+        var hit = words.every(function (w) { return item.text.indexOf(w) !== -1; });
         item.el.classList.toggle("is-hidden", !hit);
         if (hit) shown++;
       });
@@ -493,8 +534,21 @@ const JS = `
         var any = p.querySelectorAll("section.sec:not(.is-hidden)").length > 0;
         p.classList.toggle("is-hidden", !any);
       });
-      meta.textContent = q ? shown + " section" + (shown === 1 ? "" : "s") + " match" : "";
+      meta.textContent = !q ? "" : shown === 1 ? "1 section matches" : (shown || "No") + " sections match";
+      none.hidden = shown > 0;
+      list.open = wide.matches || !!q;
     }
+    // A link to a section that the search has hidden would go nowhere.
+    window.addEventListener("hashchange", function () {
+      var target = document.getElementById(location.hash.slice(1));
+      if (!target || !target.classList.contains("is-hidden")) return;
+      input.value = "";
+      apply();
+      target.scrollIntoView();
+    });
+    list.addEventListener("click", function (e) {
+      if (!wide.matches && e.target.closest("a")) list.open = false;
+    });
     input.addEventListener("input", apply);
     input.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { input.value = ""; apply(); input.blur(); }
@@ -510,8 +564,11 @@ const JS = `
     function go(n) {
       i = (n + frames.length) % frames.length;
       frames.forEach(function (f, j) { f.classList.toggle("is-active", j === i); });
-      dots.forEach(function (d, j) { d.classList.toggle("is-active", j === i); });
-      if (caption) caption.textContent = frames[i].getAttribute("data-caption") || "";
+      dots.forEach(function (d, j) {
+        if (j === i) d.setAttribute("aria-current", "step");
+        else d.removeAttribute("aria-current");
+      });
+      caption.textContent = "Step " + (i + 1) + " of " + frames.length + ": " + frames[i].getAttribute("data-caption");
     }
     root.querySelectorAll(".stepper__nav").forEach(function (btn) {
       btn.addEventListener("click", function () { go(i + parseInt(btn.getAttribute("data-dir"), 10)); });
@@ -537,28 +594,44 @@ function buildHtml(parts: Part[], title: string, subtitle: string): string {
   <style>${CSS}</style>
 </head>
 <body>
+  <a class="skip" href="#manual">Skip to the manual</a>
   <div class="wrap">
-    <nav class="toc">
+    <nav class="toc" id="contents" aria-label="Contents">
       <div class="toc__brand">
         <img src="/brand/aigarage-logo-horizontal-on-light.svg" alt="AI Garage" />
       </div>
+      <a class="toc__back" id="back" href="/staff" hidden>← Back to the staff portal</a>
       <div class="search">
         <input id="search-input" type="search" placeholder="Search the manual…" aria-label="Search the manual" />
-        <div id="search-meta" class="search__meta"></div>
+        <div id="search-meta" class="search__meta" role="status"></div>
       </div>
-      ${parts.map(tocPart).join("\n")}
+      <details class="toc__list" id="toc-list" open>
+        <summary>Contents</summary>
+        ${parts.map(tocPart).join("\n")}
+      </details>
+      <script>
+        // Here, not at the end: the pictures below take a while to arrive.
+        var wide = matchMedia("(min-width: 901px)");
+        function fold() { document.getElementById("toc-list").open = wide.matches; }
+        wide.addEventListener("change", fold);
+        fold();
+        // The same page also opens from a private link, for people with no staff login.
+        document.getElementById("back").hidden = location.pathname.indexOf("/staff/") !== 0;
+      </script>
     </nav>
-    <main>
+    <main id="manual">
       <div class="cover">
         <div class="eyebrow">User manual</div>
         <h1>${esc(title)}</h1>
         <p>${esc(subtitle)}</p>
-        <div class="meta">Generated ${generated}</div>
+        <div class="meta">Updated ${generated}</div>
       </div>
+      <p id="search-none" class="none" hidden>Nothing in the manual matches that. Try fewer or shorter words, such as "invoice" or "MOT".</p>
       ${parts.map(partBlock).join("\n")}
       <footer><span class="dot"></span> AI Garage · user documentation</footer>
     </main>
   </div>
+  <a class="to-contents" href="#contents">Contents</a>
   <script>${JS}</script>
 </body>
 </html>`;
@@ -583,25 +656,33 @@ const BUILDS: Build[] = [
   },
 ];
 
-for (const build of BUILDS) {
-  stepperSeq = 0;
-  const out = path.join(ROOT, build.file);
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, buildHtml(build.parts, build.title, build.subtitle), "utf-8");
+async function main() {
+  await loadPictures();
+  for (const build of BUILDS) {
+    stepperSeq = 0;
+    const out = path.join(ROOT, build.file);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, buildHtml(build.parts, build.title, build.subtitle), "utf-8");
 
-  let total = 0, shotTotal = 0, withShots = 0, videos = 0;
-  for (const part of build.parts) {
-    const portal = portalOf(part);
-    for (const s of part.sections) {
-      total++;
-      if (s.noShot) continue;
-      shotTotal++;
-      if (fs.existsSync(path.join(IMAGES_DIR, portal, `${s.id}.png`))) withShots++;
-      if (s.video && fs.existsSync(path.join(VIDEOS_DIR, portal, `${s.id}.webm`))) videos++;
+    let total = 0, shotTotal = 0, withShots = 0, videos = 0;
+    for (const part of build.parts) {
+      const portal = portalOf(part);
+      for (const s of part.sections) {
+        total++;
+        if (s.noShot) continue;
+        shotTotal++;
+        if (pictureAttrs(`${portal}/${s.id}`)) withShots++;
+        if (s.video && videoAttrs(portal, s)) videos++;
+      }
     }
+    const sizeMb = (fs.statSync(out).size / 1024 / 1024).toFixed(1);
+    console.log(
+      `[help] wrote ${build.file} (${sizeMb} MB) — ${total} sections, shots ${withShots}/${shotTotal}, videos ${videos}.`,
+    );
   }
-  const sizeMb = (fs.statSync(out).size / 1024 / 1024).toFixed(1);
-  console.log(
-    `[help] wrote ${build.file} (${sizeMb} MB) — ${total} sections, shots ${withShots}/${shotTotal}, videos ${videos}.`,
-  );
 }
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
