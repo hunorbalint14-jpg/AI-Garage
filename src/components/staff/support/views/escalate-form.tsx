@@ -15,12 +15,8 @@ export type EscalateFormState = {
   screenshotOn: boolean;
 };
 
-const CHIP =
-  "rounded-[4px] border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2";
-
 export function EscalateForm({
   pathname,
-  role,
   branchName,
   buildSha,
   brandColor,
@@ -31,7 +27,6 @@ export function EscalateForm({
   onSent,
 }: {
   pathname: string;
-  role: string;
   branchName: string;
   buildSha: string | null;
   brandColor: string;
@@ -109,18 +104,19 @@ export function EscalateForm({
     <div className="flex flex-1 flex-col gap-[11px] overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
+        className="min-h-11 self-start text-xs text-ws-text-2 hover:text-ws-text sm:min-h-6"
       >
-        ← BACK TO ASSIST
+        ← Back to the chat
       </button>
-      <div className="text-[14px] font-semibold text-ws-text">Raise a ticket</div>
+      <h2 className="text-sm font-semibold text-ws-text">Raise a ticket</h2>
 
-      <div className="flex gap-1.5">
+      <div role="group" aria-label="What it's about" className="flex flex-wrap gap-1.5">
         {TICKET_TYPES.map((t) => (
           <button
             key={t}
             onClick={() => setForm((f) => ({ ...f, type: t }))}
-            className="rounded-[7px] px-[11px] py-[7px] text-xs"
+            aria-pressed={form.type === t}
+            className="min-h-11 rounded-[7px] px-[11px] text-xs sm:min-h-8"
             style={
               form.type === t
                 ? {
@@ -137,56 +133,51 @@ export function EscalateForm({
         ))}
       </div>
 
-      <label className="text-xs tracking-[0.04em] text-ws-text-3">
-        SUBJECT
+      <label className="text-xs text-ws-text-2">
+        Subject
         <input
           value={form.subject}
           onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
           minLength={3}
           maxLength={150}
-          className="mt-1 w-full rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] tracking-normal text-ws-text outline-none sm:text-sm"
+          className="mt-1 w-full rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] text-ws-text outline-none focus-visible:border-ws-text-2 focus-visible:ring-2 focus-visible:ring-ws-text-2/40 sm:text-sm"
         />
       </label>
-      <label className="text-xs tracking-[0.04em] text-ws-text-3">
-        WHAT&apos;S GOING ON?
+      <label className="text-xs text-ws-text-2">
+        What&apos;s going on?
         <textarea
           rows={5}
           value={form.body}
           onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
           maxLength={10000}
-          className="mt-1 w-full resize-y rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] leading-normal tracking-normal text-ws-text outline-none sm:text-sm"
+          className="mt-1 w-full resize-y rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] font-sans text-[16px] leading-normal text-ws-text outline-none focus-visible:border-ws-text-2 focus-visible:ring-2 focus-visible:ring-ws-text-2/40 sm:text-sm"
         />
       </label>
 
-      <div className="rounded-lg border border-dashed border-ws-border p-2.5">
-        <div className="mb-[7px] text-xs tracking-[0.04em] text-ws-text-3">
-          ATTACHED AUTOMATICALLY
-        </div>
-        <div className="flex flex-wrap gap-[5px]">
-          <span className={CHIP}>ROUTE {pathname.toUpperCase()}</span>
-          <span className={CHIP}>BRANCH {branchName.toUpperCase()}</span>
-          <span className={CHIP}>ROLE {role.toUpperCase()}</span>
-          {buildSha && <span className={CHIP}>BUILD {buildSha.toUpperCase()}</span>}
-          <span className={CHIP}>SENTRY · {sentryId ? "EVENT ATTACHED" : "NONE"}</span>
-          <button
-            onClick={() => setForm((f) => ({ ...f, screenshotOn: !f.screenshotOn }))}
+      <div className="rounded-lg border border-dashed border-ws-border p-2.5 text-xs leading-[1.55] text-ws-text-2">
+        <p>
+          We also send{" "}
+          {new Intl.ListFormat("en-GB").format([
+            "the page you're on",
+            `your branch (${branchName})`,
+            "your role",
+            ...(buildSha ? ["the app version"] : []),
+            ...(sentryId ? ["a report of the last error"] : []),
+          ])}
+          , so we can help faster.
+        </p>
+        <label className="mt-1 flex min-h-11 items-center gap-2 text-ws-text sm:min-h-8">
+          <input
+            type="checkbox"
+            checked={form.screenshotOn && !!shot}
+            onChange={(e) => setForm((f) => ({ ...f, screenshotOn: e.target.checked }))}
             disabled={!shot}
-            className="inline-flex items-center gap-[5px] rounded-[4px] bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] disabled:opacity-50"
-            style={
-              form.screenshotOn && shot
-                ? { border: `1px solid ${brandColor}`, color: "var(--color-ws-text)" }
-                : { border: "1px solid var(--color-ws-border)", color: "var(--color-ws-text-3)" }
-            }
-          >
-            {shotUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={shotUrl} alt="" className="h-[10px] w-[15px] rounded-[2px] border border-ws-border-2 object-cover" />
-            ) : (
-              <span className="inline-block h-[10px] w-[15px] rounded-[2px] border border-ws-border-2 bg-gradient-to-br from-ws-hover to-ws-border" />
-            )}
-            SCREENSHOT · {form.screenshotOn && shot ? "ATTACHED" : "OFF"}
-          </button>
-        </div>
+            className="h-4 w-4"
+          />
+          Send a picture of this page
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {shotUrl && <img src={shotUrl} alt="" className="h-6 w-9 rounded-[2px] border border-ws-border-2 object-cover object-top" />}
+        </label>
       </div>
 
       {error && <p role="alert" className="m-0 text-xs text-ws-red">{error}</p>}
@@ -194,13 +185,13 @@ export function EscalateForm({
       <button
         onClick={submit}
         disabled={pending}
-        className="rounded-lg py-2.5 text-sm font-semibold disabled:opacity-50"
+        className="min-h-11 rounded-lg py-2.5 text-sm font-semibold disabled:opacity-50"
         style={{ background: brandColor, color: onBrand }}
       >
         {pending ? "Sending…" : "Send to AI Garage"}
       </button>
-      <div className="text-center text-xs tracking-[0.04em] text-ws-text-3">
-        REPLIES LAND HERE AND BY EMAIL
+      <div className="text-center text-xs text-ws-text-3">
+        We reply here and by email.
       </div>
     </div>
   );
