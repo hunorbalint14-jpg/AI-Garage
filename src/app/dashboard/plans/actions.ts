@@ -9,10 +9,10 @@ import {
   alreadyOnPlan,
   ensurePlanStripePrices,
   planPriceForInterval,
-  PLATFORM_FEE_PERCENT,
   type ServicePlanRow,
   type PlanInterval,
 } from "@/lib/service-plans";
+import { effectiveFeePercent, type OrgBilling } from "@/lib/tenant-plans";
 import type Stripe from "stripe";
 
 export type SubscribeResult = { error: string } | { url: string };
@@ -98,10 +98,12 @@ export async function subscribeToPlan(planId: string, interval: PlanInterval): P
 
   const { data: orgRow } = await admin
     .from("organizations")
-    .select("stripe_account_id, stripe_charges_enabled")
+    .select("stripe_account_id, stripe_charges_enabled, tenant_plan, tenant_subscription_status, tenant_current_period_end, tenant_trial_end")
     .eq("id", location.organization.id)
     .maybeSingle();
-  const org = orgRow as { stripe_account_id: string | null; stripe_charges_enabled: boolean | null } | null;
+  const org = orgRow as
+    | ({ stripe_account_id: string | null; stripe_charges_enabled: boolean | null } & OrgBilling)
+    | null;
   if (!org?.stripe_account_id || !org.stripe_charges_enabled) {
     return { error: "This garage hasn't finished setting up online payments yet." };
   }
@@ -140,7 +142,8 @@ export async function subscribeToPlan(planId: string, interval: PlanInterval): P
         customer_email: customer.email ?? undefined,
         line_items: [{ price: priceId, quantity: 1 }],
         subscription_data: {
-          application_fee_percent: PLATFORM_FEE_PERCENT,
+          // The garage's rate today; Stripe keeps it for the life of the subscription.
+          application_fee_percent: effectiveFeePercent(org) || undefined,
           metadata,
         },
         metadata,

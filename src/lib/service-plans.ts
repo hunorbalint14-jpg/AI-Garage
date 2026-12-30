@@ -4,11 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-// Platform fee skimmed from each garage's subscription revenue — same rate as
-// the one-off payment path (STRIPE_PLATFORM_FEE_PERCENT, default 2%), applied
-// as subscription_data.application_fee_percent at checkout.
-export const PLATFORM_FEE_PERCENT = Number(process.env.STRIPE_PLATFORM_FEE_PERCENT ?? "2");
-
 export type PlanInterval = "month" | "year";
 
 export type ServicePlanRow = {
