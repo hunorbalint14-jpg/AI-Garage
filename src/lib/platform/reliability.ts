@@ -176,19 +176,24 @@ export type LatencyMetrics = {
 export async function fetchLatencyMetrics(hours = 24, topN = 8): Promise<LatencyMetrics> {
   const admin = createAdminClient();
   const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-  const { data } = await admin
-    .from("latency_samples")
-    .select("kind, organization_id, target_key, db_ms, redis_ms, total_ms")
-    .gte("checked_at", since)
-    .limit(50000);
-  const rows = (data ?? []) as {
+  const rows = await allRows<{
     kind: "infra" | "tenant";
     organization_id: string | null;
     target_key: string | null;
     db_ms: number | null;
     redis_ms: number | null;
     total_ms: number | null;
-  }[];
+  }>(
+    (from, to) =>
+      admin
+        .from("latency_samples")
+        .select("kind, organization_id, target_key, db_ms, redis_ms, total_ms")
+        .gte("checked_at", since)
+        .order("checked_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    50_000,
+  );
 
   const asc = (xs: (number | null)[]) => xs.filter((x): x is number => x != null).sort((a, b) => a - b);
   const infraDb = asc(rows.filter((r) => r.kind === "infra").map((r) => r.db_ms));

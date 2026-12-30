@@ -64,6 +64,7 @@ export async function GET(req: Request) {
       .select(def.columns as "*")
       .eq("organization_id", ctx.organization.id)
       .order("created_at", { ascending: true })
+      .order("id") // imported rows share a time; without this a row can be missed between pages
       .range(from, from + BATCH - 1);
     if (error) return new Response(`Export failed: ${error.message}`, { status: 500 });
     const batch = (data ?? []) as unknown as Record<string, unknown>[];

@@ -1,4 +1,5 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
+import { allRows, allRowsFor } from "@/lib/all-rows";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, tenantBookingUrl } from "@/lib/email";
@@ -86,7 +87,8 @@ export async function GET(request: NextRequest) {
       "id, slug, name, address, live_at, organization:organizations!organization_id(id, slug, name, deferred_followup_days)",
     );
   if (filterLocationId) locationsQuery = locationsQuery.eq("id", filterLocationId);
-  const { data: locations } = (await locationsQuery) as unknown as { data: LocationRow[] | null };
+  const { data: locations, error: locationsError } = await locationsQuery.returns<LocationRow[]>();
+  if (locationsError) throw new Error(`locations: ${locationsError.message}`);
 
   for (const location of locations ?? []) {
     // Prelive branches (#585) chase no deferred work; the due batches are still
@@ -96,12 +98,13 @@ export async function GET(request: NextRequest) {
     const org = location.organization;
     if (!org) continue;
 
-    const { data: task } = await admin
+    const { data: task, error: taskError } = await admin
       .from("scheduled_tasks")
       .select("enabled, settings")
       .eq("location_id", location.id)
       .eq("task_type", "deferred_followups")
       .maybeSingle();
+    if (taskError) throw new Error(`scheduled tasks: ${taskError.message}`);
     // Opt-in per location: no task row (org never opened Automations) or a
     // disabled one both mean no sends.
     const taskRow = task as { enabled: boolean; settings: { channels?: string[] } | null } | null;
@@ -113,39 +116,46 @@ export async function GET(request: NextRequest) {
         ? org.deferred_followup_days
         : DEFAULT_FOLLOWUP_DAYS;
 
-    const { data: recordRows } = await admin
-      .from("deferred_work")
-      .select(
-        "id, customer_id, vehicle_id, inspection_item_id, description, price, rag, followup_count, last_followup_at, created_at, customer:customers!inner(id, full_name, email, phone, marketing_email_consent, marketing_sms_consent), vehicle:vehicles(id, registration, make, model)",
-      )
-      .eq("location_id", location.id)
-      .eq("status", "open")
-      .or("marketing_email_consent.eq.true,marketing_sms_consent.eq.true", { referencedTable: "customer" })
-      .limit(500);
+    const recordRows = await allRows<RecordRow>((from, to) =>
+      admin
+        .from("deferred_work")
+        .select(
+          "id, customer_id, vehicle_id, inspection_item_id, description, price, rag, followup_count, last_followup_at, created_at, customer:customers!inner(id, full_name, email, phone, marketing_email_consent, marketing_sms_consent), vehicle:vehicles(id, registration, make, model)",
+        )
+        .eq("location_id", location.id)
+        .eq("status", "open")
+        .or("marketing_email_consent.eq.true,marketing_sms_consent.eq.true", { referencedTable: "customer" })
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    );
     const emailTo = (c: RecordRow["customer"]) =>
       channels.includes("email") && c?.marketing_email_consent ? c.email : null;
     const smsTo = (c: RecordRow["customer"]) => (channels.includes("sms") && c?.marketing_sms_consent ? c.phone : null);
-    const records = ((recordRows ?? []) as unknown as RecordRow[]).filter((r) => emailTo(r.customer) || smsTo(r.customer));
+    const records = recordRows.filter((r) => emailTo(r.customer) || smsTo(r.customer));
     if (records.length === 0) continue;
 
     // Cap half 2: customers any other automated system reached inside the
     // window — vehicle reminders AND the post-service feedback pulse (#508).
     const customerIds = [...new Set(records.map((r) => r.customer_id).filter((c): c is string => !!c))];
     const since = new Date(now.getTime() - FOLLOWUP_CAP_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    const [{ data: recentReminders }, { data: recentPulses }] = await Promise.all([
-      admin.from("reminders").select("customer_id").in("customer_id", customerIds).gte("sent_at", since),
-      admin
-        .from("review_requests")
-        .select("customer_id")
-        .in("customer_id", customerIds)
-        .gte("sent_at", since)
-        .in("status", ["sent", "responded"]),
+    type Contacted = { customer_id: string };
+    const [recentReminders, recentPulses] = await Promise.all([
+      allRowsFor<Contacted>(customerIds, (ids, from, to) =>
+        admin.from("reminders").select("customer_id").in("customer_id", ids).gte("sent_at", since).order("id").range(from, to),
+      ),
+      allRowsFor<Contacted>(customerIds, (ids, from, to) =>
+        admin
+          .from("review_requests")
+          .select("customer_id")
+          .in("customer_id", ids)
+          .gte("sent_at", since)
+          .in("status", ["sent", "responded"])
+          .order("id")
+          .range(from, to),
+      ),
     ]);
-    const recentlyContacted = new Set(
-      [...((recentReminders ?? []) as { customer_id: string | null }[]), ...((recentPulses ?? []) as { customer_id: string | null }[])]
-        .map((r) => r.customer_id)
-        .filter((c): c is string => !!c),
-    );
+    const recentlyContacted = new Set([...recentReminders, ...recentPulses].map((r) => r.customer_id));
 
     const batches = groupDueRecords(records, offsets, recentlyContacted, now);
     if (batches.length === 0) continue;

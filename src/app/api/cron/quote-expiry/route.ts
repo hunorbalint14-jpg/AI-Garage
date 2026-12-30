@@ -1,4 +1,6 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
+import { allRows } from "@/lib/all-rows";
+import { APP_TZ } from "@/lib/business-hours";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAudit } from "@/lib/audit";
@@ -37,7 +39,7 @@ export async function GET(request: NextRequest) {
   // Single sweep across the unified quotes table (both DVI job quotes and
   // standalone quotes live here now).
   type Row = { id: string; quote_type: "job" | "standalone"; job_id: string | null; organization_id: string; total: number };
-  const { data: stale } = await admin
+  const { data: stale, error: staleError } = await admin
     .from("quotes")
     .select("id, quote_type, job_id, organization_id, total")
     .eq("status", "pending")
@@ -68,15 +70,25 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const reminded = await processQuoteReminders(admin, nowIso);
+  let reminded = 0;
+  let readError = staleError?.message;
+  const ukHour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: APP_TZ }));
+  if (ukHour >= 8 && ukHour < 20) {
+    try {
+      reminded = await processQuoteReminders(admin, nowIso);
+    } catch (e) {
+      readError ??= (e as Error).message;
+    }
+  }
 
   await recordCronRun(
     admin,
     "cron/quote-expiry",
-    true,
+    !readError,
     Date.now() - __t0,
-    `expired ${jobExpired + standaloneExpired}, reminded ${reminded}`,
+    `expired ${jobExpired + standaloneExpired}, reminded ${reminded}${readError ? `, error: ${readError}` : ""}`,
   );
+  if (readError) return NextResponse.json({ error: readError }, { status: 500 });
   return NextResponse.json({
     success: true,
     expired: jobExpired + standaloneExpired,
@@ -87,7 +99,7 @@ export async function GET(request: NextRequest) {
 }
 
 // Automated quote reminders. A quote gets a nudge when one of its org's
-// scheduled days (e.g. day 3, day 7 after send) has arrived, capped at the
+// scheduled days (e.g. day 3, day 7 after send) has arrived (8:00 to 20:00 UK time only), capped at the
 // org's max (manual reminders count toward it), never after expiry. The
 // customer link is rebuilt from the encrypted raw token, so the original
 // link keeps working. Quotes sent before that column existed are skipped.
@@ -127,25 +139,25 @@ async function processQuoteReminders(
   admin: ReturnType<typeof createAdminClient>,
   nowIso: string,
 ): Promise<number> {
-  const { data, error } = await admin
-    .from("quotes")
-    .select(
-      "id, quote_type, organization_id, slug, title, total, expires_at, sent_at, last_reminder_at, reminder_count, sent_channels, link_token_encrypted, customer:customers(id, full_name, email, phone), vehicle:vehicles(registration), job:jobs(customer:customers(id, full_name, email, phone), vehicle:vehicles(registration)), location:locations(id, slug, name, address, live_at), organization:organizations!organization_id(slug, name, quote_reminders_enabled, quote_reminder_days, quote_reminder_max)",
-    )
-    .eq("status", "pending")
-    .gt("expires_at", nowIso)
-    .not("sent_at", "is", null)
-    .not("link_token_encrypted", "is", null)
-    .order("sent_at", { ascending: true })
-    .limit(500);
-  if (error) {
-    console.error("[quote-reminders] fetch failed", error.message);
-    return 0;
-  }
+  const quotes = await allRows<ReminderCandidate>((from, to) =>
+    admin
+      .from("quotes")
+      .select(
+        "id, quote_type, organization_id, slug, title, total, expires_at, sent_at, last_reminder_at, reminder_count, sent_channels, link_token_encrypted, customer:customers(id, full_name, email, phone), vehicle:vehicles(registration), job:jobs(customer:customers(id, full_name, email, phone), vehicle:vehicles(registration)), location:locations(id, slug, name, address, live_at), organization:organizations!organization_id(slug, name, quote_reminders_enabled, quote_reminder_days, quote_reminder_max)",
+      )
+      .eq("status", "pending")
+      .gt("expires_at", nowIso)
+      .not("sent_at", "is", null)
+      .not("link_token_encrypted", "is", null)
+      .lt("reminder_count", REMINDER_MAX_LIMIT)
+      .order("sent_at")
+      .order("id")
+      .range(from, to),
+  );
 
   let reminded = 0;
   const held: HeldRow[] = [];
-  for (const q of (data ?? []) as unknown as ReminderCandidate[]) {
+  for (const q of quotes) {
     if (reminded >= REMINDER_BATCH) break;
     const org = q.organization;
     if (!org || org.quote_reminders_enabled === false) continue;

@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -34,14 +35,20 @@ export type WebhookHealth = {
 export async function fetchWebhookHealth(hours = 24): Promise<WebhookHealth[]> {
   const admin = createAdminClient();
   const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-  const { data } = await admin
-    .from("webhook_deliveries")
-    .select("provider, ok, latency_ms")
-    .gte("received_at", since)
-    .limit(50000);
+  const rows = await allRows<{ provider: string; ok: boolean; latency_ms: number | null }>(
+    (from, to) =>
+      admin
+        .from("webhook_deliveries")
+        .select("provider, ok, latency_ms")
+        .gte("received_at", since)
+        .order("received_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    50_000,
+  );
 
   const byProvider = new Map<string, { total: number; ok: number; lat: number[] }>();
-  for (const r of (data ?? []) as { provider: string; ok: boolean; latency_ms: number | null }[]) {
+  for (const r of rows) {
     const cur = byProvider.get(r.provider) ?? { total: 0, ok: 0, lat: [] };
     cur.total += 1;
     if (r.ok) cur.ok += 1;
@@ -68,9 +75,9 @@ export async function fetchWebhookHealth(hours = 24): Promise<WebhookHealth[]> {
 // used by the webhook_5xx_rate alert metric. Null when there were no deliveries.
 export async function recentWebhookFailureRate(admin: Admin, windowSecs: number): Promise<number | null> {
   const since = new Date(Date.now() - windowSecs * 1000).toISOString();
-  const { data } = await admin.from("webhook_deliveries").select("ok").gte("received_at", since).limit(50000);
-  const rows = (data ?? []) as { ok: boolean }[];
-  if (rows.length === 0) return null;
-  const failed = rows.filter((r) => !r.ok).length;
-  return (100 * failed) / rows.length;
+  const deliveries = () =>
+    admin.from("webhook_deliveries").select("id", { count: "exact", head: true }).gte("received_at", since);
+  const [total, failed] = await Promise.all([deliveries(), deliveries().eq("ok", false)]);
+  if (!total.count || failed.count === null) return null;
+  return (100 * failed.count) / total.count;
 }

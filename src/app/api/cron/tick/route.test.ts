@@ -178,6 +178,23 @@ describe("cron/tick dispatch", () => {
     expect(detail).toContain("/api/cron/traffic-rollup: redirected");
   });
 
+  it("tries a failed task again next hour, and gives up after three hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-29T14:00:00Z"));
+    const task = (id: string, next_run_at: string | null) => ({
+      id, location_id: id, task_type: "mot_reminders", frequency: "daily", hour: 9, day_of_week: null, next_run_at, location: PRO,
+    });
+    dueTasks.data = [task("fresh", "2026-09-29T14:00:00Z"), task("new", null), task("old", "2026-09-29T11:00:00Z")];
+    dispatchCron.mockResolvedValue({ ok: false, status: 500, error: "HTTP 500" });
+
+    await GET(tickRequest());
+
+    const byId = new Map(updates.map(({ id, ...rest }) => [id, rest]));
+    expect(byId.get("fresh")).toEqual({ next_run_at: "2026-09-29T14:00:00Z" });
+    expect(byId.get("new")).toEqual({ next_run_at: "2026-09-29T14:00:00.000Z" });
+    expect(byId.get("old")).toEqual({ next_run_at: expect.stringMatching(/^2026-09-30/) });
+  });
+
   it("never sends the cron secret to the request's host when no origin is configured", async () => {
     // CodeQL alert #51: the request host used to be the fallback origin.
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "");

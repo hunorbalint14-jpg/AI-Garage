@@ -13,7 +13,7 @@ it("no server file starts work without waiting for it or using after()", () => {
         if (/^["']use client["']/m.test(source)) return [];
         return source
           .split("\n")
-          .filter((line) => /^\s*(void [\w.]+|push\w+ToAccounting)\(/.test(line))
+          .filter((line) => /^\s*(void [\w.]+|(push|void)\w+(To|In)Accounting)\(/.test(line))
           .map((line) => `${dir}/${f}: ${line.trim()}`);
       }),
   );

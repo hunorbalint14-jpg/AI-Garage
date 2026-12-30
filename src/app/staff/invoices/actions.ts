@@ -583,11 +583,8 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionRes
   // digital-record divergence the accountant had to find by hand).
   // Best-effort: a failed void lands in the sync log / books health.
   if (invoice.accounting_invoice_id) {
-    voidInvoiceInAccounting({
-      organizationId: ctx.organization.id,
-      externalInvoiceId: invoice.accounting_invoice_id as string,
-      invoiceId,
-    }).catch((err) => console.error("[invoices/deleteInvoice] provider void failed", err));
+    const externalInvoiceId = invoice.accounting_invoice_id as string;
+    after(() => voidInvoiceInAccounting({ organizationId: ctx.organization.id, externalInvoiceId, invoiceId }));
   }
 
   await logAudit({

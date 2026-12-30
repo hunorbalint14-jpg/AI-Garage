@@ -57,12 +57,14 @@ async function getTaskConfig(
   locationId: string,
   taskType: string,
 ): Promise<TaskRow> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("scheduled_tasks")
     .select("enabled, settings")
     .eq("location_id", locationId)
     .eq("task_type", taskType)
     .maybeSingle();
+  // Not the defaults: they would send for a branch that switched this off.
+  if (error) throw new Error(`scheduled tasks: ${error.message}`);
   return data ?? { enabled: true, settings: {} };
 }
 
@@ -209,7 +211,8 @@ export async function GET(request: NextRequest) {
     .select("id, slug, name, address, live_at, first_run_cap, chase_prelive_debt, organization:organizations!organization_id(id, slug, name, phone, ai_brief)");
   if (filterLocationId) locationsQuery = locationsQuery.eq("id", filterLocationId);
 
-  const { data: locations } = (await locationsQuery) as { data: LocationRow[] | null };
+  const { data: locations, error: locationsError } = await locationsQuery.returns<LocationRow[]>();
+  if (locationsError) throw new Error(`locations: ${locationsError.message}`);
 
   const __t0 = Date.now();
   const results = { sent: 0, skipped: 0, booked: 0, prelive: 0, held: 0, deferred: 0, failed: 0, truncated: false, errors: [] as string[] };

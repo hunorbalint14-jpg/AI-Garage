@@ -1,4 +1,5 @@
 import { isCronAuthorized } from "@/lib/cron/auth";
+import { allRows } from "@/lib/all-rows";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordCronRun } from "@/lib/platform/cron-runs";
@@ -45,21 +46,14 @@ const TIME_BUDGET_MS = 45_000; // leave headroom inside maxDuration
 
 async function loadAllVehicles(admin: ReturnType<typeof createAdminClient>) {
   const byReg = new Map<string, MotVehicleRow[]>();
-  const pageSize = 1000;
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await admin
-      .from("vehicles")
-      .select(MOT_VEHICLE_COLUMNS)
-      .range(from, from + pageSize - 1);
-    if (error) throw new Error(`vehicles page load failed: ${error.message}`);
-    const rows = (data ?? []) as MotVehicleRow[];
-    for (const row of rows) {
-      const key = normalizeRegistration(row.registration);
-      const list = byReg.get(key);
-      if (list) list.push(row);
-      else byReg.set(key, [row]);
-    }
-    if (rows.length < pageSize) break;
+  const rows = await allRows<MotVehicleRow>((from, to) =>
+    admin.from("vehicles").select(MOT_VEHICLE_COLUMNS).order("id").range(from, to),
+  );
+  for (const row of rows) {
+    const key = normalizeRegistration(row.registration);
+    const list = byReg.get(key);
+    if (list) list.push(row);
+    else byReg.set(key, [row]);
   }
   return byReg;
 }
