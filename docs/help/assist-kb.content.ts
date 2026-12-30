@@ -148,7 +148,7 @@ export const ASSIST_KB: KbEntry[] = [
     keywords: ["dvla", "registration", "number plate", "mot due", "reminder", "recall"],
     body: [
       "Typing a registration looks the vehicle up against DVLA/DVSA — make, model, MOT due date and MOT history fill automatically, including outstanding safety recalls where available.",
-      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. Customers can manage their contact preferences from their own portal.",
+      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. In their own Settings, customers can turn marketing emails and texts on or off and choose whether reminders come by email, WhatsApp or text.",
     ].join("\n"),
   },
   {
@@ -186,7 +186,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Quotes: sending, reminders and expiry",
     keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote"],
     body: [
-      "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page; approval can take a deposit if configured.",
+      "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page, or asks a question first. On the link they can tick only the items they want; signed in to their account, they can only approve the whole quote. Approval can take a deposit if configured.",
       "Pending quotes get automatic reminders by email, SMS or WhatsApp, whichever the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes, and apply to every branch. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
       "To book in an approved quote, open it and press 'Convert to booking', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
     ].join("\n"),
@@ -431,6 +431,16 @@ export const ASSIST_KB: KbEntry[] = [
       "The invoice's pay link and finance offer only charge what is still owed, and only once the invoice has been sent. A plan service reserved at booking covers its own line; the member discount then applies to the rest of the work.",
       "A customer who approved a quote but left Stripe's page before paying the deposit can still pay it: their quote link and their account show a \"Pay deposit\" button.",
       "Only draft and sent invoices can be sent, marked paid or deleted. A refunded or part-paid invoice can't be.",
+    ].join("\n"),
+  },
+  {
+    id: "customer-account-help",
+    title: "Helping a customer with their online account",
+    keywords: ["customer account", "customer portal", "customer login", "add vehicle", "add car", "register", "sign up", "change booking", "cancel booking", "reschedule", "unpaid booking", "without an account", "calendar"],
+    body: [
+      "Customers can't add a car to their account. Add it for them on their customer record. A car they type in on the public booking page is added to their record automatically. If the garage already has their email, creating an account with that same email shows their existing cars and invoices.",
+      "Customers can book from their account, or without one on the garage's web page or booking form. The booking is confirmed straight away. If they have to pay online, their time is held for 30 minutes; after that someone else can take it.",
+      "From 'Upcoming' on their dashboard they can press Change time, Cancel booking or Add to calendar until work starts. The garage is told about each change. If they paid online and cancel, the refund is for the garage to arrange. Someone who booked without an account can create one with the same email address to do this.",
     ].join("\n"),
   },
 ];
