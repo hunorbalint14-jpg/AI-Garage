@@ -683,7 +683,7 @@ export function MarketingLandingPage() {
                   <p className="mt-1 text-sm text-gray-400">{TIER_BLURB[t.key]}</p>
                   <p className="mt-6 flex items-baseline gap-1.5">
                     <span className="text-4xl font-extrabold">{t.monthlyPence === 0 ? "Free" : gbp(t.monthlyPence)}</span>
-                    {t.monthlyPence > 0 && <span className="text-sm text-gray-400">/month plus VAT</span>}
+                    {t.monthlyPence > 0 && <span className="text-sm text-gray-400">/month</span>}
                   </p>
                   <p className="mt-1 h-5 text-xs text-gray-400">
                     {t.annualPence > 0 ? `or ${gbp(t.annualPence)}/year — two months free` : "Free for as long as you like"}
@@ -732,7 +732,7 @@ export function MarketingLandingPage() {
             })}
           </div>
           <p className="mt-6 text-center text-xs text-gray-400">
-            VAT is added to monthly, yearly and extra branch prices. Card payments go straight to your own Stripe account. The platform fee applies to customer payments taken through AI Garage, alongside Stripe&apos;s own processing fees.
+            There is no VAT to pay on these prices. Card payments go straight to your own Stripe account. The platform fee applies to customer payments taken through AI Garage, alongside Stripe&apos;s own processing fees.
           </p>
         </div>
       </section>
