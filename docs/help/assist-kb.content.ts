@@ -36,7 +36,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Opening hours are set per day of the week in Settings → Booking (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
       "One-off exceptions (bank holidays, staff days out) are dated overrides: add a special day with custom hours or closed. Overrides beat the weekly pattern for that date.",
-      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', is refused: cancel it and create a new one instead. Changing hours does not move existing bookings.",
+      "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', also warns first, and staff can go ahead. Changing hours does not move existing bookings.",
     ].join("\n"),
   },
   {
@@ -44,9 +44,9 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Card payments and Stripe",
     keywords: ["stripe", "card", "payment", "payout", "connect", "pay link", "deposit"],
     body: [
-      "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards.",
-      "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. A small platform fee per transaction is taken automatically.",
-      "If a customer says a payment failed, check the invoice status first: card failures show on the invoice, and they can simply retry from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
+      "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards. Bookings don't take a deposit: a customer who books a priced service online pays in full, unless their plan covers it.",
+      "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. AI Garage takes a fee from each card payment: 2% on Starter, 1% on Pro and nothing on Growth. Stripe's own charge is separate.",
+      "If a customer says a payment failed, check the invoice status first: a failed payment leaves it unpaid, and they can try again from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
     ].join("\n"),
   },
   {
@@ -137,7 +137,7 @@ export const ASSIST_KB: KbEntry[] = [
       "numbering",
     ],
     body: [
-      "Settings → Payments & Quotes (owner only) holds the VAT setup: whether the organisation is VAT-registered, and its VAT registration number. The number is format-checked (e.g. GB123456789) and prints on every invoice — a legal requirement for VAT invoices. Marked not registered, no invoice ever charges VAT.",
+      "Settings → Payments & Quotes holds the VAT setup, and only the account owner can save it: whether the organisation is VAT-registered, and its VAT registration number. The number is format-checked (e.g. GB123456789) and prints on every invoice — a legal requirement for VAT invoices. Marked not registered, no invoice ever charges VAT.",
       "Business structure (sole trader / partnership / limited company) is recorded on the same page — it drives which tax guidance applies (Making Tax Digital for Income Tax affects sole traders, not limited companies).",
       "Invoice numbering is per branch: each branch has a prefix (e.g. SMI → SMI-INV-0042) and its own sequence. Numbers are allocated atomically and never reused; deleting a draft leaves a gap rather than re-issuing the number, which is what your accountant would expect.",
     ].join("\n"),
@@ -147,8 +147,8 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Vehicle lookup, MOT history and reminders",
     keywords: ["dvla", "registration", "number plate", "mot due", "reminder", "recall"],
     body: [
-      "Typing a registration looks the vehicle up against DVLA/DVSA — make, model, MOT due date and MOT history fill automatically, including outstanding safety recalls where available.",
-      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. Customers can manage their contact preferences from their own portal.",
+      "Typing a registration looks the vehicle up against DVLA/DVSA — make, model, MOT due date and MOT history fill automatically. Safety recalls are checked when you ask: open the customer, press Edit on the vehicle, then 'Check DVSA safety recalls'.",
+      "MOT and service reminders send automatically to the customer as the due date approaches (this needs the Pro plan or above; on Starter, staff send them from the Reminders page); each customer is contacted once, from their home branch, even if their vehicles were serviced at several branches. One message covers every car and everything due, and leaves out an MOT or service that is already booked in. Customers can choose email, text or WhatsApp under 'Send my reminders by' in their own Settings, where they can also turn marketing emails and texts on or off; staff can set how reminders are sent when editing the customer.",
     ].join("\n"),
   },
   {
@@ -156,10 +156,10 @@ export const ASSIST_KB: KbEntry[] = [
     title: "The attention queue on the dashboard",
     keywords: ["attention queue", "needs attention", "overdue vehicle", "urgent", "soon", "due within 14 days"],
     body: [
-      "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: '+12d' means due in 12 days, '5d ago' means 5 days overdue.",
+      "The attention queue is the table at the bottom of the staff dashboard. A vehicle is in it because its MOT or its service is overdue or due within the next 60 days. The MOT and SERVICE columns show which one: 'in 12 days' means due in 12 days, '5 days ago' means 5 days overdue.",
       "Status: OVERDUE means the MOT or service date has passed, URGENT means one is due within 14 days, SOON means within 60 days, and BOOKED means the car is already booked in for what's due. It lists the 20 most urgent vehicles from the active branch, and the counts above the list include every vehicle due. Vehicles with no customer attached are left out, and the queue only shows to staff with the Reminders permission.",
-      "When a car is booked in for its MOT or service, that column shows the date it's coming in ('In 29 Dec') and it no longer counts as overdue or urgent. A vehicle leaves the queue when its dates move more than 60 days ahead, not when a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
-      "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name to open their record and book the vehicle in.",
+      "When a car is booked in for its MOT or service, that column shows the date it's coming in ('Booked 29 Dec') and it no longer counts as overdue or urgent. A vehicle leaves the queue when its dates move more than 60 days ahead, not when a reminder is sent. MOT dates update from DVSA overnight. The service date doesn't change by itself: after a service, open the customer, press Edit on the vehicle and set the next service date.",
+      "To act on it, 'Send reminders →' opens the Reminders page, or click the customer's name (on a phone, tap the card) to open their record and book the vehicle in.",
     ].join("\n"),
   },
   {
@@ -176,57 +176,75 @@ export const ASSIST_KB: KbEntry[] = [
     title: "How bays show on the booking calendar",
     keywords: ["bay", "bays", "ramp", "calendar", "day schedule", "unassigned", "double booking"],
     body: [
-      "Each bay set up under Shop → Bays in the menu (needs the Bays permission) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
+      "Each bay set up under Shop → Bays in the menu (needs the Bays permission, which managers have by default) is a row on the day schedule, on the dashboard and in Bookings. A booking appears in the row of the bay it's assigned to, for its length. The month and list views don't have bay rows.",
       "The bay is optional when booking. A booking without one sits in the Unassigned row until someone picks a bay on the booking or drags it onto a bay's row. Only bookings that are still scheduled can be dragged to another time or bay, and dragging needs a mouse. On a phone or tablet, tap the booking, then use 'Change time' or pick a bay.",
-      "A bay takes one booking at a time: an overlapping booking on the same bay is refused. A booking without a bay at a time when every bay is busy shows a warning first; press 'Create anyway' to squeeze it in. Bookings that overlap in the same row are drawn one under the other. Inspections at the seller's address don't use a bay.",
+      "A bay takes one booking at a time: an overlapping booking on the same bay is refused. A booking without a bay at a time when every bay is busy shows a warning first; press 'Create anyway' to squeeze it in. Moving a booking to such a time warns in the same way. Bookings that overlap in the same row are drawn one under the other. Inspections at the seller's address don't use a bay.",
+    ].join("\n"),
+  },
+  {
+    id: "lost-connection",
+    title: "Losing signal while working",
+    keywords: ["connection dropped", "no signal", "offline", "wifi", "not saved", "lost work", "didn't save", "out of date"],
+    body: [
+      "AI Garage needs an internet connection. There is no offline mode. If the signal drops while something is saving, the page says 'The connection dropped, so this may not have gone through. Check your signal and try again.' Check whether the change is there before trying again, so nothing is added twice.",
+      "On a health check, typed text that didn't save stays on the page and 'Save the text again' sends it. A mark (OK, Advise, Urgent) that didn't save goes back to how it was, and a photo that didn't upload has to be added again. On a courtesy car check-out, the loan can be saved while the photos or signature are not: 'Send again' uploads them, and closing the window loses them.",
+      "'This page is out of date' means AI Garage was updated while the page was open. Pressing Refresh loses anything typed and not yet saved, so finish or copy it first.",
     ].join("\n"),
   },
   {
     id: "quotes-lifecycle",
     title: "Quotes: sending, reminders and expiry",
-    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote"],
+    keywords: ["quote", "estimate", "approve", "decline", "reminder", "expiry", "convert", "convert to booking", "approved quote", "revise", "edit quote", "cancel quote", "draft quote", "photo", "video", "vat on quote"],
     body: [
-      "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page; approval can take a deposit if configured.",
-      "Pending quotes get automatic reminders by email, SMS or WhatsApp, whichever the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes, and apply to every branch. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out while the branch is prelive.",
-      "To book in an approved quote, open it and press 'Convert to booking', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
+      "Quotes are sent to the customer by email, SMS or WhatsApp with a secure link — no login needed. The customer approves or declines from that page, or asks a question first. On the link they can tick only the items they want; signed in to their account, they can only approve the whole quote. Approval can take a deposit if configured.",
+      "Pending quotes get automatic reminders by email, SMS or WhatsApp, whichever the quote was sent on, 3 and 7 days after sending and 2 at most by default. They stop once the customer responds or the quote expires. The schedule, the maximum, the on/off switch and how long quotes stay valid are in Settings → Payments & Quotes, and apply to every branch. Staff can also send a reminder by hand from any pending quote. Nothing automatic goes out until the branch goes live.",
+      "A new quote needs a customer record, so add a walk-in as a new customer first. It can carry one video (up to 80 MB) but not photos. 'Write a draft' under AI assist fills in a title, a message and a labour line from a described problem; staff check it and set the prices.",
+      "Prices on a quote are typed before VAT and VAT is added on top. A line can be ticked 'No VAT', and a garage that isn't VAT registered never has VAT added.",
+      "To change a pending or expired quote, open it and press 'Revise and send again', and say what changed. The customer gets a new link and the old one stops working. A draft can be sent or cancelled but its items can't be edited, so cancel it and write a new one. An approved, declined or cancelled quote can't be revised.",
+      "To book in an approved quote, open it and press 'Book this work', pick the date, time and duration, choose whether to send the customer a confirmation, then press 'Create booking'. The approved line items carry onto the job when work starts. It works once per quote and needs the Bookings permission. Only standalone quotes have the button: a quote raised from a job already belongs to that job.",
     ].join("\n"),
   },
   {
     id: "plans-funding",
     title: "Service plans and the funding rule",
-    keywords: ["plan", "membership", "subscription", "funding", "prepayment", "coverage"],
+    keywords: ["plan", "membership", "subscription", "funding", "prepayment", "coverage", "plan price", "change price", "renewal", "cancel plan", "cooling off", "14 days"],
     body: [
-      "Service plans are prepayment plans: the customer pays monthly towards defined included services (e.g. an annual service and MOT). Coverage applies automatically at booking when the plan includes the service.",
-      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps accruing.",
+      "Service plans are prepayment plans: the customer pays monthly or yearly towards defined included services (e.g. an annual service and MOT). Coverage applies automatically at booking when the plan includes the service.",
+      "The funding rule: a plan benefit can only be drawn once enough has actually been paid in to cover it — 'no draw before funded'. If a booking shows a plan as not yet covering a service, that's usually why; the customer can still pay normally and the plan keeps building up. Included services also start 12 months after joining, unless staff press 'Start benefits now' on the customer's page because they joined straight after a full service and MOT.",
+      "A plan's price can't be changed once the plan exists. Create a new plan at the new price and deactivate the old one: nobody new can join it, and those on it keep it at the old price. A plan with subscribers can't be deleted. Edit a plan from the branch where it was made, because saving it from another branch removes its included services.",
+      "Customers are emailed 5 to 10 days before every yearly renewal and every sixth monthly payment, and 25 to 30 days before a yearly one too. After a yearly renewal they are told they have 14 days to change their mind. There is no minimum term. They cancel under Plans in their own account; staff can't cancel it for them in the app. The plan stops at once and the refund, what they paid less the normal price of included services used, goes to their card from the garage's Stripe account.",
     ].join("\n"),
   },
   {
     id: "staff-sign-in-security",
     title: "Staff sign-in, passkeys and session timeouts",
-    keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired"],
+    keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired", "locked out", "reset login", "reset colleague", "lost phone", "two-step", "two-factor", "accountant"],
     body: [
-      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. Passkeys are added in Settings → Security & Legal.",
-      "Sessions end automatically 12 hours after sign-in regardless of activity — if you were signed out mid-shift, that's the security timeout, not a fault. Sign back in and your work is where you left it.",
-      "Locked out? An owner or admin can reset access from the Team page.",
+      "Staff sign in with their email and password, or with a passkey (face, fingerprint or security key). You add a passkey in your account, under Security, or in Settings → Security & Legal.",
+      "Two-step sign-in means using a passkey as well as the password. It covers owners, admins and accountants. It is only a reminder until AI Garage switches it on for everyone. Once it's on, those roles must use their passkey each time they sign in, and a first passkey also needs a 6-digit code sent to their email.",
+      "Everyone is signed out 12 hours after they sign in, however busy they are. That's a security limit, not a fault.",
+      "Locked out? Press 'Forgot password?' on the sign-in page. An owner or admin can also help from the Team page, in the menu on the person's card. 'Reset login' makes a sign-in link to share, which works once and runs out in 1 hour. 'Set password' sets a new password. 'Reset two-step sign-in' removes their passkeys. An admin can't do this for an owner, nobody can for an account that is also used at another garage, and it doesn't work until the person has accepted their invite.",
     ].join("\n"),
   },
   {
     id: "customer-comms",
     title: "What messages customers receive, and from whom",
-    keywords: ["email", "sms", "whatsapp", "branding", "sender", "notification", "confirmation"],
+    keywords: ["email", "sms", "whatsapp", "branding", "sender", "notification", "confirmation", "reply", "reply address", "consent"],
     body: [
       "Customers receive booking confirmations, quote links, invoices, payment receipts, and MOT/service reminders. Messages carry your organisation's branding, and always name the specific branch with its address so customers of multi-branch garages know which site to attend.",
       "Event-driven messages (a booking confirmation, an invoice) come from the branch where the work happens; scheduled reminders come from the customer's home branch.",
-      "Marketing messages (campaigns, win-back offers, tyre-care suggestions, deferred-work follow-ups) only go to customers who have given marketing consent for that channel, and each email or text carries an unsubscribe link. A customer who opts out can stop marketing emails, texts or both; it never stops messages about their bookings, jobs and invoices, or reminders like MOT due dates. Consent is shown and can be changed on the customer's record.",
+      "Marketing messages (campaigns, win-back offers, tyre-care suggestions, deferred-work follow-ups) only go to customers who have given marketing consent for that channel, and each email or text carries an unsubscribe link. A customer who opts out can stop marketing emails, texts or both; it never stops messages about their bookings, jobs and invoices, or reminders like MOT due dates. Staff with the Customers permission can see and change consent under Compliance on the customer's page.",
+      "Replies to an email go to that branch's reply address, set by an owner or admin in Settings → Branches ('Email for customers' replies'). If the branch has none, nobody receives the reply, and the email tells the customer to call the garage instead.",
     ].join("\n"),
   },
   {
     id: "reports-and-audit",
     title: "Reports, revenue and the audit log",
-    keywords: ["report", "revenue", "vat", "export", "audit", "history", "who did"],
+    keywords: ["report", "revenue", "vat", "export", "audit", "history", "who did", "profit", "margin", "gross profit", "missing cost"],
     body: [
-      "Revenue and Reports cover takings, VAT, aged debt, labour productivity and bay utilisation for the active branch. Accountants see these across all branches.",
-      "Every staff action that changes data is recorded in the audit log (Settings-side, permission-gated) — useful for 'who changed this booking?' questions.",
+      "Revenue covers money received, outstanding and overdue. Reports covers unpaid invoices by age, profit, VAT, how busy the workshop was and customer ratings. Owners, admins and accountants see all branches and can pick one; other staff see their own branch and need the Revenue & margin or Reports permission, which managers have by default.",
+      "Profit is on each job (Revenue & margin permission), in Reports and in the weekly email. It isn't on the dashboard. A dash instead of a figure means a part has no cost or the labour cost rate isn't set in Settings → Payments & Quotes.",
+      "The audit log (Admin → Audit log) records what staff did, and when, so it answers questions like 'who changed this booking?'. Only owners and admins can open it. It can be filtered by Money, Quotes, Bookings and jobs, Customers and cars, Messages, Products and suppliers, Staff and sign-in, Settings and Support, and searched by a person's email.",
     ].join("\n"),
   },
   {
@@ -241,15 +259,19 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "billing-tiers",
     title: "Your AI Garage subscription",
-    keywords: ["billing", "subscription", "tier", "price", "upgrade", "trial", "invoice for the platform"],
+    keywords: ["billing", "subscription", "tier", "price", "upgrade", "trial", "invoice for the platform", "cost", "platform fee", "starter", "pro", "growth", "branch limit", "extra branch", "payment failed", "trial ended", "cancel plan", "ai uses"],
     body: [
-      "Your AI Garage subscription is managed in Settings → Billing (owners/admins), separate from your customers' invoices. Plan changes take effect from the next billing period.",
-      "For pricing questions or plan changes we can't answer here, raise a ticket and the team will help directly.",
+      "Your AI Garage plan is on the Billing page (Admin → Billing), separate from your customers' invoices. Only the account owner can open it.",
+      "Starter is free: 2% platform fee on customers' payments, 1 branch, about 50 AI uses a month. Pro is £49 a month or £490 a year: 1% fee, up to 3 branches, about 2,500 AI uses, plus accounting sync, campaigns, automatic reminders, invoice chasing and review requests. Growth is £149 a month or £1,490 a year: no platform fee, 7 branches, about 7,500 AI uses, everything in Pro, plus the AI receptionist with 100 conversations a month. On Growth, each branch after the seventh is £25 a month.",
+      "To start a plan, press 'Pay monthly' or 'Pay yearly'. To change plan, update the card, cancel or see invoices from AI Garage, press 'Manage billing'.",
+      "New garages start on Starter, with no trial. When a free trial given by AI Garage ends, the account goes to Starter features and the 2% fee. Nothing is charged and nothing is deleted. When a payment fails, a banner gives a date to update the card by. The plan keeps working until then, and after that the account drops to Starter features and the 2% fee until it's paid.",
+      "Jobs, bookings, invoices and customers' payments always keep working, and existing branches stay open. Automatic reminders keep their settings and start again when the garage is back on Pro or Growth.",
+      "For a question about billing that isn't answered here, raise a ticket.",
     ].join("\n"),
   },
   {
     id: "prelive-go-live",
-    title: "Prelive mode and going live",
+    title: "Before a branch goes live, and going live",
     keywords: [
       "prelive",
       "pre live",
@@ -267,13 +289,13 @@ export const ASSIST_KB: KbEntry[] = [
       "chase old invoices",
       "overdue before go live",
       "switch on",
-    ],
+    "not live"],
     body: [
-      "A new branch starts prelive: it holds your real data and behaves normally, but nothing automatic reaches a customer. That's the safe window to import your old system's data, load history, raise practice jobs and get your settings right. A blue strip at the top of the staff portal says the branch isn't live yet, and the branch switcher shows a 'Not live' label.",
-      "Held while prelive: MOT, service and tax reminders, booking confirmations, overdue invoice chasers, feedback requests, deferred-work follow-ups and quote reminders. Still sent: anything a staff member presses send on (a quote, an invoice, a campaign), the weekly owner digest, password resets and staff invites — so you can test as you go. Prelive overrides every toggle on the Automations page, so if an automation is on but nothing is sending, this is usually why; the settings are kept and take effect at go-live.",
-      "The Go live screen (blue strip → 'What's waiting', or /staff/go-live) lists exactly what is waiting, grouped by type with examples, so the first day's post is visible before it's committed to. Two controls sit there: a limit on how many messages go out in the 24 hours after going live — anything over it isn't dropped, it goes on the next run so a big import drains over a few days — and whether invoices that were already overdue before go-live are chased at all, which is off by default because old debt is often settled off-system or disputed.",
-      "Only the account owner can take a branch live, and it can't be undone from that screen; afterwards, individual automations can be switched off in Automations. Prelive is per branch, so opening a second site never disturbs the first one's customers. Branches that were already running before this feature existed are live and unaffected.",
-      "Prelive is not the same as the sample-data sandbox: the sandbox is fake data to practise on, prelive is your real data with the outbound messages held.",
+      "A new branch isn't live (sometimes called prelive). It works normally with your real data, but nothing automatic goes to customers. Use this time to import your old system's data, practise with jobs and get your settings right. A blue strip at the top of the page says the branch isn't live yet, and the branch menu shows 'Not live'.",
+      "Held until you go live: MOT, service and tax reminders, booking confirmations, overdue invoice reminders, feedback requests, follow-ups about work a customer put off, and quote reminders. Still sent: anything a member of staff sends (a quote, an invoice, a campaign), the weekly summary email, password resets and staff invites. This overrides every switch on the Automations page, so if an automation is on but nothing is sending, this is usually why. The choices are kept and start when the branch goes live.",
+      "The Go live page (press 'What's waiting' on the blue strip) lists the messages being held, by type, with examples. 'Messages on your first day' limits how many go out in the first 24 hours; the rest go out over the next few days. Invoices that were already overdue before you went live aren't chased unless you tick the box, because old debt is often already settled or disputed.",
+      "Only the account owner can take a branch live, and it can't be undone on that page. Afterwards, turn single automations off in Automations. Each branch goes live separately, so opening a second one doesn't affect the first.",
+      "This isn't the same as sample data. Sample data is made up, to practise on. A branch that isn't live has your real data, with the automatic messages held.",
     ].join("\n"),
   },
   {
@@ -290,6 +312,9 @@ export const ASSIST_KB: KbEntry[] = [
       "trade account",
       "confirmation",
       "factor",
+      "part delivery",
+      "receive",
+      "stock",
       "gsf",
       "euro car parts",
     ],
@@ -297,6 +322,8 @@ export const ASSIST_KB: KbEntry[] = [
       "Each supplier on the Suppliers page can be set up for ordering (per branch, owners/admins and staff with product access). The Ordering badge on the supplier's row shows how orders reach them: an order email, a catalogue link (punch-out), both, off, or not set up yet.",
       "With an order email set, 'Send to supplier' on a draft purchase order sends the order for you — it names the branch that placed it, your trade account number, your PO reference and the line table — and the PO moves to Ordered. With only a catalogue link, you get an 'Open supplier basket' link instead: nothing has been sent, the PO stays a draft, so finish the order on the supplier's own site and then use 'Mark ordered'. The catalogue link can carry {reg} and {query}, which are filled in with the vehicle and the part you're searching for.",
       "When the supplier replies, 'Import confirmation' takes their confirmation email or printout pasted in as text. It reads their order reference and the confirmed unit costs and updates the matching purchase-order lines, matching on part number first and then on description. Totals and VAT lines are ignored, and any line it can't match confidently is reported rather than guessed at — so the count it gives you tells you whether anything needs a manual check. The pasted text is kept, so a bad read can be looked at again.",
+      "'Receive into stock' receives the whole order at once: every part from the product list is added to stock, and parts ordered for a job put their cost on that job. Part deliveries can't be received line by line, and a received order can't be undone. If only some parts turned up, wait for the rest before receiving it.",
+      "On the Products page, 'Order' searches for the part at Euro Car Parts, GSF Car Parts, Halfords Trade or CarParts4Less in a new tab. It doesn't place an order.",
       "There is no live stock or price lookup from a supplier yet, and no automatic order acknowledgement — this manual route is designed to work with any factor. Trade-API connections to specific suppliers are planned; if you want yours connected, raise a feature request naming the factor and your account.",
       "Any credentials entered for a supplier are encrypted and can never be read back, only replaced.",
     ].join("\n"),
@@ -327,13 +354,13 @@ export const ASSIST_KB: KbEntry[] = [
       "reminder schedule",
     ],
     body: [
-      "Which plan: every plan sends booking confirmations and quote reminders. MOT, service and tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups need Pro or above. On Starter, or when a trial or subscription ends, they stop; the on/off choices are kept and they start again on an upgrade.",
+      "Which plan: every plan sends booking confirmations, quote reminders and service plan renewal reminders. MOT, service and tax reminders, overdue invoice reminders, feedback requests and deferred-work follow-ups need Pro or above. On Starter, or when a trial or subscription ends, they stop; the on/off choices are kept and they start again on an upgrade.",
       "MOT, service and road-tax reminders: 30 days before the due date by default. The days, channels and send hour are set per branch in Automations. The same reminder never goes to the same vehicle on the same channel twice within 30 days, and customers are contacted from their home branch. A customer with several things due gets one message covering them all, as long as those automations run at the same hour. No reminder goes out for work the car is already booked in for. If it's booked in for something else first, the message offers to do the MOT or service while it's there.",
       "Booking confirmations go the day before. Quote reminders go 3 and 7 days after sending, between 8:00 and 20:00, 2 at most by default (Settings → Payments & Quotes); a missed window catches up with a single reminder.",
-      "Overdue invoice reminders (dunning): email at 1, 7 and 14 days overdue, three at most, then they stop. Each reminder also waits the gap before it (6 days before the second, 7 before the third), so an invoice that's already weeks overdue gets its first reminder straight away and the others spaced out, never three days in a row. Never two on the same day; they stop when the invoice is paid. Trade account customers get one reminder covering all their overdue invoices. The schedule is fixed in the product and there's no setting to change it; the automation can be switched off per branch in Automations.",
+      "Overdue invoice reminders: email at 1, 7 and 14 days overdue, three at most, then they stop. Each reminder also waits the gap before it (6 days before the second, 7 before the third), so an invoice that's already weeks overdue gets its first reminder straight away and the others spaced out, never three days in a row. Never two on the same day; they stop when the invoice is paid. Trade account customers get one reminder covering all their overdue invoices. The schedule is fixed in the product and there's no setting to change it; the automation can be switched off per branch in Automations.",
       "Why an overdue invoice isn't being chased: the garage is on Starter (automatic chasing needs Pro); the customer has no email address; all three reminders have gone; it's waiting for its gap; the invoice was already overdue when the branch went live (older debt is collected by hand unless the owner opted in on the Go-live screen); it's a sample invoice; or Overdue invoice reminders is off for that branch.",
-      "Feedback requests follow completed visits: one per customer every 30 days, on one channel, and never about a visit more than 14 days ago. Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised, and are held back if the customer had any other automatic message in the previous 7 days. Tyre-care suggestions need staff approval, are blocked if the customer had any automatic message in the last 30 days, and are capped at 6 a year. Campaigns, win-back offers, tyre-care suggestions and deferred-work follow-ups are marketing and need the customer's marketing consent.",
-      "Nothing automatic goes to customers while a branch is prelive, and the first day after going live is capped so a backlog doesn't all send at once.",
+      "Feedback requests follow completed visits: one per customer every 30 days, on one channel, and never about a visit more than 14 days ago. Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised, and are held back if the customer had any other automatic message in the previous 7 days. Deferred-work follow-ups and tyre care are being switched on gradually by AI Garage, so they may not be on for the account yet. Tyre-care suggestions need staff approval, are blocked if the customer had any automatic message in the last 30 days, and are capped at 6 a year. Campaigns, win-back offers, tyre-care suggestions and deferred-work follow-ups are marketing and need the customer's marketing consent.",
+      "None of these go to customers while a branch isn't live yet (prelive), except service plan renewal reminders, and the first day after going live is capped so a backlog doesn't all send at once.",
     ].join("\n"),
   },
   {
@@ -364,7 +391,7 @@ export const ASSIST_KB: KbEntry[] = [
     ],
     body: [
       "Tyre care suggests tyre rotations and wheel alignment checks that are genuinely due, with the evidence for each. A nightly check (Automations → Tyre-care recommendations, switched on per branch) looks at the vehicles of customers whose home branch is that branch and adds anything due to the Tyre care review queue. Nothing is ever sent without a member of staff approving it. It is being rolled out gradually: if Tyre care isn't in the staff menu, it isn't switched on for the account yet, and the page also needs the Reminders permission.",
-      "How it decides. A rotation is due every 6,000 miles by default, counted from the later of the last recorded rotation or new tyres. It can also be due sooner when tyre checks show a front-to-rear tread gap of about 1 mm or more. The interval is an org-wide setting in Automations; electric and hybrid cars automatically use a shorter one. An alignment check is suggested when one axle has worn 1.5 mm or more further on one side, when an MOT advisory mentions uneven tyre wear, or when steering or suspension work was done without an alignment afterwards. Evidence must be recent (within about 6 months, or 2 years for MOT advisories) and newer than the last matching service. Nothing is suggested again until both 3 months and 3,000 miles have passed since the work.",
+      "How it decides. A rotation is due every 6,000 miles by default, counted from the later of the last recorded rotation or new tyres. It can also be due sooner when tyre checks show a front-to-rear tread gap of about 1 mm or more. Owners and admins on Pro or above can change the interval in Automations, for all branches at once; electric and hybrid cars automatically use a shorter one. An alignment check is suggested when one axle has worn 1.5 mm or more further on one side, when an MOT advisory mentions uneven tyre wear, or when steering or suspension work was done without an alignment afterwards. Evidence must be recent (within about 6 months, or 2 years for MOT advisories) and newer than the last matching service. Nothing is suggested again until both 3 months and 3,000 miles have passed since the work.",
       "The mileage estimate comes from dated odometer readings: MOT tests, jobs, tyre checks and imported history. When two readings disagree, the newer one wins. At least two readings are needed; the vehicle page shows the estimate and the readings behind it, marked 'Good data' or 'Rough estimate'. Queue items built on measured evidence are labelled 'Measured evidence'; those resting only on the mileage estimate say 'Mileage estimate'.",
       "Common reasons a car is NOT suggested: for mileage-based rotations, fewer than two dated mileage readings (tread, advisory and recent-work evidence doesn't need them); the customer's home branch is a different branch (the car appears in that branch's queue); the wheel setup is staggered or directional; the service was recorded recently; staff dismissed it in the last 90 days; or the customer was messaged or booked through tyre care in the last 90 days. Rotations on cars whose wheel setup nobody has confirmed are queued, but can't be sent until someone sets the setup to Standard on the vehicle page.",
       "Sending. Review & send opens editable wording that states the evidence; AI is only used if staff choose it from the assist menu. Channels need marketing consent and a contact detail. The send is blocked if the customer had any automated message in the last 30 days or has already had 6 tyre-care messages that year. The message adds a Book it in link that pre-selects the service, the branch details and an unsubscribe link. A booking made through that link moves the item to Booked and counts on the Results page, which covers the last 90 days: bookings, paid revenue, dismissals by reason, unsubscribes and fleet coverage.",
@@ -374,10 +401,10 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "data-protection",
     title: "Customer data, GDPR and retention",
-    keywords: ["gdpr", "privacy", "delete customer", "data protection", "retention", "dpa"],
+    keywords: ["gdpr", "privacy", "delete customer", "delete vehicle", "can't delete", "erase", "data protection", "retention", "dpa"],
     body: [
-      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Security & Legal. Data retention length is configurable per organisation.",
-      "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. A customer who has invoices can't be deleted, because invoices must be kept for tax: erase their personal details instead ('Erase personal details' under Compliance on the customer's record). Erasing or deleting a customer also removes their AI receptionist chats.",
+      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Security & Legal.",
+      "Only owners and admins can export a customer's data or erase their personal details. Erasing is permanent, and invoices are kept without the personal details. Only owners, admins and managers can delete a customer or a vehicle, from the three-dot menu, and 'Delete everything' under Compliance is for owners. A customer who has invoices can't be deleted, because invoices must be kept for tax: erase their personal details instead ('Erase personal details' under Compliance on the customer's record). Erasing or deleting a customer also removes their AI receptionist chats.",
     ].join("\n"),
   },
   {
@@ -385,7 +412,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "AI setup chat for new garages",
     keywords: ["copilot", "setup", "onboarding", "first login", "guided setup", "edit ai setup", "companies house", "restart setup", "set up again"],
     body: [
-      "On an owner's first sign-in, a new garage is set up in a chat. It asks short questions, mostly with buttons to pick from, about the business and VAT, opening hours, bays, MOTs, the price list, labour rate and quote rules, other branches, team, card payments, logo, customers and accounting.",
+      "On an owner's first sign-in, a new garage is set up in a chat, where AI Garage has switched it on. Without it, the owner fills in the 'Your answers' form instead. The chat asks short questions, mostly with buttons to pick from, about the business and VAT, opening hours, bays, MOTs, the price list, labour rate and quote rules, other branches, team, card payments, logo, customers and accounting.",
       "For a limited company or LLP it can look the company up on Companies House. The owner picks their company from the matches, and its registered name and office go on a card to apply.",
       "While the garage isn't live, opening hours, bays, the MOT arrangement and the AI profile save straight away with an Undo button. Business and VAT details, prices, quote rules and new branches always wait for the owner to press Apply. Once any branch is live, every change waits for Apply.",
       "Team invites are drafted on a card and each one is only emailed when the owner presses its Send. Stripe, accounting, the logo upload and the customer import are buttons the owner presses when ready, and the chat picks up again when they come back.",
@@ -397,10 +424,30 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "labour-rates",
     title: "Labour charge-out rate and cost rate",
-    keywords: ["labour rate", "hourly rate", "charge out", "charge-out", "cost rate", "per hour"],
+    keywords: ["parts pricing", "markup", "target margin", "labour rate", "hourly rate", "charge out", "charge-out", "cost rate", "per hour"],
     body: [
       "Settings → Payments & Quotes → Labour rates has two figures. The charge-out rate is what customers pay per hour, before VAT. It fills in new labour lines on job quotes, jobs and standalone quotes, and can be changed on any line.",
       "The cost rate is what an hour of technician time costs the business (wages and overheads divided by productive hours). It drives labour cost and gross profit on jobs and reports; left empty, those figures show as unknown.",
+      "Parts pricing, on the same page, sets how a part's cost becomes its selling price when AI suggests parts on a job, with different multipliers by cost. The target margin marks a suggested part that earns less. Neither changes the prices on the Products page.",
+    ].join("\n"),
+  },
+  {
+    id: "team-permissions",
+    title: "Inviting staff, roles and permissions",
+    keywords: ["invite", "new starter", "team role", "template", "permissions", "change role", "role changed", "access not updated", "remove staff", "add a branch", "admin", "apply template"],
+    body: [
+      "Owners and admins press 'Invite team member' on the Team page. The role they choose ticks the usual permissions, which can be changed before sending. The invite goes to the person's own email, and inviting them again sends a fresh link.",
+      "Changing a team role (Settings → Security & Legal → 'Manage roles') doesn't change the people who already have it. They keep the access they had. To pass on the change, press Edit beside the person's branch on the Team page, choose the role again under 'Apply template', and save. The ready-made roles can't be changed, but can be copied.",
+      "Managing the team, changing the garage's settings, opening the audit log, and deleting or exporting customers' personal data are for owners and admins only. Those permissions can't be given to anyone else.",
+    ].join("\n"),
+  },
+  {
+    id: "staff-notifications",
+    title: "Notifications and the weekly summary email",
+    keywords: ["bell", "mute", "turn off notifications", "weekly digest", "weekly summary", "notification preferences", "unread", "weekly email"],
+    body: [
+      "The bell shows notifications for the branch you're working in. The branch shares them, so when one person marks one as read, it is read for everyone. Single types can't be turned off.",
+      "The only choice is the weekly summary email, in your account under Notifications (press your initials at the bottom of the menu). It lists vehicles due an MOT or service. Owners, admins and accountants get it, and it isn't sent when nothing is due. It can also be switched off for a branch in Automations.",
     ].join("\n"),
   },
   {
@@ -410,7 +457,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Password resets, customer 'Email link' sign-ins and sign-up confirmations are sent by AI Garage's own email service. The link works in any browser, so it can be opened on another device from the one that asked for it.",
       "Each link expires after 1 hour and works once. Asking again sends a new link and the older ones stop working, so always use the newest email. If a link has expired, the page says so: ask for a new one.",
-      "If nothing arrives within a few minutes, check the spam or junk folder and that the address is spelled right. For a staff member, an owner or admin can also reset their access from the Team page.",
+      "If nothing arrives within a few minutes, check the spam or junk folder and that the address is spelled right. For a staff member, an owner or admin can also press 'Reset login' on the Team page to make a sign-in link to share with them.",
     ].join("\n"),
   },
   {
@@ -425,12 +472,23 @@ export const ASSIST_KB: KbEntry[] = [
   {
     id: "paid-online-invoices",
     title: "Money already paid online on job invoices",
-    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refunded invoice", "booking payment", "invoice total", "pay link", "double charge"],
+    keywords: ["paid online", "prepaid", "deposit", "pay deposit", "part-paid", "refund", "refunded invoice", "money back", "booking payment", "invoice total", "pay link", "double charge"],
     body: [
       "A booking the customer paid online starts its job with that service at £0, so it isn't charged twice. A quote deposit paid online is recorded as a payment against the job's invoice.",
       "The invoice's pay link and finance offer only charge what is still owed, and only once the invoice has been sent. A plan service reserved at booking covers its own line; the member discount then applies to the rest of the work.",
       "A customer who approved a quote but left Stripe's page before paying the deposit can still pay it: their quote link and their account show a \"Pay deposit\" button.",
-      "Only draft and sent invoices can be sent, marked paid or deleted. A refunded or part-paid invoice can't be.",
+      "Only an unpaid invoice can be sent, marked paid or deleted. 'Mark as paid' covers everything still owed. A paid or refunded invoice can't be changed that way.",
+      "Refunds are on the invoice, in full or in part. If the invoice was paid online, the money goes back to the card by itself and can take 5 to 10 working days. Any other refund is only recorded: staff must give the customer the money back themselves, the same way they paid.",
+    ].join("\n"),
+  },
+  {
+    id: "customer-account-help",
+    title: "Helping a customer with their online account",
+    keywords: ["customer account", "customer portal", "customer login", "add vehicle", "add car", "register", "sign up", "change booking", "cancel booking", "reschedule", "unpaid booking", "without an account", "calendar"],
+    body: [
+      "Customers can't add a car to their account. Add it for them on their customer record. A car they type in on the public booking page is added to their record automatically. If the garage already has their email, creating an account with that same email shows their existing cars and invoices.",
+      "Customers can book from their account, or without one on the garage's web page or booking form. The booking is confirmed straight away. If they have to pay online, their time is held for 30 minutes; after that someone else can take it.",
+      "From 'Upcoming' on their dashboard they can press Change time, Cancel booking or Add to calendar until work starts. The garage is told about each change. If they paid online and cancel, the refund is for the garage to arrange. Someone who booked without an account can create one with the same email address to do this.",
     ].join("\n"),
   },
 ];

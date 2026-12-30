@@ -172,8 +172,8 @@ function diagramLifecycle(): string {
 
 function diagramFunding(): string {
   return `
-  <div class="dg dg--funding" role="img" aria-label="Funding gate: payments accrue until the included service is covered">
-    <div class="dg-fund__labels"><span>£0 paid in</span><span class="dg-fund__gate-label">funding gate</span><span>covered ✓</span></div>
+  <div class="dg dg--funding" role="img" aria-label="Monthly payments build up until they cover the included service">
+    <div class="dg-fund__labels"><span>£0 paid in</span><span class="dg-fund__gate-label">enough paid in</span><span>covered ✓</span></div>
     <div class="dg-fund__track">
       <div class="dg-fund__fill"></div>
       <div class="dg-fund__gate"></div>

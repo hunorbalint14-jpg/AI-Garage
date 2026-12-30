@@ -34,6 +34,14 @@ async function record(
       /* ignore */
     }
   }, latestRelease().version);
+  // The dev server's own badge would show in the corner of every clip.
+  await ctx.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal{display:none!important}";
+      document.head.append(style);
+    });
+  });
   const page = await ctx.newPage();
   try {
     await flow(page);
