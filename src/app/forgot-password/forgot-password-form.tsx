@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
 import { authCardCls, authLinkCls } from "@/components/auth-styles";
+import { trySave } from "@/lib/try-save";
 import { requestPasswordReset } from "./actions";
 
 export function ForgotPasswordForm({ signInPath }: { signInPath: string }) {
@@ -15,7 +16,7 @@ export function ForgotPasswordForm({ signInPath }: { signInPath: string }) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await requestPasswordReset(email);
+      const result = await trySave(() => requestPasswordReset(email));
       if ("error" in result) setError(result.error);
       else setSent(true);
     });

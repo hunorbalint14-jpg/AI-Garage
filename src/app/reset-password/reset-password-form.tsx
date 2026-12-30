@@ -5,6 +5,7 @@ import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
 import { authButtonCls, authCardCls, authLinkCls } from "@/components/auth-styles";
 import { updatePassword } from "./actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
+import { trySave } from "@/lib/try-save";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [pending, startTransition] = useTransition();
@@ -19,7 +20,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     setError(null);
     formData.set("token", token);
     startTransition(async () => {
-      const result = await updatePassword(formData);
+      const result = await trySave(() => updatePassword(formData));
       if ("error" in result) {
         setError({ text: result.error, needsNewLink: "needsNewLink" in result });
       } else {

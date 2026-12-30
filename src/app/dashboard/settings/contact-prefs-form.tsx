@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { CHANNELS, CHANNEL_LABEL } from "@/lib/preferred-channel";
 import { updateContactPreferences } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 function Toggle({
   checked,
@@ -74,7 +75,7 @@ export function ContactPrefsForm({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const res = await updateContactPreferences(email, sms, channel);
+      const res = await trySave(() => updateContactPreferences(email, sms, channel));
       if ("error" in res) {
         setError(res.error);
         return;

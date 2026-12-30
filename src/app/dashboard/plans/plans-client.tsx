@@ -6,6 +6,7 @@ import { subscribeToPlan, cancelSubscriptionWithRefund } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import type { PlanInterval } from "@/lib/service-plans";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 export function SubscribeButtons({
   planId,
@@ -26,7 +27,7 @@ export function SubscribeButtons({
     setPicked(interval);
     setError(null);
     start(async () => {
-      const res = await subscribeToPlan(planId, interval);
+      const res = await trySave(() => subscribeToPlan(planId, interval));
       if ("error" in res) setError(res.error);
       else window.location.href = res.url;
     });
@@ -80,7 +81,7 @@ export function CancelButton({ subscriptionId }: { subscriptionId: string }) {
     if (!ok) return;
     setError(null);
     start(async () => {
-      const res = await cancelSubscriptionWithRefund(subscriptionId);
+      const res = await trySave(() => cancelSubscriptionWithRefund(subscriptionId));
       if ("error" in res) setError(res.error);
       else setDone({ refundedPence: res.refundedPence });
     });

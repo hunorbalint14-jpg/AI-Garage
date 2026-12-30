@@ -6,6 +6,7 @@ import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
 import { authCardCls, authInputCls, authLinkCls } from "@/components/auth-styles";
 import { registerCustomer } from "./actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
+import { trySave } from "@/lib/try-save";
 
 export function RegisterForm({
   garageName,
@@ -29,7 +30,7 @@ export function RegisterForm({
     const formData = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const result = await registerCustomer(formData);
+      const result = await trySave(() => registerCustomer(formData));
       if ("error" in result) {
         setError(result.error);
         return;

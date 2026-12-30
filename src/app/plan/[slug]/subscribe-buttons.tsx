@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { acceptPlanInvite } from "./actions";
 import type { PlanInterval } from "@/lib/service-plans";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 export function SubscribeButtons({
   slug,
@@ -27,7 +28,7 @@ export function SubscribeButtons({
     setPicked(interval);
     setError(null);
     start(async () => {
-      const res = await acceptPlanInvite(slug, token, interval);
+      const res = await trySave(() => acceptPlanInvite(slug, token, interval));
       if ("error" in res) setError(res.error);
       else window.location.href = res.url;
     });

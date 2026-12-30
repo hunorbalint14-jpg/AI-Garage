@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { payBalanceCheckout } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 // "Pay balance" → Stripe checkout (#504 follow-up). The action redirects to
 // Stripe on success; errors surface inline.
@@ -13,7 +14,7 @@ export function PayBalanceButton({ amountLabel, accent }: { amountLabel: string;
   function go() {
     setError(null);
     startTransition(async () => {
-      const res = await payBalanceCheckout();
+      const res = await trySave(() => payBalanceCheckout());
       // redirect() throws internally on success — reaching here means error.
       if (res && "error" in res) setError(res.error);
     });

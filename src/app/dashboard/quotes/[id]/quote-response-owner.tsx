@@ -5,6 +5,7 @@ import { AigSpinner } from "@/components/ui/aig-spinner";
 import { useRouter } from "next/navigation";
 import { approveQuoteAsOwner, declineQuoteAsOwner } from "../actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 // Owner-authenticated approve / decline for a pending quote in the portal.
 // Calls the isolated owner actions (no token). On a deposit-required approval
@@ -19,7 +20,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
   function approve() {
     setError(null);
     startTransition(async () => {
-      const res = await approveQuoteAsOwner(quoteId);
+      const res = await trySave(() => approveQuoteAsOwner(quoteId));
       if ("error" in res) {
         setError(res.error);
         return;
@@ -35,7 +36,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
   function decline() {
     setError(null);
     startTransition(async () => {
-      const res = await declineQuoteAsOwner(quoteId, reason.trim() || null);
+      const res = await trySave(() => declineQuoteAsOwner(quoteId, reason.trim() || null));
       if ("error" in res) {
         setError(res.error);
         return;

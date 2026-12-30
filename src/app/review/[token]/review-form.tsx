@@ -5,6 +5,7 @@ import { Star } from "lucide-react";
 import { AigSpinner } from "@/components/ui/aig-spinner";
 import { submitReview } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 const RATINGS = ["Poor", "Not great", "OK", "Good", "Excellent"];
 
@@ -23,7 +24,7 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
     }
     setError(null);
     startTransition(async () => {
-      const res = await submitReview(token, score, feedback);
+      const res = await trySave(() => submitReview(token, score, feedback));
       if ("error" in res) {
         setError(res.error);
         return;

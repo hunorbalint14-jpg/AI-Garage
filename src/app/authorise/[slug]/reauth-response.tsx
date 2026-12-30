@@ -6,6 +6,7 @@ import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
 import { PhoneLink } from "@/components/phone-link";
 import { respondToReauth } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 // Customer-facing approve/decline for a re-authorisation request (#503 PR 4).
 
@@ -55,11 +56,11 @@ export function ReauthResponse({
     if (missing) return setError(missing);
     setBusy(true);
     setError(null);
-    const res = await respondToReauth(
+    const res = await trySave(() => respondToReauth(
       slug,
       token,
       approve ? { approve: true, signedName: signedName.trim() } : { approve: false, reason: reason.trim() || null },
-    );
+    ));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setDone(res.approved ? "approved" : "declined");

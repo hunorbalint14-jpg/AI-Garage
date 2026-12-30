@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { FinanceAddressInput, StartFinanceResult } from "@/lib/finance";
 import { onBrandColor } from "@/lib/brand-color";
+import { trySave } from "@/lib/try-save";
 
 // "Spread the cost" card — Bumper PayLater. Used on the token-gated quote page
 // and the auth-gated portal invoice page; the only difference is which server
@@ -36,7 +37,7 @@ export function SpreadTheCostCard({ start, primaryColor, totalFormatted }: Props
       return;
     }
     startTransition(async () => {
-      const result = await start({ buildingNumber, street, town, postcode });
+      const result = await trySave(() => start({ buildingNumber, street, town, postcode }));
       if ("error" in result) setError(result.error);
       else window.location.href = result.redirectUrl;
     });
