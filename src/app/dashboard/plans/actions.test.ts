@@ -9,6 +9,7 @@ const stripeFake = vi.hoisted(() => ({
   subscriptions: { cancel: vi.fn() },
   invoices: { list: vi.fn() },
   refunds: { create: vi.fn() },
+  checkout: { sessions: { create: vi.fn() } },
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/portal-auth", () => ({
@@ -77,5 +78,22 @@ describe("subscribeToPlan", () => {
     vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
     // Past the check: the next thing it needs is the garage's Stripe account.
     expect(await subscribeToPlan("sp_1", "month")).toEqual({ error: expect.stringContaining("online payments") });
+  });
+
+  it.each([
+    ["starter", null, 2],
+    ["pro", "active", 1],
+    ["growth", "active", undefined],
+    ["growth", "canceled", 2],
+  ])("charges the fee advertised for %s (%s)", async (tenant_plan, tenant_subscription_status, fee) => {
+    const db = createTableFake({
+      service_plans: [{ id: "sp_1", organization_id: "o_1", active: true, price_monthly_pence: 1999, stripe_price_monthly_id: "price_1" }],
+      plan_subscriptions: [],
+      organizations: [{ id: "o_1", stripe_account_id: "acct_1", stripe_charges_enabled: true, tenant_plan, tenant_subscription_status }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    stripeFake.checkout.sessions.create.mockResolvedValue({ id: "cs_1", url: "https://pay.test" });
+    expect(await subscribeToPlan("sp_1", "month")).toEqual({ url: "https://pay.test" });
+    expect(stripeFake.checkout.sessions.create.mock.calls[0][0].subscription_data.application_fee_percent).toBe(fee);
   });
 });
