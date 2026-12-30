@@ -1,7 +1,7 @@
 import { test, type Browser, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { TENANT_ORIGIN, STAFF_STATE, CUSTOMER_STATE } from "./helpers";
+import { TENANT_ORIGIN, STAFF_STATE, CUSTOMER_STATE, exampleAnswer } from "./helpers";
 import { latestRelease } from "../../src/lib/release-notes";
 
 // Screen recordings for the manual's `video` sections. Each flow records a
@@ -63,7 +63,7 @@ test("video staff/bookings — around the calendar and into a booking", async ({
       await list.click();
       await beat(page, 1400);
     }
-    const row = page.locator("a[href*='/staff/bookings/']").first();
+    const row = page.locator("a[href*='/staff/bookings/']:not([href$='/new'])").filter({ visible: true }).first();
     if (await row.count()) {
       await row.click();
       await page.waitForLoadState("domcontentloaded").catch(() => {});
@@ -76,7 +76,7 @@ test("video customer/quote-detail — reviewing a quote", async ({ browser }) =>
   await record(browser, { portal: "customer", id: "quote-detail", storageState: CUSTOMER_STATE }, async (page) => {
     await page.goto(`${TENANT_ORIGIN}/dashboard/quotes`, { waitUntil: "domcontentloaded" });
     await beat(page, 1500);
-    const quote = page.locator("a[href*='/dashboard/quotes/']").first();
+    const quote = page.locator("a[href*='/dashboard/quotes/']").filter({ visible: true }).first();
     if (await quote.count()) {
       await quote.click();
       await page.waitForLoadState("domcontentloaded").catch(() => {});
@@ -95,8 +95,13 @@ test("video staff/support — ask the assistant, then the ticket form", async ({
   await record(browser, { portal: "staff", id: "support", storageState: STAFF_STATE }, async (page) => {
     await page.goto(`${TENANT_ORIGIN}/staff`, { waitUntil: "domcontentloaded" });
     await beat(page, 1200);
+    await exampleAnswer(
+      page,
+      "Automatically, 3 and 7 days after you send the quote, up to 2 reminders. You can change this in Settings, under Payments & Quotes.",
+      { label: "Automatic messages", href: "/staff/manual" },
+    );
     await page.getByRole("button", { name: "Support", exact: true }).click();
-    await page.waitForSelector("text=ANSWERS FIRST", { timeout: 10_000 });
+    await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
     await beat(page, 800);
     const input = page.getByPlaceholder("Ask anything about AI Garage…");
     await input.pressSequentially("How do quote reminders send?", { delay: 35 });
@@ -106,7 +111,7 @@ test("video staff/support — ask the assistant, then the ticket form", async ({
     const still = page.getByRole("button", { name: /Still stuck/ });
     if (await still.isVisible().catch(() => false)) {
       await still.click();
-      await page.waitForSelector("text=ATTACHED AUTOMATICALLY", { timeout: 10_000 }).catch(() => {});
+      await page.getByRole("heading", { name: "Raise a ticket" }).waitFor({ timeout: 10_000 }).catch(() => {});
       await beat(page, 2000);
     }
   });

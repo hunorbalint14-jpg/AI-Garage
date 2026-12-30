@@ -327,7 +327,7 @@ const customer: Section[] = [
     title: "MOT history",
     persona: "customer",
     route: "/dashboard",
-    capture: { clickToDetail: "a[href*='/dashboard/mot/']" },
+    capture: { clickSequence: ["button:has-text('AB19 CDE')", "a[href*='/dashboard/mot/']"] },
     purpose: "The full official DVSA MOT test history for a vehicle, including past advisories.",
     steps: [
       "Open a vehicle's MOT history from its dashboard card ('View full MOT history').",
@@ -559,7 +559,7 @@ const staff: Section[] = [
     title: "Inside a booking",
     persona: "staff",
     route: "/staff/bookings",
-    capture: { clickSequence: ["text=List", "a[href*='/staff/bookings/']"] },
+    capture: { clickSequence: ["text=List", "a[href*='/staff/bookings/']:not([href$='/new'])"] },
     purpose: "One appointment end to end: assignment, confirmation, payment state and history.",
     steps: [
       "Assign the bay and the staff member doing the work; both show on the day schedule.",
@@ -634,7 +634,7 @@ const staff: Section[] = [
     title: "Customer detail",
     persona: "staff",
     route: "/staff/customers",
-    capture: { clickToDetail: "a[href*='/staff/customers/']" },
+    capture: { clickToDetail: "a[href*='/staff/customers/']:not([href$='/import']):not([href$='/new'])" },
     purpose: "Everything about one customer across tabs: overview, vehicles, reminders, memberships.",
     steps: [
       "Overview shows contact details and marketing consent (view-only — the customer controls consent), the Trade account panel for account customers, and any past invoices imported from a previous system.",
@@ -715,7 +715,7 @@ const staff: Section[] = [
     persona: "staff",
     route: "/staff/invoices",
     roles: "Branch staff with financial permission · Owner · Admin · Accountant",
-    capture: { clickToDetail: "a[href*='/staff/invoices/']" },
+    capture: { clickToDetail: "tr:has-text('INV-DEMO-001') a[href*='/staff/invoices/']" },
     purpose: "Send, take payment, credit or refund one invoice.",
     steps: [
       "Line items, VAT and any plan credit/discount are itemised exactly as the customer sees them.",
@@ -998,7 +998,7 @@ const staff: Section[] = [
     title: "Support widget",
     persona: "staff",
     route: "/staff",
-    capture: { waitFor: "text=MY DAY" },
+    capture: { waitFor: "h1" },
     stepper: [
       { caption: "The Support launcher lives next to the bell on every staff page." },
       { caption: "Ask the assistant anything — it answers from the manual and your garage's own settings." },
@@ -1163,7 +1163,8 @@ const staff: Section[] = [
     id: "authorisations",
     title: "Work authorisations",
     persona: "staff",
-    route: "/staff/authorisations",
+    route: "/staff/jobs",
+    capture: { clickSequence: ["a[aria-label*='Full service']", "a[href*='/staff/authorisations/']"] },
     purpose: "Tamper-proof proof of what the customer agreed to, for every approval.",
     steps: [
       "Every quote approval automatically records an authorisation: the exact items and total, when it was approved, and from where.",
@@ -1178,7 +1179,7 @@ const staff: Section[] = [
     persona: "staff",
     route: "/staff/customers",
     roles: "Invoice permission",
-    capture: { clickToDetail: 'tr:has-text("Charlie")', waitFor: "text=Customers" },
+    capture: { clickToDetail: "a[href*='/staff/customers/']:not([href$='/import']):not([href$='/new'])" },
     purpose: "Account customers: payment terms, credit limits, one monthly invoice and statements.",
     steps: [
       "On the customer page, turn on Trade account and set payment terms and an optional credit limit. The live balance (invoiced + unbilled work) shows alongside.",

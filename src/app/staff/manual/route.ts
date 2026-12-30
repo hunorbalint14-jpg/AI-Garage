@@ -26,7 +26,10 @@ export async function GET(request: NextRequest) {
     html = await fs.readFile(filePath, "utf-8");
   } catch (err) {
     console.error("[staff-manual] failed to read user-guide.html", err);
-    return new NextResponse("Manual not available.", { status: 404 });
+    return new NextResponse(
+      "The manual isn't available right now. Try again later, or press Support in the staff portal to ask us.",
+      { status: 404 },
+    );
   }
 
   return new NextResponse(html, {

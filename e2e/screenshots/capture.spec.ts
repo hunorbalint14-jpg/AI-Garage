@@ -9,6 +9,7 @@ import {
   STAFF_STATE,
   CUSTOMER_STATE,
   IMAGES_DIR,
+  exampleAnswer,
 } from "./helpers";
 
 // One test per manifest section. Uses the right persona's saved session (public
@@ -32,7 +33,7 @@ const ACTIONS: Record<string, SectionAction> = {
   "staff/support": {
     base: async (page) => {
       await page.getByRole("button", { name: "Support", exact: true }).click();
-      await page.waitForSelector("text=ANSWERS FIRST", { timeout: 10_000 });
+      await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
       await page.waitForTimeout(400);
     },
     steps: [
@@ -43,8 +44,13 @@ const ACTIONS: Record<string, SectionAction> = {
       },
       // 2: ask a question and wait for the answer.
       async (page) => {
+        await exampleAnswer(
+          page,
+          "Go to Settings, then the Booking tab. Each day of the week has its own opening and closing time, or can be marked closed. For a bank holiday or a one-off change, add a special day.",
+          { label: "Settings", href: "/staff/manual#staff-settings" },
+        );
         await page.getByRole("button", { name: "Support", exact: true }).click();
-        await page.waitForSelector("text=ANSWERS FIRST", { timeout: 10_000 });
+        await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
         await page.getByPlaceholder("Ask anything about AI Garage…").fill("How do I change our opening hours?");
         await page.keyboard.press("Enter");
         await page.waitForSelector("text=Still stuck", { timeout: 60_000 }).catch(() => {});
@@ -54,7 +60,7 @@ const ACTIONS: Record<string, SectionAction> = {
       async (page) => {
         const still = page.getByRole("button", { name: /Still stuck/ });
         if (await still.isVisible().catch(() => false)) await still.click();
-        await page.waitForSelector("text=ATTACHED AUTOMATICALLY", { timeout: 10_000 }).catch(() => {});
+        await page.getByRole("heading", { name: "Raise a ticket" }).waitFor({ timeout: 10_000 }).catch(() => {});
         await page.waitForTimeout(1200);
       },
     ],
@@ -64,9 +70,14 @@ const ACTIONS: Record<string, SectionAction> = {
   "staff/purchase-orders": {
     base: async (page) => {
       const draft = page.getByText("PO-DEMO-002");
+      await draft.first().waitFor({ timeout: 10_000 }).catch(() => {});
       if (await draft.count()) {
-        await draft.first().click();
-        await page.waitForSelector("text=Send to supplier", { timeout: 10_000 }).catch(() => {});
+        // A click before the page is interactive does nothing, so try again.
+        const actions = page.getByRole("button", { name: "Send to supplier" });
+        for (let i = 0; i < 5 && !(await actions.isVisible()); i++) {
+          await draft.first().click();
+          await actions.waitFor({ timeout: 2_000 }).catch(() => {});
+        }
         await page.waitForTimeout(400);
       }
     },
@@ -157,7 +168,9 @@ for (const { portal, section } of shotSections()) {
       // the last one is expected to navigate).
       const clicks = section.capture?.clickSequence ?? (section.capture?.clickToDetail ? [section.capture.clickToDetail] : []);
       for (const selector of clicks) {
-        const link = page.locator(selector).first();
+        // A list can hold a hidden copy of each link for its phone layout.
+        const link = page.locator(selector).filter({ visible: true }).first();
+        await link.waitFor({ timeout: 8_000 }).catch(() => {});
         if (await link.count()) {
           const before = page.url();
           await link.click();
