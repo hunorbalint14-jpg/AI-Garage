@@ -39,12 +39,12 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <p className="mt-1 text-sm text-ws-text-2">
             Imported MOT, service and tax dates are picked up by the reminder run the next morning, so customers whose
             dates are already close will be messaged. That&apos;s usually what you want on an established branch — but
-            if you&apos;re still setting up, import into a prelive branch instead and go live when you&apos;re ready.
+            if you&apos;re still setting up, import into a branch that isn&apos;t live yet and go live when you&apos;re ready.
           </p>
         </div>
       ) : (
         <div className="rounded-lg border border-ws-blue-border bg-ws-blue-bg px-4 py-3">
-          <p className="text-sm font-medium text-ws-blue">{ctx.activeLocation.name} is prelive — safe to import</p>
+          <p className="text-sm font-medium text-ws-blue">{ctx.activeLocation.name} isn&apos;t live yet, so it&apos;s safe to import</p>
           <p className="mt-1 text-sm text-ws-text-2">
             Nothing you import here reaches a customer on its own. Load everything, check it, then go live when
             you&apos;re happy.

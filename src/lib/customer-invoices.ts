@@ -9,6 +9,6 @@ export async function invoicesBlockDeletion(admin: SupabaseClient, customerId: s
     .eq("customer_id", customerId);
   if (error || count === null) return "Could not check the customer's invoices. Try again.";
   return count > 0
-    ? "This customer has invoices, which must be kept for tax. An owner or admin can use \"Erase PII\" under Compliance to remove their personal details instead."
+    ? "This customer has invoices, which must be kept for tax. An owner or admin can use \"Erase personal details\" under Compliance to remove their personal details instead."
     : null;
 }

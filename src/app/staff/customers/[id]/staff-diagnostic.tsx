@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { runStaffDiagnostic } from "./diagnostic-action";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
+import { TAP_CLASS } from "../customers-ui";
 
 type Vehicle = { id: string; registration: string; make: string | null; model: string | null };
 
@@ -14,9 +15,9 @@ const URGENCY_STYLE = {
 };
 
 const URGENCY_LABEL = {
-  urgent: "⚠️ Urgent — unsafe to drive",
-  soon: "Soon — book within 2 weeks",
-  monitor: "Monitor — next service fine",
+  urgent: "Urgent: unsafe to drive",
+  soon: "Soon: book within 2 weeks",
+  monitor: "Can wait for the next service",
 };
 
 export function StaffDiagnostic({ vehicles }: { vehicles: Vehicle[] }) {
@@ -42,7 +43,7 @@ export function StaffDiagnostic({ vehicles }: { vehicles: Vehicle[] }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs underline text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={() => setOpen(true)} className={`${TAP_CLASS} self-start text-xs underline text-muted-foreground hover:text-foreground`}>
         + AI diagnostic
       </button>
     );
@@ -51,8 +52,8 @@ export function StaffDiagnostic({ vehicles }: { vehicles: Vehicle[] }) {
   return (
     <section className="rounded-lg border p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">AI Diagnostic</h2>
-        <button type="button" onClick={() => { setOpen(false); setResult(null); setSymptom(""); }} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">AI diagnostic</h2>
+        <button type="button" onClick={() => { setOpen(false); setResult(null); setSymptom(""); }} className={`${TAP_CLASS} justify-end text-xs text-muted-foreground hover:text-foreground`}>Close</button>
       </div>
 
       {vehicles.length > 0 && (
