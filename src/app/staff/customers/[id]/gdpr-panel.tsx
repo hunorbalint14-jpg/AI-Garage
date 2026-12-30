@@ -166,7 +166,7 @@ export function GdprPanel({
         )}
       </div>
 
-      {error && <p className="mt-2 text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

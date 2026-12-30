@@ -465,7 +465,7 @@ export function QuoteBuilder({
           <p role="status" className="text-sm text-ws-green flex items-center gap-2">
             <Check className="h-4 w-4" /> {error ? "Quote created." : "Quote sent — customer notified via email + SMS."}
           </p>
-          {error && <p className="text-sm text-ws-amber">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-amber">{error}</p>}
           {customerUrl && (
             <div className="rounded-md border bg-muted/20 p-2 flex items-center gap-2">
               <span className="text-xs text-muted-foreground shrink-0">Customer link:</span>

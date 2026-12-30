@@ -108,7 +108,7 @@ export function FleetDetail({ company, customers, vehicles, unassignedCustomers 
           </div>
           <div className="flex flex-col gap-1.5"><Label>Email</Label><Input aria-label="Email" name="contactEmail" type="email" defaultValue={company.contact_email ?? ""} disabled={pending} /></div>
           <div className="flex flex-col gap-1.5"><Label>Notes</Label><Input aria-label="Notes" name="notes" defaultValue={company.notes ?? ""} disabled={pending} /></div>
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" size="sm" loading={pending}>Save</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>

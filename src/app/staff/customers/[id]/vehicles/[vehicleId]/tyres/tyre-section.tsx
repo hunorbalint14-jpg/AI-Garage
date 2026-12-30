@@ -180,7 +180,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
       )}
 
       {/* Outside the add form: delete errors must show with the form closed. */}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
 
       {/* History */}
       {checks.length === 0 && !open ? (

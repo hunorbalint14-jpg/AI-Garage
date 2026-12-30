@@ -203,7 +203,7 @@ export function TyreCareList({ items, emptyText }: { items: QueueItem[]; emptyTe
                               Close
                             </Button>
                           </div>
-                          {composer.error && <p className="text-sm text-ws-red">{composer.error}</p>}
+                          {composer.error && <p role="alert" className="text-sm text-ws-red">{composer.error}</p>}
 
                           <label className="text-xs font-medium text-muted-foreground">
                             Subject (email)

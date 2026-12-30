@@ -70,7 +70,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
             Add another
           </button>
         </div>
-        {error && <p className="mt-2 text-ws-red">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-ws-red">{error}</p>}
       </div>
     );
   }
@@ -98,7 +98,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
           Add the branch&apos;s postal address afterwards in the list above.
         </p>
       </div>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={pending}>
           Create location

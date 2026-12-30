@@ -28,7 +28,7 @@ export function UpgradeButtons({ tier, main = false }: { tier: "pro" | "growth";
           Annual
         </Button>
       </div>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function ManageBillingButton() {
       <Button variant="outline" onClick={go} loading={pending}>
         Manage billing
       </Button>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }
