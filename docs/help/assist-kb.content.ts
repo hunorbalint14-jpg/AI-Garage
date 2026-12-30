@@ -438,7 +438,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Owners and admins press 'Invite team member' on the Team page. The role they choose ticks the usual permissions, which can be changed before sending. The invite goes to the person's own email, and inviting them again sends a fresh link.",
       "Changing a team role (Settings → Security & Legal → 'Manage roles') doesn't change the people who already have it. They keep the access they had. To pass on the change, press Edit beside the person's branch on the Team page, choose the role again under 'Apply template', and save. The ready-made roles can't be changed, but can be copied.",
-      "Managing the team, changing the garage's settings, and deleting or exporting customers' personal data are for owners and admins only. Those permissions can't be given to anyone else.",
+      "Managing the team, changing the garage's settings, opening the audit log, and deleting or exporting customers' personal data are for owners and admins only. Those permissions can't be given to anyone else.",
     ].join("\n"),
   },
   {

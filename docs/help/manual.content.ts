@@ -1466,7 +1466,6 @@ const staff: Section[] = [
       "Jobs, bookings, invoices and customers' payments keep working whatever happens to your plan. You keep every branch you have, but can't add another above your plan's limit. Automatic reminders keep their settings and start again once you're back on Pro or Growth.",
     ],
     troubleshooting: [
-      { problem: "Billing takes me back to the dashboard", fix: "Only the account owner can open it. Admins see Billing in the menu, but can't open the page." },
       { problem: "Can't add another branch", fix: "Your plan's limit is reached: 1 on Starter, 3 on Pro. Move to a higher plan here first." },
     ],
   },
@@ -1487,7 +1486,7 @@ const staff: Section[] = [
     ],
     notes: [
       "An accountant sees dashboards, revenue, invoices, finance and reports for every branch, and none of the workshop pages.",
-      "Only owners and admins can manage the team, change the garage's settings, or delete and export customers' personal data. You can't give those permissions to anyone else.",
+      "Only owners and admins can manage the team, change the garage's settings, open the audit log, or delete and export customers' personal data. You can't give those permissions to anyone else.",
       "A person needs electric vehicle training at level 2 or above, in date, to work on high-voltage systems. That is IMI TechSafe training, which is separate from SERMI.",
     ],
     troubleshooting: [
@@ -1791,9 +1790,6 @@ const staff: Section[] = [
       "To see one person's actions, search by their email.",
       "Each row shows when it happened, what happened, who did it, what it was about and the IP address. 'Customer or automatic' means no member of staff did it.",
       "Press the arrow on a row for the details. Press 'Older entries' at the bottom to go further back.",
-    ],
-    troubleshooting: [
-      { problem: "Audit log is in the menu, but the page isn't found", fix: "Only owners and admins can open it. The Audit log permission adds the menu link, but doesn't open the page." },
     ],
   },
 ];

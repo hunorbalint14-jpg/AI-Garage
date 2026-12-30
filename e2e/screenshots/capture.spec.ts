@@ -111,6 +111,12 @@ const ACTIONS: Record<string, SectionAction> = {
       await page.waitForTimeout(500);
     },
   },
+  // The checklist sits below the day's work once a garage is in use.
+  "staff/setup-checklist": {
+    base: async (page) => {
+      await page.getByText(/Getting set up/).first().scrollIntoViewIfNeeded();
+    },
+  },
   // Bookings list reads best in list view for the register shot… keep month for
   // the calendar feel; no action needed.
 };
@@ -121,6 +127,10 @@ async function settle(page: Page) {
       content:
         "nextjs-portal,[data-next-badge-root],[data-nextjs-toast],#__next-build-watcher{display:none!important}",
     })
+    .catch(() => {});
+  // Parts of a page can still be loading: the free times, the Revenue chart.
+  await page
+    .waitForFunction(() => !document.querySelector("main .animate-pulse"), undefined, { timeout: 10_000 })
     .catch(() => {});
   await page.waitForTimeout(500);
 }

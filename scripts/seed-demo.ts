@@ -76,6 +76,11 @@ const db: SupabaseClient = createClient(SUPABASE_URL, SERVICE_KEY, {
 
 // ── tiny helpers ─────────────────────────────────────────────────────────────
 const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000);
+const atHour = (days: number, hour: number, minute = 0) => {
+  const d = daysFromNow(days);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+};
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 let okCount = 0;
 let failCount = 0;
@@ -221,6 +226,23 @@ async function main() {
       must(await db.from("org_users").insert({ user_id: staffUserId, organization_id: orgId, role: "owner" }).select("user_id"));
     });
   }
+
+  // A mechanic, so Team, Jobs and Bookings show someone to give work to.
+  const mechanicId = await step("mechanic", async () => {
+    const userId = await findOrCreateAuthUser("sam.fitter@smith-motors.demo", "Sam Fitter");
+    const existing = await db.from("location_users").select("id").eq("user_id", userId).eq("location_id", locId).maybeSingle();
+    if (existing.data) return userId;
+    const template = must(
+      await db.from("role_templates").select("id, permissions").is("organization_id", null).eq("key", "mechanic").single(),
+    );
+    must(
+      await db
+        .from("location_users")
+        .insert({ user_id: userId, location_id: locId, role: "mechanic", permissions: template.permissions, template_id: template.id })
+        .select("id"),
+    );
+    return userId;
+  });
 
   const customerUserId = await step("customer auth user", () =>
     findOrCreateAuthUser(DEMO_CUSTOMER.email, DEMO_CUSTOMER.fullName),
@@ -373,8 +395,8 @@ async function main() {
   // Bookings: one upcoming, one completed.
   await step("bookings (upcoming + completed)", async () => {
     const rows = [
-      { scheduled_at: daysFromNow(3).toISOString(), type: "mot", status: "scheduled", service_id: motId, notes: "Annual MOT" },
-      { scheduled_at: daysFromNow(-10).toISOString(), type: "service", status: "complete", service_id: fullServiceId, notes: "Full service" },
+      { scheduled_at: atHour(3, 10), type: "mot", status: "scheduled", service_id: motId, notes: "Annual MOT" },
+      { scheduled_at: atHour(-10, 9), type: "service", status: "complete", service_id: fullServiceId, notes: "Full service" },
     ];
     for (const r of rows) {
       const existing = await db.from("bookings").select("id").eq("customer_id", customerId).eq("scheduled_at", r.scheduled_at).maybeSingle();
@@ -446,7 +468,7 @@ async function main() {
   await step("invoices (sent + paid)", async () => {
     const invoices = [
       { invoice_number: "INV-DEMO-001", subtotal: 249.5, vat_rate: 20, vat_amount: 49.9, total: 299.4, status: "sent", job_id: jobId },
-      { invoice_number: "INV-DEMO-002", subtotal: 54.85, vat_rate: 20, vat_amount: 10.97, total: 65.82, status: "paid", job_id: null },
+      { invoice_number: "INV-DEMO-002", subtotal: 54.85, vat_rate: 20, vat_amount: 10.97, total: 65.82, status: "paid", job_id: null, paid_at: daysFromNow(-1).toISOString() },
     ];
     for (const inv of invoices) {
       const existing = await db.from("invoices").select("id").eq("location_id", locId).eq("invoice_number", inv.invoice_number).maybeSingle();
@@ -464,6 +486,105 @@ async function main() {
           .select("id"),
       );
     }
+  });
+
+  // Other customers with work booked for today, so the dashboard, the calendar
+  // and the jobs board look like a working day in the manual.
+  await step("a day's work for other customers", async () => {
+    const bays = must(await db.from("bays").select("id, name").eq("location_id", locId));
+    const bayId = (name: string) => bays.find((b) => b.name === name)?.id ?? null;
+    const people = [
+      {
+        full_name: "Priya Shah", email: "priya.shah@example.com", phone: "+447700900201",
+        car: { registration: "WP20 HNZ", make: "Nissan", model: "Qashqai", year: 2020, mot_expiry: isoDate(daysFromNow(95)), service_due: isoDate(daysFromNow(0)) },
+        booking: { scheduled_at: atHour(0, 9), type: "service", status: "in_progress", service_id: fullServiceId, bay_id: bayId("Bay 1"), duration_minutes: 120, notes: "Full service. Check the squeak from the front brakes." },
+        job: "Full service, front brake squeak",
+      },
+      {
+        full_name: "Tom Becker", email: "tom.becker@example.com", phone: "+447700900202",
+        car: { registration: "KR17 VBD", make: "BMW", model: "320d", year: 2017, mot_expiry: isoDate(daysFromNow(6)), service_due: isoDate(daysFromNow(120)) },
+        booking: { scheduled_at: atHour(0, 11, 30), type: "mot", status: "scheduled", service_id: motId, bay_id: bayId("MOT Bay"), duration_minutes: 60, notes: null },
+        job: null,
+      },
+      {
+        full_name: "Megan Lloyd", email: "megan.lloyd@example.com", phone: "+447700900203",
+        car: { registration: "CV66 LTO", make: "Vauxhall", model: "Corsa", year: 2016, mot_expiry: isoDate(daysFromNow(180)), service_due: isoDate(daysFromNow(200)) },
+        booking: { scheduled_at: atHour(0, 14), type: "repair", status: "scheduled", service_id: serviceIds["Diagnostics"], bay_id: bayId("Bay 2"), duration_minutes: 60, notes: "Engine warning light is on." },
+        job: null,
+      },
+    ];
+    for (const { car, booking, job, ...person } of people) {
+      const existing = await db.from("customers").select("id").eq("organization_id", orgId).eq("email", person.email).maybeSingle();
+      if (existing.data) continue;
+      const customer = must(
+        await db.from("customers").insert({ organization_id: orgId, preferred_location_id: locId, ...person }).select("id").single(),
+      );
+      const vehicle = must(
+        await db.from("vehicles").insert({ organization_id: orgId, location_id: locId, customer_id: customer.id, ...car }).select("id").single(),
+      );
+      const owner = { location_id: locId, customer_id: customer.id, vehicle_id: vehicle.id };
+      const booked = must(await db.from("bookings").insert({ ...owner, ...booking }).select("id").single());
+      if (!job) continue;
+      const started = must(
+        await db.from("jobs").insert({ ...owner, booking_id: booked.id, description: job, status: "open", assigned_to: mechanicId }).select("id").single(),
+      );
+      must(
+        await db
+          .from("job_items")
+          .insert([
+            { job_id: started.id, description: "Full Service", type: "labour", quantity: 1, unit_price: 189, service_id: fullServiceId },
+            { job_id: started.id, description: "Oil filter", type: "part", quantity: 1, unit_price: 12.5 },
+          ])
+          .select("id"),
+      );
+    }
+  });
+
+  // Earlier months, so the Revenue chart has bars.
+  await step("paid invoices from earlier months", async () => {
+    const priya = must(await db.from("customers").select("id").eq("organization_id", orgId).eq("email", "priya.shah@example.com").single());
+    const subtotals = [535, 348, 742, 446, 645];
+    for (const [i, subtotal] of subtotals.entries()) {
+      const invoice_number = `INV-DEMO-10${i + 1}`;
+      const existing = await db.from("invoices").select("id").eq("location_id", locId).eq("invoice_number", invoice_number).maybeSingle();
+      if (existing.data) continue;
+      const paid = daysFromNow(-30 * (i + 1));
+      must(
+        await db
+          .from("invoices")
+          .insert({
+            location_id: locId, customer_id: priya.id, invoice_number, status: "paid",
+            subtotal, vat_rate: 20, vat_amount: subtotal * 0.2, total: subtotal * 1.2,
+            issued_at: isoDate(paid), due_at: isoDate(paid), paid_at: paid.toISOString(),
+          })
+          .select("id"),
+      );
+    }
+  });
+
+  // One customer spreading the cost of INV-DEMO-001 (Finance page).
+  await step("finance application", async () => {
+    const invoice = must(await db.from("invoices").select("id, total").eq("location_id", locId).eq("invoice_number", "INV-DEMO-001").single());
+    must(
+      await db
+        .from("finance_applications")
+        .upsert(
+          {
+            organization_id: orgId,
+            location_id: locId,
+            provider: "bumper",
+            subject_type: "invoice",
+            subject_id: invoice.id,
+            subject_ref: "INV-DEMO-001",
+            token: "demo-finance-application",
+            order_reference: "INV-DEMO-001",
+            amount: invoice.total,
+            status: "in_progress",
+          },
+          { onConflict: "token" },
+        )
+        .select("id"),
+    );
   });
 
   // Service plan + active subscription + a consumed allowance row (so the plans
@@ -565,7 +686,10 @@ async function main() {
           status: "pending",
           slug: "demo-brakes-quote",
           token_hash: "0".repeat(64), // never a real link — portal pages don't need the raw token
+          link_token_encrypted: "demo", // without one the page says the quote is too old for a reminder
           sent_at: daysFromNow(-2).toISOString(),
+          viewed_at: daysFromNow(-1).toISOString(),
+          viewed_count: 1,
           expires_at: daysFromNow(12).toISOString(),
         })
         .select("id")
@@ -782,7 +906,7 @@ async function main() {
   await step("staff notifications", async () => {
     if (!staffUserId) throw new Error("no staff user");
     const rows = [
-      { kind: "booking.created", title: "New booking request", body: "Charlie Customer requested an MOT for AB19 CDE." },
+      { kind: "booking.created", title: "New booking", body: "Charlie Customer booked an MOT for AB19 CDE." },
       { kind: "invoice.paid", title: "Invoice paid", body: "INV-DEMO-002 (£65.82) was paid by card." },
       { kind: "quote.approved", title: "Quote viewed", body: "Charlie Customer viewed 'Front brake discs & pads'." },
     ];
@@ -883,7 +1007,6 @@ async function main() {
 
   await step("signed work authorisation", async () => {
     if (!customerId) throw new Error("no customer");
-    const { data: job } = await db.from("jobs").select("id").eq("customer_id", customerId).limit(1).maybeSingle();
     const existing = await db.from("work_authorisations").select("id").eq("signed_name", "Charlie Customer").maybeSingle();
     if (existing.data) return;
     must(
@@ -892,7 +1015,7 @@ async function main() {
         .insert({
           location_id: locId,
           organization_id: orgId,
-          job_id: job?.id ?? null,
+          job_id: jobId,
           customer_id: customerId,
           kind: "initial",
           method: "quote_approval",
