@@ -870,7 +870,7 @@ const staff: Section[] = [
     persona: "staff",
     route: "/staff/customers",
     roles: "Customers permission",
-    capture: { clickToDetail: "a[href*='/staff/customers/']:not([href$='/import']):not([href$='/new'])" },
+    capture: { clickToDetail: "a[href*='/staff/customers/']:has-text('Charlie Customer')" },
     purpose: "Everything about one customer on a single page.",
     steps: [
       "The top shows contact details, health score, lifetime value, visits and what they owe. With more than one branch, you can change their home branch here. Reminders and campaigns come from the home branch.",
@@ -1290,6 +1290,7 @@ const staff: Section[] = [
     title: "Fleet",
     persona: "staff",
     route: "/staff/fleet",
+    capture: { clickToDetail: "a[href*='/staff/fleet/']" },
     roles: "Fleet permission",
     purpose: "Group the drivers and vehicles of a business customer in one place.",
     steps: [
@@ -1578,7 +1579,6 @@ const staff: Section[] = [
     title: "Tyre care",
     persona: "staff",
     route: "/staff/tyre-care",
-    noShot: true,
     roles: "Reminders permission",
     purpose: "Rotation and alignment suggestions raised overnight, each with its evidence. Nothing reaches a customer until a person approves it.",
     prose: [
@@ -1627,7 +1627,7 @@ const staff: Section[] = [
     persona: "staff",
     route: "/staff/customers",
     roles: "Invoices permission",
-    capture: { clickToDetail: "a[href*='/staff/customers/']:not([href$='/import']):not([href$='/new'])" },
+    capture: { clickToDetail: "a[href*='/staff/customers/']:has-text('Charlie Customer')" },
     purpose: "For customers who pay on account: payment terms, a credit limit, one monthly invoice and statements.",
     steps: [
       "On the customer's page, switch on Trade account. Open Account settings to set the payment terms, a credit limit and 'Consolidated monthly invoice', then press Save.",

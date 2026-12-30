@@ -111,6 +111,61 @@ const ACTIONS: Record<string, SectionAction> = {
       await page.waitForTimeout(500);
     },
   },
+  // The page starts as an empty file picker: preview a small file.
+  "staff/customers-import": {
+    base: async (page) => {
+      await page.getByLabel("CSV file").setInputFiles({
+        name: "customers.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(
+          "Name,Email,Phone,Registration,Make,Model,MOT expiry\n" +
+            "Ben Archer,ben.archer@example.com,07700900301,WX18 BEN,Skoda,Octavia,14/03/2027\n" +
+            "Isla Grant,isla.grant@example.com,07700900302,SF21 ISL,Mini,Cooper,02/06/2027\n" +
+            "No Contact,,,NC15 NON,Ford,Focus,20/01/2027\n",
+        ),
+      });
+      await page.getByRole("button", { name: "Preview import" }).click();
+      const save = page.getByRole("button", { name: "Import now" });
+      await save.waitFor({ timeout: 20_000 });
+      await save.evaluate((el) => el.scrollIntoView({ block: "end" }));
+    },
+  },
+  // Choose a car so the message boxes show, with a message written.
+  "staff/reminders": {
+    base: async (page) => {
+      const boxes = page.getByRole("textbox");
+      const car = page.getByRole("button", { name: /KP17 HRD/ }).first();
+      for (let i = 0; i < 5 && !(await boxes.first().isVisible()); i++) {
+        await car.click();
+        await page.waitForTimeout(1000);
+      }
+      await boxes
+        .nth(0)
+        .fill("Hi Hannah,\n\nYour Qashqai's MOT has run out, so please don't drive it until it's been tested. We have spaces this week.");
+      await boxes.nth(1).fill("Hi Hannah, your Qashqai's MOT has run out. Book a test with us here:");
+    },
+  },
+  "staff/campaigns": {
+    base: async (page) => {
+      await page.waitForTimeout(1500);
+      await page.getByPlaceholder("Subject line your customers will see").fill("New year, new MOT: 15% off in January");
+      await page
+        .getByPlaceholder("Write your message to your customers…")
+        .fill("Start the year with your car ready for the road. Book an MOT in January and we'll take 15% off.");
+    },
+  },
+  "staff/receptionist": {
+    base: async (page) => {
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: /Charlie Customer/ }).click();
+    },
+  },
+  "staff/trade-accounts": {
+    base: async (page) => {
+      await page.locator("summary", { hasText: "Account settings" }).click();
+      await page.getByRole("button", { name: "Record payment" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+  },
   // Bookings list reads best in list view for the register shot… keep month for
   // the calendar feel; no action needed.
 };
