@@ -872,6 +872,7 @@ ${garageName}`;
     const result = await sendEmail({
       to: customer.email,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject: `How was your visit to ${garageName}?`,
       text: emailText,
       cta: { url: reviewUrl, label: "Leave a Google review" },

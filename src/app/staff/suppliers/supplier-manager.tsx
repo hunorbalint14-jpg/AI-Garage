@@ -15,6 +15,7 @@ import {
   CONNECTOR_LABELS,
   type SupplierConnectorKind,
 } from "@/lib/suppliers/types";
+import { trySave } from "@/lib/try-save";
 import { useConfirm } from "@/components/confirm-provider";
 
 // What the browser is allowed to know about a supplier's ordering config —
@@ -103,8 +104,36 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
   const [showOrdering, setShowOrdering] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  function run(action: () => Promise<{ error: string } | { success: true }>, undo?: () => void) {
+    setError(null);
+    setSaved(false);
+    startTransition(async () => {
+      const result = await trySave(action);
+      if ("error" in result) {
+        undo?.();
+        setError(result.error);
+      } else setSaved(true);
+    });
+  }
   function save(fields: Parameters<typeof updateSupplier>[1]) {
-    startTransition(async () => { await updateSupplier(supplier.id, fields); });
+    run(
+      () => updateSupplier(supplier.id, fields),
+      () => {
+        setName(supplier.name);
+        setEmail(supplier.contact_email ?? "");
+        setPhone(supplier.contact_phone ?? "");
+        setNotes(supplier.notes ?? "");
+      },
+    );
+  }
+  function saveName() {
+    if (!name.trim()) {
+      setName(supplier.name);
+      setError("A supplier needs a name.");
+    } else if (name.trim() !== supplier.name) save({ name: name.trim() });
   }
   async function handleDelete() {
     const ok = await confirm({
@@ -114,10 +143,10 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
       destructive: true,
     });
     if (!ok) return;
-    startTransition(async () => { await deleteSupplier(supplier.id); });
+    run(() => deleteSupplier(supplier.id));
   }
 
-  const cell = "w-full rounded border bg-background px-2 py-1 text-xs";
+  const cell = "w-full rounded border bg-background px-2 py-1 text-base md:text-xs pointer-coarse:min-h-11";
   const badge = orderingBadge(supplier);
 
   return (
@@ -125,17 +154,21 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
     <tr className="border-t align-top">
       <td className="px-3 py-2">
         {canEdit ? (
-          <input aria-label={`Name of ${supplier.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== supplier.name && save({ name: name.trim() })} className={cell} />
+          <input aria-label={`Name of ${supplier.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} className={cell} />
         ) : supplier.name}
+        <p role="status" className="text-xs font-normal text-ws-green empty:hidden">
+          {saved && !pending ? "Saved" : ""}
+        </p>
+        {error && <p role="alert" className="text-xs font-normal text-ws-red">{error}</p>}
       </td>
       <td data-label="Email" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)]">
         {canEdit ? (
-          <input aria-label={`Email for ${supplier.name}`} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email !== (supplier.contact_email ?? "") && save({ contact_email: email || null })} placeholder="—" className={cell} />
+          <input aria-label={`Email for ${supplier.name}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email !== (supplier.contact_email ?? "") && save({ contact_email: email || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_email ?? "—")}
       </td>
       <td data-label="Phone" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)]">
         {canEdit ? (
-          <input aria-label={`Phone for ${supplier.name}`} value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone !== (supplier.contact_phone ?? "") && save({ contact_phone: phone || null })} placeholder="—" className={cell} />
+          <input aria-label={`Phone for ${supplier.name}`} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone !== (supplier.contact_phone ?? "") && save({ contact_phone: phone || null })} placeholder="—" className={cell} />
         ) : (supplier.contact_phone ?? "—")}
       </td>
       <td data-label="Notes" className="px-3 py-2 max-sm:basis-full">
@@ -147,7 +180,8 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
         <button
           type="button"
           onClick={() => setShowOrdering((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-left"
+          aria-label={`Ordering for ${supplier.name}: ${badge.label}`}
+          className="inline-flex items-center gap-1.5 text-left pointer-coarse:min-h-11"
           aria-expanded={showOrdering}
         >
           <WorkshopBadge tone={badge.tone}>{badge.label}</WorkshopBadge>
@@ -156,7 +190,7 @@ function SupplierRow({ supplier, canEdit }: { supplier: Supplier; canEdit: boole
       </td>
       {canEdit && (
         <td className="px-3 py-2 text-right max-sm:order-1">
-          <button type="button" onClick={handleDelete} disabled={pending} className="text-muted-foreground hover:text-ws-red" aria-label="Delete supplier">
+          <button type="button" onClick={handleDelete} disabled={pending} className="-my-1 inline-grid size-8 place-items-center text-muted-foreground hover:text-ws-red pointer-coarse:size-11" aria-label={`Delete ${supplier.name}`}>
             <Trash2 className="h-4 w-4" />
           </button>
         </td>
@@ -193,7 +227,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
   function save() {
     setError(null);
     startTransition(async () => {
-      const result = await saveSupplierIntegration(supplier.id, {
+      const result = await trySave(() => saveSupplierIntegration(supplier.id, {
         kind,
         enabled,
         orderEmail: orderEmail || null,
@@ -202,7 +236,7 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
         // Omit unless the user typed something, so saving the rest of the form
         // never wipes stored credentials.
         ...(typed ? { credentials } : {}),
-      });
+      }));
       if ("error" in result) setError(result.error);
       else onDone();
     });
@@ -216,9 +250,11 @@ function OrderingForm({ supplier, canEdit, onDone }: { supplier: Supplier; canEd
       destructive: true,
     });
     if (!ok) return;
+    setError(null);
     startTransition(async () => {
-      await deleteSupplierIntegration(supplier.id);
-      onDone();
+      const result = await trySave(() => deleteSupplierIntegration(supplier.id));
+      if ("error" in result) setError(result.error);
+      else onDone();
     });
   }
 
@@ -344,7 +380,7 @@ function AddSupplierForm({ onDone }: { onDone: () => void }) {
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await createSupplier(formData);
+      const result = await trySave(() => createSupplier(formData));
       if ("error" in result) setError(result.error);
       else onDone();
     });

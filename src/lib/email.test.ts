@@ -1,16 +1,24 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 
-const send = vi.hoisted(() => vi.fn<(email: { from: string; html: string }) => Promise<unknown>>(async () => ({ data: { id: "m1" }, error: null })));
+const send = vi.hoisted(() => vi.fn<(email: { from: string; html: string; text: string; replyTo?: string }) => Promise<unknown>>(async () => ({ data: { id: "m1" }, error: null })));
 vi.mock("resend", () => ({
   Resend: class {
     emails = { send };
   },
 }));
 vi.mock("./email-suppression", () => ({ loadSuppressed: async () => new Set() }));
-const org = { id: "o1", name: 'Smith "Motors" <x@evil.test>', primary_color: "#1e3a8a", logo_url: "https://cdn.test/logo.png" };
+const org = { id: "o1", name: 'Smith "Motors" <x@evil.test>', primary_color: "#1e3a8a", logo_url: "https://cdn.test/logo.png", phone: "0117 123 4567" };
+const branches = [{ id: "l1", reply_email: "desk@smith.test" }, { id: "l2", reply_email: null }];
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    from: () => ({ select: () => ({ in: async (_c: string, ids: string[]) => ({ data: ids.includes("o1") ? [org] : [], error: null }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        in: async (_c: string, ids: string[]) => ({
+          data: (table === "locations" ? branches : [org]).filter((r) => ids.includes(r.id)),
+          error: null,
+        }),
+      }),
+    }),
   }),
 }));
 
@@ -33,7 +41,26 @@ describe("sendEmail", () => {
   it("goes out as AI Garage without a garage, or when it can't be read", async () => {
     await sendEmail(email);
     await sendEmail({ ...email, organizationId: "gone" });
-    for (const [sent] of send.mock.calls) expect(sent.from).toBe(fromGarage(undefined));
+    for (const [sent] of send.mock.calls) {
+      expect(sent.from).toBe(fromGarage(undefined));
+      expect(sent.text).not.toContain("Nobody reads");
+    }
+  });
+
+  it("sends customers' replies to the branch, or says that nobody reads them", async () => {
+    const whole = "<p><!--reply-note--></p>";
+    await sendEmail({ ...email, organizationId: "o1", locationId: "l1" });
+    await sendEmail({ ...email, organizationId: "o1", locationId: "l2" });
+    await sendEmail({ ...email, organizationId: "o1", locationId: "l2", html: whole });
+    const [set, unset, document] = send.mock.calls.map(([sent]) => sent);
+    expect(set.replyTo).toBe("desk@smith.test");
+    expect(set.text + set.html).not.toContain("Nobody reads");
+    expect(unset.replyTo).toBeUndefined();
+    expect(unset.text).toMatch(/Nobody reads replies to this email\. Please call .* on 0117 123 4567\.$/);
+    for (const { html } of [unset, document]) {
+      expect(html).toContain("Nobody reads replies to this email.");
+      expect(html).not.toContain("<x@evil.test>");
+    }
   });
 });
 

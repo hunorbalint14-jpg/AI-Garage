@@ -206,6 +206,7 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
     const sent = await sendEmail({
       to: cust.email,
       organizationId: loc?.organization?.id,
+      locationId,
       subject: `Your ${planName} membership at ${where}`,
       text,
       html,

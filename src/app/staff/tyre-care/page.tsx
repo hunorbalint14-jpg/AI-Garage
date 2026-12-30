@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaffContext } from "@/lib/staff-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { LoadFailed } from "@/components/staff/load-failed";
 import { hasPermission } from "@/lib/permissions";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { garageLabel } from "@/lib/garage-identity";
@@ -120,7 +121,7 @@ export default async function TyreCarePage({
     ? (statusParam as TabStatus)
     : "pending_review";
 
-  const [{ data: rowsData }, { count: pendingCount }, { data: loc }] = await Promise.all([
+  const [{ data: rowsData, error: rowsError }, { count: pendingCount }, { data: loc }] = await Promise.all([
     admin
       .from("tyre_recommendations")
       .select(
@@ -147,6 +148,7 @@ export default async function TyreCarePage({
       status === "pending_review" && a.confidence !== b.confidence ? (a.confidence === "high" ? -1 : 1) : 0,
     );
 
+  if (rowsError) console.error("[tyre-care] list failed to load", rowsError);
   const pending = status === "pending_review";
 
   // Wheel setup is read live: staff often confirm it after the item is raised.
@@ -237,12 +239,13 @@ export default async function TyreCarePage({
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <nav aria-label="Status" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link
             key={t.status}
             href={t.status === "pending_review" ? "/staff/tyre-care" : `/staff/tyre-care?status=${t.status}`}
-            className={`rounded-md border px-3 py-1.5 text-sm ${
+            aria-current={t.status === status ? "page" : undefined}
+            className={`inline-flex items-center rounded-md border px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${
               t.status === status ? "bg-muted font-semibold" : "text-muted-foreground hover:bg-muted/40"
             }`}
           >
@@ -252,9 +255,9 @@ export default async function TyreCarePage({
             )}
           </Link>
         ))}
-      </div>
+      </nav>
 
-      <TyreCareList items={items} emptyText={EMPTY_TEXT[status]} />
+      {rowsError ? <LoadFailed what="This list" /> : <TyreCareList items={items} emptyText={EMPTY_TEXT[status]} />}
     </div>
   );
 }

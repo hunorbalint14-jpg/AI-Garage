@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition, useMemo, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState, useTransition, useMemo } from "react";
 import { Plus, Search, Trash2, ShoppingCart, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createProduct, updateProduct, deleteProduct, adjustStock } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { PRODUCT_CATEGORIES, SUPPLIERS } from "./constants";
+import { trySave } from "@/lib/try-save";
 import { isLowStock } from "@/lib/inventory";
 
 type Product = {
@@ -63,6 +64,7 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
+            aria-label="Search products"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name, SKU, supplier…"
@@ -115,7 +117,7 @@ export function ProductManager({ products, canEdit }: { products: Product[]; can
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No products match.</td></tr>
+              <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">{products.length === 0 ? "No products yet." : "No products match."}</td></tr>
             ) : (
               filtered.map((p) => (
                 <ProductRow key={p.id} product={p} canEdit={canEdit} />
@@ -139,65 +141,56 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
 
 function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }) {
   const confirm = useConfirm();
-  const [price, setPrice] = useState(product.unit_price);
-  const [cost, setCost] = useState(product.cost_price ?? 0);
+  const [price, setPrice] = useState(product.unit_price.toFixed(2));
+  const [cost, setCost] = useState(product.cost_price?.toFixed(2) ?? "");
   const [sku, setSku] = useState(product.sku ?? "");
-  const [reorder, setReorder] = useState(product.reorder_at ?? 0);
+  const [reorder, setReorder] = useState(String(product.reorder_at ?? ""));
+  /** What's being typed in the stock box; null shows the real count. */
+  const [stock, setStock] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [supplierOpen, setSupplierOpen] = useState(false);
-  // The "Order" menu is portaled to <body> with fixed positioning so it escapes
-  // the table's overflow-x clip (otherwise it's cut off when there are few rows).
-  const orderBtnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
-  function toggleSupplier() {
-    if (supplierOpen) {
-      setSupplierOpen(false);
-      return;
+  function run(action: () => Promise<{ error: string } | { success: true }>, undo?: () => void) {
+    setError(null);
+    setSaved(false);
+    startTransition(async () => {
+      const result = await trySave(action);
+      if ("error" in result) {
+        undo?.();
+        setError(result.error);
+      } else setSaved(true);
+    });
+  }
+
+  function savePrice() {
+    const undo = () => setPrice(product.unit_price.toFixed(2));
+    if (!price.trim()) {
+      undo();
+      return setError("A product needs a price. Use 0 if it's free.");
     }
-    const r = orderBtnRef.current?.getBoundingClientRect();
-    if (r) {
-      const width = 192; // w-48
-      const left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8));
-      setMenuPos({ top: r.bottom + 4, left });
-    }
-    setSupplierOpen(true);
+    if (Number(price) !== product.unit_price) run(() => updateProduct(product.id, { unit_price: Number(price) }), undo);
   }
-
-  useEffect(() => {
-    if (!supplierOpen) return;
-    const close = () => setSupplierOpen(false);
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (orderBtnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
-      setSupplierOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [supplierOpen]);
-
-  function savePrice(next: number) {
-    if (next === product.unit_price) return;
-    startTransition(async () => { await updateProduct(product.id, { unit_price: next }); });
+  function saveCost() {
+    const next = cost.trim() ? Number(cost) : null;
+    if (next !== product.cost_price) run(() => updateProduct(product.id, { cost_price: next }), () => setCost(product.cost_price?.toFixed(2) ?? ""));
   }
-  function saveCost(next: number) {
-    if (next === (product.cost_price ?? 0)) return;
-    startTransition(async () => { await updateProduct(product.id, { cost_price: next }); });
+  function saveSku() {
+    if (sku !== (product.sku ?? "")) run(() => updateProduct(product.id, { sku: sku || null }), () => setSku(product.sku ?? ""));
   }
-  function saveSku(next: string) {
-    if (next === (product.sku ?? "")) return;
-    startTransition(async () => { await updateProduct(product.id, { sku: next || null }); });
+  function saveReorder() {
+    const next = reorder.trim() ? Number(reorder) : null;
+    if (next !== product.reorder_at) run(() => updateProduct(product.id, { reorder_at: next }), () => setReorder(String(product.reorder_at ?? "")));
   }
-  function saveReorder(next: number) {
-    if (next === (product.reorder_at ?? 0)) return;
-    startTransition(async () => { await updateProduct(product.id, { reorder_at: next }); });
+  // shortcut: a typed count is applied as the difference from the count on screen,
+  // so two people counting the same product at once can end up off.
+  function saveStock() {
+    const typed = stock?.trim();
+    setStock(null);
+    if (!typed) return;
+    const next = Number(typed);
+    if (!Number.isInteger(next) || next < 0) return setError("Enter the stock as a whole number.");
+    if (next !== product.stock_qty) handleStock(next - product.stock_qty);
   }
 
   async function handleDelete() {
@@ -208,19 +201,30 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
       destructive: true,
     });
     if (!ok) return;
-    startTransition(async () => { await deleteProduct(product.id); });
+    run(() => deleteProduct(product.id));
   }
 
   function handleStock(delta: number) {
-    startTransition(async () => { await adjustStock(product.id, delta); });
+    run(() => adjustStock(product.id, delta));
   }
 
   const low = isLowStock(product.stock_qty, product.reorder_at);
   const stockClass = product.stock_qty === 0 ? "text-ws-red" : low ? "text-ws-amber" : "";
 
+  const inputClass = "rounded border bg-background px-2 py-1 text-base md:text-xs pointer-coarse:min-h-11";
+  const onEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.currentTarget.blur();
+  };
+
   return (
     <tr className="border-t">
-      <td className="px-3 py-2">{product.name}</td>
+      <td className="px-3 py-2">
+        {product.name}
+        <p role="status" className="text-xs font-normal text-ws-green empty:hidden">
+          {saved && !pending ? "Saved" : ""}
+        </p>
+        {error && <p role="alert" className="text-xs font-normal text-ws-red">{error}</p>}
+      </td>
       <td data-label="Category" className="px-3 py-2 text-xs text-muted-foreground max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">{product.category}</td>
       <td data-label="SKU" className="px-3 py-2 max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
         {canEdit ? (
@@ -229,9 +233,10 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
             type="text"
             value={sku}
             onChange={(e) => setSku(e.target.value)}
-            onBlur={() => saveSku(sku)}
+            onBlur={saveSku}
+            onKeyDown={onEnter}
             placeholder="—"
-            className="w-24 rounded border bg-background px-2 py-1 text-xs font-mono"
+            className={`w-24 font-mono ${inputClass}`}
           />
         ) : (
           <span className="font-mono text-xs">{product.sku ?? "—"}</span>
@@ -245,12 +250,14 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
             step="0.01"
             min="0"
             value={cost}
-            onChange={(e) => setCost(parseFloat(e.target.value) || 0)}
-            onBlur={() => saveCost(cost)}
-            className="w-20 rounded border bg-background px-2 py-1 text-right text-xs tabular-nums"
+            onChange={(e) => setCost(e.target.value)}
+            onBlur={saveCost}
+            onKeyDown={onEnter}
+            placeholder="—"
+            className={`w-20 text-right tabular-nums ${inputClass}`}
           />
         ) : (
-          <span className="tabular-nums">{fmt(product.cost_price ?? 0)}</span>
+          <span className="tabular-nums">{product.cost_price === null ? "—" : fmt(product.cost_price)}</span>
         )}
       </td>
       <td data-label="Price" className="px-3 py-2 text-right max-sm:basis-[calc(50%-0.5rem)] narrow:flex narrow:flex-col narrow:items-start">
@@ -261,9 +268,10 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
             step="0.01"
             min="0"
             value={price}
-            onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-            onBlur={() => savePrice(price)}
-            className="w-20 rounded border bg-background px-2 py-1 text-right text-xs tabular-nums font-medium"
+            onChange={(e) => setPrice(e.target.value)}
+            onBlur={savePrice}
+            onKeyDown={onEnter}
+            className={`w-20 text-right font-medium tabular-nums ${inputClass}`}
           />
         ) : (
           <span className="tabular-nums font-medium">{fmt(product.unit_price)}</span>
@@ -274,16 +282,29 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
+              aria-label={`Take one ${product.name} off stock`}
               onClick={() => handleStock(-1)}
               disabled={pending || product.stock_qty === 0}
-              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 narrow:size-8"
+              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 pointer-coarse:size-11"
             >−</button>
-            <span className={`tabular-nums w-8 text-center ${stockClass}`}>{product.stock_qty}</span>
+            <input
+              aria-label={`Stock of ${product.name}`}
+              type="number"
+              inputMode="numeric"
+              step="1"
+              min="0"
+              value={stock ?? product.stock_qty}
+              onChange={(e) => setStock(e.target.value)}
+              onBlur={saveStock}
+              onKeyDown={onEnter}
+              className={`w-14 text-center tabular-nums ${stockClass} ${inputClass}`}
+            />
             <button
               type="button"
+              aria-label={`Add one ${product.name} to stock`}
               onClick={() => handleStock(1)}
               disabled={pending}
-              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 narrow:size-8"
+              className="rounded border px-1.5 text-xs hover:bg-muted disabled:opacity-30 pointer-coarse:size-11"
             >+</button>
           </div>
         ) : (
@@ -303,9 +324,11 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
               type="number"
               min="0"
               value={reorder}
-              onChange={(e) => setReorder(parseInt(e.target.value, 10) || 0)}
-              onBlur={() => saveReorder(reorder)}
-              className="w-16 rounded border bg-background px-2 py-1 text-right text-xs tabular-nums"
+              onChange={(e) => setReorder(e.target.value)}
+              onBlur={saveReorder}
+              onKeyDown={onEnter}
+              placeholder="—"
+              className={`w-16 text-right tabular-nums ${inputClass}`}
             />
           ) : (
             <span className="tabular-nums text-muted-foreground">{product.reorder_at ?? "—"}</span>
@@ -313,40 +336,27 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
         </div>
       </td>
       <td className="px-3 py-2 narrow:order-1">
-        <button
-          ref={orderBtnRef}
-          type="button"
-          onClick={toggleSupplier}
-          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
-        >
-          <ShoppingCart className="h-3 w-3" />
-          Order
-          <ChevronDown className="h-3 w-3" />
-        </button>
-        {supplierOpen && menuPos &&
-          createPortal(
-            <div
-              ref={menuRef}
-              style={{ position: "fixed", top: menuPos.top, left: menuPos.left, width: 192 }}
-              // Portaled to <body>, outside StaffShell's `.dark` wrapper — carry
-              // `dark` so the popover tokens resolve to the staff dark theme.
-              className="staff dark z-50 rounded-md border bg-popover text-popover-foreground shadow-lg"
-            >
-              {SUPPLIERS.map((s) => (
-                <a
-                  key={s.id}
-                  href={s.searchUrl(product.sku || product.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setSupplierOpen(false)}
-                  className="block px-3 py-2 text-xs hover:bg-muted"
-                >
-                  {s.name} →
-                </a>
-              ))}
-            </div>,
-            document.body,
-          )}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`Order ${product.name}`}
+            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted pointer-coarse:min-h-11"
+          >
+            <ShoppingCart className="h-3 w-3" />
+            Order
+            <ChevronDown className="h-3 w-3" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {SUPPLIERS.map((s) => (
+              <DropdownMenuItem
+                key={s.id}
+                className="block"
+                render={<a href={s.searchUrl(product.sku || product.name)} target="_blank" rel="noopener noreferrer" />}
+              >
+                {s.name} →
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </td>
       {canEdit && (
         <td className="px-3 py-2 text-right narrow:order-1">
@@ -354,8 +364,8 @@ function ProductRow({ product, canEdit }: { product: Product; canEdit: boolean }
             type="button"
             onClick={handleDelete}
             disabled={pending}
-            className="text-muted-foreground hover:text-ws-red"
-            aria-label="Delete product"
+            className="-my-1 inline-grid size-8 place-items-center text-muted-foreground hover:text-ws-red pointer-coarse:size-11"
+            aria-label={`Delete ${product.name}`}
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -372,7 +382,7 @@ function AddProductForm({ onDone }: { onDone: () => void }) {
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await createProduct(formData);
+      const result = await trySave(() => createProduct(formData));
       if ("error" in result) setError(result.error);
       else onDone();
     });

@@ -199,6 +199,7 @@ export async function generateInvoiceForPaidBooking({
   await sendEmail({
     to: customerEmail,
     organizationId: booking.location?.organization?.id,
+    locationId: booking.location_id,
     subject: `Receipt ${invoiceNumber} from ${where} — ${fmt(total)} paid`,
     text: `Receipt ${invoiceNumber} from ${where}. Total paid: ${fmt(total)}. Service: ${serviceName} on ${dateStr}. Thanks for your booking.${[visitNote, termsNote].filter(Boolean).map((n) => ` ${n}`).join("")}`,
     html,

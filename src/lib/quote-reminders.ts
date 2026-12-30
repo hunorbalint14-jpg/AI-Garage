@@ -75,6 +75,7 @@ export async function dispatchQuoteReminder(args: {
   title: string | null;
   total: number;
   organizationId: string;
+  locationId: string;
   garageName: string;
   locationName: string | null;
   address: string | null;
@@ -100,6 +101,7 @@ export async function dispatchQuoteReminder(args: {
     const result = await sendEmail({
       to: customer.email,
       organizationId: args.organizationId,
+      locationId: args.locationId,
       subject: `Reminder: your quote from ${where}${validUntil ? ` — expires ${validUntil}` : ""}`,
       text: `Hi ${firstName},\n\nJust a friendly reminder that your quote${refSuffix} from ${where} is still waiting for your response.\n\n${title ? title + "\n" : ""}Total: ${totalFmt} (inc. VAT)${validUntil ? `\nValid until: ${validUntil}` : ""}\n\n${garageLocationBlock(identity)}`,
       cta: { url, label: "View and respond to your quote" },

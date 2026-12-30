@@ -183,6 +183,7 @@ export async function GET(request: NextRequest) {
       const res = await sendEmail({
         to: email,
         organizationId: location.organization?.id,
+        locationId: location.id,
         subject: `${isFinal ? "Final reminder" : "Reminder"}: ${fmtGBP(totalOutstanding)} outstanding on your account`,
         text:
           `Hi ${firstName},\n\n` +
@@ -267,6 +268,7 @@ export async function GET(request: NextRequest) {
       const res = await sendEmail({
         to: email,
         organizationId: location.organization?.id,
+        locationId: location.id,
         subject,
         text,
         cta: { url: tenantPayUrl(inv.id), label: "Pay now" },
