@@ -28,7 +28,6 @@ function historyBody(m: ChatMsg): string {
 
 export function AssistChat({
   pathname,
-  role,
   brandColor,
   onBrand,
   messages,
@@ -40,7 +39,6 @@ export function AssistChat({
   onPrefillConsumed,
 }: {
   pathname: string;
-  role: string;
   brandColor: string;
   onBrand: string;
   messages: ChatMsg[];
@@ -104,7 +102,7 @@ export function AssistChat({
       if (!res.ok || !data.answer) {
         setMessages((m) => [
           ...m,
-          { role: "assistant", body: data.error ?? "Assist is unavailable right now — you can still raise a ticket." },
+          { role: "assistant", body: data.error ?? "The assistant isn't available right now. You can still raise a ticket." },
         ]);
       } else {
         setMessages((m) => [
@@ -115,7 +113,7 @@ export function AssistChat({
     } catch {
       setMessages((m) => [
         ...m,
-        { role: "assistant", body: "Assist is unavailable right now — you can still raise a ticket." },
+        { role: "assistant", body: "The assistant isn't available right now. You can still raise a ticket." },
       ]);
     } finally {
       setThinking(false);
@@ -168,6 +166,9 @@ export function AssistChat({
 
   return (
     <>
+      <p role="status" className="sr-only">
+        {thinking ? "Thinking…" : lastIdx > 0 && messages[lastIdx].role === "assistant" ? messages[lastIdx].body : ""}
+      </p>
       <div ref={scrollRef} className="flex max-h-[390px] min-h-[160px] flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5 sm:min-h-[230px]">
         {messages.map((m, i) =>
           m.role === "assistant" ? (
@@ -186,12 +187,12 @@ export function AssistChat({
                           href={m.source.href}
                           target="_blank"
                           rel="noopener"
-                          className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2 no-underline hover:text-ws-text"
+                          className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs text-ws-text-2 no-underline hover:text-ws-text"
                         >
                           {m.source.label} ↗
                         </a>
                       ) : (
-                        <span className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs tracking-[0.04em] text-ws-text-2">
+                        <span className="inline-block rounded border border-ws-border bg-ws-page px-[7px] py-[3px] text-xs text-ws-text-2">
                           {m.source.label}
                         </span>
                       )}
@@ -226,13 +227,13 @@ export function AssistChat({
                   <ThatHelped />
                   <button
                     onClick={onEscalate}
-                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-ws-text"
+                    className="min-h-11 rounded-full px-3 text-xs font-semibold sm:min-h-8 text-ws-text"
                     style={{
                       border: `1px solid color-mix(in srgb, ${brandColor} 55%, var(--color-ws-border))`,
                       background: `color-mix(in srgb, ${brandColor} 12%, transparent)`,
                     }}
                   >
-                    Still stuck — raise a ticket →
+                    Still stuck? Raise a ticket
                   </button>
                 </div>
               )}
@@ -271,14 +272,14 @@ export function AssistChat({
 
         {messages.length === 1 && !thinking && (
           <div className="ml-[30px] flex flex-col items-start gap-1.5">
-            <span className="text-xs tracking-[0.04em] text-ws-text-3">
-              ON THIS PAGE — TRY ONE
+            <span className="text-xs text-ws-text-3">
+              Try asking
             </span>
             {suggestions.map((q) => (
               <button
                 key={q}
                 onClick={() => void ask(q)}
-                className="rounded-full border border-ws-border bg-ws-card px-3 py-[7px] text-left text-xs text-ws-text hover:border-ws-border-2 hover:bg-ws-hover"
+                className="rounded-full border border-ws-border bg-ws-card min-h-11 px-3 py-[7px] text-left sm:min-h-8 text-xs text-ws-text hover:border-ws-border-2 hover:bg-ws-hover"
               >
                 {q}
               </button>
@@ -295,12 +296,14 @@ export function AssistChat({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void ask(draft)}
           placeholder="Ask anything about AI Garage…"
-          className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none placeholder:text-ws-text-3 sm:text-sm"
+          aria-label="Your question"
+          className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none focus-visible:border-ws-text-2 focus-visible:ring-2 focus-visible:ring-ws-text-2/40 placeholder:text-ws-text-3 sm:text-sm"
         />
         <button
           onClick={() => void ask(draft)}
           aria-label="Send"
-          className="grid h-9 w-9 flex-none place-items-center rounded-lg"
+          disabled={thinking || !draft.trim()}
+          className="grid h-11 w-11 flex-none place-items-center rounded-lg disabled:opacity-40 sm:h-9 sm:w-9"
           style={{ background: brandColor, color: onBrand }}
         >
           <Send className="h-[15px] w-[15px]" />
@@ -309,12 +312,10 @@ export function AssistChat({
 
       {/* Footer strip */}
       <div className="flex items-center justify-between border-t border-ws-border bg-ws-page px-3.5 py-[7px]">
-        <span className="truncate text-xs tracking-[0.04em] text-ws-text-3">
-          CONTEXT ATTACHED · {pathname.toUpperCase()} · {role.toUpperCase()}
-        </span>
+        <span className="text-xs text-ws-text-3">The assistant can see which page you&apos;re on.</span>
         {unread > 0 && (
-          <button onClick={onOpenUnread} className="flex-none text-xs tracking-[0.04em] text-ws-amber">
-            {unread} NEW REPL{unread === 1 ? "Y" : "IES"} →
+          <button onClick={onOpenUnread} className="min-h-11 flex-none text-xs text-ws-amber sm:min-h-0">
+            {unread} new {unread === 1 ? "reply" : "replies"}
           </button>
         )}
       </div>
@@ -325,11 +326,11 @@ export function AssistChat({
 // "That helped" dismisses its own row (design specifies the chip, no action).
 function ThatHelped() {
   const [helped, setHelped] = useState(false);
-  if (helped) return <span className="px-1 py-1.5 text-xs text-ws-green">Glad it helped ✓</span>;
+  if (helped) return <span role="status" className="px-1 py-1.5 text-xs text-ws-green">Glad it helped ✓</span>;
   return (
     <button
       onClick={() => setHelped(true)}
-      className="rounded-full border border-ws-border px-3 py-1.5 text-xs text-ws-text-2 hover:bg-ws-hover hover:text-ws-text"
+      className="min-h-11 rounded-full border border-ws-border px-3 text-xs text-ws-text-2 sm:min-h-8 hover:bg-ws-hover hover:text-ws-text"
     >
       That helped
     </button>

@@ -355,9 +355,11 @@ export async function addLocation(
   return { success: true, id: created.id as string, name };
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export type LocationActionResult = { error: string } | { success: true };
 
-// Edit a branch's display name + postal address. The address feeds every
+// Edit a branch's display name, postal address and the email customers' replies go to. The address feeds every
 // client-facing communication (so customers know which site to attend); the
 // slug/subdomain is deliberately NOT editable here â€” that stays platform-admin-
 // only (the /admin console).
@@ -370,8 +372,10 @@ export async function renameLocation(formData: FormData): Promise<LocationAction
   // Address is optional; empty clears it. Cap length so a paste can't bloat
   // every reminder/confirmation body.
   const address = ((formData.get("address") as string | null) ?? "").trim().slice(0, 500) || null;
+  const replyEmail = ((formData.get("replyEmail") as string | null) ?? "").trim() || null;
   if (!locationId) return { error: "Location is required." };
   if (!name) return { error: "Location name is required." };
+  if (replyEmail && !EMAIL_RE.test(replyEmail)) return { error: "Enter a full email address for replies, like bookings@yourgarage.co.uk." };
 
   const admin = createAdminClient();
   const { data: loc } = await admin
@@ -382,7 +386,7 @@ export async function renameLocation(formData: FormData): Promise<LocationAction
     .maybeSingle();
   if (!loc) return { error: "Location not found." };
 
-  const { error } = await admin.from("locations").update({ name, address }).eq("id", locationId);
+  const { error } = await admin.from("locations").update({ name, address, reply_email: replyEmail }).eq("id", locationId);
   if (error) return { error: error.message };
 
   await logAudit({
@@ -392,7 +396,7 @@ export async function renameLocation(formData: FormData): Promise<LocationAction
     action: "settings.location_rename",
     entityType: "location",
     entityId: locationId,
-    metadata: { from: (loc as { name: string | null }).name, to: name, address },
+    metadata: { from: (loc as { name: string | null }).name, to: name, address, reply_email: replyEmail },
   });
 
   // Name shows in tenant branding + the staff switcher â€” evict both caches.

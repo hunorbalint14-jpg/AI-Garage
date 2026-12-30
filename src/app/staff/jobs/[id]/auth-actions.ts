@@ -224,6 +224,7 @@ export async function requestReauthorisation(jobId: string): Promise<RequestReau
     const res = await sendEmail({
       to: job.customer.email,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject: `Please approve the updated total for ${reg} — ${label}`,
       text: `Hi ${firstName},\n\nWhile working on ${reg} we found the job needs more than first authorised. ${deltaLine}\n\nPlease review the itemised list and approve (or decline) before we continue — we won't carry out the extra work without your say-so.\n\n${garageLocationBlock(identity)}`,
       cta: { url, label: "Review & approve" },

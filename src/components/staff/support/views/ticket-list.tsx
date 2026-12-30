@@ -27,28 +27,47 @@ export function TicketList({
   const [rows, setRows] = useState<SupportTicket[] | null>(null);
   const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    void listMyTicketsAction().then((r) => {
-      setRows(r.rows);
-      setUnreadIds(new Set(r.unreadTicketIds));
-    });
-  }, []);
+  const [failed, setFailed] = useState(false);
+
+  function load() {
+    listMyTicketsAction().then(
+      (r) => {
+        setRows(r.rows);
+        setUnreadIds(new Set(r.unreadTicketIds));
+      },
+      () => setFailed(true),
+    );
+  }
+  useEffect(load, []);
 
   return (
     <div className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3.5">
       <button
         onClick={onBack}
-        className="self-start text-xs tracking-[0.04em] text-ws-text-3 hover:text-ws-text"
+        className="min-h-11 self-start text-xs text-ws-text-2 hover:text-ws-text sm:min-h-6"
       >
-        ← BACK TO ASSIST
+        ← Back to the chat
       </button>
-      <div className="text-[14px] font-semibold text-ws-text">Your tickets</div>
+      <h2 className="text-sm font-semibold text-ws-text">Your tickets</h2>
 
-      {rows === null ? (
-        <div className="py-6 text-center text-xs text-ws-text-3">LOADING…</div>
+      {failed ? (
+        <div className="flex flex-col items-center gap-2 py-6 text-xs text-ws-text-2">
+          <p role="alert">Your tickets couldn&apos;t be loaded.</p>
+          <button
+            onClick={() => {
+              setFailed(false);
+              load();
+            }}
+            className="min-h-11 rounded-md border border-ws-border px-3 text-ws-text hover:bg-ws-hover sm:min-h-8"
+          >
+            Try again
+          </button>
+        </div>
+      ) : rows === null ? (
+        <div role="status" className="py-6 text-center text-xs text-ws-text-3">Loading…</div>
       ) : rows.length === 0 ? (
         <div className="py-6 text-center text-xs text-ws-text-2">
-          No tickets yet — raise one from the chat when you&apos;re stuck.
+          No tickets yet. Raise one from the chat when you&apos;re stuck.
         </div>
       ) : (
         <div>
@@ -63,7 +82,7 @@ export function TicketList({
                 <StatusPill status={t.status} />
                 {unreadIds.has(t.id) && (
                   <span className="rounded-full border border-ws-amber-border bg-ws-amber-bg px-1.5 py-px text-xs text-ws-amber">
-                    1 NEW
+                    New reply
                   </span>
                 )}
                 <span className="ml-auto flex-none text-xs text-ws-text-3">
@@ -71,7 +90,7 @@ export function TicketList({
                 </span>
               </div>
               <div className="mt-1 truncate text-sm font-medium text-ws-text">{t.subject}</div>
-              <div className="mt-0.5 text-xs uppercase tracking-[0.04em] text-ws-text-3">
+              <div className="mt-0.5 text-xs text-ws-text-3">
                 {TYPE_LABELS[t.type]}
               </div>
             </button>

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { allRows } from "@/lib/all-rows";
 import { suggestReorders } from "@/lib/inventory";
 import { listSupplierIntegrations } from "@/lib/suppliers/connectors";
+import { LoadFailed } from "@/components/staff/load-failed";
 import { PageHeader } from "@/components/staff/page-header";
 import { PurchaseOrderManager, type PODraft, type PORow, type POSupplier } from "./po-manager";
 
@@ -90,6 +91,9 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
     listSupplierIntegrations(ctx.location.id),
   ]);
 
+  const loadError = poRes.error ?? suppliersRes.error;
+  if (loadError) console.error("[purchase-orders] list failed to load", loadError);
+
   type RawPO = {
     id: string;
     reference: string | null;
@@ -143,16 +147,20 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
       {jobId && !jobDraft && (
         <p className="text-sm text-muted-foreground">Every part on that job is already on an order.</p>
       )}
-      <PurchaseOrderManager
-        key={jobId ?? ""}
-        orders={orders}
-        suppliers={suppliers}
-        products={products}
-        lowStock={suggestReorders(products, suppliers, onOrder)}
-        jobDraft={jobDraft}
-        canEdit={canEdit}
-        orderableSupplierIds={orderableSupplierIds}
-      />
+      {loadError ? (
+        <LoadFailed what="Your purchase orders" />
+      ) : (
+        <PurchaseOrderManager
+          key={jobId ?? ""}
+          orders={orders}
+          suppliers={suppliers}
+          products={products}
+          lowStock={suggestReorders(products, suppliers, onOrder)}
+          jobDraft={jobDraft}
+          canEdit={canEdit}
+          orderableSupplierIds={orderableSupplierIds}
+        />
+      )}
     </div>
   );
 }

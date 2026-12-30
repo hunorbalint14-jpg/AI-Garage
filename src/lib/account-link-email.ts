@@ -23,7 +23,7 @@ export const ACCOUNT_LINK_TTL_TEXT = "1 hour";
 /** Where the link was requested from; the emailed link returns there. */
 export type LinkPortal = { tenant: TenantContext | null; platformAdmin: boolean };
 
-type CustomerGarage = { fullName: string | null; garage: GarageIdentity };
+type CustomerGarage = { fullName: string | null; locationId: string; garage: GarageIdentity };
 
 // The branch to name when the account is one of this garage's customers.
 // Null for staff and anyone else: they get the AI Garage email.
@@ -38,15 +38,17 @@ async function customerGarage(userId: string, tenant: TenantContext): Promise<Cu
   const customer = data as { full_name: string | null; preferred_location_id: string | null } | null;
   if (!customer) return null;
 
+  const locationId = customer.preferred_location_id ?? tenant.location.id;
   const { data: locRow } = await admin
     .from("locations")
     .select("name, address")
-    .eq("id", customer.preferred_location_id ?? tenant.location.id)
+    .eq("id", locationId)
     .eq("organization_id", tenant.organization.id)
     .maybeSingle();
   const loc = locRow as { name: string | null; address: string | null } | null;
   return {
     fullName: customer.full_name,
+    locationId,
     garage: {
       orgName: tenant.organization.name,
       locationName: loc?.name ?? null,
@@ -94,6 +96,7 @@ export async function sendAccountLinkEmail(input: {
   const sent = await sendEmail({
     to: user.email,
     organizationId: customer ? tenant?.organization.id : undefined,
+    locationId: customer?.locationId,
     subject: copy.subject,
     text: `${body}\n\n${copy.button}: ${url}${location ? `\n\n${location}` : ""}`,
     html:

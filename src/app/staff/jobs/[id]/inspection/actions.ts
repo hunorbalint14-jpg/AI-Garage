@@ -1020,6 +1020,7 @@ export async function sendInspectionReport(
     const sent = await sendEmail({
       to: customer.email,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject: result ? `Pre-purchase inspection of ${reg} — ${label}` : `Vehicle health check for ${reg} — ${label}`,
       text: result
         ? `Hi ${firstName},\n\nWe've inspected ${vehicleDesc} for you. Our overall result: ${result}. ${findingsLine}\n\nOpen the report to see what we checked, what we couldn't check, and photos. You can print it or save it to show the seller.\n\n${garageLocationBlock(identity)}`
