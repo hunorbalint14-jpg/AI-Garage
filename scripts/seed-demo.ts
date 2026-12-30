@@ -170,6 +170,9 @@ async function main() {
           dpa_version: "1.0",
           dpa_accepted_at: new Date().toISOString(),
           ai_onboarded_at: new Date().toISOString(),
+          // The top plan, so the manual shows each page working, not an upgrade note.
+          tenant_plan: "growth",
+          tenant_subscription_status: "active",
         })
         .eq("id", orgId)
         .select("id"),
@@ -187,16 +190,11 @@ async function main() {
           organization_id: orgId,
           slug: `${DEMO_TENANT_SLUG}-eastside`,
           name: "Smith Motors — Eastside",
-          live_at: new Date().toISOString(),
         })
         .select("id"),
     );
   });
 
-  // The demo tenant represents an established garage, so both branches are
-  // LIVE (#585) — otherwise every manual screenshot would carry a prelive
-  // banner and the reminder flows couldn't be demonstrated. A real new branch
-  // starts prelive.
   // The main branch is an established garage, so it's LIVE — otherwise every
   // manual screenshot would carry a prelive banner and the reminder flows
   // couldn't be demonstrated. Eastside is deliberately left PRELIVE (#585) as
@@ -900,8 +898,9 @@ async function main() {
           status: "authorised",
           authorised_total: 228,
           items_snapshot: [
-            { description: "Front brake discs (pair)", total: 120 },
-            { description: "Front brake pads + fitting", total: 108 },
+            { description: "Front brake discs (pair)", type: "part", quantity: 1, unit_price: 98, vat_rate: 20 },
+            { description: "Front brake pads", type: "part", quantity: 1, unit_price: 44, vat_rate: 20 },
+            { description: "Fitting", type: "labour", quantity: 1, unit_price: 48, vat_rate: 20 },
           ],
           signed_name: "Charlie Customer",
           authorised_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
