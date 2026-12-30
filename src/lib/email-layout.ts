@@ -6,6 +6,9 @@
 
 import { onBrandColor } from "@/lib/brand-color";
 
+/** Where an email says that nobody reads replies, when nobody does (sendEmail fills it in). */
+export const REPLY_NOTE_SLOT = "<!--reply-note-->";
+
 export type EmailCta = { url: string; label: string };
 export type EmailDetailRow = { label: string; value: string };
 
@@ -20,7 +23,7 @@ export const ACCENT_DEFAULT = "#22c55e";
 
 const FONT_DISPLAY = "'Space Grotesk','Segoe UI',Helvetica,Arial,sans-serif";
 
-function esc(s: string): string {
+export function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 // A garage's dark colour can't be read as text on our dark background.
@@ -202,7 +205,7 @@ ${preheader}
         ${badge}${heading}${opts.bodyHtml}${details}${cta}
       </td></tr>
       <tr><td style="background:${CARD};border:1px solid ${BORDER};border-top:1px solid ${BORDER};border-radius:0 0 16px 16px;padding:20px 28px">
-        ${footerNote}${unsubscribe}<p style="margin:0;font-family:${FONT_DISPLAY};font-size:12px;color:${MUTED}">Sent via AI Garage · <a href="${esc(opts.publicOrigin)}" style="color:${MUTED};text-decoration:underline">ai-garage.co.uk</a></p>
+        ${footerNote}${unsubscribe}<p style="margin:0;font-family:${FONT_DISPLAY};font-size:12px;color:${MUTED}">${REPLY_NOTE_SLOT}Sent via AI Garage · <a href="${esc(opts.publicOrigin)}" style="color:${MUTED};text-decoration:underline">ai-garage.co.uk</a></p>
       </td></tr>
     </table>
     <!--[if mso]></td></tr></table><![endif]-->

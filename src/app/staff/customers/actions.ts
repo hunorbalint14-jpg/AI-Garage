@@ -305,7 +305,7 @@ export async function sendReminder(
     }
 
     const subject = `${label.toUpperCase()} reminder — ${vehicle.registration} due ${formattedDate}`;
-    const emailResult = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, subject, text: messageText, cta: bookingCta });
+    const emailResult = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, locationId: ctx.location.id, subject, text: messageText, cta: bookingCta });
 
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
@@ -495,7 +495,7 @@ export async function sendDraftedMessage(
   const results: string[] = [];
 
   if (emailText && customer.email) {
-    const emailResult = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, subject, text: emailText });
+    const emailResult = await sendEmail({ to: customer.email, organizationId: ctx.organization.id, locationId: ctx.location.id, subject, text: emailText });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,

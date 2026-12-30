@@ -93,6 +93,7 @@ export async function sendPlanInvite(
     const res = await sendEmail({
       to: cust.email,
       organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
       subject: `Join the ${p.name} plan at ${org.name}`,
       text: `Hi${cust.full_name ? ` ${cust.full_name}` : ""},\n\n${org.name} has invited you to subscribe to the ${p.name} plan. Use the link below to choose monthly or annual billing and set up your membership.\n\nThis link expires in ${INVITE_TTL_DAYS} days.`,
       cta: { url, label: "View plan" },

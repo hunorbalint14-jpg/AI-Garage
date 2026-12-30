@@ -41,7 +41,7 @@ import { getMtdReadiness } from "@/lib/mtd-readiness";
 
 export const metadata = { title: "Settings" };
 
-type LocationRow = { id: string; slug: string; name: string; address: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; live_at: string | null; created_at: string };
+type LocationRow = { id: string; slug: string; name: string; address: string | null; reply_email: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; live_at: string | null; created_at: string };
 
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localtest.me:3000";
 const ROOT_HOST = ROOT.split(":")[0];
@@ -65,7 +65,7 @@ export default async function SettingsPage({
       .single(),
     admin
       .from("locations")
-      .select("id, slug, name, address, invoice_prefix, mot_subcontracted, live_at, created_at")
+      .select("id, slug, name, address, reply_email, invoice_prefix, mot_subcontracted, live_at, created_at")
       .eq("organization_id", ctx.organization.id)
       .order("created_at", { ascending: true }),
     admin

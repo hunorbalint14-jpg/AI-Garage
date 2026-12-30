@@ -326,6 +326,7 @@ export async function sendStandaloneQuoteDraft(
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -419,6 +420,7 @@ export async function sendQuoteDraft(quoteId: string): Promise<SendStandaloneRes
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     customer,
     vehicleReg,
     title: q.title,
@@ -499,6 +501,7 @@ export async function sendFreshStandaloneQuote(
   const url = tenantQuoteUrl(ctx.organization.slug, q.slug, token);
   const result = await dispatchStandaloneNotification({
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     customer,
     vehicleReg: q.vehicle?.registration ?? null,
     title: q.title,
@@ -539,6 +542,7 @@ async function dispatchStandaloneNotification(args: {
   title: string | null;
   total: number;
   organizationId: string;
+  locationId: string;
   garageName: string;
   locationName: string | null;
   address: string | null;
@@ -549,7 +553,7 @@ async function dispatchStandaloneNotification(args: {
   // customer-facing note, and warns that the previous link no longer works.
   revision?: { number: number; note: string };
 }): Promise<{ channels: string[] }> {
-  const { customer, vehicleReg, title, total, organizationId, garageName, locationName, address, url, revision } = args;
+  const { customer, vehicleReg, title, total, organizationId, locationId, garageName, locationName, address, url, revision } = args;
   const wanted = new Set<QuoteNotifyChannel>(args.channels ?? ["email", "sms"]);
   const firstName = customer.full_name?.split(" ")[0] ?? "there";
   const totalFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(total);
@@ -570,6 +574,7 @@ async function dispatchStandaloneNotification(args: {
     const result = await sendEmail({
       to: customer.email,
       organizationId,
+      locationId,
       subject,
       text,
       cta: { url, label: revision ? "View updated quote" : "View quote" },
@@ -747,6 +752,7 @@ export async function reviseQuote(args: {
   const url = tenantQuoteUrl(ctx.organization.slug, slug, token);
   const result = await dispatchStandaloneNotification({
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     customer,
     vehicleReg,
     title: args.title !== undefined ? args.title.trim() || null : q.title,
@@ -851,6 +857,7 @@ export async function sendManualReminder(args: {
     locationName: ctx.location.name,
     address: (locRow as { address: string | null } | null)?.address ?? null,
     organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
     expiresAt: q.expires_at,
     url,
     channels: args.channels,

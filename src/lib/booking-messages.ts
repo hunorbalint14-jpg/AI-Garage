@@ -104,6 +104,7 @@ export async function tellCustomer(bookingId: string, change: "confirmed" | "can
         sendEmail({
           to: email,
           organizationId: org.id,
+          locationId: m.b.location_id,
           subject: messages.subject,
           text: `${hi}\n\n${messages.text}\n${org.name}`,
           ...(change === "confirmed" ? { cta: { url: tenantPortalUrl(org.slug), label: "Manage booking" } } : {}),
