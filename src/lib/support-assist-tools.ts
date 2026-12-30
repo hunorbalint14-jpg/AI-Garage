@@ -194,6 +194,7 @@ async function getTodaysSnapshot(ctx: StaffContext): Promise<string> {
       .from("bookings")
       .select("id", { count: "exact", head: true })
       .eq("location_id", ctx.location.id)
+      .neq("status", "cancelled")
       .gte("scheduled_at", `${today}T00:00:00`)
       .lt("scheduled_at", `${today}T23:59:59`),
     ctx.supabase

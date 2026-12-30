@@ -73,7 +73,8 @@ export async function GET(request: NextRequest) {
     .from("locations")
     .select("id, slug, name, address, live_at, first_run_cap, chase_prelive_debt, organization:organizations!organization_id(id, name)");
   if (filterLocationId) locationsQuery = locationsQuery.eq("id", filterLocationId);
-  const { data: locations } = (await locationsQuery) as { data: LocationRow[] | null };
+  const { data: locations, error: locationsError } = await locationsQuery.returns<LocationRow[]>();
+  if (locationsError) throw new Error(`locations: ${locationsError.message}`);
 
   const __t0 = Date.now();
   const results = { sent: 0, skipped: 0, prelive: 0, held: 0, prelive_debt: 0, failed: 0, errors: [] as string[] };
@@ -92,12 +93,13 @@ export async function GET(request: NextRequest) {
     const locationFooter = addrLine ? `\n\n📍 ${addrLine}` : "";
 
     // Per-location cadence override (Automations settings); default [1,7,14].
-    const { data: task } = await admin
+    const { data: task, error: taskError } = await admin
       .from("scheduled_tasks")
       .select("enabled, settings")
       .eq("location_id", location.id)
       .eq("task_type", "invoice_dunning")
       .maybeSingle();
+    if (taskError) throw new Error(`scheduled tasks: ${taskError.message}`);
     if (task && task.enabled === false) continue;
     const cadence =
       (task?.settings?.cadence_days as number[] | undefined)?.length

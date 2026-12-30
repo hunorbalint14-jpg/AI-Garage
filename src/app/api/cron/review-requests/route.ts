@@ -59,7 +59,8 @@ export async function GET(request: NextRequest) {
     .from("locations")
     .select("id, slug, name, address, live_at, organization:organizations!organization_id(id, slug, name)");
   if (filterLocationId) locationsQuery = locationsQuery.eq("id", filterLocationId);
-  const { data: locations } = (await locationsQuery) as unknown as { data: LocationRow[] | null };
+  const { data: locations, error: locationsError } = await locationsQuery.returns<LocationRow[]>();
+  if (locationsError) throw new Error(`locations: ${locationsError.message}`);
 
   const __t0 = Date.now();
   const results = { sent: 0, skipped: 0, suppressed: 0, prelive: 0, held: 0, failed: 0, errors: [] as string[] };
@@ -71,12 +72,13 @@ export async function GET(request: NextRequest) {
     // `queued`, no token is minted and nothing is marked sent or suppressed.
     const prelive = isPrelive(location);
 
-    const { data: task } = await admin
+    const { data: task, error: taskError } = await admin
       .from("scheduled_tasks")
       .select("enabled, settings")
       .eq("location_id", location.id)
       .eq("task_type", "review_requests")
       .maybeSingle();
+    if (taskError) throw new Error(`scheduled tasks: ${taskError.message}`);
     const taskRow = task as { enabled: boolean; settings: { channels?: string[] } | null } | null;
     if (taskRow && taskRow.enabled === false) continue;
     // Back-compat: rows seeded before #508 have empty settings → email only.
@@ -90,25 +92,29 @@ export async function GET(request: NextRequest) {
     // built dead links for every non-main branch.
     const tenantSlug = location.organization?.slug ?? location.slug;
 
-    const { data: queued } = (await admin
+    const { data: queued, error: queuedError } = await admin
       .from("review_requests")
       .select("id, customer_id, customer:customers(full_name, email, phone)")
       .eq("location_id", location.id)
       .eq("status", "queued")
       .gte("created_at", new Date(Date.now() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString())
-      .limit(200)) as unknown as { data: QueuedRow[] | null };
+      .limit(200)
+      .returns<QueuedRow[]>();
+    if (queuedError) throw new Error(`review requests: ${queuedError.message}`);
     const rows = queued ?? [];
     if (rows.length === 0) continue;
 
     // Frequency cap: customers already pulsed inside the window (any branch
     // of the org — customers are org-global) are suppressed, not failed.
     const customerIds = [...new Set(rows.map((r) => r.customer_id).filter((c): c is string => !!c))];
-    const { data: recent } = await admin
+    const { data: recent, error: recentError } = await admin
       .from("review_requests")
       .select("customer_id")
       .in("customer_id", customerIds)
       .gte("sent_at", capSince)
       .in("status", ["sent", "responded"]);
+    // Without this list, customers asked last week would be asked again.
+    if (recentError) throw new Error(`recent review requests: ${recentError.message}`);
     const recentlyPulsed = new Set(
       ((recent ?? []) as { customer_id: string | null }[]).map((r) => r.customer_id).filter((c): c is string => !!c),
     );
@@ -125,6 +131,7 @@ export async function GET(request: NextRequest) {
           summary: `Feedback request for ${row.customer?.full_name ?? "a customer"}`,
         });
         results.prelive++;
+        if (row.customer_id) recentlyPulsed.add(row.customer_id);
       }
       continue;
     }
@@ -196,6 +203,7 @@ export async function GET(request: NextRequest) {
           metadata: { channels: sentChannels },
         });
         results.sent++;
+        if (row.customer_id) recentlyPulsed.add(row.customer_id);
       } else {
         await admin.from("review_requests").update({ status: "failed" }).eq("id", row.id);
         results.failed++;

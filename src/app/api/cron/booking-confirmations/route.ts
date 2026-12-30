@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   const admin = createAdminClient();
   const __t0 = Date.now();
 
-  const [{ data: task }, { data: locationData }] = await Promise.all([
+  const [{ data: task, error: taskError }, { data: locationData, error: locationError }] = await Promise.all([
     admin
       .from("scheduled_tasks")
       .select("enabled, settings")
@@ -73,6 +73,8 @@ export async function GET(request: NextRequest) {
       .maybeSingle(),
   ]);
 
+  const readError = taskError ?? locationError;
+  if (readError) throw new Error(`branch settings: ${readError.message}`);
   if (task && task.enabled === false) {
     return NextResponse.json({ success: true, skipped: "disabled" });
   }
@@ -100,7 +102,7 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const windowEnd = new Date(now.getTime() + (hoursBefore + 1) * 60 * 60 * 1000);
 
-  const { data: bookingsData } = await admin
+  const { data: bookingsData, error: bookingsError } = await admin
     .from("bookings")
     .select(
       "id, scheduled_at, type, visit_postcode, visit_address, customer:customers(id, full_name, email, phone, preferred_channel), vehicle:vehicles(registration)",
@@ -112,6 +114,7 @@ export async function GET(request: NextRequest) {
     .lte("scheduled_at", windowEnd.toISOString())
     .limit(100);
 
+  if (bookingsError) throw new Error(`bookings: ${bookingsError.message}`);
   const bookings = ((bookingsData ?? []) as unknown as BookingRow[]).filter((b) => b.customer);
   const garageName = location.organization?.name ?? location.name;
   // Confirm the branch (+ address) in every channel so the customer knows which

@@ -24,12 +24,13 @@ async function getTaskConfig(
   admin: ReturnType<typeof createAdminClient>,
   locationId: string,
 ): Promise<{ enabled: boolean; window_days: number }> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("scheduled_tasks")
     .select("enabled, settings")
     .eq("location_id", locationId)
     .eq("task_type", "weekly_digest")
     .maybeSingle();
+  if (error) throw new Error(`scheduled tasks: ${error.message}`);
   return {
     enabled: data?.enabled ?? true,
     window_days: ((data?.settings as Record<string, unknown> | null)?.window_days as number) ?? WINDOW_DAYS_DEFAULT,
@@ -149,7 +150,8 @@ export async function GET(request: NextRequest) {
     .select("id, name, organization:organizations!organization_id(id, name, logo_url)");
   if (filterLocationIds) locQuery = locQuery.in("id", filterLocationIds);
 
-  const { data: locations } = (await locQuery) as { data: LocationRow[] | null };
+  const { data: locations, error: locationsError } = await locQuery.returns<LocationRow[]>();
+  if (locationsError) throw new Error(`locations: ${locationsError.message}`);
 
   const __t0 = Date.now();
   const results = { digests: 0, errors: [] as string[] };
@@ -176,19 +178,21 @@ export async function GET(request: NextRequest) {
     if (!anyEnabled) continue;
     const WINDOW_DAYS = Math.max(...locationConfigs.filter((c) => c.enabled).map((c) => c.window_days));
     // Get org owner/admin user IDs
-    const { data: orgUsers } = await admin
+    const { data: orgUsers, error: orgUsersError } = await admin
       .from("org_users")
       .select("user_id")
       .eq("organization_id", org.id);
 
+    if (orgUsersError) throw new Error(`staff: ${orgUsersError.message}`);
     if (!orgUsers?.length) continue;
 
     // Respect per-user notification prefs (no row = opted in by default).
     const userIds = orgUsers.map((u) => u.user_id);
-    const { data: prefs } = await admin
+    const { data: prefs, error: prefsError } = await admin
       .from("staff_notification_prefs")
       .select("user_id, weekly_digest")
       .in("user_id", userIds);
+    if (prefsError) throw new Error(`notification settings: ${prefsError.message}`);
     const optedOut = new Set(
       (prefs ?? []).filter((p) => p.weekly_digest === false).map((p) => p.user_id),
     );
@@ -204,21 +208,15 @@ export async function GET(request: NextRequest) {
 
     // Fetch due vehicles across all locations in this org
     const due = (column: string) => `and(${column}.gte.${dateIn(-OVERDUE_DAYS)},${column}.lte.${dateIn(WINDOW_DAYS)})`;
-    let vehicles: VehicleRow[];
-    try {
-      vehicles = await allRows<VehicleRow>((from, to) =>
-        admin
-          .from("vehicles")
-          .select("id, location_id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
-          .in("location_id", locationIds)
-          .or(`${due("mot_expiry")},${due("service_due")}`)
-          .order("id")
-          .range(from, to),
-      );
-    } catch (e) {
-      results.errors.push(`${org.id}: ${(e as Error).message}`);
-      continue;
-    }
+    const vehicles = await allRows<VehicleRow>((from, to) =>
+      admin
+        .from("vehicles")
+        .select("id, location_id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
+        .in("location_id", locationIds)
+        .or(`${due("mot_expiry")},${due("service_due")}`)
+        .order("id")
+        .range(from, to),
+    );
 
     // Build rows
     const rows: DigestRow[] = [];

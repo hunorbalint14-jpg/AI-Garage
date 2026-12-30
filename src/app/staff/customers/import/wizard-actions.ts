@@ -113,6 +113,7 @@ async function resolveVehicles(
       .from("vehicles")
       .select("id, registration, customer_id")
       .eq("organization_id", organizationId)
+      .order("id")
       .range(from, from + PAGE - 1);
     const rows = (data ?? []) as { id: string; registration: string; customer_id: string | null }[];
     for (const v of rows) {

@@ -48,6 +48,10 @@ const TASK_ROUTE: Record<string, string> = {
 // provider sends.
 const DISPATCH_CONCURRENCY = 4;
 
+// A failed task is tried again on the next ticks for this long after it was due,
+// then waits for its next normal run so messages don't go out late at night.
+const RETRY_MS = 3 * 60 * 60 * 1000;
+
 // Minimal worker pool: run fn over items with at most `limit` in flight.
 // fn must not throw — the per-task body catches and records its own failures.
 async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -115,6 +119,7 @@ export async function GET(request: NextRequest) {
     const location_id = [...new Set(group.map((t) => t.location_id))].join(",");
     // Every task in a group shares a route, so the plan allows all or none.
     const runs = taskRunsOnPlan(task_type, location.organization, now);
+    let failed = false;
     if (runs) {
       const taskTypes = [...new Set(group.map((t) => t.task_type))].join(",");
       const params = new URLSearchParams({ location_id, task_type: taskTypes });
@@ -122,16 +127,24 @@ export async function GET(request: NextRequest) {
       if (r.ok) {
         results.ran++;
       } else {
+        failed = true;
         results.failed++;
         results.errors.push(`${taskTypes} @ ${location_id}: ${r.error}`);
       }
     }
 
     for (const task of group) {
+      if (failed) {
+        const dueAt = task.next_run_at ?? nowIso;
+        if (now.getTime() - Date.parse(dueAt) < RETRY_MS) {
+          await admin.from("scheduled_tasks").update({ next_run_at: dueAt }).eq("id", task.id);
+          continue;
+        }
+      }
       const nextRunAt = computeNextRunAt(task.frequency, task.hour, task.day_of_week, now);
       await admin
         .from("scheduled_tasks")
-        .update({ ...(runs && { last_run_at: nowIso }), next_run_at: nextRunAt.toISOString() })
+        .update({ ...(runs && !failed && { last_run_at: nowIso }), next_run_at: nextRunAt.toISOString() })
         .eq("id", task.id);
     }
   });

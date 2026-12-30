@@ -153,32 +153,28 @@ export type CronJob = {
   detail: string | null;
 };
 
-// Latest run per known job (over the last 7 days), merged with the static list
-// so never-run jobs still appear.
+// Latest run of each known job. One small indexed read per job: a single read
+// of recent runs is all 3-minute probes, and stops at 1,000 rows.
 export async function fetchCronJobs(): Promise<CronJob[]> {
   const admin = createAdminClient();
-  const since = new Date(Date.now() - 7 * 24 * 3_600_000).toISOString();
-  const { data } = await admin
-    .from("cron_runs")
-    .select("job, ok, duration_ms, detail, ran_at")
-    .gte("ran_at", since)
-    .order("ran_at", { ascending: false })
-    .limit(5000);
-
-  const latest = new Map<string, { ok: boolean; duration_ms: number | null; detail: string | null; ran_at: string }>();
-  for (const r of (data ?? []) as { job: string; ok: boolean; duration_ms: number | null; detail: string | null; ran_at: string }[]) {
-    if (!latest.has(r.job)) latest.set(r.job, r);
-  }
-
-  return KNOWN_JOBS.map((job) => {
-    const r = latest.get(job);
-    return {
-      job,
-      schedule: SCHEDULES[job],
-      ok: r ? r.ok : null,
-      lastRunAt: r ? r.ran_at : null,
-      durationMs: r ? r.duration_ms : null,
-      detail: r ? r.detail : null,
-    };
-  });
+  return Promise.all(
+    KNOWN_JOBS.map(async (job) => {
+      const { data: r, error } = await admin
+        .from("cron_runs")
+        .select("ok, duration_ms, detail, ran_at")
+        .eq("job", job)
+        .order("ran_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`cron runs: ${error.message}`);
+      return {
+        job,
+        schedule: SCHEDULES[job],
+        ok: r?.ok ?? null,
+        lastRunAt: r?.ran_at ?? null,
+        durationMs: r?.duration_ms ?? null,
+        detail: r?.detail ?? null,
+      };
+    }),
+  );
 }
