@@ -48,15 +48,15 @@ export function DpaBody() {
           <li>Scheduling bookings and creating job cards</li>
           <li>Generating invoices and managing payments tracking</li>
           <li>Sending transactional and (with consent) marketing communications via email/SMS/WhatsApp</li>
-          <li>Generating AI-drafted reminder text using Anthropic Claude</li>
+          <li>Using Anthropic Claude, where you use AI features, to draft messages, summarise documents, turn dictated notes into job lines, suggest causes and labour times, help import your records, and reply to customers&apos; texts if you switch on the AI receptionist</li>
           <li>Querying public DVLA/DVSA records using vehicle registration plates</li>
         </ul>
       </section>
 
       <section>
         <h2>4. Categories of data subjects and personal data</h2>
-        <p><strong>Data subjects:</strong> your customers, their employees (for fleet accounts), and your staff users.</p>
-        <p><strong>Personal data:</strong> name, email, phone, vehicle registration plate, MOT/service/tax dates, service history, payment status, message history, IP addresses (technical logs).</p>
+        <p><strong>Data subjects:</strong> your customers, their employees (for fleet accounts), people who contact you, people selling a car you are asked to inspect, and your staff users.</p>
+        <p><strong>Personal data:</strong> name, email, phone, address, vehicle registration plate, mileage, MOT/service/tax dates, service history, bookings, quotes, invoices, payment status, message history, AI receptionist chats, photos, videos, signatures and documents added to jobs, driving licence numbers and share codes (if you record them for courtesy cars), IP addresses (technical logs).</p>
       </section>
 
       <section>
@@ -85,15 +85,23 @@ export function DpaBody() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-t"><td className="px-3 py-2">Supabase</td><td className="px-3 py-2">Database, authentication</td><td className="px-3 py-2">EU (Ireland)</td></tr>
-            <tr className="border-t"><td className="px-3 py-2">Vercel</td><td className="px-3 py-2">Application hosting</td><td className="px-3 py-2">Global (EU primary)</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Supabase</td><td className="px-3 py-2">Database, sign-in, file storage</td><td className="px-3 py-2">EU (Sweden)</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Vercel</td><td className="px-3 py-2">Application hosting</td><td className="px-3 py-2">EU (Sweden), with a global network</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Upstash</td><td className="px-3 py-2">Short-term cache and limits on repeated requests (IP and email addresses, account details)</td><td className="px-3 py-2">EU (Germany)</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Sentry</td><td className="px-3 py-2">Error reports (technical details of faults)</td><td className="px-3 py-2">EU (Germany)</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">GitHub</td><td className="px-3 py-2">Backup storage (a copy of the database and uploaded files)</td><td className="px-3 py-2">US</td></tr>
             <tr className="border-t"><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Email delivery</td><td className="px-3 py-2">US / EU</td></tr>
             <tr className="border-t"><td className="px-3 py-2">Twilio</td><td className="px-3 py-2">SMS delivery</td><td className="px-3 py-2">US / EU</td></tr>
             <tr className="border-t"><td className="px-3 py-2">Meta WhatsApp Business</td><td className="px-3 py-2">WhatsApp messaging</td><td className="px-3 py-2">Global</td></tr>
-            <tr className="border-t"><td className="px-3 py-2">Anthropic</td><td className="px-3 py-2">AI message drafting (Claude API)</td><td className="px-3 py-2">US</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Anthropic</td><td className="px-3 py-2">AI features (Claude API)</td><td className="px-3 py-2">US</td></tr>
             <tr className="border-t"><td className="px-3 py-2">DVLA / DVSA</td><td className="px-3 py-2">Public vehicle records lookup</td><td className="px-3 py-2">UK</td></tr>
           </tbody>
         </table>
+        <p>
+          These services also receive data when you use the feature they power: Stripe (payments), Google Maps
+          (the address or postcode, for address suggestions and mileage), Bumper (finance applications), and
+          Xero, QuickBooks or Sage (your accounts).
+        </p>
         <p>
           AI Garage will notify you at least 30 days in advance of adding or replacing sub-processors. You may
           object on reasonable data protection grounds. International transfers rely on UK adequacy decisions or
@@ -117,7 +125,7 @@ export function DpaBody() {
           <li>Encryption at rest for database storage (Supabase/AES-256)</li>
           <li>Role-based access control with least-privilege defaults</li>
           <li>Multi-tenant data isolation via row-level security</li>
-          <li>Daily automated backups with point-in-time recovery</li>
+          <li>Nightly database backups kept for 14 days, and weekly backups of uploaded files. A backup restores data as it was when the backup was made, not to a chosen moment</li>
           <li>Audit logs of administrative actions including data deletions</li>
           <li>Phishing-resistant authentication via WebAuthn passkeys, alongside email magic-link sign-in</li>
           <li>Absolute session lifetime of 12 hours; users must re-authenticate at least daily</li>
