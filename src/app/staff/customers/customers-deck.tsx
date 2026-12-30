@@ -79,7 +79,7 @@ export function CustomersDeck({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -198,11 +198,11 @@ export function CustomersDeck({
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h1 className="text-2xl font-bold leading-8 tracking-[-0.6px] text-ws-text">Customers</h1>
             <span className={CAPTION_CLASS}>
-              {recordCount} RECORD{recordCount === 1 ? "" : "S"} · {branchLabel}
+              {recordCount} customer{recordCount === 1 ? "" : "s"} · {branchLabel}
             </span>
           </div>
           <p className="mt-1 text-sm text-ws-text-2">
-            Sorted, scored and segmented for you — act on the ones that matter today.
+            The customers who need something from you come first.
           </p>
         </div>
         <div className="flex flex-none gap-2">
@@ -273,7 +273,7 @@ export function CustomersDeck({
             type="search"
             value={searchValue}
             onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search name, reg, phone…"
+            placeholder="Search name, reg, phone or email…"
             aria-label="Search customers"
             className={`${CONTROL_CLASS} w-full pl-9 pr-16 text-sm text-ws-text placeholder:text-ws-text-3`}
           />
@@ -328,8 +328,12 @@ export function CustomersDeck({
       </div>
 
       {/* Table + preview */}
+      <p role="status" className="sr-only">
+        {pending ? "Loading customers" : `${matchCount} customer${matchCount === 1 ? "" : "s"} found`}
+      </p>
       <div
-        className={`grid items-start gap-4 ${selected ? "xl:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}
+        aria-busy={pending}
+        className={`grid items-start gap-4 transition-opacity ${pending ? "opacity-50" : ""} ${selected ? "xl:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}
       >
         <div className="min-w-0">
           {/* Desktop / tablet: the scored grid */}
@@ -414,9 +418,7 @@ export function CustomersDeck({
               })}
 
               {rows.length === 0 && (
-                <p className="p-12 text-center text-xs text-ws-text-3">
-                  No customers match. Clear the search or the group.
-                </p>
+                <NoCustomers any={recordCount > 0} />
               )}
             </div>
           </div>
@@ -455,13 +457,13 @@ export function CustomersDeck({
               </li>
             ))}
             {rows.length === 0 && (
-              <li className="p-8 text-center text-xs text-ws-text-3">
-                No customers match. Clear the search or the group.
+              <li>
+                <NoCustomers any={recordCount > 0} />
               </li>
             )}
           </ul>
 
-          <p className="mt-2.5 hidden text-xs tracking-[0.04em] text-ws-text-3 sm:block">
+          <p className="mt-2.5 hidden text-xs text-ws-text-3 sm:block">
             Up and down arrows to pick a customer, Enter to open the record, / to search
           </p>
 
@@ -493,6 +495,16 @@ export function CustomersDeck({
         )}
       </div>
     </div>
+  );
+}
+
+function NoCustomers({ any }: { any: boolean }) {
+  return (
+    <p className="p-10 text-center text-sm text-ws-text-2">
+      {any
+        ? "No customers match. Clear the search or choose another group."
+        : "No customers yet. Add your first one, or import them from your old system with the buttons above."}
+    </p>
   );
 }
 

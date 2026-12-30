@@ -180,7 +180,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
                     </span>
                   </td>
                   <td className="px-3 py-2 narrow:order-1">
-                    <Link href={`/staff/customers/${v.customerId}`} className="underline">
+                    <Link href={`/staff/customers/${v.customerId}`} className="underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                       {v.customerName ?? "Unnamed customer"}
                     </Link>
                   </td>
@@ -292,7 +292,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
 
           <div className="flex items-center gap-4 text-sm">
             {(["email", "sms", "whatsapp"] as const).map((ch) => (
-              <label key={ch} className="flex items-center gap-1.5">
+              <label key={ch} className="flex items-center gap-1.5 pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={channels.has(ch)}

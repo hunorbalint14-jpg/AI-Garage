@@ -79,7 +79,7 @@ describe("reminders cron", () => {
       car("lapsed", { mot_expiry: day(-40), service_due: day(7) }),
       car("old", { mot_expiry: day(-40), service_due: day(-3) }),
     ]);
-    expect(sent.map((m) => m.subject.split(" due")[0])).toEqual(["SERVICE reminder — new", "SERVICE reminder — lapsed"]);
+    expect(sent.map((m) => m.subject.split(" due")[0])).toEqual(["Service reminder — new", "Service reminder — lapsed"]);
   });
 
   // Issue #742

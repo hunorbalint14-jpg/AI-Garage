@@ -301,7 +301,7 @@ export function ReminderComposer({
                 MOT &amp; service reminders
               </div>
               {canAutomate && (
-                <Link href="/staff/automations" className="mt-1 inline-block text-xs underline">
+                <Link href="/staff/automations" className="mt-1 inline-flex items-center text-xs underline pointer-coarse:min-h-11">
                   Change automatic reminders
                 </Link>
               )}

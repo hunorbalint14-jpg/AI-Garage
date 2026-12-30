@@ -66,6 +66,9 @@ const ukDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(date).toLocaleDateString("en-GB", { timeZone: "Europe/London", ...options });
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** A reminder's name at the start of an email subject or a list line. */
+export const reminderName = (type: string) => (type === "mot" ? "MOT" : type === "tax" ? "Road tax" : capitalised(type));
+
 /**
  * One message for everything a customer has coming up. Used when there is more
  * than one thing, or when the car is already booked in for something else.

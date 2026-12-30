@@ -116,7 +116,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
         <>
           <div className="flex items-center gap-4 text-sm">
             {hasEmail && (
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex items-center gap-2 cursor-pointer select-none pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={channels.has("email")}
@@ -127,7 +127,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
               </label>
             )}
             {hasPhone && (
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex items-center gap-2 cursor-pointer select-none pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={channels.has("sms")}
@@ -138,7 +138,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
               </label>
             )}
             {hasPhone && (
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex items-center gap-2 cursor-pointer select-none pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={channels.has("whatsapp")}
@@ -189,7 +189,7 @@ export function DraftMessagePanel({ customerId, hasEmail, hasPhone, initialTopic
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="message-sms" className={LABEL_CLASS}>
-                  SMS <span className="normal-case font-normal">({smsText.length} chars)</span>
+                  SMS <span className="normal-case font-normal">({smsText.length} characters)</span>
                 </label>
                 <AiAssistMenu
                   channel="sms"

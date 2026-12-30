@@ -60,7 +60,7 @@ export function ConfigCard({
         <div>
           <span className="text-xs text-muted-foreground">Receptionist number</span>
           <p className="mt-1">
-            {twilioNumber ?? <span className="text-muted-foreground">Not provisioned yet — contact support</span>}
+            {twilioNumber ?? <span className="text-muted-foreground">Not set up yet. Contact support.</span>}
           </p>
         </div>
         <label className="text-xs text-muted-foreground">

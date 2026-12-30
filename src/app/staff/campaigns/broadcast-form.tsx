@@ -171,18 +171,18 @@ export function BroadcastForm({ reach, branch }: Props) {
       <div role="status" className="rounded-lg border p-6 flex flex-col gap-4">
         {totalSent > 0 ? (
           <p className="text-ws-green font-medium">
-            Campaign sent — {sentParts.join(" + ")} delivered to provider.
+            Campaign sent: {sentParts.join(" + ")}.
           </p>
         ) : (
           <p className="text-ws-amber font-medium">
-            Campaign processed — 0 messages sent.
+            Nothing was sent.
           </p>
         )}
 
         {totalFailed > 0 && (
           <div className="rounded-md border border-red-500/30 bg-red-500/5 p-3 text-sm">
             <p className="font-medium text-ws-red">
-              {totalFailed} failed at send time.
+              {totalFailed} couldn&apos;t be sent.
             </p>
             {failureSamples.length > 0 && (
               <ul className="mt-2 space-y-1 text-xs text-ws-red/90 list-disc pl-5">
@@ -230,7 +230,7 @@ export function BroadcastForm({ reach, branch }: Props) {
       <div className="flex items-center gap-4 text-sm">
         <span className="font-medium">Channels:</span>
         {(["email", "sms", "whatsapp"] as const).map((ch) => (
-          <label key={ch} className="flex items-center gap-2 cursor-pointer select-none capitalize">
+          <label key={ch} className="flex items-center gap-2 cursor-pointer select-none capitalize pointer-coarse:min-h-11">
             <input
               type="checkbox"
               checked={channels.has(ch)}

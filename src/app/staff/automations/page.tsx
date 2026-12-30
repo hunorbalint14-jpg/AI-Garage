@@ -92,8 +92,8 @@ export default async function AutomationsPage() {
         <div className="rounded-lg border border-ws-blue-border bg-ws-blue-bg px-4 py-3">
           <p className="text-sm font-medium text-ws-blue">{ctx.activeLocation.name} isn&apos;t live yet</p>
           <p className="mt-1 text-sm text-ws-text-2">
-            Everything under <strong>Customer communications</strong> is held until this branch goes live, whatever
-            its toggle says — MOT, service and tax reminders, booking confirmations, invoice chasers, feedback
+            Everything under <strong>Customer communications</strong> waits until this branch goes live, even if
+            it is switched on: MOT, service and tax reminders, booking confirmations, invoice chasers, feedback
             requests, deferred-work follow-ups and quote reminders. Your settings here are kept and take effect the
             moment you go live.
           </p>
@@ -128,7 +128,7 @@ export default async function AutomationsPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-          Internal / staff reports
+          Reports for staff
         </h2>
         {staffTasks.map((t) => (
           <TaskCard

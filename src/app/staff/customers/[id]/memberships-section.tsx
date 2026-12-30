@@ -59,7 +59,7 @@ export function MembershipsSection({ memberships }: { memberships: MembershipRow
                 {active && gateFuture && (
                   <div className="mt-2 flex flex-col gap-1">
                     <p className="text-xs text-ws-amber">
-                      Plan benefits start {fmtDate(m.benefits_start_at)} (onboarding gate).
+                      Plan benefits start {fmtDate(m.benefits_start_at)}.
                     </p>
                     <StartBenefitsNowButton subscriptionId={m.id} />
                   </div>

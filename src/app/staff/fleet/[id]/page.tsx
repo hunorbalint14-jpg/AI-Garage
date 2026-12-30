@@ -72,15 +72,6 @@ export default async function FleetDetailPage({
         .order("registration", { ascending: true })
     : { data: [] };
 
-  // Unassigned customers across the org (for adding to fleet)
-  const { data: unassigned } = await admin
-    .from("customers")
-    .select("id, full_name, email")
-    .eq("organization_id", ctx.organization.id)
-    .is("fleet_company_id", null)
-    .order("full_name", { ascending: true })
-    .limit(200);
-
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -92,7 +83,6 @@ export default async function FleetDetailPage({
         company={c}
         customers={(customers ?? []) as Customer[]}
         vehicles={(vehicles ?? []) as Vehicle[]}
-        unassignedCustomers={(unassigned ?? []) as { id: string; full_name: string | null; email: string | null }[]}
       />
     </div>
   );
