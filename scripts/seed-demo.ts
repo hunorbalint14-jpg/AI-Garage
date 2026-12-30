@@ -22,6 +22,7 @@ import {
   DEMO_STAFF,
   DEMO_CUSTOMER,
 } from "./demo-constants";
+import { CURRENT_DPA_VERSION } from "../src/lib/dpa";
 
 // ── env: load .env.local (tsx doesn't do this for us) ────────────────────────
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -157,7 +158,7 @@ async function main() {
   const locId = loc.id as string;
 
   // Branding + DPA acceptance (the staff portal redirects to /staff/dpa-acceptance
-  // until the org's dpa_version matches CURRENT_DPA_VERSION — "1.0") + the owner
+  // until the org's dpa_version matches CURRENT_DPA_VERSION) + the owner
   // AI-setup gate (redirects everything to /staff/onboarding until
   // ai_onboarded_at is set).
   await step("set org branding + accept DPA + AI onboarding", async () => {
@@ -167,7 +168,7 @@ async function main() {
         .update({
           name: "Smith Motors",
           primary_color: "#dc2626",
-          dpa_version: "1.0",
+          dpa_version: CURRENT_DPA_VERSION,
           dpa_accepted_at: new Date().toISOString(),
           ai_onboarded_at: new Date().toISOString(),
           // The top plan, so the manual shows each page working, not an upgrade note.

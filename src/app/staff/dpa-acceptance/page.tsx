@@ -39,6 +39,13 @@ export default async function DpaAcceptancePage() {
               under UK GDPR — your garage is the <strong>data controller</strong>, AI Garage is the{" "}
               <strong>processor</strong>.
             </p>
+            {org?.dpa_version && (
+              <p className="mt-3 text-sm">
+                Your garage accepted version {org.dpa_version}. This version corrects the facts: where data is
+                kept, which companies handle it (it now names Upstash, Sentry and GitHub), what data is held,
+                what AI does and how backups work. What each of us must do hasn&apos;t changed.
+              </p>
+            )}
           </div>
 
           <div tabIndex={0} role="region" aria-label="Agreement text" className={`max-h-[60vh] overflow-y-auto rounded border bg-muted/20 p-5 text-sm ${legalTextCls}`}>
