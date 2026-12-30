@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { trySave } from "@/lib/try-save";
 import { setJobHighVoltage } from "../actions";
 import type { HvWarning } from "@/lib/ev-readiness";
@@ -30,6 +31,13 @@ export function HighVoltageSection({
       }
     });
   }
+
+  const teamPage = (
+    <>
+      An owner or admin can update training records on the{" "}
+      <Link href="/staff/staff-members" className="underline">Team page</Link>.
+    </>
+  );
 
   return (
     <section className="rounded-lg border p-4 flex flex-col gap-2">
@@ -64,20 +72,20 @@ export function HighVoltageSection({
 
       {highVoltage && warning.kind === "no_qualified_techs" && (
         <p className="rounded-md border border-ws-red-border bg-ws-red-bg px-3 py-2 text-xs text-ws-red">
-          ⚠ No technician at this location holds an in-date HV qualification. Record
-          qualifications under EV readiness before this work starts.
+          ⚠ No technician at this location holds an in-date HV qualification. Record one
+          before this work starts. {teamPage}
         </p>
       )}
       {highVoltage && warning.kind === "assignee_unqualified" && (
         <p className="rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-xs text-ws-amber">
           ⚠ {warning.assigneeName} has no recorded HV qualification (level 2+ needed). Reassign or
-          update their record under EV readiness.
+          update their record. {teamPage}
         </p>
       )}
       {highVoltage && warning.kind === "assignee_expired" && (
         <p className="rounded-md border border-ws-amber-border bg-ws-amber-bg px-3 py-2 text-xs text-ws-amber">
-          ⚠ {warning.assigneeName}&apos;s HV qualification has expired. Reassign or renew it under
-          EV readiness.
+          ⚠ {warning.assigneeName}&apos;s HV qualification has expired. Reassign or renew it.{" "}
+          {teamPage}
         </p>
       )}
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
