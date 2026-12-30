@@ -20,13 +20,15 @@ import {
 import { draftDeferredFollowup, fallbackFollowupEmail, fallbackFollowupSms, type FollowupDraftInput } from "@/lib/ai-deferred";
 import { isPrelive } from "@/lib/prelive";
 import { recordHeld, type HeldRow } from "@/lib/held-comms";
+import { mintUnsubscribeLinks } from "@/lib/unsubscribe";
 
 // Deferred-work follow-up sequence (#498 PR 3). Dispatched per-location by
 // /api/cron/tick when the `deferred_followups` scheduled task is due (the
 // task's hour is the quiet-hours control). One message per (customer,
 // vehicle) per run, at most one nag per customer per 7 days across this
-// sequence AND the reminder crons. Gated behind the global
-// `deferred_followups` feature flag for staged rollout.
+// sequence AND the reminder crons. It asks for work, so it is marketing: only
+// customers who agreed to it, per channel, with an opt-out link. Gated behind
+// the global `deferred_followups` feature flag for staged rollout.
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -47,7 +49,14 @@ type LocationRow = {
 };
 
 type RecordRow = FollowupRecord & {
-  customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
+  customer: {
+    id: string;
+    full_name: string | null;
+    email: string | null;
+    phone: string | null;
+    marketing_email_consent: boolean;
+    marketing_sms_consent: boolean;
+  } | null;
   vehicle: { id: string; registration: string | null; make: string | null; model: string | null } | null;
 };
 
@@ -68,7 +77,7 @@ export async function GET(request: NextRequest) {
   const __t0 = Date.now();
   const now = new Date();
   const nowIso = now.toISOString();
-  const results = { sent: 0, skipped: 0, prelive: 0, held: 0, failed: 0, errors: [] as string[] };
+  const results = { sent: 0, prelive: 0, held: 0, failed: 0, errors: [] as string[] };
   const held: HeldRow[] = [];
 
   let locationsQuery = admin
@@ -107,13 +116,16 @@ export async function GET(request: NextRequest) {
     const { data: recordRows } = await admin
       .from("deferred_work")
       .select(
-        "id, customer_id, vehicle_id, inspection_item_id, description, price, rag, followup_count, last_followup_at, created_at, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model)",
+        "id, customer_id, vehicle_id, inspection_item_id, description, price, rag, followup_count, last_followup_at, created_at, customer:customers!inner(id, full_name, email, phone, marketing_email_consent, marketing_sms_consent), vehicle:vehicles(id, registration, make, model)",
       )
       .eq("location_id", location.id)
       .eq("status", "open")
-      .not("customer_id", "is", null)
+      .or("marketing_email_consent.eq.true,marketing_sms_consent.eq.true", { referencedTable: "customer" })
       .limit(500);
-    const records = (recordRows ?? []) as unknown as RecordRow[];
+    const emailTo = (c: RecordRow["customer"]) =>
+      channels.includes("email") && c?.marketing_email_consent ? c.email : null;
+    const smsTo = (c: RecordRow["customer"]) => (channels.includes("sms") && c?.marketing_sms_consent ? c.phone : null);
+    const records = ((recordRows ?? []) as unknown as RecordRow[]).filter((r) => emailTo(r.customer) || smsTo(r.customer));
     if (records.length === 0) continue;
 
     // Cap half 2: customers any other automated system reached inside the
@@ -145,7 +157,7 @@ export async function GET(request: NextRequest) {
       for (const batch of batches) {
         const first = byIdPre.get(batch.records[0].id);
         const customer = first?.customer;
-        if (!first || !customer || (!customer.email && !customer.phone)) continue;
+        if (!first || !customer) continue;
         held.push({
           locationId: location.id,
           kind: "deferred_followup",
@@ -166,11 +178,7 @@ export async function GET(request: NextRequest) {
 
     for (const batch of batches) {
       const first = byId.get(batch.records[0].id)!;
-      const customer = first.customer;
-      if (!customer || (!customer.email && !customer.phone)) {
-        results.skipped++;
-        continue;
-      }
+      const customer = first.customer!;
 
       const firstName = customer.full_name?.split(" ")[0] ?? "there";
       const reg = first.vehicle?.registration ?? "your vehicle";
@@ -178,6 +186,18 @@ export async function GET(request: NextRequest) {
         [first.vehicle?.registration, [first.vehicle?.make, first.vehicle?.model].filter(Boolean).join(" ")]
           .filter(Boolean)
           .join(" · ") || "your vehicle";
+
+      const links = await mintUnsubscribeLinks(admin, {
+        customerIds: [customer.id],
+        organization: org,
+        source: "deferred_followup",
+      }).catch((err: Error) => err);
+      if (links instanceof Error) {
+        results.failed++;
+        results.errors.push(`unsubscribe ${customer.id}: ${links.message}`);
+        continue;
+      }
+      const unsubscribe = links.get(customer.id)!;
 
       // Claim the batch BEFORE sending so a crash can't double-send; rolled
       // back if no channel succeeds.
@@ -248,21 +268,24 @@ export async function GET(request: NextRequest) {
       emailBody += `\n\n${garageLocationBlock(identity)}`;
 
       const sentChannels: string[] = [];
-      if (channels.includes("email") && customer.email) {
+      const email = emailTo(customer);
+      if (email) {
         const res = await sendEmail({
-          to: customer.email,
+          to: email,
           organizationId: org.id,
           locationId: location.id,
           subject: `Still outstanding for ${reg} — ${label}`,
           text: emailBody,
           cta: { url: bookUrl, label: "Book it in" },
+          unsubscribe,
         });
         if (res.success) sentChannels.push("email");
       }
-      if (channels.includes("sms") && customer.phone) {
+      const phone = smsTo(customer);
+      if (phone) {
         const res = await sendSms({
-          to: customer.phone,
-          body: `${smsBody} ${bookUrl} — ${garageLocationInline(identity)}`,
+          to: phone,
+          body: `${smsBody} ${bookUrl} — ${garageLocationInline(identity)}. Opt out: ${unsubscribe.pageUrl}`,
         });
         if (res.success) sentChannels.push("sms");
       }
@@ -308,7 +331,7 @@ export async function GET(request: NextRequest) {
     "cron/deferred-followups",
     results.failed === 0,
     Date.now() - __t0,
-    `sent ${results.sent}, skipped ${results.skipped}, failed ${results.failed}`,
+    `sent ${results.sent}, failed ${results.failed}`,
   );
   return NextResponse.json({ success: true, ...results });
 }

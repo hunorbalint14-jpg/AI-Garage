@@ -7,6 +7,8 @@ import { fetchPeriodMargin, orgLabourCostRate } from "@/lib/margin-data";
 import { draftMarginNote } from "@/lib/ai-margin";
 import { getOrgAiBrief } from "@/lib/ai-profile";
 import { dueUrgency } from "@/lib/customer-insights";
+import { allRows } from "@/lib/all-rows";
+import { esc } from "@/lib/email-layout";
 
 // Runs every Monday at 08:00 UTC via Vercel Cron.
 // Sends a weekly MOT/service due report to org owners and admins.
@@ -14,6 +16,9 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const WINDOW_DAYS_DEFAULT = 30;
+// Later than this, the car has most likely been sold or gone elsewhere.
+const OVERDUE_DAYS = 90;
+const MAX_ROWS = 200;
 
 async function getTaskConfig(
   admin: ReturnType<typeof createAdminClient>,
@@ -33,6 +38,7 @@ async function getTaskConfig(
 
 type VehicleRow = {
   id: string;
+  location_id: string;
   registration: string;
   make: string | null;
   model: string | null;
@@ -57,24 +63,30 @@ function marginSection(note: string | null, headline: string | null): string {
   return `
 <div style="margin:0 0 24px;padding:14px 16px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb">
   <p style="margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280">Profitability · last 30 days</p>
-  ${headline ? `<p style="margin:0 0 6px;font-weight:600">${headline}</p>` : ""}
-  ${note ? `<p style="margin:0;color:#374151">${note}</p>` : ""}
+  ${headline ? `<p style="margin:0 0 6px;font-weight:600">${esc(headline)}</p>` : ""}
+  ${note ? `<p style="margin:0;color:#374151">${esc(note)}</p>` : ""}
 </div>`;
 }
 
-function buildDigestHtml(orgName: string, rows: { customerName: string; vehicle: string; registration: string; type: string; dueDate: string; days: number }[], windowDays: number, logoUrl: string | null, marginHtml = ""): string {
+type DigestRow = { customerName: string; vehicle: string; registration: string; branch: string; type: string; dueDate: string; days: number };
+
+const daysLabel = (days: number) => (days < 0 ? `${-days}d late` : days === 0 ? "Today" : `${days}d`);
+
+// Rows come latest first. The branch column only shows when there is more than one.
+function buildDigestHtml(orgName: string, rows: DigestRow[], showBranch: boolean, windowDays: number, logoUrl: string | null, marginHtml = ""): string {
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const tableRows = rows
-    .sort((a, b) => a.days - b.days)
+    .slice(0, MAX_ROWS)
     .map((r) => `
       <tr style="border-top:1px solid #e5e7eb">
-        <td data-label="Customer" style="padding:8px 12px;font-weight:${r.days <= 7 ? "600" : "400"}">${r.days <= 7 ? "⚠️ " : ""}${r.customerName}</td>
-        <td data-label="Vehicle" style="padding:8px 12px;color:#6b7280">${r.vehicle}</td>
-        <td data-label="Reg" style="padding:8px 12px;font-family:monospace">${r.registration}</td>
+        <td data-label="Customer" style="padding:8px 12px;font-weight:${r.days <= 7 ? "600" : "400"}">${r.days <= 7 ? "⚠️ " : ""}${esc(r.customerName)}</td>
+        <td data-label="Vehicle" style="padding:8px 12px;color:#6b7280">${esc(r.vehicle)}</td>
+        <td data-label="Reg" style="padding:8px 12px;font-family:monospace;white-space:nowrap">${esc(r.registration)}</td>${showBranch ? `
+        <td data-label="Branch" style="padding:8px 12px">${esc(r.branch)}</td>` : ""}
         <td data-label="Type" style="padding:8px 12px;text-transform:uppercase;font-size:12px;font-weight:600">${r.type}</td>
-        <td data-label="Due" style="padding:8px 12px">${r.dueDate}</td>
-        <td data-label="Days" style="padding:8px 12px;color:${dueUrgency(r.days) === "amber" ? "#b45309" : "#374151"};font-weight:600;text-align:right">${r.days}d</td>
+        <td data-label="Due" style="padding:8px 12px;white-space:nowrap">${r.dueDate}</td>
+        <td data-label="Days" style="padding:8px 12px;color:${{ red: "#b91c1c", amber: "#b45309", none: "#374151" }[dueUrgency(r.days)]};font-weight:600;text-align:right;white-space:nowrap">${daysLabel(r.days)}</td>
       </tr>`).join("");
 
   return `<!DOCTYPE html><html><head>
@@ -97,8 +109,8 @@ function buildDigestHtml(orgName: string, rows: { customerName: string; vehicle:
 </style>
 </head><body>
 <div class="wrap">
-${logoUrl ? `<div style="margin:0 0 12px"><img src="${logoUrl}" alt="${orgName}" style="max-height:48px;max-width:180px;object-fit:contain;display:block"></div>` : ""}
-<h2 style="margin:0 0 4px">${orgName} — Weekly Due Report</h2>
+${logoUrl ? `<div style="margin:0 0 12px"><img src="${esc(logoUrl)}" alt="${esc(orgName)}" style="max-height:48px;max-width:180px;object-fit:contain;display:block"></div>` : ""}
+<h2 style="margin:0 0 4px">${esc(orgName)} — Weekly Due Report</h2>
 <p style="margin:0 0 24px;color:#6b7280">${today}</p>
 ${marginHtml}
 <table>
@@ -106,7 +118,7 @@ ${marginHtml}
     <tr>
       <th>Customer</th>
       <th>Vehicle</th>
-      <th>Reg</th>
+      <th>Reg</th>${showBranch ? "<th>Branch</th>" : ""}
       <th>Type</th>
       <th>Due</th>
       <th style="text-align:right">Days</th>
@@ -114,7 +126,7 @@ ${marginHtml}
   </thead>
   <tbody>${tableRows}</tbody>
 </table>
-<p style="margin:24px 0 0;font-size:12px;color:#9ca3af">Sent every Monday via AI Garage. Showing MOT and service due within ${windowDays} days.</p>
+<p style="margin:24px 0 0;font-size:12px;color:#9ca3af">Sent every Monday via AI Garage. ${rows.length > MAX_ROWS ? `Showing the first ${MAX_ROWS} of ${rows.length}. ` : ""}MOTs and services due within ${windowDays} days, or up to ${OVERDUE_DAYS} days late.</p>
 </div>
 </body></html>`;
 }
@@ -126,19 +138,16 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const filterLocationId = searchParams.get("location_id");
+  const filterLocationIds = searchParams.get("location_id")?.split(",");
 
   const admin = createAdminClient();
   const now = new Date();
-  const windowEnd = new Date(now);
-  windowEnd.setDate(windowEnd.getDate() + WINDOW_DAYS_DEFAULT);
-  const windowEndStr = windowEnd.toISOString().split("T")[0];
-  const todayStr = now.toISOString().split("T")[0];
+  const dateIn = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString().split("T")[0];
 
   let locQuery = admin
     .from("locations")
     .select("id, name, organization:organizations!organization_id(id, name, logo_url)");
-  if (filterLocationId) locQuery = locQuery.eq("id", filterLocationId);
+  if (filterLocationIds) locQuery = locQuery.in("id", filterLocationIds);
 
   const { data: locations } = (await locQuery) as { data: LocationRow[] | null };
 
@@ -162,7 +171,7 @@ export async function GET(request: NextRequest) {
     entry.locationConfigs.push(cfg);
   }
 
-  for (const { org, locationIds, locationConfigs } of orgMap.values()) {
+  for (const { org, locationIds, locationNames, locationConfigs } of orgMap.values()) {
     const anyEnabled = locationConfigs.some((c) => c.enabled);
     if (!anyEnabled) continue;
     const WINDOW_DAYS = Math.max(...locationConfigs.filter((c) => c.enabled).map((c) => c.window_days));
@@ -194,18 +203,24 @@ export async function GET(request: NextRequest) {
     if (!staffEmails.length) continue;
 
     // Fetch due vehicles across all locations in this org
-    const { data: vehicles } = (await admin
-      .from("vehicles")
-      .select("id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
-      .in("location_id", locationIds)
-      .or(`mot_expiry.lte.${windowEndStr},service_due.lte.${windowEndStr}`)
-      .gt("mot_expiry", todayStr)
-      .limit(200)) as { data: VehicleRow[] | null };
-
-    if (!vehicles?.length) continue;
+    const due = (column: string) => `and(${column}.gte.${dateIn(-OVERDUE_DAYS)},${column}.lte.${dateIn(WINDOW_DAYS)})`;
+    let vehicles: VehicleRow[];
+    try {
+      vehicles = await allRows<VehicleRow>((from, to) =>
+        admin
+          .from("vehicles")
+          .select("id, location_id, registration, make, model, year, mot_expiry, service_due, customer:customers!inner(full_name, email)")
+          .in("location_id", locationIds)
+          .or(`${due("mot_expiry")},${due("service_due")}`)
+          .order("id")
+          .range(from, to),
+      );
+    } catch (e) {
+      results.errors.push(`${org.id}: ${(e as Error).message}`);
+      continue;
+    }
 
     // Build rows
-    type DigestRow = { customerName: string; vehicle: string; registration: string; type: string; dueDate: string; days: number };
     const rows: DigestRow[] = [];
 
     for (const v of vehicles) {
@@ -216,11 +231,12 @@ export async function GET(request: NextRequest) {
         const dueDate = type === "mot" ? v.mot_expiry : v.service_due;
         if (!dueDate) continue;
         const days = daysUntil(dueDate);
-        if (days < 0 || days > WINDOW_DAYS) continue;
+        if (days < -OVERDUE_DAYS || days > WINDOW_DAYS) continue;
         rows.push({
           customerName,
           vehicle,
           registration: v.registration,
+          branch: locationNames[locationIds.indexOf(v.location_id)],
           type: type === "mot" ? "MOT" : "Service",
           dueDate: new Date(dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
           days,
@@ -229,6 +245,8 @@ export async function GET(request: NextRequest) {
     }
 
     if (!rows.length) continue;
+    rows.sort((a, b) => a.days - b.days);
+    const late = rows.filter((r) => r.days < 0).length;
 
     // Profitability note (#502): last 30 days vs the 30 before, org-wide.
     // Best-effort — any failure just drops the section.
@@ -274,9 +292,10 @@ export async function GET(request: NextRequest) {
       console.error("[cron/digest] margin section failed", e);
     }
 
-    const subject = `${org.name} — ${rows.length} vehicle${rows.length !== 1 ? "s" : ""} due in the next ${WINDOW_DAYS} days`;
-    const html = buildDigestHtml(org.name, rows, WINDOW_DAYS, org.logo_url, marginHtml);
-    const text = `Weekly due report for ${org.name}. ${rows.length} vehicles due within ${WINDOW_DAYS} days.`;
+    const counts = [late && `${late} late`, rows.length - late && `${rows.length - late} due in the next ${WINDOW_DAYS} days`].filter(Boolean).join(", ");
+    const subject = `${org.name} — MOTs and services: ${counts}`;
+    const html = buildDigestHtml(org.name, rows, locationIds.length > 1, WINDOW_DAYS, org.logo_url, marginHtml);
+    const text = `Weekly due report for ${org.name}. MOTs and services: ${counts}.`;
 
     for (const email of staffEmails) {
       const result = await sendEmail({ to: email, subject, text, html });

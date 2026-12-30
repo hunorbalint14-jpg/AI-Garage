@@ -99,7 +99,7 @@ export default async function DeferredWorkPage({
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Work customers declined or were advised of but never booked.{" "}
-            {entitledTo(ctx.tenantBilling, "automations") ? "Customers get automatic follow-ups about it. Change them in" : "Automatic follow-ups need Pro. See"}{" "}
+            {entitledTo(ctx.tenantBilling, "automations") ? "Customers who agreed to marketing messages get automatic follow-ups about it. Change them in" : "Automatic follow-ups need Pro. See"}{" "}
             <Link href="/staff/automations" className="underline underline-offset-2">Automations</Link>.
           </p>
         </div>

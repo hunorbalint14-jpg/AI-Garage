@@ -1313,7 +1313,7 @@ erDiagram
         <tr><td><code>GET /api/cron/*</code></td><td><code>CRON_SECRET</code></td><td>Sixteen cron handlers — the hourly tick orchestrator and the jobs it dispatches (full inventory in §08).</td></tr>
         <tr><td><code>GET /api/invoice/[id]/print</code></td><td>signed link</td><td>Server-rendered HTML/PDF invoice.</td></tr>
         <tr><td><code>GET /api/stripe/connect/refresh · return</code></td><td>session</td><td>Stripe Connect onboarding callback URLs.</td></tr>
-        <tr><td><code>POST /api/webhooks/stripe</code></td><td>signature</td><td>Account, checkout, payment_intent, invoice.paid, charge.refunded and <code>payout.paid</code> events. The last pushes a settlement to the accounting package.</td></tr>
+        <tr><td><code>POST /api/webhooks/stripe</code></td><td>signature</td><td>Account, checkout, payment_intent, invoice.paid and charge.refunded events.</td></tr>
         <tr><td><code>POST /api/webhooks/resend</code></td><td>svix</td><td>Email delivery / open / click tracking → <code>reminders</code>; bounces and complaints → <code>email_suppressions</code>.</td></tr>
         <tr><td><code>POST /api/webhooks/twilio/messages · voice</code></td><td>Twilio signature</td><td>AI receptionist: inbound SMS/WhatsApp (ack immediately, agent runs in <code>after()</code>) and missed-call capture.</td></tr>
         <tr><td><code>GET /api/xero · /quickbooks · /sage</code></td><td>session</td><td>OAuth handshakes to attach an accounting company to an org (one provider per org, §09).</td></tr>
@@ -1630,7 +1630,7 @@ erDiagram
         <div class="tag">stripe connect · accounting seam · mtd</div>
       </div>
 
-      <p class="lede2">Garages onboard their own Stripe Connect Express account through the platform. Every customer payment is a direct charge to that connected account with a platform fee skimmed (default 2%). Invoices, payments, credit notes and payouts are then synced to the garage's accounting package — <strong>Xero, QuickBooks Online or Sage</strong>, one per organisation, through a provider-neutral seam. The figure shows the original Xero flow; every "Xero" box now reads "the connected provider".</p>
+      <p class="lede2">Garages onboard their own Stripe Connect Express account through the platform. Every customer payment is a direct charge to that connected account with a platform fee skimmed (default 2%). Invoices, payments and credit notes are then synced to the garage's accounting package — <strong>Xero, QuickBooks Online or Sage</strong>, one per organisation, through a provider-neutral seam. The figure shows the original Xero flow; every "Xero" box now reads "the connected provider".</p>
 
       <div class="bp">
         <div class="caption"><span class="ref">FIG&nbsp;09·A</span><span>invoice · pay · sync</span></div>
@@ -1725,7 +1725,7 @@ erDiagram
         <div>
           <h3>Accounting seam (<code>lib/accounting/</code>)</h3>
           <ul>
-            <li><strong>What vs how</strong> — <code>sync.ts</code> owns provider-neutral orchestration (<code>pushInvoiceToAccounting</code>, <code>pushPaymentToAccounting</code>, <code>pushCreditNoteToAccounting</code>, <code>pushPayoutToAccounting</code>, line building, idempotency, <code>accounting_sync_log</code>); <code>xero-</code>, <code>quickbooks-</code> and <code>sage-provider.ts</code> implement the <code>AccountingProvider</code> interface with each vendor's quirks. A new provider is an add, not a rewrite.</li>
+            <li><strong>What vs how</strong> — <code>sync.ts</code> owns provider-neutral orchestration (<code>pushInvoiceToAccounting</code>, <code>pushPaymentToAccounting</code>, <code>pushCreditNoteToAccounting</code>, line building, idempotency, <code>accounting_sync_log</code>); <code>xero-</code>, <code>quickbooks-</code> and <code>sage-provider.ts</code> implement the <code>AccountingProvider</code> interface with each vendor's quirks. A new provider is an add, not a rewrite.</li>
             <li><strong>Storage</strong> — <code>accounting_connections</code>, one row per org, tokens AES-GCM encrypted, RLS deny-all (service role only). Entity mappings are provider-neutral columns (<code>accounting_invoice_id</code>, <code>accounting_contact_id</code>, …), wiped when an org switches provider or company; reference-tag dedupe rebuilds them on reconnect.</li>
             <li><strong>Books health</strong> — <code>getBooksHealth()</code> reports unsynced counts, failures and 30-day paid-vs-synced coverage. A daily pass keeps refresh tokens alive and emails the owner once if a link dies (§08).</li>
           </ul>
@@ -1740,11 +1740,10 @@ erDiagram
         <tr><td><code>payment_intent.succeeded</code></td><td>Fallback for non-Checkout flows</td><td>Same paid bookkeeping.</td></tr>
         <tr><td><code>charge.refunded</code></td><td>Record each refund as a credit note</td><td>Idempotent on <code>stripe_refund_id</code>, so an in-app refund isn't duplicated; covers dashboard refunds too. Fetches the real refund list (webhook payloads don't expand it) — the old fallback double-counted in-app refunds (#443). Pushes the credit note to the accounting package.</td></tr>
         <tr><td><code>customer.subscription.*</code> · <code>invoice.paid</code></td><td>Platform (SaaS) and plan subscriptions</td><td>Syncs the org's tier for <code>tenant_billing</code> subscriptions (receipt on a plan switch); <code>invoice.paid</code> accrues a service-plan subscription's payments-in — the prepayment funding gate ("no draw before funded").</td></tr>
-        <tr><td><code>payout.paid</code></td><td>Settlement to the garage's bank</td><td><code>pushPayoutToAccounting()</code> — a Receive-Money style line with the payout id as reference, tracked in <code>accounting_payouts</code> for idempotency.</td></tr>
       </table>
 
       <h3>Bank reconciliation</h3>
-      <p>Once a garage's Stripe balance pays out, <code>payout.paid</code> fires on the connected account and the handler posts a matching bank line to the accounting package, so the accountant gets a ready-to-match line against the real bank feed. The payout id is the reference; the date is <code>payout.arrival_date</code>; the line carries no tax (VAT was settled on the underlying invoices). The fees gap (gross customer payments minus net payout) accumulates for the accountant to resolve as a periodic "Stripe fees" expense.</p>
+      <p>Stripe payouts are not sent to the accounting package. The invoice and its payment are already there, so a payout booked as income would count the sale twice. The accountant matches payouts to the bank feed and books Stripe's fees as a periodic expense. <code>accounting_payouts</code> keeps the ones sent before this changed.</p>
 
       <h3>Making Tax Digital — a digital link, not a filer</h3>
       <p>AI Garage deliberately does <strong>not</strong> become HMRC-recognised filing software (<code>docs/mtd-readiness.md</code>). It generates the garage's sales invoices, so it holds the primary digital record of supplies. The job is to make the hand-off to the package that files — API sync, or a CSV designed for import — complete, lossless and provably healthy, which VAT Notice 700/22 accepts as a <em>digital link</em>. Per-line <code>vat_treatment</code>, branch invoice prefixes, the books-health report and dead-link alerts all serve that. Never describe the product as "HMRC-recognised".</p>
@@ -1781,7 +1780,7 @@ erDiagram
         <tr><td>DVLA VES</td><td><code>lib/dvla-ves.ts</code></td><td>platform</td><td>Road tax (VED) due date and fuel type (drives EV/HV flags and tyre-care intervals).</td></tr>
         <tr><td>DVSA Recalls</td><td><code>lib/dvsa-recalls.ts</code></td><td>platform</td><td>Recall lookup; populates <code>vehicles.recall_status · recall_detail · recall_checked_at</code>.</td></tr>
         <tr><td>Stripe</td><td><code>lib/stripe.ts</code> · <code>lib/booking-invoice.ts</code></td><td>platform + per-org</td><td>Connect Express onboarding; Checkout pay-links on invoices &amp; bookings; webhooks.</td></tr>
-        <tr><td>Xero · QuickBooks · Sage</td><td><code>lib/accounting/*</code></td><td>per-org OAuth</td><td>One provider per organisation behind the accounting seam: contacts, invoices, payments, credit notes, payouts. Idempotent, one-way push (§09).</td></tr>
+        <tr><td>Xero · QuickBooks · Sage</td><td><code>lib/accounting/*</code></td><td>per-org OAuth</td><td>One provider per organisation behind the accounting seam: contacts, invoices, payments, credit notes. Idempotent, one-way push (§09).</td></tr>
         <tr><td>Upstash Redis</td><td><code>lib/redis.ts</code> · <code>lib/rate-limit.ts</code></td><td>platform</td><td>Org-by-slug cache, feature-flag cache, MOT-history cache, auth + AI rate limits. Every call fails open.</td></tr>
         <tr><td>Sentry</td><td><code>@sentry/nextjs</code></td><td>platform</td><td>Error monitoring; issue snapshots feed the admin health view.</td></tr>
         <tr><td>Bumper</td><td><code>app/api/finance/bumper</code></td><td>per-org config</td><td>Point-of-sale finance applications (§25).</td></tr>
@@ -2399,7 +2398,7 @@ erDiagram
             <li><code>/api/cron/deferred-followups</code> runs through the tick. It is <strong>double-gated</strong>: the global <code>deferred_followups</code> flag <em>and</em> the per-location Automations task must both be on.</li>
             <li><strong>Stages</strong> come from <code>organizations.deferred_followup_days</code> (default <code>[14, 30]</code>). A record that missed several windows catches up with a single stage, never a burst.</li>
             <li>One message per <code>(customer, vehicle)</code> naming the actual repairs, drafted by <code>lib/ai-deferred.ts</code>. The plain builder is the fallback, so an AI failure never blocks the send.</li>
-            <li><strong>7-day cross-sender cap</strong> (<code>FOLLOWUP_CAP_DAYS</code>) checked against the <code>reminders</code> log and CSAT pulses. Consent and the prelive gate (§24) apply.</li>
+            <li><strong>7-day cross-sender cap</strong> (<code>FOLLOWUP_CAP_DAYS</code>) checked against the <code>reminders</code> log and CSAT pulses. Marketing consent per channel, an unsubscribe link and the prelive gate (§24) apply.</li>
             <li><strong>Attribution</strong> — each message carries a book-it token (<code>book_token_hash</code>). <code>/book?dw=…</code> pre-fills the widget and stamps <code>recovered_booking_id</code> / <code>recovered_at</code>. The dashboard tile counts recoveries.</li>
           </ul>
         </div>

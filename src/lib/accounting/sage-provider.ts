@@ -6,7 +6,6 @@ import type {
   CreditNotePayload,
   InvoicePayload,
   PaymentPayload,
-  PayoutPayload,
   RefreshedTokens,
   SalesLine,
 } from "./types";
@@ -508,37 +507,5 @@ export const sageProvider: AccountingProvider = {
       const text = await res.text().catch(() => "");
       throw new Error(`Sage DELETE /sales_invoices ${res.status}: ${text.slice(0, 300)}`);
     }
-  },
-
-  // Stripe payout → OTHER_RECEIPT into the first bank account, booked
-  // against the sales ledger account with the no-tax rate. Same v1
-  // caveat as the other providers: Stripe fees stay an imbalance the
-  // accountant resolves.
-  async createPayout(conn: AccountingConnection, payload: PayoutPayload): Promise<string> {
-    const auth = authOf(conn);
-    const [tax, ledgerAccountId, bankAccountId] = await Promise.all([
-      resolveTaxRates(auth),
-      resolveSalesLedgerAccount(auth),
-      firstBankAccount(auth),
-    ]);
-    const res = await sageApi<{ id?: string }>(auth, "POST", "/other_payments", {
-      other_payment: {
-        transaction_type_id: "OTHER_RECEIPT",
-        bank_account_id: bankAccountId,
-        date: payload.date,
-        total_amount: payload.amount,
-        reference: payload.reference.slice(0, 25),
-        payment_lines: [
-          {
-            ledger_account_id: ledgerAccountId,
-            total_amount: payload.amount,
-            tax_rate_id: tax.no_vat,
-            details: `Stripe payout ${payload.reference}`.slice(0, 60),
-          },
-        ],
-      },
-    });
-    if (!res.id) throw new Error("Sage other payment create returned no id");
-    return res.id;
   },
 };

@@ -745,6 +745,9 @@ describe("bookings and stock at the same moment (migration 20261228140000)", () 
 // Keep this last: some local Postgres images restart on a refused function call.
 describe("server-only functions", () => {
   it("can't be called by API roles", async () => {
+    // The server's own calls first: a refused call can restart local Postgres.
+    expect((await admin.rpc("rollup_page_views", { p_day: "2000-01-01" })).error).toBeNull();
+    expect((await admin.rpc("quotes_increment_view", { p_id: smithOrg })).error).toBeNull();
     for (const fn of ["ai_spend_this_month", "receptionist_conversations_this_month", "ai_topup_balances"]) {
       expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
       expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
@@ -756,6 +759,10 @@ describe("server-only functions", () => {
     expect((await smithOwner.rpc("book_slot", { p_booking: { location_id: smithOrg } })).error).not.toBeNull();
     expect((await smithOwner.rpc("move_booking", { p_booking_id: smithOrg, p_at: "2031-01-01" })).error).not.toBeNull();
     expect((await smithOwner.rpc("adjust_stock", { p_product_id: smithOrg, p_location_id: smithOrg, p_delta: 1 })).error).not.toBeNull();
+    for (const client of [smithOwner, anon]) {
+      expect((await client.rpc("rollup_page_views", { p_day: "2000-01-01" })).error).not.toBeNull();
+      expect((await client.rpc("quotes_increment_view", { p_id: smithOrg })).error).not.toBeNull();
+    }
     expect((await anon.rpc("user_id_by_email", { p_email: "owner@smith-motors.demo" })).error).not.toBeNull();
   });
 });

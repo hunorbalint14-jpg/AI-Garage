@@ -202,7 +202,7 @@ const concepts: Section[] = [
       "Booking confirmations go the day before the booking. Quote reminders go 3 and 7 days after a quote is sent, up to 2 reminders by default (Settings → Quote reminders). If a reminder window is missed, only one catch-up reminder goes, never a burst.",
       "Overdue invoice reminders go by email at 1, 7 and 14 days overdue: three reminders at most, then they stop. Each one also waits for the gap before it, so an invoice that is already several weeks overdue gets its first reminder, the second 6 days later and the final one 7 days after that, never three days in a row. Reminders stop as soon as the invoice is paid, and a customer never gets two on the same day. Trade account customers get one reminder covering all their overdue invoices instead of one per invoice.",
       "Feedback requests follow completed visits: at most one per customer every 30 days, sent on one channel, and never about a visit more than 14 days ago.",
-      "Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised (change the stages on the Automations card). A follow-up is held back if the customer had any other automatic message in the previous 7 days, so messages never stack up.",
+      "Deferred-work follow-ups go 14 and 30 days after a repair was declined or advised (change the stages on the Automations card). A follow-up is held back if the customer had any other automatic message in the previous 7 days, so messages never stack up. They are marketing, so they only go to customers who have agreed to marketing messages, with an unsubscribe link.",
       "Tyre-care suggestions only go when a member of staff approves them. They're blocked if the customer had any automatic message in the last 30 days, and are limited to 6 a year. Like campaigns and win-back offers, they're marketing, so they only go to customers who have agreed to marketing messages.",
     ],
     notes: [
@@ -1126,7 +1126,7 @@ const staff: Section[] = [
     purpose: "Every repair a customer declined or was advised of but never booked — with its value.",
     steps: [
       "The open pipeline shows each item with price, urgency and age; the tiles up top total what's outstanding and what came back this month.",
-      "On Pro and above, the automated follow-up (Automations → Deferred work follow-ups) chases each item at 14 and 30 days with a booking link.",
+      "On Pro and above, the automated follow-up (Automations → Deferred work follow-ups) chases each item at 14 and 30 days with a booking link, if the customer has agreed to marketing messages.",
       "When the customer books, the item flips to recovered and counts as recovered revenue; dead items can be dismissed with a reason.",
     ],
     notes: ["Items are created automatically — from declined quote lines and from health-check advisories that never became a quote. Nothing needs manual entry."],

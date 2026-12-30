@@ -95,6 +95,20 @@ describe("cron/tick dispatch", () => {
     ]);
   });
 
+  it("sends a garage's weekly digest once for all its branches", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-28T08:00:04Z"));
+    const task = (id: string, location_id: string, orgId: string) => ({ id, location_id, task_type: "weekly_digest", frequency: "weekly", hour: 8, day_of_week: 1, next_run_at: null, location: { organization: { ...STARTER.organization, id: orgId } } });
+    dueTasks.data = [task("t1", "loc-1", "o-1"), task("t2", "loc-2", "o-1"), task("t3", "loc-3", "o-2")];
+    dispatchCron.mockResolvedValue({ ok: true, status: 200 });
+    await GET(tickRequest());
+    expect(dispatchCron.mock.calls.map(([url]) => new URL(url).search)).toEqual([
+      "?location_id=loc-1%2Cloc-2&task_type=weekly_digest",
+      "?location_id=loc-3&task_type=weekly_digest",
+    ]);
+    expect(updates.map((u) => u.id).sort()).toEqual(["t1", "t2", "t3"]);
+  });
+
   it("sends only the booking message and staff tasks for a garage on Starter", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-29T14:00:04Z"));

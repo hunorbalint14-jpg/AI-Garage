@@ -56,7 +56,8 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // microphone: voice notes on a job.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
   // Names the `csp-endpoint` group referenced by the CSP `report-to` directive.
   { key: "Reporting-Endpoints", value: `csp-endpoint="${CSP_REPORT_ENDPOINT}"` },
   { key: "Content-Security-Policy", value: CSP },

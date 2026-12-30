@@ -1,5 +1,4 @@
 import {
-  BankTransaction,
   Contact,
   CreditNote,
   Invoice,
@@ -17,7 +16,6 @@ import type {
   CreditNotePayload,
   InvoicePayload,
   PaymentPayload,
-  PayoutPayload,
   RefreshedTokens,
   SalesLine,
 } from "./types";
@@ -341,44 +339,5 @@ export const xeroProvider: AccountingProvider = {
     await client.accountingApi.updateInvoice(conn.externalId, externalInvoiceId, {
       invoices: [{ status: Invoice.StatusEnum.VOIDED }],
     });
-  },
-
-  // Receive Money bank transaction for a Stripe payout. Allocates to a
-  // generic "Sales" line — accountant can recategorise later if they want
-  // a separate Stripe payout account. NOTAX keeps this transaction from
-  // double-counting VAT (VAT was already accounted for on the original
-  // invoice). Fees (gross payments minus payout net) accumulate as
-  // imbalance the accountant resolves as a quarterly "Stripe fees" Spend
-  // Money — out of scope for v1.
-  async createPayout(conn: AccountingConnection, payload: PayoutPayload): Promise<string> {
-    const client = hydrate(conn);
-    const bank = await firstBankAccount(client, conn.externalId);
-    const txn: BankTransaction = {
-      type: BankTransaction.TypeEnum.RECEIVE,
-      contact: { name: "Stripe Payouts" },
-      bankAccount: bank.code
-        ? { accountID: bank.accountID, code: bank.code }
-        : { accountID: bank.accountID },
-      date: payload.date,
-      reference: payload.reference,
-      lineAmountTypes: LineAmountTypes.NoTax,
-      lineItems: [
-        {
-          description: `Stripe payout ${payload.reference}`,
-          quantity: 1,
-          unitAmount: payload.amount,
-          accountCode: DEFAULT_SALES_ACCOUNT_CODE,
-          taxType: "NONE",
-        },
-      ],
-    };
-    const res = await client.accountingApi.createBankTransactions(conn.externalId, {
-      bankTransactions: [txn],
-    });
-    const created = res.body.bankTransactions?.[0];
-    if (!created?.bankTransactionID) {
-      throw new Error("Xero createBankTransactions returned no transaction");
-    }
-    return created.bankTransactionID;
   },
 };

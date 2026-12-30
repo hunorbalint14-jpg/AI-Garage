@@ -6,7 +6,6 @@ import type {
   CreditNotePayload,
   InvoicePayload,
   PaymentPayload,
-  PayoutPayload,
   RefreshedTokens,
   SalesLine,
 } from "./types";
@@ -246,16 +245,6 @@ async function firstIncomeAccount(auth: QboAuth): Promise<QboAccount> {
   return accounts[0];
 }
 
-async function firstBankAccount(auth: QboAuth): Promise<QboAccount> {
-  const accounts = await qboQuery<"Account", QboAccount>(
-    auth,
-    "Account",
-    "AccountType = 'Bank'",
-  );
-  if (!accounts[0]) throw new Error("No Bank account found in QuickBooks");
-  return accounts[0];
-}
-
 // Every QBO sales line needs an ItemRef. We keep a single Service item —
 // revenue categorisation happens on its income account, mirroring the
 // single sales account code we use on the Xero side.
@@ -464,29 +453,5 @@ export const quickBooksProvider: AccountingProvider = {
       Id: current.Invoice.Id,
       SyncToken: current.Invoice.SyncToken ?? "0",
     });
-  },
-
-  // Stripe payout → Deposit into the first Bank account. Same v1 caveat
-  // as the Xero side: the deposit line books against the income account,
-  // and Stripe fees remain an imbalance the accountant resolves.
-  async createPayout(conn: AccountingConnection, payload: PayoutPayload): Promise<string> {
-    const auth = authOf(conn);
-    const [bank, income] = await Promise.all([firstBankAccount(auth), firstIncomeAccount(auth)]);
-
-    const res = await qboApi<{ Deposit?: { Id: string } }>(auth, "POST", "/deposit", {
-      DepositToAccountRef: { value: bank.Id },
-      TxnDate: payload.date,
-      PrivateNote: `Stripe payout ${payload.reference}`,
-      Line: [
-        {
-          Amount: payload.amount,
-          DetailType: "DepositLineDetail",
-          Description: `Stripe payout ${payload.reference}`,
-          DepositLineDetail: { AccountRef: { value: income.Id } },
-        },
-      ],
-    });
-    if (!res.Deposit?.Id) throw new Error("QuickBooks deposit create returned no deposit");
-    return res.Deposit.Id;
   },
 };

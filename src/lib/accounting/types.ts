@@ -99,15 +99,6 @@ export type CreditNotePayload = {
   lines: SalesLine[];
 };
 
-export type PayoutPayload = {
-  /** Stripe payout id — used as the provider-side reference. */
-  reference: string;
-  /** Major units (GBP), net amount that arrives at the bank. */
-  amount: number;
-  /** YYYY-MM-DD arrival date. */
-  date: string;
-};
-
 // All methods throw on hard failure — the orchestrator catches, writes an
 // accounting_sync_log row, and returns null to the (fire-and-forget) caller.
 // find* methods recover a lost local mapping by looking the record up on
@@ -121,8 +112,6 @@ export interface AccountingProvider {
   createPayment(conn: AccountingConnection, payload: PaymentPayload): Promise<string>;
   findCreditNote(conn: AccountingConnection, payload: CreditNotePayload): Promise<string | null>;
   createCreditNote(conn: AccountingConnection, payload: CreditNotePayload): Promise<string>;
-  /** Post a Stripe payout as a bank-side receive/deposit transaction. */
-  createPayout(conn: AccountingConnection, payload: PayoutPayload): Promise<string>;
   /**
    * Void/delete the provider-side sales invoice. Throws if the provider
    * refuses (e.g. payments already applied) — the orchestrator logs the
