@@ -820,7 +820,7 @@ const staff: Section[] = [
     steps: [
       "The bar at the top stays in view as you scroll: the registration, the customer, a button to call them, and the next step ('Mark complete', then the invoice).",
       "Record the mileage under 'Odometer this visit' while the car is in the bay. Service and tyre reminders are timed from it.",
-      "Working on an electric or hybrid car? Check that 'High-voltage vehicle' says Yes. It's set for you when DVLA lists the car as electric or hybrid. You get a warning if the technician has no in-date level 2 training, or nobody at the branch does. It doesn't stop the job. Training records are in Settings → Compliance.",
+      "Working on an electric or hybrid car? Check that 'High-voltage vehicle' says Yes. It's set for you when DVLA lists the car as electric or hybrid. You get a warning if the technician has no in-date level 2 training, or nobody at the branch does. It doesn't stop the job. Owners and admins update training on the Team page. Settings → Compliance shows everyone's.",
       "Use 'Clock in', 'Pause', 'Resume' and 'Clock out' to record time. You can be clocked on to one job at a time.",
       "Under 'Items', add parts from your products, services from your price list, labour or anything else. The total updates as you go. People with the Revenue & margin permission also see the job's profit.",
       "'Suggest parts (AI)' lists parts for this work and car, using your own prices where you stock them. Nothing goes on the job until you press 'Add' on a part. Check that each part fits.",
