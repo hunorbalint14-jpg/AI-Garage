@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { updateProfileName } from "./actions";
 
 export function ProfileForm({ initialName, email }: { initialName: string; email: string }) {
@@ -14,7 +15,7 @@ export function ProfileForm({ initialName, email }: { initialName: string; email
   function save() {
     setMsg(null);
     start(async () => {
-      const res = await updateProfileName(name);
+      const res = await trySave(() => updateProfileName(name));
       setMsg("error" in res ? { ok: false, text: res.error } : { ok: true, text: "Saved." });
     });
   }

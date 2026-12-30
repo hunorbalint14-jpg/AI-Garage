@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 /** `guidedSetup`: the owner can have the copilot walk them through the new branch. */
 export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean }) {
@@ -22,7 +23,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
     const formData = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      let result = await addLocation(formData);
+      let result = await trySave(() => addLocation(formData));
       // Growth beyond the included sites (#461): show the price, then
       // re-submit with the confirmation flag.
       if ("overageConfirmRequired" in result) {
@@ -34,7 +35,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
         });
         if (!ok) return;
         formData.set("confirm_overage", "true");
-        result = await addLocation(formData);
+        result = await trySave(() => addLocation(formData));
       }
       if ("error" in result) {
         setError(result.error);

@@ -5,6 +5,7 @@ import { updateOrganization } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { LogoUploader } from "./logo-uploader";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -38,7 +39,7 @@ export function SettingsForm({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await updateOrganization(formData);
+      const result = await trySave(() => updateOrganization(formData));
       if ("error" in result) {
         setError(result.error);
       } else {

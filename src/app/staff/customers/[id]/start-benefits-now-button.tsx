@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { markPlanBenefitsStartNow } from "./plan-invite-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 // Staff override for the §3.1 onboarding gate: bring a membership's
 // benefits_start_at forward to now (use when the customer was enrolled right
@@ -24,7 +25,7 @@ export function StartBenefitsNowButton({ subscriptionId }: { subscriptionId: str
     if (!ok) return;
     setError(null);
     start(async () => {
-      const res = await markPlanBenefitsStartNow(subscriptionId);
+      const res = await trySave(() => markPlanBenefitsStartNow(subscriptionId));
       if ("error" in res) setError(res.error);
       else setDone(true);
     });

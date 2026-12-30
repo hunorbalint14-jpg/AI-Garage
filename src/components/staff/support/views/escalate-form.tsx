@@ -6,6 +6,7 @@ import {
   createSupportTicketAction,
   createShotUploadUrlAction,
 } from "@/app/staff/support-widget/actions";
+import { trySave } from "@/lib/try-save";
 import { captureScreenshot, sentryEventId } from "../use-support-context";
 
 export type EscalateFormState = {
@@ -94,7 +95,7 @@ export function EscalateForm({
       if (screenshotPath) fd.set("screenshot_path", screenshotPath);
       if (sentryId) fd.set("sentry_event_id", sentryId);
 
-      const result = await createSupportTicketAction(fd);
+      const result = await trySave(() => createSupportTicketAction(fd));
       if ("error" in result) setError(result.error);
       else onSent(result.ref);
     });

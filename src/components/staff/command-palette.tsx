@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { globalSearch, type SearchHit, type SearchResults } from "@/app/staff/search-actions";
+import { trySave } from "@/lib/try-save";
 
 // Create-verbs (UX review F16): the palette also creates, not just finds.
 // navKey ties each action to the staff-modules nav item key so the palette
@@ -77,6 +78,7 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>(EMPTY);
+  const [failed, setFailed] = useState(false);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -129,9 +131,10 @@ export function CommandPalette({
     debounceRef.current = setTimeout(async () => {
       const seq = ++requestSeq.current;
       try {
-        const res = await globalSearch(q);
+        const res = await trySave(() => globalSearch(q));
         if (seq === requestSeq.current) {
-          setResults(res);
+          setResults("error" in res ? EMPTY : res);
+          setFailed("error" in res);
           setSelected(0);
         }
       } finally {
@@ -176,9 +179,11 @@ export function CommandPalette({
       ? "Type at least 2 characters — customers, regs, jobs, bookings, quotes, invoices."
       : searching && searchFlat.length === 0
         ? "Searching…"
-        : flat.length === 0
-          ? `No matches for “${query}”.`
-          : null;
+        : failed
+          ? "The search didn't work. Check your signal and type it again."
+          : flat.length === 0
+            ? `No matches for “${query}”.`
+            : null;
 
   // Focus stays in the input, so the browser won't scroll to the selected result.
   function select(i: number) {

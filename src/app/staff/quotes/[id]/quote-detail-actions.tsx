@@ -14,6 +14,7 @@ import {
 } from "../actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { channelWords } from "@/lib/quote-service-shared";
+import { trySave } from "@/lib/try-save";
 import { CustomerLink } from "../customer-link";
 
 export type ReminderProps = {
@@ -84,7 +85,7 @@ export function QuoteDetailActions({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const result = await sendQuoteDraft(quoteId);
+      const result = await trySave(() => sendQuoteDraft(quoteId));
       if ("error" in result) {
         setError(result.error);
         return;
@@ -106,7 +107,7 @@ export function QuoteDetailActions({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await cancelStandaloneQuote(quoteId);
+      const result = await trySave(() => cancelStandaloneQuote(quoteId));
       if ("error" in result) {
         setError(result.error);
         return;
@@ -124,7 +125,7 @@ export function QuoteDetailActions({
       return;
     }
     startTransition(async () => {
-      const result = await sendManualReminder({ quoteId, channels: selected });
+      const result = await trySave(() => sendManualReminder({ quoteId, channels: selected }));
       if ("error" in result) {
         setError(result.error);
         return;
@@ -143,14 +144,14 @@ export function QuoteDetailActions({
       return;
     }
     startTransition(async () => {
-      const result = await convertQuoteToBooking({
+      const result = await trySave(() => convertQuoteToBooking({
         quoteId,
         scheduledAt,
         durationMinutes: parseInt(duration, 10) || 60,
         sendConfirmation,
         confirmTime,
         confirmCredit: !!creditWarning,
-      });
+      }));
       if ("error" in result) {
         setTimeWarning(null);
         setCreditWarning(null);

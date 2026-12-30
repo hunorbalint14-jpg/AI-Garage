@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
+import { trySave } from "@/lib/try-save";
 import { draftWinBackPreview, sendWinBack, dismissWinBack } from "./actions";
 
 const TEXTAREA_CLASS =
@@ -80,7 +81,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
     const { vehicleId } = composer;
     setComposer({ ...composer, drafting: true, error: null });
     startTransition(async () => {
-      const result = await draftWinBackPreview(vehicleId);
+      const result = await trySave(() => draftWinBackPreview(vehicleId));
       setComposer((prev) => {
         if (!prev || prev.vehicleId !== vehicleId) return prev;
         if ("error" in result) return { ...prev, drafting: false, error: result.error };
@@ -101,11 +102,11 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
     const { vehicleId, subject, emailText, smsText } = composer;
     setComposer({ ...composer, phase: "sending" });
     startTransition(async () => {
-      const result = await sendWinBack(vehicleId, subject, emailText || null, smsText || null, {
+      const result = await trySave(() => sendWinBack(vehicleId, subject, emailText || null, smsText || null, {
         email: channels.has("email"),
         sms: channels.has("sms"),
         whatsapp: channels.has("whatsapp"),
-      });
+      }));
       if ("error" in result) {
         setComposer((prev) => (prev ? { ...prev, phase: "ready", error: result.error } : prev));
       } else {
@@ -118,7 +119,7 @@ export function WinBackList({ vehicles }: { vehicles: WinBackVehicle[] }) {
   function handleDismiss(vehicleId: string) {
     setNotice(null);
     startTransition(async () => {
-      const result = await dismissWinBack(vehicleId);
+      const result = await trySave(() => dismissWinBack(vehicleId));
       if ("error" in result) setNotice({ text: result.error, failed: true });
     });
   }

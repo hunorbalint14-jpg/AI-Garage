@@ -14,6 +14,7 @@ import { dvlaLookup } from "@/app/staff/customers/actions";
 import type { VisitSettings } from "@/lib/visits";
 import { StaffVisitFields } from "./visit-fields";
 import { SlotPicker } from "@/components/slot-picker";
+import { trySave } from "@/lib/try-save";
 
 type Service = { id: string; name: string; category: string; duration_minutes: number; price: number | null; pre_purchase: boolean };
 type Bay = { id: string; name: string; description: string | null };
@@ -106,7 +107,7 @@ export function BookingForm({
   async function describeCar(registration: string) {
     setCarFound(null);
     if (!registration.trim()) return;
-    const res = await dvlaLookup(registration);
+    const res = await trySave(() => dvlaLookup(registration));
     setCarFound(
       "error" in res
         ? "We couldn't find that registration. Check it, or carry on if you're sure."
@@ -138,7 +139,7 @@ export function BookingForm({
     if (timeWarning) formData.set("confirmTime", "1");
     if (creditWarning) formData.set("confirmCredit", "1");
     startTransition(async () => {
-      const result = await createBooking(formData);
+      const result = await trySave(() => createBooking(formData));
       if ("error" in result) {
         setError(result.error);
       } else if ("creditWarning" in result) {

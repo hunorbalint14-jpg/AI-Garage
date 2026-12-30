@@ -6,6 +6,7 @@ import { LifeBuoy } from "lucide-react";
 import type { SupportTicket, SupportTicketMessage } from "@/lib/support-tickets-shared";
 import type { UnreadTicketReply } from "@/lib/staff-notifications";
 import { getThreadAction, markTicketNotificationsReadAction } from "@/app/staff/support-widget/actions";
+import { trySave } from "@/lib/try-save";
 import { SupportPanel, type ChatMsg, type PanelView } from "./support-panel";
 import { useSupportPath } from "./use-support-context";
 
@@ -48,14 +49,14 @@ export function SupportLauncher(props: SupportLauncherProps) {
     async (ticketId: string) => {
       setOpen(true);
       setView("thread");
-      const result = await getThreadAction(ticketId);
+      const result = await trySave(() => getThreadAction(ticketId));
       if ("error" in result) {
         setView("tickets");
         return;
       }
       setThread(result);
-      const { cleared } = await markTicketNotificationsReadAction(ticketId);
-      if (cleared > 0) setUnread((u) => Math.max(0, u - cleared));
+      const read = await trySave(() => markTicketNotificationsReadAction(ticketId));
+      if ("cleared" in read && read.cleared > 0) setUnread((u) => Math.max(0, u - read.cleared));
     },
     [],
   );

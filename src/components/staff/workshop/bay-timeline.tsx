@@ -9,6 +9,7 @@ import { statusLabel, typeLabel } from "@/app/staff/bookings/booking-display";
 import type { BayRow, BookingSlot } from "@/lib/dashboard";
 import { stackLanes } from "./stack-lanes";
 import { instantMinuteOfDay, ukDateTime } from "@/lib/business-hours";
+import { trySave } from "@/lib/try-save";
 
 // Shared bay timeline (UX review §1d): promoted from the dashboard's
 // TodaySchedule so the dashboard and the bookings Schedule render the SAME
@@ -228,7 +229,7 @@ export function BayTimeline({
       }
     }
     startSaving(async () => {
-      let result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer });
+      let result = await trySave(() => moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer }));
       if ("timeWarning" in result) {
         const ok = await confirm({
           title: "Move the booking there anyway?",
@@ -239,7 +240,7 @@ export function BayTimeline({
           setOverrides((o) => ({ ...o, [b.id]: prev }));
           return;
         }
-        result = await moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer, confirmTime: true });
+        result = await trySave(() => moveBooking({ ...payload, notifyCustomer: prev.notifyCustomer, confirmTime: true }));
       }
       if ("error" in result) {
         setOverrides((o) => ({ ...o, [b.id]: prev }));
@@ -255,14 +256,14 @@ export function BayTimeline({
     setSnack(null);
     setOverrides((o) => ({ ...o, [prev.id]: prev }));
     startSaving(async () => {
-      const result = await moveBooking({
+      const result = await trySave(() => moveBooking({
         bookingId: prev.id,
         scheduledAt: ukDateTime(new Date(prev.scheduledAt)),
         bayId: prev.bayId,
         durationMinutes: prev.durationMinutes,
         notifyCustomer: prev.notifyCustomer,
         confirmTime: true,
-      });
+      }));
       if ("error" in result) showSnack({ text: result.error });
       else router.refresh();
     });

@@ -10,6 +10,7 @@ import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 import { useConfirm } from "@/components/confirm-provider";
 import { PasskeyEnrolmentCode } from "@/components/staff/passkey-enrolment-code";
 import { NameDialog } from "@/components/staff/name-dialog";
+import { trySave } from "@/lib/try-save";
 import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 export type PasskeyRow = {
@@ -91,8 +92,8 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
     setError(null);
     setSuccess(null);
     startTrans(async () => {
-      let result = await deletePasskey(credentialId);
-      if ("error" in result && result.stepUpRequired) {
+      let result = await trySave(() => deletePasskey(credentialId));
+      if ("stepUpRequired" in result && result.stepUpRequired) {
         // Removing a passkey needs a step-up with one first.
         try {
           await passkeyStepUp();
@@ -101,7 +102,7 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
           setError(msg.includes("NotAllowed") || msg.includes("cancel") ? "Passkey check cancelled." : msg);
           return;
         }
-        result = await deletePasskey(credentialId);
+        result = await trySave(() => deletePasskey(credentialId));
       }
       if ("error" in result) {
         setError(result.error);

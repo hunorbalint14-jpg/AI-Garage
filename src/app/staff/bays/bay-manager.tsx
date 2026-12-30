@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 type Bay = { id: string; name: string; description: string | null; sort_order: number };
 
@@ -21,7 +22,7 @@ export function BayManager({ bays }: { bays: Bay[] }) {
     const formData = new FormData(e.currentTarget);
     const form = e.currentTarget;
     startTransition(async () => {
-      const result = await createBay(formData);
+      const result = await trySave(() => createBay(formData));
       if ("error" in result) setError(result.error);
       else form.reset();
     });
@@ -32,7 +33,7 @@ export function BayManager({ bays }: { bays: Bay[] }) {
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await updateBay(bayId, formData);
+      const result = await trySave(() => updateBay(bayId, formData));
       if ("error" in result) setError(result.error);
       else setEditingId(null);
     });
@@ -48,7 +49,7 @@ export function BayManager({ bays }: { bays: Bay[] }) {
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteBay(bayId);
+      const result = await trySave(() => deleteBay(bayId));
       if ("error" in result) setError(result.error);
     });
   }

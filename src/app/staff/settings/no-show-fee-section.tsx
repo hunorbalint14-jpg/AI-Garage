@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveNoShowFee } from "./no-show-fee-actions";
 import { SaveResult, SettingsCard } from "./settings-card";
 
@@ -27,7 +28,7 @@ export function NoShowFeeSection({
     setInfo(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveNoShowFee(formData);
+      const result = await trySave(() => saveNoShowFee(formData));
       if ("error" in result) setError(result.error);
       else
         setInfo(

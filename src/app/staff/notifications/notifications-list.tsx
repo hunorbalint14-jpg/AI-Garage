@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { markNotificationRead, markAllNotificationsRead } from "./actions";
 import type { StaffNotification } from "@/lib/staff-notifications";
+import { trySave } from "@/lib/try-save";
 
 const KIND_DOT: Record<string, string> = {
   "quote.approved": "bg-green-500",
@@ -21,18 +22,23 @@ function formatRelative(s: string): string {
 export function NotificationsList({ notifications }: { notifications: StaffNotification[] }) {
   const [pending, startTransition] = useTransition();
   const [items, setItems] = useState(notifications);
+  const [error, setError] = useState<string | null>(null);
   const unread = items.filter((n) => !n.read_at).length;
 
   function handleRead(id: string) {
+    setError(null);
     startTransition(async () => {
-      await markNotificationRead(id);
+      const result = await trySave(() => markNotificationRead(id));
+      if ("error" in result) return setError(result.error);
       setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
     });
   }
 
   function handleMarkAllRead() {
+    setError(null);
     startTransition(async () => {
-      await markAllNotificationsRead();
+      const result = await trySave(() => markAllNotificationsRead());
+      if ("error" in result) return setError(result.error);
       const now = new Date().toISOString();
       setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })));
     });
@@ -53,6 +59,7 @@ export function NotificationsList({ notifications }: { notifications: StaffNotif
           </button>
         </div>
       )}
+      {error && <p role="alert" className="border-b px-4 py-2 text-sm text-ws-red">{error}</p>}
       <ul className="divide-y">
         {items.map((n) => (
           <li key={n.id} className={`px-4 py-3 flex gap-3 items-start ${n.read_at ? "opacity-80" : ""}`}>

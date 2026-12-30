@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import type { SupportTicket, SupportTicketMessage } from "@/lib/support-tickets-shared";
 import { TYPE_LABELS, shortTicketRef, isTerminalForStaff } from "@/lib/support-tickets-shared";
 import { replyToTicketAction } from "@/app/staff/support-widget/actions";
+import { trySave } from "@/lib/try-save";
 import { StatusPill } from "../status-pill";
 
 function fmtWhen(iso: string): string {
@@ -50,7 +51,7 @@ export function TicketThread({
     startTransition(async () => {
       const fd = new FormData();
       fd.set("body", body);
-      const result = await replyToTicketAction(ticket.id, fd);
+      const result = await trySave(() => replyToTicketAction(ticket.id, fd));
       if ("error" in result) setError(result.error);
       else {
         setDraft("");

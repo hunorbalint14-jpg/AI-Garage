@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { changePassword } from "./actions";
 
 export function PasswordForm() {
@@ -24,7 +25,7 @@ export function PasswordForm() {
       return;
     }
     start(async () => {
-      const res = await changePassword(current, next);
+      const res = await trySave(() => changePassword(current, next));
       if ("error" in res) {
         setMsg({ ok: false, text: res.error });
         return;

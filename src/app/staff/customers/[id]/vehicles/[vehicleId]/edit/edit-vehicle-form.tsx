@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { trySave } from "@/lib/try-save";
 
 type Vehicle = {
   id: string;
@@ -51,8 +52,8 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
     setVedHint(null);
     startLookup(async () => {
       const [motResult, vedResult] = await Promise.all([
-        dvlaLookup(registration.trim()),
-        vedLookup(registration.trim()),
+        trySave(() => dvlaLookup(registration.trim())),
+        trySave(() => vedLookup(registration.trim())),
       ]);
 
       if ("error" in motResult) {
@@ -83,7 +84,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
     setRecallError(null);
     setRecallResult(null);
     startRecall(async () => {
-      const result = await checkRecalls(vehicle.id, registration);
+      const result = await trySave(() => checkRecalls(vehicle.id, registration));
       if ("error" in result) setRecallError(result.error);
       else setRecallResult(result);
     });
@@ -92,7 +93,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await updateVehicle(vehicle.id, customerId, formData);
+      const result = await trySave(() => updateVehicle(vehicle.id, customerId, formData));
       if ("error" in result) setError(result.error);
       else router.push(`/staff/customers/${customerId}`);
     });
@@ -104,7 +105,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
         <CardTitle>Vehicle details</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(new FormData(e.currentTarget)); }} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="registration">Registration</Label>
             <div className="flex gap-2">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarClock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { runMonthEnd, type MonthEndResult } from "../customers/[id]/consolidated-actions";
 
 // Org-wide month-end run (#504 PR 3): one consolidated invoice per account
@@ -43,10 +44,10 @@ export function RunMonthEnd({ branchName }: { branchName: string }) {
     setBusy(true);
     setError(null);
     setResult(null);
-    const res = await runMonthEnd({
+    const res = await trySave(() => runMonthEnd({
       fromIso: new Date(Date.UTC(y, m - 1, 1)).toISOString(),
       toIso: new Date(Date.UTC(y, m, 1)).toISOString(),
-    });
+    }));
     setBusy(false);
     if ("error" in res) return setError(res.error);
     setResult(res);

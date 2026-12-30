@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { upsertServicePlan, togglePlanActive, deleteServicePlan } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 export type ServiceOption = { id: string; name: string };
 
@@ -52,7 +53,7 @@ export function PlansManager({ plans, services }: { plans: PlanRow[]; services: 
   function run(fn: () => Promise<ActionResult>, after?: () => void) {
     setError(null);
     startTransition(async () => {
-      const res = await fn();
+      const res = await trySave(fn);
       if ("error" in res) setError(res.error);
       else after?.();
     });

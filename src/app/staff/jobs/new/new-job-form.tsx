@@ -9,6 +9,7 @@ import type { PickerCustomer } from "@/app/staff/customer-picker-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 
 const inputClass =
   "w-full rounded-md border border-black/20 dark:border-white/25 bg-background text-foreground px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
@@ -38,7 +39,7 @@ export function NewJobForm({
     const form = new FormData(e.currentTarget);
     if (creditWarning) form.set("confirmCredit", "1");
     startTransition(async () => {
-      const result = await startWalkIn(form);
+      const result = await trySave(() => startWalkIn(form));
       if ("error" in result) setError(result.error);
       else if ("creditWarning" in result) setCreditWarning(result.creditWarning);
       else router.push(result.jobId ? `/staff/jobs/${result.jobId}` : `/staff/bookings/${result.bookingId}`);

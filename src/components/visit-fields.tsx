@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { getVisitFee } from "@/app/book/visit-actions";
 import { AddressInput } from "@/components/address-input";
 import { milesText, normalizePostcode, poundsText, type VisitQuote, type VisitSettings } from "@/lib/visits";
+import { trySave } from "@/lib/try-save";
 
 export type VisitPlace = VisitSettings["place"];
 
@@ -31,7 +32,7 @@ export function useVisit(locationId: string, place: VisitPlace) {
     setQuote(null);
     if (!postcode.trim()) return;
     startLookup(async () => {
-      const result = await getVisitFee(locationId, postcode);
+      const result = await trySave(() => getVisitFee(locationId, postcode));
       if (turn === latest.current) setQuote(result);
     });
   }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import {
   startStripeConnect,
   refreshStripeAccountStatus,
@@ -32,7 +33,7 @@ export function PaymentsSection({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const result = await startStripeConnect();
+      const result = await trySave(() => startStripeConnect());
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -41,11 +42,20 @@ export function PaymentsSection({
     });
   }
 
+  function handleOpenDashboard() {
+    setError(null);
+    setInfo(null);
+    startTransition(async () => {
+      const result = await trySave(() => openStripeDashboard());
+      if (result) setError(result.error);
+    });
+  }
+
   function handleRefresh() {
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const result = await refreshStripeAccountStatus();
+      const result = await trySave(() => refreshStripeAccountStatus());
       if ("error" in result) setError(result.error);
       else
         setInfo(
@@ -108,11 +118,9 @@ export function PaymentsSection({
 
       {(status === "pending" || status === "active") && (
         <div className="flex flex-wrap gap-2">
-          <form action={openStripeDashboard}>
-            <Button type="submit" variant="outline" disabled={pending}>
-              Open Stripe dashboard
-            </Button>
-          </form>
+          <Button variant="outline" onClick={handleOpenDashboard} disabled={pending}>
+            Open Stripe dashboard
+          </Button>
           <Button variant="outline" onClick={handleRefresh} disabled={pending}>
             Refresh status
           </Button>

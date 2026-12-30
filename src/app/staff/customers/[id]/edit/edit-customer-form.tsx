@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { trySave } from "@/lib/try-save";
 
 type Customer = {
   id: string;
@@ -31,7 +32,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await updateCustomer(customer.id, formData);
+      const result = await trySave(() => updateCustomer(customer.id, formData));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -46,7 +47,7 @@ export function EditCustomerForm({ customer }: { customer: Customer }) {
         <CardTitle>Customer details</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(new FormData(e.currentTarget)); }} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="fullName">Full name</Label>
             <Input

@@ -7,6 +7,7 @@ import type { SetupChecklist } from "@/lib/setup-checklist";
 import { dismissSetupChecklist } from "@/app/staff/checklist-actions";
 import { seedDemoSandbox } from "@/app/staff/sandbox-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 // Setup checklist card (#506 PR 2). Owner/admin only; every step derives from
 // real data, so ticking happens by doing the thing. "Ask AI" primes the
@@ -53,6 +54,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [hideError, setHideError] = useState<string | null>(null);
   const [seedError, setSeedError] = useState<string | null>(null);
   const confirm = useConfirm();
   const left = checklist.total - checklist.done;
@@ -60,7 +62,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
   async function handleSeed() {
     setSeedError(null);
     setSeeding(true);
-    const res = await seedDemoSandbox();
+    const res = await trySave(() => seedDemoSandbox());
     setSeeding(false);
     if ("error" in res) setSeedError(res.error);
   }
@@ -72,7 +74,12 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
         "It hides for everyone in the organisation and won't come back. Everything you've already set up stays set up.",
       confirmLabel: "Hide checklist",
     }).then((ok) => {
-      if (ok) startTransition(async () => void (await dismissSetupChecklist()));
+      if (!ok) return;
+      setHideError(null);
+      startTransition(async () => {
+        const res = await trySave(() => dismissSetupChecklist());
+        if ("error" in res) setHideError(res.error);
+      });
     });
   }
 
@@ -115,6 +122,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
           </button>
         )}
       </div>
+      {hideError && <p role="alert" className="mt-2 text-xs text-ws-red">{hideError}</p>}
 
       <div className="mt-4 grid gap-px sm:grid-cols-2 lg:grid-cols-3">
         {checklist.steps.map((s) => (

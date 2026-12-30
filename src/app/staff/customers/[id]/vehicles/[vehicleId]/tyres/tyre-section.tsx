@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { saveTyreCheck, deleteTyreCheck } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { TAP_CLASS } from "../../../../customers-ui";
 
 type TyreCheck = {
@@ -56,7 +57,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveTyreCheck(vehicleId, customerId, formData);
+      const result = await trySave(() => saveTyreCheck(vehicleId, customerId, formData));
       if ("error" in result) setError(result.error);
       else setOpen(false);
     });
@@ -72,7 +73,7 @@ export function TyreSection({ vehicleId, customerId, checks }: Props) {
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteTyreCheck(checkId, vehicleId, customerId);
+      const result = await trySave(() => deleteTyreCheck(checkId, vehicleId, customerId));
       if ("error" in result) setError(result.error);
     });
   }

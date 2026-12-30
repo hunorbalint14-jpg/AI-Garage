@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { sendPlanInvite, type InviteChannel } from "./plan-invite-actions";
 
 export type InvitePlanOption = { id: string; name: string };
@@ -33,7 +34,7 @@ export function PlanInvitePanel({
     if (channels.length === 0) return setError("Pick email or SMS.");
     if (!planId) return setError("Pick a plan.");
     start(async () => {
-      const res = await sendPlanInvite(customerId, planId, channels);
+      const res = await trySave(() => sendPlanInvite(customerId, planId, channels));
       if ("error" in res) setError(res.error);
       else setResult(res);
     });

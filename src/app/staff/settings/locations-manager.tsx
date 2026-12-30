@@ -7,6 +7,7 @@ import { isPrelive } from "@/lib/prelive";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { SaveResult } from "./settings-card";
 
 type Loc = { id: string; slug: string; name: string; address: string | null; reply_email: string | null; live_at: string | null };
@@ -57,7 +58,7 @@ export function LocationsManager({
     fd.set("address", draftAddress.trim());
     fd.set("replyEmail", draftReplyEmail.trim());
     startTransition(async () => {
-      const res = await renameLocation(fd);
+      const res = await trySave(() => renameLocation(fd));
       if ("error" in res) setError(res.error);
       else {
         setEditingId(null);
@@ -79,7 +80,7 @@ export function LocationsManager({
     const fd = new FormData();
     fd.set("locationId", id);
     startTransition(async () => {
-      const res = await setPrimaryLocation(fd);
+      const res = await trySave(() => setPrimaryLocation(fd));
       if ("error" in res) setError(res.error);
       else setInfo("Saved.");
     });

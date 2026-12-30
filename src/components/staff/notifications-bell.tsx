@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bell, Check } from "lucide-react";
 import { markNotificationRead, markAllNotificationsRead } from "@/app/staff/notifications/actions";
 import type { StaffNotification } from "@/lib/staff-notifications";
+import { trySave } from "@/lib/try-save";
 
 const KIND_DOT: Record<string, string> = {
   "quote.approved": "bg-green-500",
@@ -55,14 +56,14 @@ export function NotificationsBell({
   function handleClick(n: StaffNotification) {
     setOpen(false);
     startTransition(async () => {
-      if (!n.read_at) await markNotificationRead(n.id);
+      if (!n.read_at) await trySave(() => markNotificationRead(n.id));
       if (n.href) router.push(n.href);
     });
   }
 
   function handleMarkAllRead() {
     startTransition(async () => {
-      await markAllNotificationsRead();
+      await trySave(() => markAllNotificationsRead());
     });
   }
 

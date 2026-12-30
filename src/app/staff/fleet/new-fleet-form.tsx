@@ -7,6 +7,7 @@ import { FormDialog } from "@/components/staff/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 
 export function NewFleetForm() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function NewFleetForm() {
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await createFleetCompany(formData);
+      const result = await trySave(() => createFleetCompany(formData));
       if ("error" in result) setError(result.error);
       else { setOpen(false); router.push(`/staff/fleet/${result.id}`); }
     });

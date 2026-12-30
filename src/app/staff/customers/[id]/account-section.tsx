@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { trySave } from "@/lib/try-save";
 import { saveAccountSettings } from "./account-actions";
 import { raiseConsolidatedInvoice } from "./consolidated-actions";
 import { recordPayment, emailStatement } from "./payment-actions";
@@ -73,12 +74,12 @@ export function AccountSection({
     setError(null);
     setInfo(null);
     setPaying(true);
-    const res = await recordPayment(customerId, {
+    const res = await trySave(() => recordPayment(customerId, {
       amount: Number(payAmount),
       method: payMethod,
       reference: payRef.trim() || null,
       receivedAt: null,
-    });
+    }));
     setPaying(false);
     if ("error" in res) return setError(res.error);
     setInfo(
@@ -94,10 +95,10 @@ export function AccountSection({
     setInfo(null);
     setEmailing(true);
     const now = new Date();
-    const res = await emailStatement(customerId, {
+    const res = await trySave(() => emailStatement(customerId, {
       fromIso: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString(),
       toIso: now.toISOString(),
-    });
+    }));
     setEmailing(false);
     if ("error" in res) return setError(res.error);
     setInfo("Statement emailed.");
@@ -108,7 +109,7 @@ export function AccountSection({
     setInfo(null);
     setRaised(null);
     setRaising(true);
-    const res = await raiseConsolidatedInvoice(customerId, monthRange(billMonth));
+    const res = await trySave(() => raiseConsolidatedInvoice(customerId, monthRange(billMonth)));
     setRaising(false);
     if ("error" in res) return setError(res.error);
     setRaised(res);
@@ -126,12 +127,12 @@ export function AccountSection({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const res = await saveAccountSettings(customerId, {
+      const res = await trySave(() => saveAccountSettings(customerId, {
         accountCustomer: on,
         paymentTermsDays: Number(terms || 30),
         creditLimit: limit.trim() === "" ? null : Number(limit),
         consolidatedBilling: consolidated,
-      });
+      }));
       if ("error" in res) setError(res.error);
       else setInfo("Account settings saved.");
     });

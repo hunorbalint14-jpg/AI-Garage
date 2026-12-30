@@ -11,6 +11,7 @@ import {
 } from "@/lib/business-hours";
 import { SaveResult, SettingsCard } from "./settings-card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { trySave } from "@/lib/try-save";
 
 type DayState = { open: boolean; openMin: number; closeMin: number };
 
@@ -76,7 +77,7 @@ export function BusinessHoursForm({
 
     formData.set("weekly", JSON.stringify(weekly));
     startTransition(async () => {
-      const result = await updateBusinessHours(formData);
+      const result = await trySave(() => updateBusinessHours(formData));
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);
@@ -95,7 +96,7 @@ export function BusinessHoursForm({
         receptionist when you&apos;re closed.
       </p>
 
-      <form action={handleSubmit} className="flex flex-col gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit(new FormData(e.currentTarget)); }} className="flex flex-col gap-2">
         {WEEKDAY_ORDER.map((wd) => {
           const d = days[wd];
           return (

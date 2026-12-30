@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressInput } from "@/components/address-input";
 import { milesText, normalizePostcode, poundsText, type VisitSettings } from "@/lib/visits";
+import { trySave } from "@/lib/try-save";
 import { quoteVisitForStaff } from "../actions";
 
 /** Where a pre-purchase inspection happens. Staff can type any fee, or have it worked out. */
@@ -31,7 +32,7 @@ export function StaffVisitFields({
   function workOut() {
     setNote(null);
     startLookup(async () => {
-      const quote = await quoteVisitForStaff(postcode);
+      const quote = await trySave(() => quoteVisitForStaff(postcode));
       if ("error" in quote) return setNote(quote.error);
       if (quote.kind === "too_far") return setNote("That's outside the area you set for visits. You can still type a fee and go.");
       if (quote.kind === "unknown") return setNote("The distance couldn't be measured. Type the fee yourself.");

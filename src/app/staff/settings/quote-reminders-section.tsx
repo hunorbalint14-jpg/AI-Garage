@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { saveQuoteReminderSettings } from "./quote-reminder-actions";
 import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
@@ -31,11 +32,11 @@ export function QuoteRemindersSection({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const result = await saveQuoteReminderSettings({
+      const result = await trySave(() => saveQuoteReminderSettings({
         enabled,
         days: days.map((d) => Number(d)),
         maxCount: Number(maxCount),
-      });
+      }));
       if ("error" in result) setError(result.error);
       else {
         setDays(result.days.map(String));

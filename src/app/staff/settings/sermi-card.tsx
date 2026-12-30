@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { saveSermiStatus } from "./sermi-actions";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { trySave } from "@/lib/try-save";
 import { SaveResult, SettingsCard } from "./settings-card";
 
 export type SermiView = {
@@ -33,7 +34,7 @@ export function SermiCard({ sermi, canManage }: { sermi: SermiView; canManage: b
     setSaved(false);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveSermiStatus(formData);
+      const result = await trySave(() => saveSermiStatus(formData));
       if ("error" in result) setError(result.error);
       else {
         setSaved(true);

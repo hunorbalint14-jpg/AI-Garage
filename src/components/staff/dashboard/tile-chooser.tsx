@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { DASHBOARD_TILES } from "@/lib/dashboard";
 import { saveDashboardTiles } from "@/app/staff/dashboard-tiles-actions";
+import { trySave } from "@/lib/try-save";
 
 /** Owner and admins only: picks the dashboard tiles for the whole garage. Sits in a wrapping flex row; the form takes its own line. */
 export function TileChooser({ hidden }: { hidden: string[] }) {
@@ -23,7 +24,7 @@ export function TileChooser({ hidden }: { hidden: string[] }) {
     setError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveDashboardTiles(formData);
+      const result = await trySave(() => saveDashboardTiles(formData));
       if ("error" in result) setError(result.error);
       else close();
     });

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { saveWheelProfile, addWheelServiceEvent, deleteWheelServiceEvent } from "./actions";
 
 // Wheel & tyre profile + service history (#596). The profile answers "can
@@ -61,7 +62,7 @@ export function WheelCareSection({
     setProfileError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await saveWheelProfile(vehicleId, customerId, formData);
+      const result = await trySave(() => saveWheelProfile(vehicleId, customerId, formData));
       if ("error" in result) setProfileError(result.error);
     });
   }
@@ -71,7 +72,7 @@ export function WheelCareSection({
     setEventError(null);
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await addWheelServiceEvent(vehicleId, customerId, formData);
+      const result = await trySave(() => addWheelServiceEvent(vehicleId, customerId, formData));
       if ("error" in result) setEventError(result.error);
       else setAddOpen(false);
     });
@@ -86,7 +87,7 @@ export function WheelCareSection({
     });
     if (!ok) return;
     startTransition(async () => {
-      const result = await deleteWheelServiceEvent(eventId, vehicleId, customerId);
+      const result = await trySave(() => deleteWheelServiceEvent(eventId, vehicleId, customerId));
       if ("error" in result) setEventError(result.error);
     });
   }

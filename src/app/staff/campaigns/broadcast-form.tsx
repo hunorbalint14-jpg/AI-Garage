@@ -5,6 +5,7 @@ import { draftBroadcastPreview, sendBroadcast } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { Button } from "@/components/ui/button";
 import { AiAssistMenu } from "@/components/staff/ai-assist-menu";
+import { trySave } from "@/lib/try-save";
 
 const TEXTAREA_CLASS =
   "w-full rounded-md border border-black/20 dark:border-white/25 bg-transparent px-3 py-2 text-sm shadow-sm resize-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
@@ -77,7 +78,7 @@ export function BroadcastForm({ reach, branch }: Props) {
     if (!topic.trim() || channels.size === 0) return;
     setError(null);
     startDrafting(async () => {
-      const result = await draftBroadcastPreview(topic.trim(), [...channels]);
+      const result = await trySave(() => draftBroadcastPreview(topic.trim(), [...channels]));
       if ("error" in result) {
         setError(result.error);
       } else {
@@ -105,12 +106,12 @@ export function BroadcastForm({ reach, branch }: Props) {
       // the outcome log) — fall back to the first line of the message going out.
       const subjectPayload =
         subject.trim() || ((whatsappBody ?? smsBody ?? "").trim().split("\n")[0] || "Campaign").slice(0, 120);
-      const result = await sendBroadcast(
+      const result = await trySave(() => sendBroadcast(
         subjectPayload,
         channels.has("email") ? emailText : null,
         smsBody,
         whatsappBody,
-      );
+      ));
       if ("error" in result) {
         setError(result.error);
       } else {

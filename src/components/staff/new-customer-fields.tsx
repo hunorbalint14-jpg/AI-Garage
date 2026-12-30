@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addCustomer, addVehicle, dvlaLookup } from "@/app/staff/customers/actions";
 import type { PickerCustomer, PickerVehicle } from "@/app/staff/customer-picker-actions";
+import { trySave } from "@/lib/try-save";
 
 /** Adds a car by its plate. Its details are a bonus: the plate is saved even if the lookup fails. */
 async function addCar(customerId: string, plate: string): Promise<{ error: string } | { vehicle: PickerVehicle }> {
   const registration = plate.trim().toUpperCase();
-  const found = await dvlaLookup(registration);
+  const found = await trySave(() => dvlaLookup(registration));
   const { make, model, year, motExpiry } =
     "error" in found ? { make: null, model: null, year: null, motExpiry: null } : found.vehicle;
   const car = new FormData();
@@ -19,7 +20,7 @@ async function addCar(customerId: string, plate: string): Promise<{ error: strin
   car.set("model", model ?? "");
   car.set("year", year ? String(year) : "");
   car.set("motExpiry", motExpiry ?? "");
-  const added = await addVehicle(customerId, car);
+  const added = await trySave(() => addVehicle(customerId, car));
   return "error" in added ? added : { vehicle: { id: added.vehicleId, registration, make, model, year } };
 }
 
@@ -106,7 +107,7 @@ export function NewCustomerFields({
       form.set("fullName", values.fullName);
       form.set("phone", values.phone);
       form.set("email", values.email);
-      const saved = await addCustomer(form);
+      const saved = await trySave(() => addCustomer(form));
       if ("error" in saved) {
         setError(saved.error);
         return;

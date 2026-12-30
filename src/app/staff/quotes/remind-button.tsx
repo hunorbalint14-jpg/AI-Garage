@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
 import { channelWords } from "@/lib/quote-service-shared";
+import { trySave } from "@/lib/try-save";
 import { sendManualReminder, type QuoteNotifyChannel } from "./actions";
 
 // Remind on a pending quote's row. The quote's own page has a choice of email, text and WhatsApp.
@@ -32,7 +33,7 @@ export function RemindButton({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await sendManualReminder({ quoteId, channels });
+      const result = await trySave(() => sendManualReminder({ quoteId, channels }));
       if ("error" in result) setError(result.error);
       else setSent(true);
     });

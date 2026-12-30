@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/confirm-provider";
 import { disconnectAccounting, retryAccountingSync } from "./accounting-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trySave } from "@/lib/try-save";
 import { SaveResult, SettingsCard } from "./settings-card";
 
 export type AccountingHealthView = {
@@ -68,7 +69,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await disconnectAccounting();
+      const result = await trySave(() => disconnectAccounting());
       if ("error" in result) setError(result.error);
     });
   }
@@ -76,7 +77,7 @@ export function AccountingSection({ connection, health, canManage }: Props) {
   function handleRetry() {
     setRetryNote(null);
     startTransition(async () => {
-      const res = await retryAccountingSync();
+      const res = await trySave(() => retryAccountingSync());
       if ("error" in res) {
         setRetryNote(res.error);
       } else if (res.attempted === 0) {

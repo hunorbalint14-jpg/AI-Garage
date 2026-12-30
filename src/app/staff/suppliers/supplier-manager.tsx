@@ -387,7 +387,7 @@ function AddSupplierForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form action={handleSubmit} className="rounded-lg border p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <form onSubmit={(e) => { e.preventDefault(); handleSubmit(new FormData(e.currentTarget)); }} className="rounded-lg border p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <Label htmlFor="name">Name *</Label>
         <Input id="name" name="name" required disabled={pending} />

@@ -5,6 +5,7 @@ import { sendInvoice, markInvoicePaid, deleteInvoice, refundInvoice } from "../a
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 
 type Props = {
   invoiceId: string;
@@ -47,7 +48,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
     setError(null);
     setSuccess(null);
     startTransition(async () => {
-      const result = await refundInvoice(invoiceId, { amountPence: Math.round(amount * 100), reason: refundReason.trim() || undefined });
+      const result = await trySave(() => refundInvoice(invoiceId, { amountPence: Math.round(amount * 100), reason: refundReason.trim() || undefined }));
       if ("error" in result) setError(result.error);
       else {
         setSuccess(paidOnline ? `${fmt(amount)} is on its way back to the card.` : `Refund recorded. Give the customer ${fmt(amount)} back yourself.`);
@@ -60,7 +61,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
     setError(null);
     setSuccess(null);
     startTransition(async () => {
-      const result = await fn();
+      const result = await trySave(fn);
       if ("error" in result) setError(result.error);
       else setSuccess(msg);
     });
@@ -76,7 +77,7 @@ export function InvoiceActions({ invoiceId, status, customerEmail, amountDue, re
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteInvoice(invoiceId);
+      const result = await trySave(() => deleteInvoice(invoiceId));
       if (result && "error" in result) setError(result.error);
     });
   }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/confirm-provider";
+import { trySave } from "@/lib/try-save";
 import { EditDetails, type EditableDetails } from "./edit-details";
 
 type Props = {
@@ -71,7 +72,7 @@ export function BookingActions({
     setError(null);
     setChargeInfo(null);
     startTransition(async () => {
-      const result = await chargeNoShowFee(bookingId);
+      const result = await trySave(() => chargeNoShowFee(bookingId));
       if ("error" in result) setError(result.error);
       else setChargeInfo(`No-show fee of ${fmtGBP(result.amountPence)} charged.`);
     });
@@ -80,7 +81,7 @@ export function BookingActions({
   function handleStart() {
     setError(null);
     startTransition(async () => {
-      const result = await startBooking(bookingId);
+      const result = await trySave(() => startBooking(bookingId));
       if ("error" in result) {
         setError(result.error);
       } else if (result.jobId) {
@@ -99,10 +100,10 @@ export function BookingActions({
         scheduledAt: String(form.get("scheduledAt")),
         notifyCustomer: form.get("tell") === "on",
       };
-      let result = await moveBooking(move);
+      let result = await trySave(() => moveBooking(move));
       if ("timeWarning" in result) {
         if (!(await confirm({ title: "Move the booking there anyway?", description: result.timeWarning, confirmLabel: "Move booking" }))) return;
-        result = await moveBooking({ ...move, confirmTime: true });
+        result = await trySave(() => moveBooking({ ...move, confirmTime: true }));
       }
       if ("error" in result) setError(result.error);
       else setChanging(null);
@@ -124,7 +125,7 @@ export function BookingActions({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await cancelBooking(bookingId, tell);
+      const result = await trySave(() => cancelBooking(bookingId, tell));
       if ("error" in result) setError(result.error);
     });
   }
@@ -139,7 +140,7 @@ export function BookingActions({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await markNoShow(bookingId);
+      const result = await trySave(() => markNoShow(bookingId));
       if ("error" in result) setError(result.error);
     });
   }
@@ -163,7 +164,7 @@ export function BookingActions({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await markVisitWasted(bookingId);
+      const result = await trySave(() => markVisitWasted(bookingId));
       if ("error" in result) setError(result.error);
       else if (result.jobId) router.push(`/staff/jobs/${result.jobId}`);
     });
@@ -179,7 +180,7 @@ export function BookingActions({
     if (!ok) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteBooking(bookingId);
+      const result = await trySave(() => deleteBooking(bookingId));
       if ("error" in result) setError(result.error);
     });
   }

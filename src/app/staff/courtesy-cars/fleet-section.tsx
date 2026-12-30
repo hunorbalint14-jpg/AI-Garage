@@ -27,6 +27,7 @@ import {
   useClientNow,
 } from "./courtesy-ui";
 import type { DamageMarker } from "@/lib/courtesy-damage";
+import { trySave } from "@/lib/try-save";
 import { DamageMap } from "./damage-map";
 import type { LoanView } from "./loans-section";
 
@@ -38,7 +39,7 @@ export async function uploadLoanPhotos(
   files: File[],
 ): Promise<string | null> {
   if (files.length === 0) return null;
-  const prep = await prepareLoanPhotoUploads(
+  const prep = await trySave(() => prepareLoanPhotoUploads(
     loanId,
     direction,
     files.map((f) => ({
@@ -46,7 +47,7 @@ export async function uploadLoanPhotos(
       size: f.size,
       ext: f.name.split(".").pop() ?? "jpg",
     })),
-  );
+  ));
   if ("error" in prep) return prep.error;
 
   for (let i = 0; i < prep.uploads.length; i++) {
@@ -57,7 +58,7 @@ export async function uploadLoanPhotos(
     }).catch(() => null);
     if (!res?.ok) return "The photos didn't upload. Check your connection and try again.";
   }
-  const attach = await attachLoanPhotos(loanId, direction, prep.uploads.map((u) => u.path));
+  const attach = await trySave(() => attachLoanPhotos(loanId, direction, prep.uploads.map((u) => u.path)));
   return "error" in attach ? attach.error : null;
 }
 
@@ -65,7 +66,7 @@ export async function uploadLoanPhotos(
 async function uploadLoanSignature(loanId: string, canvas: HTMLCanvasElement): Promise<string | null> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return "Could not capture the signature.";
-  const prep = await prepareLoanSignatureUpload(loanId);
+  const prep = await trySave(() => prepareLoanSignatureUpload(loanId));
   if ("error" in prep) return prep.error;
   const res = await fetch(prep.url, {
     method: "PUT",
@@ -73,7 +74,7 @@ async function uploadLoanSignature(loanId: string, canvas: HTMLCanvasElement): P
     body: blob,
   }).catch(() => null);
   if (!res?.ok) return "The signature didn't upload. Check your connection and try again.";
-  const attach = await attachLoanSignature(loanId, prep.path);
+  const attach = await trySave(() => attachLoanSignature(loanId, prep.path));
   return "error" in attach ? attach.error : null;
 }
 
@@ -472,7 +473,7 @@ export function FleetSection({
     const form = e.currentTarget;
     const formData = new FormData(form);
     startTransition(async () => {
-      const result = await addCourtesyCar(formData);
+      const result = await trySave(() => addCourtesyCar(formData));
       if ("error" in result) setError(result.error);
       else {
         form.reset();
@@ -494,7 +495,7 @@ export function FleetSection({
     setLookupError(null);
     setLookupHint(null);
     startLookup(async () => {
-      const result = await dvlaLookup(reg);
+      const result = await trySave(() => dvlaLookup(reg));
       if ("error" in result) {
         setLookupError(result.error);
         return;
@@ -510,7 +511,7 @@ export function FleetSection({
   function handleToggleActive(carId: string, active: boolean) {
     setError(null);
     startTransition(async () => {
-      const result = await setCourtesyCarActive(carId, active);
+      const result = await trySave(() => setCourtesyCarActive(carId, active));
       if ("error" in result) setError(result.error);
     });
   }
@@ -531,7 +532,7 @@ export function FleetSection({
     startTransition(async () => {
       let loanId = savedLoanId;
       if (!loanId) {
-        const result = await checkOutCourtesyCar(formData);
+        const result = await trySave(() => checkOutCourtesyCar(formData));
         if ("error" in result) {
           setWizError(result.error);
           return;
