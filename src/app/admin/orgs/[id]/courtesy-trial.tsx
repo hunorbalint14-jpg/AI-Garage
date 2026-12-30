@@ -72,7 +72,7 @@ export function CourtesyTrial({
   }
 
   const selectCls =
-    "rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white focus:border-white/30 focus:outline-none";
+    "rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white focus:border-[#22c55e] focus:outline-none";
   const btnCls =
     "inline-flex items-center gap-2 rounded-lg border border-[#2a2f37] px-3 py-1.5 text-xs font-semibold text-[#e6e8eb] transition-colors hover:bg-white/[0.04] disabled:opacity-50";
 
@@ -82,24 +82,24 @@ export function CourtesyTrial({
         {live ? (
           <>
             <span className="font-semibold text-[#7aa2ff]">{planName} trial</span> live until{" "}
-            <span className="text-white">{fmtDate(trialEnd!)}</span>. No card on file — when it ends the garage drops
-            to Starter features and the 2% fee. Nothing is charged.
+            <span className="text-white">{fmtDate(trialEnd!)}</span>. There is no card. When it ends, the garage goes
+            back to Starter and the 2% fee, and nothing is charged.
           </>
         ) : trialEnd ? (
           <>Last trial ended {fmtDate(trialEnd)}.</>
         ) : (
-          <>No trial. Grant one to unlock a paid tier with no card and no commitment.</>
+          <>No trial. Give the garage a paid plan for a while, with no card.</>
         )}
       </p>
 
       {billed ? (
         <p className="rounded-lg border border-[#4a3a13] bg-[#2a2110] px-3 py-2 text-xs text-[#e8c97a]">
-          This garage has a Stripe subscription ({subscriptionStatus}). Trials can&apos;t be granted on top of one —
-          change their plan in Stripe instead.
+          This garage has a Stripe subscription ({subscriptionStatus}). It can&apos;t have a free trial
+          as well. Change its plan in Stripe instead.
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Trial tier" value={tier} onChange={(e) => setTier(e.target.value as "pro" | "growth")} className={selectCls}>
+          <select aria-label="Trial plan" value={tier} onChange={(e) => setTier(e.target.value as "pro" | "growth")} className={selectCls}>
             <option value="growth">Growth (all features)</option>
             <option value="pro">Pro</option>
           </select>
@@ -112,7 +112,7 @@ export function CourtesyTrial({
           </select>
           <button type="button" disabled={pending !== null} onClick={() => run("grant")} className={btnCls}>
             {pending === "grant" && <AigSpinner />}
-            {live ? "Replace trial" : "Grant trial"}
+            {live ? "Replace trial" : "Start trial"}
           </button>
           {live && (
             <button
@@ -125,11 +125,11 @@ export function CourtesyTrial({
               End trial now
             </button>
           )}
-          <span className="text-xs text-[#5a6170]">ends {fmtDate(preview)}</span>
+          <span className="text-xs text-[#8b93a1]">Ends {fmtDate(preview)}</span>
         </div>
       )}
 
-      {msg && <span role="alert" className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
+      {msg && <span role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-[#5fdd9d]" : "text-red-400"}`}>{msg.text}</span>}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function RankPanel({
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[13px] font-semibold">{title}</h2>
-          <p className="mt-0.5 mb-3 text-[11px] text-[#5a6170]">{sub}</p>
+          <p className="mt-0.5 mb-3 text-xs text-[#8b93a1]">{sub}</p>
         </div>
         {tabs}
       </div>
@@ -48,12 +48,12 @@ export function RankPanel({
               style={{ width: `${((v / max) * 100).toFixed(1)}%` }}
             />
             <span className="relative z-[1] min-w-0 truncate text-[12.5px]">{label}</span>
-            <span className="relative z-[1] flex-none font-mono text-[11.5px] tabular-nums text-[#9aa1ad]">
+            <span className="relative z-[1] flex-none text-[11.5px] tabular-nums text-[#9aa1ad]">
               {v.toLocaleString("en-GB")}
             </span>
           </div>
         ))}
-        {rows.length === 0 && <div className="py-5 text-center text-xs text-[#5a6170]">No data in this window yet.</div>}
+        {rows.length === 0 && <div className="py-5 text-center text-xs text-[#8b93a1]">Nothing in this time yet.</div>}
       </div>
     </div>
   );

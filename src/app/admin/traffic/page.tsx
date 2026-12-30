@@ -20,13 +20,15 @@ export const dynamic = "force-dynamic";
 
 const RANGES: TrafficRange[] = ["24h", "7d", "30d", "90d"];
 const SURFACES: { key: SurfaceFilter; label: string }[] = [
-  { key: "all", label: "All surfaces" },
+  { key: "all", label: "All pages" },
   { key: "booking", label: "Booking" },
   { key: "portal", label: "Portal" },
-  { key: "docs", label: "Docs links" },
+  { key: "docs", label: "Documents" },
   { key: "marketing", label: "Marketing" },
   { key: "staff", label: "Staff" },
 ];
+const TAB_LABEL: Record<string, string> = { device: "Device", browser: "Browser", os: "System", city: "City", country: "Country" };
+const rangeLabel = (r: TrafficRange) => (r === "24h" ? "24 hours" : `${RANGE_DAYS[r]} days`);
 const DEVICE_TABS = ["device", "browser", "os"] as const;
 const GEO_TABS = ["city", "country"] as const;
 
@@ -44,12 +46,13 @@ function qs(over: Record<string, string>, base: Record<string, string>): string 
 
 function Seg({ items }: { items: { href: string; label: string; on: boolean }[] }) {
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-[#23272f] bg-[#15181d]">
-      {items.map((it, i) => (
+    <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-lg border border-[#23272f] bg-[#15181d]">
+      {items.map((it) => (
         <Link
           key={it.label}
           href={it.href}
-          className={`px-3 py-1.5 text-xs font-semibold ${i > 0 ? "border-l border-[#23272f]" : ""} ${
+          aria-current={it.on ? "true" : undefined}
+          className={`px-3 py-1.5 text-xs font-semibold pointer-coarse:py-2.5 ${
             it.on ? "bg-[#22c55e]/10 text-[#5fdd9d]" : "text-[#9aa1ad] hover:text-white"
           }`}
         >
@@ -88,7 +91,7 @@ function DeviceDonut({ rows }: { rows: [string, number][] }) {
         <text x={cx} y={cy - 1} textAnchor="middle" fill="#fff" fontSize={16} fontWeight={650}>
           {top.pct}%
         </text>
-        <text x={cx} y={cy + 13} textAnchor="middle" fill="#5a6170" fontSize={8.5} className="font-mono uppercase">
+        <text x={cx} y={cy + 13} textAnchor="middle" fill="#8b93a1" fontSize={11}>
           {top.name}
         </text>
       </svg>
@@ -97,7 +100,7 @@ function DeviceDonut({ rows }: { rows: [string, number][] }) {
           <div key={s.name} className="flex items-center gap-2">
             <span className="h-2 w-2 flex-none rounded-[3px]" style={{ background: s.color }} />
             <span className="truncate">{s.name}</span>
-            <span className="ml-auto font-mono text-[11px] tabular-nums text-[#9aa1ad]">
+            <span className="ml-auto text-[11px] tabular-nums text-[#9aa1ad]">
               {fmt(s.v)} · {s.pct}%
             </span>
           </div>
@@ -109,45 +112,46 @@ function DeviceDonut({ rows }: { rows: [string, number][] }) {
 
 function OrgTable({ rows, base }: { rows: OrgTrafficRow[]; base: Record<string, string> }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[12.5px]">
+    <div className="overflow-x-auto @container">
+      <table className="phone-cards w-full border-collapse text-[12.5px]">
         <thead>
-          <tr className="text-[9.5px] uppercase tracking-[0.08em] text-[#5a6170]">
-            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-left font-semibold">Organisation</th>
+          <tr className="text-[11px] text-[#8b93a1]">
+            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-left font-semibold">Garage</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Visitors</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Views</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Bookings</th>
-            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Conv</th>
+            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Visits that book</th>
             <th className="border-b border-[#23272f] px-2.5 py-1.5 text-center font-semibold">Trend</th>
-            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Δ</th>
+            <th className="border-b border-[#23272f] px-2.5 py-1.5 text-right font-semibold">Change</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((o) => (
-            <tr key={o.id} className="hover:bg-white/[0.02]">
-              <td className="border-b border-[#1e2228] px-2.5 py-2">
+            <tr key={o.id} className="border-t border-[#1e2228] first:border-t-0 hover:bg-white/[0.02]">
+              <td className="px-2.5 py-2">
                 <Link href={`/admin/orgs/${o.id}`} className="font-semibold text-white hover:underline">
                   {o.name}
                 </Link>
-                <div className="flex items-center gap-2 font-mono text-[10.5px] text-[#5a6170]">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8b93a1]">
                   {o.slug}
-                  <Link href={qs({ org: o.id }, base)} className="text-[#3987e5] hover:underline">
-                    focus →
+                  <Link href={qs({ org: o.id }, base)} className="inline-block font-sans text-[#6aa9f0] pointer-coarse:py-2 hover:underline">
+                    Only this garage
                   </Link>
                 </div>
               </td>
-              <td className="border-b border-[#1e2228] px-2.5 py-2 text-right tabular-nums">{fmt(o.visitors)}</td>
-              <td className="border-b border-[#1e2228] px-2.5 py-2 text-right tabular-nums">{fmt(o.pageviews)}</td>
-              <td className="border-b border-[#1e2228] px-2.5 py-2 text-right tabular-nums">{fmt(o.bookings)}</td>
-              <td className="border-b border-[#1e2228] px-2.5 py-2 text-right tabular-nums">
-                {o.convPct !== null ? `${o.convPct}%` : <span className="text-[#5a6170]">—</span>}
+              <td data-label="Visitors" className="px-2.5 py-2 text-right tabular-nums">{fmt(o.visitors)}</td>
+              <td data-label="Views" className="px-2.5 py-2 text-right tabular-nums">{fmt(o.pageviews)}</td>
+              <td data-label="Bookings" className="px-2.5 py-2 text-right tabular-nums">{fmt(o.bookings)}</td>
+              <td data-label="Visits that book" className="px-2.5 py-2 text-right tabular-nums">
+                {o.convPct !== null ? `${o.convPct}%` : <span className="text-[#8b93a1]">—</span>}
               </td>
-              <td className="border-b border-[#1e2228] px-2.5 py-2 text-center">
+              <td className="px-2.5 py-2 text-center">
                 <Sparkline points={o.spark} />
               </td>
               <td
-                className={`border-b border-[#1e2228] px-2.5 py-2 text-right text-[11.5px] tabular-nums ${
-                  o.deltaPct === null ? "text-[#5a6170]" : o.deltaPct >= 0 ? "text-[#5fdd9d]" : "text-[#ff7b7b]"
+                data-label="Change"
+                className={`px-2.5 py-2 text-right text-[11.5px] tabular-nums ${
+                  o.deltaPct === null ? "text-[#8b93a1]" : o.deltaPct >= 0 ? "text-[#5fdd9d]" : "text-[#ff7b7b]"
                 }`}
               >
                 {o.deltaPct === null ? "new" : `${o.deltaPct >= 0 ? "▲" : "▼"} ${Math.abs(o.deltaPct)}%`}
@@ -156,8 +160,8 @@ function OrgTable({ rows, base }: { rows: OrgTrafficRow[]; base: Record<string, 
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-3 py-6 text-center text-sm text-[#5a6170]">
-                No tenant traffic in this window yet.
+              <td colSpan={7} className="px-3 py-6 text-center text-sm text-[#8b93a1]">
+                No visits to garage pages in this time yet.
               </td>
             </tr>
           )}
@@ -199,19 +203,19 @@ export default async function AdminTrafficPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2.5">
-        <Seg items={RANGES.map((r) => ({ href: qs({ range: r }, base), label: r, on: r === range }))} />
+        <Seg items={RANGES.map((r) => ({ href: qs({ range: r }, base), label: rangeLabel(r), on: r === range }))} />
         <Seg items={SURFACES.map((s) => ({ href: qs({ surface: s.key }, base), label: s.label, on: s.key === surface }))} />
         {orgId && (
           <Link
             href={qs({}, { range, surface, dev: devTab, geo: geoTab })}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a5a3a] bg-[#13301f] px-2.5 py-1.5 text-xs font-semibold text-[#5fdd9d] hover:bg-[#163a26]"
           >
-            {focusedOrg?.name ?? "Unknown organisation"} <span aria-hidden>×</span>
-            <span className="sr-only">clear organisation filter</span>
+            {focusedOrg?.name ?? "Unknown garage"} <span aria-hidden>×</span>
+            <span className="sr-only">Show all garages again</span>
           </Link>
         )}
-        <span className="ml-auto font-mono text-[10.5px] tracking-wide text-[#5a6170]">
-          {range === "24h" ? "LAST 24H · HOURLY" : `LAST ${RANGE_DAYS[range]} DAYS · DAILY`} · VS PREVIOUS PERIOD
+        <span className="text-xs text-[#8b93a1] lg:ml-auto">
+          Last {rangeLabel(range)}, by {range === "24h" ? "hour" : "day"}, compared with the {rangeLabel(range)} before
         </span>
       </div>
 
@@ -231,11 +235,11 @@ export default async function AdminTrafficPage({
         }}
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.9fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.9fr_1fr] [&>*]:min-w-0">
         <div className="rounded-xl border border-[#23272f] bg-[#15181d] p-4">
-          <h2 className="text-[13px] font-semibold">Traffic by organisation</h2>
-          <p className="mt-0.5 mb-3 text-[11px] text-[#5a6170]">
-            Visitors on tenant hosts. Conversion = bookings ÷ booking-page visitors, whatever the surface filter.
+          <h2 className="text-[13px] font-semibold">Visits by garage</h2>
+          <p className="mt-0.5 mb-3 text-xs text-[#8b93a1]">
+            People who visited each garage&apos;s own pages. &quot;Visits that book&quot; is bookings out of booking page visitors, whichever pages you pick above.
           </p>
           <OrgTable rows={stats.orgs} base={base} />
         </div>
@@ -248,36 +252,37 @@ export default async function AdminTrafficPage({
                 <Link
                   key={t}
                   href={qs({ dev: t }, base)}
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
-                    t === devTab ? "bg-white/[0.06] text-white" : "text-[#5a6170] hover:text-white"
+                  aria-current={t === devTab ? "true" : undefined}
+                  className={`rounded px-2 py-1 text-xs pointer-coarse:py-2.5 ${
+                    t === devTab ? "bg-white/[0.06] text-white" : "text-[#8b93a1] hover:text-white"
                   }`}
                 >
-                  {t}
+                  {TAB_LABEL[t]}
                 </Link>
               ))}
             </div>
           </div>
-          <p className="mt-0.5 mb-3 text-[11px] text-[#5a6170]">
-            {devTab === "os" ? "OS split is computed from the live window only." : "All traffic in the window."}
+          <p className="mt-0.5 mb-3 text-xs text-[#8b93a1]">
+            {devTab === "os" ? "Counted from single visits, so 90 days at most." : "All visits in this time."}
           </p>
           {devTab === "device" && <DeviceDonut rows={deviceRows} />}
           <div className={devTab === "device" ? "mt-3 border-t border-[#1e2228] pt-3" : ""}>
             {(devTab === "device" ? stats.browsers.slice(0, 6) : deviceRows).map(([label, v]) => (
               <div key={label} className="flex items-center justify-between gap-3 py-1 text-[12.5px]">
                 <span className="min-w-0 truncate">{label}</span>
-                <span className="font-mono text-[11.5px] tabular-nums text-[#9aa1ad]">{fmt(v)}</span>
+                <span className="text-[11.5px] tabular-nums text-[#9aa1ad]">{fmt(v)}</span>
               </div>
             ))}
-            {deviceRows.length === 0 && <div className="py-5 text-center text-xs text-[#5a6170]">No data in this window yet.</div>}
+            {deviceRows.length === 0 && <div className="py-5 text-center text-xs text-[#8b93a1]">Nothing in this time yet.</div>}
           </div>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <RankPanel title="Top pages" sub="Paths normalised — tokens & ids stripped before storage." rows={stats.paths} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        <RankPanel title="Top pages" sub="Private parts of links are removed before we store them." rows={stats.paths} />
         <RankPanel
-          title="Locations"
-          sub="From edge geo headers. IPs are never stored."
+          title="Where from"
+          sub="A rough guess from the connection. We never store IP addresses."
           rows={geoRows}
           tabs={
             <div className="flex gap-1">
@@ -285,30 +290,31 @@ export default async function AdminTrafficPage({
                 <Link
                   key={t}
                   href={qs({ geo: t }, base)}
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
-                    t === geoTab ? "bg-white/[0.06] text-white" : "text-[#5a6170] hover:text-white"
+                  aria-current={t === geoTab ? "true" : undefined}
+                  className={`rounded px-2 py-1 text-xs pointer-coarse:py-2.5 ${
+                    t === geoTab ? "bg-white/[0.06] text-white" : "text-[#8b93a1] hover:text-white"
                   }`}
                 >
-                  {t}
+                  {TAB_LABEL[t]}
                 </Link>
               ))}
             </div>
           }
         />
-        <RankPanel title="Referrers" sub="External hosts only — same-site navigation dropped." rows={stats.referrers} />
+        <RankPanel title="Came from" sub="Other websites that sent people here." rows={stats.referrers} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-xl border border-[#23272f] bg-[#171b21] px-4 py-2.5 text-[11.5px] text-[#9aa1ad]">
         {[
-          ["No cookies", "nothing set on visitors"],
-          ["Daily-rotating hash", "visitors uncountable across days"],
-          ["IPs never stored", "geo resolved at the edge, then dropped"],
-          ["90-day raw retention", "daily rollups kept beyond"],
+          ["No cookies", "we set nothing on visitors"],
+          ["New code every day", "so the same person counts again the next day"],
+          ["No IP addresses kept", "used once to guess the town, then dropped"],
+          ["Single visits kept 90 days", "then only daily totals"],
         ].map(([b, rest]) => (
           <span key={b} className="flex items-center gap-1.5">
-            <span className="font-bold text-[#5fdd9d]">✓</span>
+            <span aria-hidden className="font-bold text-[#5fdd9d]">✓</span>
             <span>
-              <b className="font-semibold text-[#e6e8eb]">{b}</b> — {rest}
+              <b className="font-semibold text-[#e6e8eb]">{b}</b>: {rest}
             </span>
           </span>
         ))}

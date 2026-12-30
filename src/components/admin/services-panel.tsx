@@ -4,7 +4,7 @@ const DOT: Record<Tone | "pending", string> = {
   operational: "bg-[#5fdd9d]",
   degraded: "bg-[#f5c451]",
   down: "bg-[#ff7b7b]",
-  pending: "bg-[#5a6170]",
+  pending: "bg-[#8b93a1]",
 };
 const BORDER: Record<Tone, string> = {
   operational: "border-[#23272f]",
@@ -21,7 +21,7 @@ function ago(iso: string | null): string {
 }
 
 function budgetTone(pct: number | null): string {
-  if (pct == null) return "bg-[#5a6170]";
+  if (pct == null) return "bg-[#8b93a1]";
   return pct > 50 ? "bg-[#5fdd9d]" : pct > 15 ? "bg-[#f5c451]" : "bg-[#ff7b7b]";
 }
 
@@ -41,8 +41,7 @@ export function ServicesPanel({
       {/* Telemetry sources */}
       <div>
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Telemetry sources</h2>
-          <span className="text-[11px] text-[#5a6170]">where this data comes from</span>
+          <h2 className="text-sm font-semibold">Where this comes from</h2>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {telemetry.map((s) => (
@@ -50,11 +49,11 @@ export function ServicesPanel({
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${DOT[s.status]}`} />
                 <span className="text-[13px] font-semibold">{s.name}</span>
-                <span className="ml-auto font-mono text-[10.5px] text-[#5a6170]">{s.last}</span>
+                <span className="ml-auto text-[11px] text-[#8b93a1]">{s.last}</span>
               </div>
-              <div className="mt-1 font-mono text-[10.5px] text-[#5a6170]">{s.detail}</div>
+              <div className="mt-1 text-[11px] text-[#8b93a1]">{s.detail}</div>
               <div className="text-[11px] text-[#9aa1ad]">
-                feeds <span className="text-[#c7ccd4]">{s.feeds}</span>
+                Used for <span className="text-[#c7ccd4]">{s.feeds}</span>
               </div>
             </div>
           ))}
@@ -64,8 +63,8 @@ export function ServicesPanel({
       {/* Platform services */}
       <div>
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Platform services</h2>
-          <span className="text-[11px] text-[#5a6170]">{degraded} of {services.length} not operational</span>
+          <h2 className="text-sm font-semibold">Services we use</h2>
+          <span className="text-[11px] text-[#8b93a1]">{degraded === 0 ? "all working" : `${degraded} of ${services.length} not working`}</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
@@ -73,19 +72,19 @@ export function ServicesPanel({
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${DOT[s.status]}`} />
                 <span className="text-[13.5px] font-semibold">{s.name}</span>
-                <span className="ml-auto font-mono text-[10px] text-[#5a6170]">{s.vendor}</span>
+                <span className="ml-auto text-[11px] text-[#8b93a1]">{s.vendor}</span>
               </div>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <div className="text-[9.5px] uppercase tracking-wide text-[#5a6170]">latency</div>
-                  <div className="font-mono text-sm text-[#e6e8eb]">{s.latencyMs != null ? `${s.latencyMs}ms` : "—"}</div>
+                  <div className="text-[11px] text-[#8b93a1]">Speed</div>
+                  <div className="text-sm text-[#e6e8eb]">{s.latencyMs != null ? `${s.latencyMs}ms` : "—"}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[9.5px] uppercase tracking-wide text-[#5a6170]">checked</div>
-                  <div className="font-mono text-[11px] text-[#9aa1ad]">{ago(s.lastCheckedAt)}</div>
+                  <div className="text-[11px] text-[#8b93a1]">Checked</div>
+                  <div className="text-[11px] text-[#9aa1ad]">{ago(s.lastCheckedAt)}</div>
                 </div>
               </div>
-              <div className="mt-1 font-mono text-[10.5px] text-[#5a6170]">{s.detail}</div>
+              <div className="mt-1 text-[11px] text-[#8b93a1]">{s.detail}</div>
             </div>
           ))}
         </div>
@@ -93,7 +92,7 @@ export function ServicesPanel({
 
       {/* SLO budgets */}
       <div>
-        <h2 className="mb-2 text-sm font-semibold">Service level objectives</h2>
+        <h2 className="mb-2 text-sm font-semibold">Uptime targets</h2>
         <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-1">
           {slos.map((slo) => {
             const ok = slo.current != null && slo.current >= slo.target;
@@ -101,18 +100,18 @@ export function ServicesPanel({
               <div key={slo.name} className="grid grid-cols-[minmax(0,1.4fr)_2fr] items-center gap-4 border-t border-[#23272f] py-3 first:border-t-0">
                 <div>
                   <div className="text-[13px] font-medium">{slo.name}</div>
-                  <div className="font-mono text-[11px] text-[#5a6170]">target {slo.target}% · {slo.window}</div>
+                  <div className="text-[11px] text-[#8b93a1]">Target {slo.target}% · {slo.window}</div>
                 </div>
                 <div className="flex items-center gap-3.5">
                   <div className="h-2 flex-1 overflow-hidden rounded border border-[#23272f] bg-[#171b21]">
                     <div className={`h-full rounded ${budgetTone(slo.budgetPct)}`} style={{ width: `${Math.max(2, slo.budgetPct ?? 0)}%` }} />
                   </div>
                   <div className="flex min-w-[66px] flex-col items-end">
-                    <span className={`font-mono text-sm font-semibold ${slo.current == null ? "text-[#5a6170]" : ok ? "text-[#5fdd9d]" : "text-[#ff7b7b]"}`}>
+                    <span className={`text-sm font-semibold ${slo.current == null ? "text-[#8b93a1]" : ok ? "text-[#5fdd9d]" : "text-[#ff7b7b]"}`}>
                       {slo.current != null ? `${slo.current}%` : "—"}
                     </span>
-                    <span className="font-mono text-[10px] text-[#5a6170]">
-                      budget {slo.budgetPct != null ? `${Math.round(slo.budgetPct)}%` : "—"}
+                    <span className="text-[11px] text-[#8b93a1]">
+                      {"allowance left "}{slo.budgetPct != null ? `${Math.round(slo.budgetPct)}%` : "—"}
                     </span>
                   </div>
                 </div>

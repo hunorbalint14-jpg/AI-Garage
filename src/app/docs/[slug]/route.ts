@@ -66,27 +66,27 @@ function gatePage(reason: VerifyReason): NextResponse {
     not_found: {
       code: 404,
       title: "Document not found",
-      lede: "This link doesn't point to anything. It may have been mistyped, or the document has been moved.",
+      lede: "Check the link was copied in full, or ask the person who sent it for a new one.",
     },
     bad_token: {
       code: 401,
-      title: "Invalid access token",
-      lede: "The token in this link is missing or doesn't match. Ask whoever shared this with you for the original link.",
+      title: "This link isn't complete",
+      lede: "Part of it is missing or was changed. Open it straight from the message you got, or ask the person who sent it to send it again.",
     },
     revoked: {
       code: 410,
-      title: "Link revoked",
-      lede: "This link has been revoked and can no longer be used. Ask whoever shared this with you to issue a new one.",
+      title: "This link was switched off",
+      lede: "The person who shared it has switched it off. Ask them for a new one.",
     },
     expired: {
       code: 410,
-      title: "Link expired",
-      lede: "This share link has reached its expiry date. Ask whoever shared this with you for a fresh link.",
+      title: "This link has expired",
+      lede: "It only worked until a set date. Ask the person who sent it for a new one.",
     },
     exhausted: {
       code: 410,
-      title: "View limit reached",
-      lede: "This link was capped to a fixed number of views and has now been used up.",
+      title: "This link has been used up",
+      lede: "It could only be opened a set number of times. Ask the person who sent it for a new one.",
     },
   };
   const { code, title, lede } = table[reason];
@@ -103,21 +103,14 @@ function gatePage(reason: VerifyReason): NextResponse {
   <link rel="apple-touch-icon" href="/brand/icon/png/apple-touch-icon.png" sizes="180x180" />
   <style>
     /* Self-hosted fonts (public/fonts) — keeps this gate page on the same
-       font-src 'self' CSP as the rest of the app, no Google Fonts CDN. Both
-       are variable fonts, so one file per family covers every weight. */
+       font-src 'self' CSP as the rest of the app, no Google Fonts CDN. A variable
+       font, so one file covers every weight. */
     @font-face {
       font-family: "Space Grotesk";
       font-style: normal;
       font-weight: 300 700;
       font-display: swap;
       src: url(/fonts/space-grotesk-latin.woff2) format("woff2");
-    }
-    @font-face {
-      font-family: "JetBrains Mono";
-      font-style: normal;
-      font-weight: 100 800;
-      font-display: swap;
-      src: url(/fonts/jetbrains-mono-latin.woff2) format("woff2");
     }
     :root {
       --aig-green: #22c55e;
@@ -133,21 +126,18 @@ function gatePage(reason: VerifyReason): NextResponse {
     .card::before, .card::after { content: ""; position: absolute; width: 12px; height: 12px; border: 1px solid #5b6270; }
     .card::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
     .card::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
-    .eyebrow { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--aig-ink-3); }
-    .eyebrow .code { color: var(--aig-ink); }
     h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; margin: 12px 0 16px; }
     p { color: var(--aig-ink-3); line-height: 1.55; margin: 0 0 24px; }
-    .brand { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--aig-rule); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--aig-ink-3); }
+    .brand { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--aig-rule); font-size: 13px; color: var(--aig-ink-3); }
     .brand .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--aig-green); }
   </style>
 </head>
 <body>
   <div class="card">
     <img src="/brand/aigarage-logo-horizontal-on-light.svg" alt="AI Garage" style="display:block;height:28px;margin-bottom:24px" />
-    <div class="eyebrow">Error · <span class="code">${code}</span></div>
     <h1>${title}</h1>
     <p>${lede}</p>
-    <div class="brand"><span class="dot"></span> AI Garage · internal documentation</div>
+    <div class="brand"><span class="dot"></span> AI Garage</div>
   </div>
 </body>
 </html>`;

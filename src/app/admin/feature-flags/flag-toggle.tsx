@@ -7,9 +7,11 @@ import { setFeatureFlag } from "./actions";
 // server action, and rolls back + surfaces the message if it fails.
 export function FlagToggle({
   flagKey,
+  label,
   initialEnabled,
 }: {
   flagKey: string;
+  label: string;
   initialEnabled: boolean;
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -35,10 +37,10 @@ export function FlagToggle({
         type="button"
         role="switch"
         aria-checked={enabled}
-        aria-label={`Toggle ${flagKey}`}
+        aria-label={label}
         onClick={toggle}
         disabled={pending}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
+        className={`relative after:absolute after:-inset-2.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
           enabled ? "bg-[#22c55e]" : "bg-[#2a2f37]"
         }`}
       >
@@ -48,7 +50,7 @@ export function FlagToggle({
           }`}
         />
       </button>
-      {error && <span role="alert" className="max-w-44 text-right text-[10px] text-[#ff7b7b]">{error}</span>}
+      {error && <span role="alert" className="max-w-44 text-right text-[11px] text-[#ff7b7b]">{error}</span>}
     </div>
   );
 }

@@ -19,45 +19,45 @@ export type FeatureFlagDef = {
 
 export const FEATURE_FLAGS = {
   streaming_dashboard: {
-    label: "Streaming staff dashboard",
+    label: "Faster staff menus",
     description:
       "Show the staff menus without waiting for the notifications bell and support button to load. The dashboard itself always loads this way.",
     default: false,
   },
   support_assist_sonnet: {
-    label: "Support assist on Sonnet",
+    label: "Better support answers (Sonnet)",
     description:
-      "Run the support widget's assistant on Claude Sonnet instead of Haiku. Better synthesis and multi-step tool use at roughly 3× the per-answer cost — flip after comparing answer quality.",
+      "Answer support questions with Claude Sonnet instead of Haiku. The answers are better, and each one costs about three times as much.",
     default: false,
   },
   evhc: {
-    label: "eVHC — digital vehicle health checks",
+    label: "Vehicle health checks",
     description:
-      "Staged rollout of inspections (#497): the job-card health check entry, the tech capture flow, and later phases (AI rewrite, customer report). Off = no eVHC surfaces render anywhere.",
+      "Vehicle health checks: the health check on a job card, the screens a technician fills in, and the report for the customer. Off = health checks are hidden everywhere.",
     default: false,
   },
   deferred_followups: {
-    label: "Deferred-work follow-up sequence",
+    label: "Follow-up messages about deferred work",
     description:
-      "Staged rollout of the automated 14/30-day recovery messages (#498). Off = the cron route no-ops everywhere; the deferred-work bank and staff surfaces are unaffected. Each location must also enable its own Automations task.",
+      "Messages sent 14 and 30 days after a customer puts work off. Off = none are sent; the Deferred work page still works. Each branch must also switch this on under Automations.",
     default: false,
   },
   tyre_care: {
     label: "Tyre-care recommendations",
     description:
-      "Wheel & tyre care engine (#596): the daily run that raises rotation and alignment recommendations into the staff review queue, the Tyre care nav item, and the job-card balancing prompt. Off = the cron no-ops and the surfaces are hidden. Nothing is ever sent to a customer without staff approval. Each location must also enable its own Automations task.",
+      "The Tyre care page, with daily suggestions for swapping tyres round and wheel alignment, and the wheel balancing prompt on a job card. Off = all of it is hidden. Customers get nothing until staff approve it. Each branch must also switch this on under Automations.",
     default: false,
   },
   activation_emails: {
     label: "First-week activation emails",
     description:
-      "Day 1/3/7 onboarding sequence for new orgs (#506). Sends to the org owner and stops on the first real (non-demo) booking or invoice. Off = the activation cron no-ops; nothing else is affected.",
+      "Emails to the owner 1, 3 and 7 days after a garage signs up. They stop at the first real booking or invoice. Off = none are sent.",
     default: false,
   },
   owner_mfa_enforced: {
-    label: "Enforce passkey step-up for owners, admins and accountants",
+    label: "Require a passkey from owners, admins and accountants",
     description:
-      "On = an owner, admin or accountant must pass a passkey step-up each session before using the staff portal, and the database refuses their Data API reads until they have. A first passkey then needs a code emailed to the account. Off = a nudge banner only. Make sure owners have enrolled before turning it on.",
+      "On = owners, admins and accountants must also use their passkey each time they sign in, and can see no data until they have. A first passkey then needs a code emailed to the account. Off = they only see a reminder. Check that owners have a passkey before you switch it on.",
     default: false,
   },
   job_documents: {

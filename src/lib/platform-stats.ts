@@ -137,3 +137,9 @@ export function formatGbp(pence: number, opts: { minor?: boolean } = {}): string
     maximumFractionDigits: 2,
   }).format(pounds);
 }
+
+// "message_draft" → "Message draft": the usage log stores code names.
+export function aiFeatureLabel(feature: string): string {
+  const words = feature.replaceAll("_", " ").replace(/\bai\b/, "AI");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

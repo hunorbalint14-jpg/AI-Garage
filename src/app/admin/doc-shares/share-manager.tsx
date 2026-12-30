@@ -21,7 +21,7 @@ const EXPIRY_OPTIONS = [
 ];
 
 const inputCls =
-  "w-full rounded-lg border border-[#2a2f37] bg-[#0f1115] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-[#5a6170] focus:border-[#3a4a3f] focus:outline-none";
+  "w-full rounded-lg border border-[#2a2f37] bg-[#0f1115] px-3 py-2 text-sm text-[#e6e8eb] placeholder:text-[#8b93a1] focus:border-[#22c55e] focus:outline-none";
 
 export function ShareManager({ shares }: { shares: DocShare[] }) {
   const confirm = useConfirm();
@@ -47,7 +47,7 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
   const onRevoke = async (id: string) => {
     const ok = await confirm({
       title: "Revoke this share link?",
-      description: "Anyone holding it gets a 410 Gone page from now on.",
+      description: "Anyone who opens it will see a page saying the link no longer works.",
       confirmLabel: "Revoke link",
       destructive: true,
     });
@@ -62,7 +62,7 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
     <div className="flex flex-col gap-6">
       {/* MINT FORM */}
       <section className="rounded-xl border border-[#23272f] bg-[#15181d] p-5">
-        <h2 className="mb-4 text-sm font-semibold">Mint a new link</h2>
+        <h2 className="mb-4 text-sm font-semibold">Make a new link</h2>
         <form action={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Document">
             <select name="doc_key" required className={inputCls} defaultValue="technical">
@@ -78,21 +78,21 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
               ))}
             </select>
           </Field>
-          <Field label="Label (only admins see this)">
+          <Field label="Note (only admins see this)">
             <input
               name="label"
               type="text"
               maxLength={120}
-              placeholder="e.g. Sent to John @ Acme · CTO review"
+              placeholder="e.g. Sent to John at Acme for review"
               className={inputCls}
             />
           </Field>
-          <Field label="Max views (optional)">
+          <Field label="Most views allowed (optional)">
             <input
               name="max_views"
               type="number"
               min={1}
-              placeholder="leave blank for unlimited"
+              placeholder="No limit"
               className={inputCls}
             />
           </Field>
@@ -102,17 +102,17 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
               disabled={isPending}
               className="rounded-lg border border-[#2a5a3a] bg-[#13301f] px-3.5 py-2 text-sm font-semibold text-[#5fdd9d] transition-colors hover:bg-[#17402a] disabled:opacity-50"
             >
-              {isPending ? "Minting…" : "Mint share link"}
+              {isPending ? "Making the link…" : "Make link"}
             </button>
-            {error ? <span className="text-sm text-[#ff7b7b]">{error}</span> : null}
+            {error ? <span role="alert" className="text-sm text-[#ff7b7b]">{error}</span> : null}
           </div>
         </form>
 
         {/* ONE-TIME REVEAL */}
         {issued ? (
           <div className="mt-5 rounded-lg border border-[#2a5a3a] bg-[#13301f] p-4">
-            <div className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#5fdd9d]">
-              Shown once — copy now
+            <div className="mb-2 text-[11px] text-[#5fdd9d]">
+              Shown once. Copy it now.
             </div>
             <div className="flex items-center gap-3">
               <code className="flex-1 overflow-x-auto rounded-lg border border-[#23272f] bg-[#0f1115] p-2 font-mono text-xs text-[#e6e8eb]">
@@ -131,8 +131,7 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
               </button>
             </div>
             <p className="mt-2 text-xs text-[#9aa1ad]">
-              The token is hashed in the database. If you lose this URL, revoke the link and mint
-              a new one.
+              If you lose this link, revoke it and make a new one.
             </p>
           </div>
         ) : null}
@@ -141,26 +140,26 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
       {/* TABLE */}
       <section className="overflow-hidden rounded-xl border border-[#23272f] bg-[#15181d]">
         <header className="border-b border-[#23272f] px-5 py-4">
-          <h2 className="text-sm font-semibold">Active &amp; historic links</h2>
-          <p className="mt-0.5 font-mono text-[10.5px] text-[#5a6170]">{shares.length} total</p>
+          <h2 className="text-sm font-semibold">All links</h2>
+          <p className="mt-0.5 text-xs text-[#8b93a1]">{shares.length} total</p>
         </header>
         {shares.length === 0 ? (
-          <div className="px-5 py-10 text-sm text-[#5a6170]">
-            No share links yet. Mint one above to start.
+          <div className="px-5 py-10 text-sm text-[#8b93a1]">
+            No links yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto @container/list">
+            <table className="phone-cards w-full text-sm">
               <thead>
-                <tr className="bg-[#171b21] text-left font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">
-                  <th className="px-5 py-2 font-medium">Doc</th>
-                  <th className="px-2 py-2 font-medium">Label</th>
-                  <th className="px-2 py-2 font-medium">Scope</th>
+                <tr className="bg-[#171b21] text-left text-[11px] text-[#8b93a1]">
+                  <th className="px-5 py-2 font-medium">Document</th>
+                  <th className="px-2 py-2 font-medium">Note</th>
+                  <th className="px-2 py-2 font-medium">Made by</th>
                   <th className="px-2 py-2 font-medium">Status</th>
                   <th className="px-2 py-2 font-medium">Views</th>
                   <th className="px-2 py-2 font-medium">Expires</th>
                   <th className="px-2 py-2 font-medium">Last viewed</th>
-                  <th className="px-5 py-2 font-medium"></th>
+                  <th className="px-5 py-2 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -168,25 +167,25 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
                   const status = shareStatus(s);
                   return (
                     <tr key={s.id} className="border-t border-[#23272f]">
-                      <td className="px-5 py-3 align-top font-mono text-xs text-[#e6e8eb]">{s.doc_key}</td>
+                      <td className="px-5 py-3 align-top font-medium text-[#e6e8eb]">{DOC_OPTIONS.find((o) => o.value === s.doc_key)?.label ?? s.doc_key}</td>
                       <td className="px-2 py-3 align-top text-[#c7ccd4]">
-                        {s.label ?? <em className="text-[#5a6170]">no label</em>}
+                        {s.label ?? <span className="text-[#8b93a1]">No note</span>}
                       </td>
-                      <td className="px-2 py-3 align-top font-mono text-[10.5px] text-[#9aa1ad]">
-                        {/* Legacy rows minted by garage owners before management moved here. */}
-                        {s.organization_id ? "org (legacy)" : "platform"}
+                      <td className="px-2 py-3 align-top text-xs text-[#9aa1ad]" data-label="Made by">
+                        {/* Legacy rows made by garage owners before management moved here. */}
+                        {s.organization_id ? "a garage" : "AI Garage"}
                       </td>
-                      <td className="px-2 py-3 align-top">
+                      <td className="px-2 py-3 align-top narrow:order-1">
                         <StatusPill status={status} />
                       </td>
-                      <td className="px-2 py-3 align-top font-mono text-xs text-[#c7ccd4]">
-                        {s.view_count}{s.max_views ? ` / ${s.max_views}` : ""}
+                      <td data-label="Views" className="px-2 py-3 align-top text-xs text-[#c7ccd4]">
+                        {s.view_count}{s.max_views ? ` of ${s.max_views}` : ""}
                       </td>
-                      <td className="px-2 py-3 align-top text-xs text-[#9aa1ad]">
-                        {s.expires_at ? new Date(s.expires_at).toLocaleString("en-GB") : "never"}
+                      <td data-label="Expires" className="px-2 py-3 align-top text-xs text-[#9aa1ad]">
+                        {s.expires_at ? fmtWhen(s.expires_at) : "never"}
                       </td>
-                      <td className="px-2 py-3 align-top text-xs text-[#9aa1ad]">
-                        {s.last_viewed_at ? new Date(s.last_viewed_at).toLocaleString("en-GB") : "—"}
+                      <td data-label="Last viewed" className="px-2 py-3 align-top text-xs text-[#9aa1ad]">
+                        {s.last_viewed_at ? fmtWhen(s.last_viewed_at) : "never"}
                       </td>
                       <td className="px-5 py-3 align-top text-right">
                         {status === "active" ? (
@@ -211,12 +210,15 @@ export function ShareManager({ shares }: { shares: DocShare[] }) {
   );
 }
 
+const fmtWhen = (d: string) =>
+  new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 // --- small ui helpers ------------------------------------------------------
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-[#5a6170]">
+      <span className="mb-1 block text-[11px] text-[#8b93a1]">
         {label}
       </span>
       {children}
@@ -241,8 +243,8 @@ function StatusPill({ status }: { status: ShareStatus }) {
     exhausted: "border-[#5a4a1f] bg-[#2e2410] text-[#f5c451]",
   };
   return (
-    <span className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] ${tone[status]}`}>
-      {status}
+    <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] ${tone[status]}`}>
+      {{ active: "Active", expired: "Expired", revoked: "Revoked", exhausted: "View limit reached" }[status]}
     </span>
   );
 }

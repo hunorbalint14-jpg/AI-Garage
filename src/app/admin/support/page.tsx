@@ -4,6 +4,7 @@ import {
   shortTicketRef,
   STATUS_LABELS,
   TYPE_LABELS,
+  PRIORITY_LABELS,
   TICKET_STATUSES,
   TICKET_TYPES,
   type TicketStatus,
@@ -26,6 +27,8 @@ const STATUS_CHIP: Record<TicketStatus, string> = {
   closed: "border-[#2a2f37] bg-[#171b21] text-[#9aa1ad]",
   declined: "border-[#5a2424] bg-[#3a1a1a] text-[#ff7b7b]",
 };
+
+const CHIP = "rounded-md border px-2.5 py-1 pointer-coarse:py-2.5";
 
 function fmtWhen(s: string): string {
   return new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -65,15 +68,16 @@ export default async function AdminSupportPage({
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-3xl text-[12.5px] text-[#9aa1ad]">
-        Tickets and feature requests raised by garage staff from their portals. Open items await a
-        first platform response; needs-info waits on the tenant.
+        Questions, problems and ideas sent in by garage staff. &quot;Open&quot; waits for our first
+        answer; &quot;Needs info&quot; waits for the garage.
       </p>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
         <Link
           href={filterHref({ type: typeFilter })}
-          className={`rounded-md border px-2.5 py-1 ${!statusFilter ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
+          aria-current={!statusFilter ? "true" : undefined}
+          className={`${CHIP} ${!statusFilter ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
         >
           All
         </Link>
@@ -81,72 +85,74 @@ export default async function AdminSupportPage({
           <Link
             key={s}
             href={filterHref({ status: s, type: typeFilter })}
-            className={`rounded-md border px-2.5 py-1 ${statusFilter === s ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
+            aria-current={statusFilter === s ? "true" : undefined}
+            className={`${CHIP} ${statusFilter === s ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
           >
             {STATUS_LABELS[s]}
           </Link>
         ))}
-        <span className="mx-1 text-[#5a6170]">·</span>
+        <span aria-hidden className="mx-1 text-[#8b93a1]">·</span>
         {TICKET_TYPES.map((t) => (
           <Link
             key={t}
             href={filterHref({ status: statusFilter, type: typeFilter === t ? undefined : t })}
-            className={`rounded-md border px-2.5 py-1 ${typeFilter === t ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
+            aria-current={typeFilter === t ? "true" : undefined}
+            className={`${CHIP} ${typeFilter === t ? "border-[#22c55e] text-white" : "border-[#2a2f37] text-[#9aa1ad] hover:text-white"}`}
           >
             {TYPE_LABELS[t]}
           </Link>
         ))}
-        <span className="ml-auto text-[#5a6170]">{totalCount} ticket{totalCount !== 1 ? "s" : ""}</span>
+        <span className="ml-auto text-[#8b93a1]">{totalCount} ticket{totalCount !== 1 ? "s" : ""}</span>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#23272f] bg-[#171b21]">
-        <table className="w-full min-w-[860px] border-collapse text-sm">
+      <div className="overflow-x-auto @container/list rounded-xl border border-[#23272f] bg-[#171b21]">
+        <table className="phone-cards w-full min-w-[860px] border-collapse text-sm">
           <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
             <tr>
-              <th className="px-3 py-2.5 text-left font-medium">Ref</th>
-              <th className="px-3 py-2.5 text-left font-medium">Org</th>
               <th className="px-3 py-2.5 text-left font-medium">Subject</th>
+              <th className="px-3 py-2.5 text-left font-medium">Garage</th>
+              <th className="px-3 py-2.5 text-left font-medium">Number</th>
               <th className="px-3 py-2.5 text-left font-medium">Type</th>
               <th className="px-3 py-2.5 text-left font-medium">Status</th>
               <th className="px-3 py-2.5 text-left font-medium">Priority</th>
-              <th className="px-3 py-2.5 text-left font-medium">Requester</th>
+              <th className="px-3 py-2.5 text-left font-medium">From</th>
               <th className="px-3 py-2.5 text-left font-medium">Last activity</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => (
               <tr key={t.id} className="border-t border-[#23272f] hover:bg-white/[0.02]">
-                <td className="px-3 py-2.5 font-mono text-[11px] text-[#9aa1ad]">
-                  <Link href={`/admin/support/${t.id}`} className="hover:text-white">
-                    {shortTicketRef(t.id)}
-                  </Link>
-                </td>
-                <td className="px-3 py-2.5 text-[#c7ccd4]">{t.org?.name ?? "—"}</td>
                 <td className="px-3 py-2.5">
                   <Link href={`/admin/support/${t.id}`} className="font-medium text-white hover:underline">
                     {t.subject}
                   </Link>
                   {!t.first_response_at && t.status === "open" && (
-                    <span className="ml-2 rounded-[4px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-px font-mono text-[9px] tracking-wide text-[#ff7b7b]">
-                      AWAITING FIRST RESPONSE
+                    <span className="ml-2 rounded-[4px] border border-[#5a2424] bg-[#3a1a1a] px-1.5 py-px text-[11px] text-[#ff7b7b]">
+                      Not answered yet
                     </span>
                   )}
                 </td>
+                <td className="px-3 py-2.5 text-[#c7ccd4]">{t.org?.name ?? "—"}</td>
+                <td className="px-3 py-2.5 font-mono text-[11px] text-[#9aa1ad]">
+                  <Link href={`/admin/support/${t.id}`} className="hover:text-white">
+                    {shortTicketRef(t.id)}
+                  </Link>
+                </td>
                 <td className="px-3 py-2.5 text-[#9aa1ad]">{TYPE_LABELS[t.type]}</td>
-                <td className="px-3 py-2.5">
-                  <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${STATUS_CHIP[t.status]}`}>
+                <td className="px-3 py-2.5 narrow:order-1">
+                  <span className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] ${STATUS_CHIP[t.status]}`}>
                     {STATUS_LABELS[t.status]}
                   </span>
                 </td>
-                <td className="px-3 py-2.5 font-mono text-[11px] uppercase text-[#9aa1ad]">{t.priority}</td>
+                <td className={`whitespace-nowrap px-3 py-2.5 text-xs ${t.priority === "p1" ? "font-semibold text-[#ff7b7b]" : t.priority === "p2" ? "text-[#f5c451]" : "text-[#9aa1ad]"}`}>{PRIORITY_LABELS[t.priority]}</td>
                 <td className="px-3 py-2.5 text-[#9aa1ad]">{t.requester_name ?? "—"}</td>
-                <td className="px-3 py-2.5 text-[#9aa1ad]">{fmtWhen(t.last_activity_at)}</td>
+                <td data-label="Last activity" className="whitespace-nowrap px-3 py-2.5 text-[#9aa1ad]">{fmtWhen(t.last_activity_at)}</td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-[#5a6170]">
-                  No tickets match this filter.
+                <td colSpan={8} className="px-3 py-8 text-center text-[#8b93a1]">
+                  {statusFilter || typeFilter ? "No tickets match these filters." : "No tickets yet."}
                 </td>
               </tr>
             )}
@@ -161,12 +167,12 @@ export default async function AdminSupportPage({
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link href={`${filterHref({ status: statusFilter, type: typeFilter })}${statusFilter || typeFilter ? "&" : "?"}page=${page - 1}`} className="rounded-md border border-[#2a2f37] px-2.5 py-1 hover:text-white">
+              <Link href={`${filterHref({ status: statusFilter, type: typeFilter })}${statusFilter || typeFilter ? "&" : "?"}page=${page - 1}`} className="rounded-md border border-[#2a2f37] px-2.5 py-1 pointer-coarse:py-2.5 hover:text-white">
                 ← Prev
               </Link>
             )}
             {page < totalPages && (
-              <Link href={`${filterHref({ status: statusFilter, type: typeFilter })}${statusFilter || typeFilter ? "&" : "?"}page=${page + 1}`} className="rounded-md border border-[#2a2f37] px-2.5 py-1 hover:text-white">
+              <Link href={`${filterHref({ status: statusFilter, type: typeFilter })}${statusFilter || typeFilter ? "&" : "?"}page=${page + 1}`} className="rounded-md border border-[#2a2f37] px-2.5 py-1 pointer-coarse:py-2.5 hover:text-white">
                 Next →
               </Link>
             )}

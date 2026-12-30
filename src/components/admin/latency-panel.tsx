@@ -14,8 +14,8 @@ function tone(v: number | null, warn: number, bad: number): string {
 function StatTile({ label, value, valueTone }: { label: string; value: string; valueTone?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
-      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#5a6170]">{label}</div>
-      <div className={`mt-1.5 font-mono text-xl font-semibold tabular-nums leading-none ${valueTone ?? "text-white"}`}>
+      <div className="text-[11px] font-semibold text-[#8b93a1]">{label}</div>
+      <div className={`mt-1.5 text-xl font-semibold tabular-nums leading-none ${valueTone ?? "text-white"}`}>
         {value}
       </div>
     </div>
@@ -32,38 +32,36 @@ export function LatencyPanel({ latency }: { latency: LatencyMetrics }) {
 
   return (
     <div>
-      <h2 className="mb-1 text-sm font-semibold">Real latency · 24h</h2>
-      <p className="mb-3 text-xs text-[#5a6170]">
-        Actual stack cost, not the DB-free liveness probe. <span className="text-[#9aa1ad]">Infra</span> = this
-        function&apos;s round-trip to Postgres / Redis; <span className="text-[#9aa1ad]">tenant render</span> = per-org
-        backend latency from <span className="font-mono">/api/health/deep</span>.
+      <h2 className="mb-1 text-sm font-semibold">How fast it is, last 24 hours</h2>
+      <p className="mb-3 text-xs text-[#8b93a1]">
+        p50 is a normal request, p95 one of the slowest 5%.
       </p>
 
       {empty ? (
-        <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-6 text-center text-sm text-[#5a6170]">
-          No samples yet — the uptime cron writes these every few minutes.
+        <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-6 text-center text-sm text-[#8b93a1]">
+          No measurements yet. They come in every few minutes.
         </div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            <StatTile label="DB p50" value={ms(infra.dbP50)} valueTone={tone(infra.dbP50, 30, 100)} />
-            <StatTile label="DB p95" value={ms(infra.dbP95)} valueTone={tone(infra.dbP95, 50, 150)} />
+            <StatTile label="Database p50" value={ms(infra.dbP50)} valueTone={tone(infra.dbP50, 30, 100)} />
+            <StatTile label="Database p95" value={ms(infra.dbP95)} valueTone={tone(infra.dbP95, 50, 150)} />
             <StatTile label="Redis p50" value={ms(infra.redisP50)} valueTone={tone(infra.redisP50, 30, 100)} />
             <StatTile label="Redis p95" value={ms(infra.redisP95)} valueTone={tone(infra.redisP95, 50, 150)} />
-            <StatTile label="Tenant render p95" value={ms(tenant.totalP95)} valueTone={tone(tenant.totalP95, 400, 800)} />
+            <StatTile label="Garage page p95" value={ms(tenant.totalP95)} valueTone={tone(tenant.totalP95, 400, 800)} />
           </div>
 
-          <h3 className="mt-4 mb-2 text-xs font-semibold uppercase tracking-wide text-[#5a6170]">
-            Slowest tenants · render p95
+          <h3 className="mt-4 mb-2 text-xs font-semibold text-[#8b93a1]">
+            Slowest garages
           </h3>
           <div className="overflow-x-auto rounded-xl border border-[#23272f]">
             <table className="w-full border-collapse text-sm">
               <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Tenant</th>
-                  <th className="px-3 py-2 text-right font-medium">Render p95</th>
-                  <th className="px-3 py-2 text-right font-medium">DB p95</th>
-                  <th className="px-3 py-2 text-right font-medium">Samples</th>
+                  <th className="px-3 py-2 text-left font-medium">Garage</th>
+                  <th className="px-3 py-2 text-right font-medium">Page p95</th>
+                  <th className="px-3 py-2 text-right font-medium">Database p95</th>
+                  <th className="px-3 py-2 text-right font-medium">Checks</th>
                 </tr>
               </thead>
               <tbody>
@@ -74,15 +72,15 @@ export function LatencyPanel({ latency }: { latency: LatencyMetrics }) {
                         {t.slug ?? t.organizationId}
                       </Link>
                     </td>
-                    <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(t.renderP95, 400, 800)}`}>{ms(t.renderP95)}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-[#9aa1ad]">{ms(t.dbP95)}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-[#5a6170]">{t.samples}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${tone(t.renderP95, 400, 800)}`}>{ms(t.renderP95)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-[#9aa1ad]">{ms(t.dbP95)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-[#8b93a1]">{t.samples}</td>
                   </tr>
                 ))}
                 {slowestTenants.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#5a6170]">
-                      No tenant render samples yet.
+                    <td colSpan={4} className="px-3 py-6 text-center text-sm text-[#8b93a1]">
+                      No garages measured yet.
                     </td>
                   </tr>
                 )}

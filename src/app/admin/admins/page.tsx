@@ -28,7 +28,7 @@ export default async function AdminsPage() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-[12.5px] text-[#9aa1ad]">
-        Invited operators. They see this dashboard and act as an <strong>owner</strong> inside every garage&apos;s portal.
+        People who can see these admin pages. They act as an <strong>owner</strong> inside every garage&apos;s portal.
       </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -38,33 +38,33 @@ export default async function AdminsPage() {
         </section>
         <section className="rounded-xl border border-[#23272f] bg-[#15181d] p-4">
           <h2 className="mb-1 text-sm font-semibold">Your password</h2>
-          <p className="mb-3 text-xs text-[#5a6170]">Set or change the password for {user?.email}.</p>
+          <p className="mb-3 text-xs text-[#8b93a1]">Set or change the password for {user?.email}.</p>
           <SetPasswordForm />
         </section>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-[#23272f]">
-        <table className="w-full border-collapse text-sm">
+        <table className="phone-cards w-full border-collapse text-sm">
           <thead className="bg-[#15181d] text-xs text-[#9aa1ad]">
             <tr>
               <th className="px-3 py-2 text-left font-medium">Email</th>
               <th className="px-3 py-2 text-left font-medium">Added</th>
-              <th className="px-3 py-2 text-right font-medium">Actions</th>
+              <th className="px-3 py-2 text-right font-medium"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {admins.map((a) => (
               <tr key={a.user_id} className="border-t border-[#23272f]">
-                <td className="px-3 py-2">
+                <td className="[overflow-wrap:anywhere] px-3 py-2">
                   {emailById.get(a.user_id) ?? a.user_id}
-                  {a.user_id === user?.id && <span className="ml-2 text-[10px] text-[#5a6170]">(you)</span>}
+                  {a.user_id === user?.id && <span className="ml-2 text-[11px] text-[#8b93a1]">(you)</span>}
                 </td>
-                <td className="px-3 py-2 text-[#9aa1ad]">
+                <td data-label="Added" className="px-3 py-2 text-[#9aa1ad]">
                   {new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-right max-sm:order-1">
                   {a.user_id === user?.id ? (
-                    <span className="text-xs text-[#5a6170]">—</span>
+                    null
                   ) : (
                     <form action={revokePlatformAdmin.bind(null, a.user_id)} className="inline">
                       <button
@@ -80,8 +80,8 @@ export default async function AdminsPage() {
             ))}
             {admins.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-3 py-6 text-center text-sm text-[#5a6170]">
-                  No table-based admins yet. Env-allowlisted operators (PLATFORM_ADMIN_EMAILS) aren&apos;t listed here.
+                <td colSpan={3} className="px-3 py-6 text-center text-sm text-[#8b93a1]">
+                  Nobody has been invited yet. Admins set in the server settings (PLATFORM_ADMIN_EMAILS) aren&apos;t listed here.
                 </td>
               </tr>
             )}

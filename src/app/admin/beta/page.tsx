@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BETA_SURFACES, daysLive } from "@/lib/beta-registry";
 
-export const metadata = { title: "Beta surfaces" };
+export const metadata = { title: "Beta features" };
 
 // Beta-surface tracker (#456): what currently wears a BETA chip, how long
 // it's been out, and how much it's actually used — so the beta-drop gate
@@ -79,7 +79,7 @@ async function surfaceStats(): Promise<SurfaceStats[]> {
       return {
         key: s.key,
         label: s.label,
-        chipNote: "navKey" in s.chip ? `nav · ${s.chip.navKey}` : s.chip.note,
+        chipNote: "navKey" in s.chip ? `Beta label in the menu: ${s.chip.navKey}` : s.chip.note,
         launchedOn: s.launchedOn,
         days: daysLive(s.launchedOn, now),
         ...rollup(rows, now),
@@ -91,7 +91,7 @@ async function surfaceStats(): Promise<SurfaceStats[]> {
 function Trend({ weeks }: { weeks: number[] }) {
   const max = Math.max(...weeks, 1);
   return (
-    <span className="inline-flex items-end gap-[3px]" title={`Events per week, oldest → newest: ${weeks.join(" · ")}`}>
+    <span className="inline-flex items-end gap-[3px]" role="img" aria-label={`Uses per week, oldest first: ${weeks.join(", ")}`} title={`Uses per week, oldest first: ${weeks.join(", ")}`}>
       {weeks.map((w, i) => (
         <span
           key={i}
@@ -108,27 +108,24 @@ export default async function AdminBetaPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">Beta surfaces</h1>
-        <p className="mt-1 text-sm text-[#9aa1ad]">
-          Everything currently framed as beta, with real usage — the evidence side of the beta-drop gate
-          (#456). <span className="text-[#e6e8eb]">Orgs</span> = distinct garages (the graduation metric);
-          events = audit-log actions + AI calls, all tenants.
-        </p>
-      </div>
+      <p className="max-w-3xl text-[12.5px] text-[#9aa1ad]">
+        Every feature that still wears a Beta label, and how much garages use it. The number of
+        garages is what decides when a label can come off: one busy garage can&apos;t push it up.
+        Uses are recorded staff actions plus AI calls.
+      </p>
 
-      <div className="overflow-x-auto rounded-xl border border-[#22262e]">
-        <table className="w-full min-w-[880px] text-sm">
-          <thead className="bg-[#14181e] text-left text-[11px] uppercase tracking-[0.08em] text-[#5a6170]">
+      <div className="overflow-x-auto @container/list rounded-xl border border-[#22262e]">
+        <table className="phone-cards w-full min-w-[880px] text-sm">
+          <thead className="bg-[#14181e] text-left text-[11px] text-[#8b93a1]">
             <tr>
-              <th className="px-4 py-2.5 font-medium">Surface</th>
+              <th className="px-4 py-2.5 font-medium">Feature</th>
               <th className="px-4 py-2.5 font-medium">Launched</th>
-              <th className="px-4 py-2.5 text-right font-medium">Days</th>
-              <th className="px-4 py-2.5 text-right font-medium">Orgs · 7d</th>
-              <th className="px-4 py-2.5 text-right font-medium">Orgs · total</th>
-              <th className="px-4 py-2.5 text-right font-medium">Events · 7d</th>
-              <th className="px-4 py-2.5 text-right font-medium">Events · total</th>
-              <th className="px-4 py-2.5 font-medium">4-week trend</th>
+              <th className="px-4 py-2.5 text-right font-medium">Days out</th>
+              <th className="px-4 py-2.5 text-right font-medium">Garages, 7 days</th>
+              <th className="px-4 py-2.5 text-right font-medium">Garages, ever</th>
+              <th className="px-4 py-2.5 text-right font-medium">Uses, 7 days</th>
+              <th className="px-4 py-2.5 text-right font-medium">Uses, ever</th>
+              <th className="px-4 py-2.5 font-medium">Last 4 weeks</th>
               <th className="px-4 py-2.5 font-medium">Last used</th>
             </tr>
           </thead>
@@ -137,28 +134,28 @@ export default async function AdminBetaPage() {
               <tr key={s.key} className="border-t border-[#22262e]">
                 <td className="px-4 py-2.5">
                   <span className="font-medium">{s.label}</span>
-                  <span className="mt-0.5 block text-[11px] text-[#5a6170]">{s.chipNote}</span>
+                  <span className="mt-0.5 block text-[11px] text-[#8b93a1]">{s.chipNote}</span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-[#9aa1ad]">{fmtDate(s.launchedOn)}</td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums">{s.days}</td>
-                <td className={`px-4 py-2.5 text-right font-mono text-base tabular-nums ${s.orgs7d === 0 ? "text-[#ff7b7b]" : "text-[#5fdd9d]"}`}>
+                <td data-label="Launched" className="whitespace-nowrap px-4 py-2.5 text-[#9aa1ad]">{fmtDate(s.launchedOn)}</td>
+                <td data-label="Days out" className="px-4 py-2.5 text-right tabular-nums">{s.days}</td>
+                <td data-label="Garages, 7 days" className={`px-4 py-2.5 text-right text-base tabular-nums ${s.orgs7d === 0 ? "text-[#ff7b7b]" : "text-[#5fdd9d]"}`}>
                   {s.orgs7d}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums">{s.orgs}</td>
-                <td className={`px-4 py-2.5 text-right font-mono tabular-nums ${s.events7d === 0 ? "text-[#5a6170]" : ""}`}>
+                <td data-label="Garages, ever" className="px-4 py-2.5 text-right tabular-nums">{s.orgs}</td>
+                <td data-label="Uses, 7 days" className={`px-4 py-2.5 text-right tabular-nums ${s.events7d === 0 ? "text-[#8b93a1]" : ""}`}>
                   {s.events7d.toLocaleString("en-GB")}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums">{s.events.toLocaleString("en-GB")}</td>
-                <td className="px-4 py-2.5">
+                <td data-label="Uses, ever" className="px-4 py-2.5 text-right tabular-nums">{s.events.toLocaleString("en-GB")}</td>
+                <td data-label="Last 4 weeks" className="px-4 py-2.5">
                   <Trend weeks={s.trend} />
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-[#9aa1ad]">{fmtWhen(s.lastUsedAt)}</td>
+                <td data-label="Last used" className="whitespace-nowrap px-4 py-2.5 text-[#9aa1ad]">{fmtWhen(s.lastUsedAt)}</td>
               </tr>
             ))}
             {stats.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-[#5a6170]">
-                  Nothing is in beta — the registry (src/lib/beta-registry.ts) is empty.
+                <td colSpan={9} className="px-4 py-8 text-center text-[#8b93a1]">
+                  Nothing is in beta.
                 </td>
               </tr>
             )}
@@ -166,9 +163,8 @@ export default async function AdminBetaPage() {
         </table>
       </div>
 
-      <p className="text-xs text-[#5a6170]">
-        Graduating a surface: remove its chip and its registry entry in the same PR — a unit test keeps
-        this page and the chips in lockstep. The gate criteria live on #456.
+      <p className="text-xs text-[#8b93a1]">
+        To take a feature out of beta, remove its label and its line in src/lib/beta-registry.ts together.
       </p>
     </div>
   );

@@ -8,14 +8,14 @@ import {
 } from "@/lib/platform-stats";
 import { OrgTable, type AdminOrgRow } from "@/components/admin/org-table";
 
-export const metadata = { title: "Admin" };
+export const metadata = { title: "Overview" };
 
 export const dynamic = "force-dynamic";
 
 function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
-      <div className="text-[11px] uppercase tracking-wide text-[#5a6170]">{label}</div>
+      <div className="text-[11px] text-[#8b93a1]">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{value}</div>
       {sub && <div className="mt-0.5 text-xs text-[#9aa1ad]">{sub}</div>}
     </div>
@@ -46,18 +46,18 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-[12.5px] text-[#9aa1ad]">All organisations across AI Garage.</p>
+      <p className="text-[12.5px] text-[#9aa1ad]">Every garage on AI Garage.</p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         <Kpi
-          label="Organisations"
+          label="Garages"
           value={String(totals.orgs)}
           sub={`${totals.active} active · ${totals.trialing} trial · ${totals.lapsed} lapsed · ${totals.free} free`}
         />
-        <Kpi label="MRR (est.)" value={formatGbp(totals.mrrPence)} sub="Normalised monthly" />
-        <Kpi label="AI spend (30d)" value={formatGbp(totals.aiCostPence30d, { minor: true })} sub={`${totals.aiTokens30d.toLocaleString("en-GB")} tokens`} />
-        <Kpi label="Paid revenue" value={formatGbp(totals.revenuePaidPence)} sub="All invoices ever" />
-        <Kpi label="Locations" value={String(totals.locations)} />
+        <Kpi label="Monthly income (est.)" value={formatGbp(totals.mrrPence)} sub="Yearly plans shared out by month" />
+        <Kpi label="AI cost, 30 days" value={formatGbp(totals.aiCostPence30d, { minor: true })} sub={`${totals.aiTokens30d.toLocaleString("en-GB")} tokens`} />
+        <Kpi label="Taken by garages" value={formatGbp(totals.revenuePaidPence)} sub="All paid invoices" />
+        <Kpi label="Branches" value={String(totals.locations)} />
         <Kpi label="Staff" value={String(totals.staff)} />
         <Kpi label="Customers" value={totals.customers.toLocaleString("en-GB")} sub={`${totals.vehicles.toLocaleString("en-GB")} vehicles`} />
         <Kpi label="Invoices" value={totals.invoices.toLocaleString("en-GB")} />

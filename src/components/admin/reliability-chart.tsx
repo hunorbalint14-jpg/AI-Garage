@@ -23,10 +23,10 @@ export function TrendChart({
   if (data.length < 2) {
     return (
       <div
-        className="grid place-items-center rounded-lg border border-[#23272f] bg-[#15181d] text-xs text-[#5a6170]"
+        className="grid place-items-center rounded-lg border border-[#23272f] bg-[#15181d] text-xs text-[#8b93a1]"
         style={{ height }}
       >
-        Not enough data yet — fills in as checks run.
+        Not enough checks yet.
       </div>
     );
   }
@@ -49,7 +49,7 @@ export function TrendChart({
 
   return (
     <div className="rounded-lg border border-[#23272f] bg-[#15181d] p-2">
-      <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="none" className="block">
+      <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="none" className="block" role="img" aria-label={`Between ${min.toLocaleString("en-GB")}${suffix} and ${max.toLocaleString("en-GB")}${suffix}, latest ${data[n - 1].toLocaleString("en-GB")}${suffix}`}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.18" />
@@ -70,13 +70,13 @@ export function TrendChart({
         <path d={area} fill={`url(#${gid})`} />
         <path d={line} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-[#5a6170]">
+      <div className="mt-1 flex justify-between text-[11px] text-[#8b93a1]">
         <span>
-          {min.toLocaleString("en-GB")}
+          Lowest {min.toLocaleString("en-GB")}
           {suffix}
         </span>
         <span>
-          {max.toLocaleString("en-GB")}
+          Highest {max.toLocaleString("en-GB")}
           {suffix}
         </span>
       </div>
