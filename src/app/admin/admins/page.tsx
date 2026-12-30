@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { revokePlatformAdmin } from "./actions";
 import { InviteForm, SetPasswordForm } from "./admins-forms";
+import { RevokeButton } from "./revoke-button";
 
 export const metadata = { title: "Admins" };
 
@@ -16,10 +16,11 @@ export default async function AdminsPage() {
   } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
-  const { data: rows } = await admin
+  const { data: rows, error } = await admin
     .from("platform_admins")
     .select("user_id, invited_by, created_at")
     .order("created_at", { ascending: true });
+  if (error) throw new Error(`Admins could not be read: ${error.message}`);
   const admins = (rows ?? []) as AdminRow[];
   const ids = [...new Set(admins.flatMap((a) => [a.user_id, a.invited_by ?? a.user_id]))];
   const users = await Promise.all(ids.map((id) => admin.auth.admin.getUserById(id)));
@@ -66,14 +67,7 @@ export default async function AdminsPage() {
                   {a.user_id === user?.id ? (
                     null
                   ) : (
-                    <form action={revokePlatformAdmin.bind(null, a.user_id)} className="inline">
-                      <button
-                        type="submit"
-                        className="rounded border border-[#5a2424] bg-[#3a1a1a] px-2 py-1 text-xs text-[#ff7b7b] hover:bg-[#481f1f]"
-                      >
-                        Revoke
-                      </button>
-                    </form>
+                    <RevokeButton userId={a.user_id} email={emailById.get(a.user_id) ?? "this person"} />
                   )}
                 </td>
               </tr>

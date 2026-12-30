@@ -124,8 +124,7 @@ export async function listShares(): Promise<DocShare[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("[doc-shares] listShares failed", error);
-    return [];
+    throw new Error(`Document links could not be read: ${error.message}`);
   }
   return (data ?? []) as DocShare[];
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { allRows } from "@/lib/all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aiFeatureLabel, fetchOrgOverview, formatGbp } from "@/lib/platform-stats";
 
@@ -13,13 +14,17 @@ export default async function AdminAiPage() {
   // eslint-disable-next-line react-hooks/purity -- server component: a 30-day window boundary; freshness is the point
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [rows, eventsRes] = await Promise.all([
+  const [rows, events] = await Promise.all([
     fetchOrgOverview(),
-    admin
-      .from("ai_usage_events")
-      .select("feature, model, input_tokens, output_tokens, cost_pence")
-      .gte("created_at", since)
-      .limit(50000) as unknown as Promise<{ data: AiRow[] | null }>,
+    // In pages: one query stops at 1,000 rows, which left the totals short.
+    allRows<AiRow>((from, to) =>
+      admin
+        .from("ai_usage_events")
+        .select("feature, model, input_tokens, output_tokens, cost_pence")
+        .gte("created_at", since)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   const leaderboard = [...rows]
@@ -34,7 +39,7 @@ export default async function AdminAiPage() {
     .sort((a, b) => b.pence - a.pence);
 
   const byFeature = new Map<string, { calls: number; tokens: number; pence: number }>();
-  for (const e of eventsRes.data ?? []) {
+  for (const e of events) {
     const cur = byFeature.get(e.feature) ?? { calls: 0, tokens: 0, pence: 0 };
     cur.calls += 1;
     cur.tokens += Number(e.input_tokens) + Number(e.output_tokens);

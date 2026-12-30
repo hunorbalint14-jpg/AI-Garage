@@ -24,6 +24,8 @@ const STATUS_META: Record<TenantHealth["status"], { label: string; dot: string; 
   down: { label: "Down", dot: "bg-[#ff7b7b]", text: "text-[#ff7b7b]" },
 };
 
+const NOT_CHECKED = { label: "Not checked yet", dot: "bg-[#8b93a1]", text: "text-[#8b93a1]" };
+
 function Kpi({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-[#23272f] bg-[#15181d] px-4 py-3">
@@ -98,7 +100,7 @@ export function ReliabilityDashboard({
         />
         <Kpi label="Slowest 5% of requests" value={kpis.p95 != null ? String(kpis.p95) : "—"} unit={kpis.p95 != null ? "ms" : ""} />
         <Kpi label="Active incidents" value={String(kpis.activeIncidents)} tone={kpis.activeIncidents > 0 ? "text-[#ff7b7b]" : "text-white"} />
-        <Kpi label="Garages working" value={`${kpis.operational} of ${kpis.total}`} tone="text-[#5fdd9d]" />
+        <Kpi label="Garages working" value={`${kpis.operational} of ${kpis.total}`} tone={kpis.operational > 0 ? "text-[#5fdd9d]" : "text-white"} />
         <Kpi label="Slow or failing" value={String(kpis.degraded)} tone={kpis.degraded > 0 ? "text-[#f5c451]" : "text-white"} />
         <Kpi label="Down" value={String(kpis.down)} tone={kpis.down > 0 ? "text-[#ff7b7b]" : "text-white"} />
       </div>
@@ -150,7 +152,7 @@ export function ReliabilityDashboard({
             </thead>
             <tbody>
               {tenants.rows.map((t) => {
-                const m = STATUS_META[t.status];
+                const m = t.lastCheckedAt ? STATUS_META[t.status] : NOT_CHECKED;
                 return (
                   <tr key={t.organizationId} className="border-t border-[#23272f] hover:bg-white/[0.02]">
                     <td className="px-3 py-2 align-top">

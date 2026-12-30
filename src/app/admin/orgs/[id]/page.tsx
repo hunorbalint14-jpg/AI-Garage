@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { allRows } from "@/lib/all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   type OrgOverviewRow,
@@ -35,11 +36,12 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const admin = createAdminClient();
 
-  const { data: orgRow } = (await admin
+  const { data: orgRow, error: orgError } = (await admin
     .from("platform_org_overview")
     .select("*")
     .eq("organization_id", id)
-    .maybeSingle()) as { data: OrgOverviewRow | null };
+    .maybeSingle()) as { data: OrgOverviewRow | null; error: { message: string } | null };
+  if (orgError) throw new Error(`Garage could not be read: ${orgError.message}`);
 
   if (!orgRow) notFound();
 
@@ -72,20 +74,23 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const since = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [{ data: aiEvents }, traffic] = await Promise.all([
-    admin
-      .from("ai_usage_events")
-      .select("feature, model, input_tokens, output_tokens, cost_pence")
-      .eq("organization_id", id)
-      .gte("created_at", since)
-      .limit(10000) as unknown as Promise<{ data: AiRow[] | null }>,
+  const [aiEvents, traffic] = await Promise.all([
+    allRows<AiRow>((from, to) =>
+      admin
+        .from("ai_usage_events")
+        .select("feature, model, input_tokens, output_tokens, cost_pence")
+        .eq("organization_id", id)
+        .gte("created_at", since)
+        .order("id")
+        .range(from, to),
+    ),
     // Org-scoped web traffic, last 30 days (#admin/traffic PR 3).
     fetchTrafficStats(admin, "30d", "all", id),
   ]);
   const orgTraffic = traffic.orgs[0] ?? null;
 
   const byFeature = new Map<string, { calls: number; tokens: number; pence: number }>();
-  for (const e of aiEvents ?? []) {
+  for (const e of aiEvents) {
     const cur = byFeature.get(e.feature) ?? { calls: 0, tokens: 0, pence: 0 };
     cur.calls += 1;
     cur.tokens += Number(e.input_tokens) + Number(e.output_tokens);

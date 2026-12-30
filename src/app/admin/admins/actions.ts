@@ -72,7 +72,7 @@ export async function invitePlatformAdmin(formData: FormData): Promise<InviteRes
   const link = await mintHandoff(email, `admin.${ROOT_HOST}`, "/admin");
   if (!link) return { error: "Added, but failed to generate the invite link. Ask them to sign in at the admin login." };
 
-  await sendEmail({
+  const sent = await sendEmail({
     to: email,
     subject: "You've been added as an AI Garage platform admin",
     text: `You've been granted platform-admin access to AI Garage — oversight across all garages, and owner-level access to every garage's portal.\n\nClick the link below to sign in and set your password:\n\n${link}\n\nThis link is single-use and expires shortly. If you didn't expect this, contact whoever invited you.\n\nAI Garage`,
@@ -88,13 +88,17 @@ export async function invitePlatformAdmin(formData: FormData): Promise<InviteRes
   });
 
   revalidatePath("/admin/admins");
+  if (!sent.success) {
+    return { error: `${email} is now an admin, but the email didn't send: ${sent.error} Send the invite again.` };
+  }
   return { success: true };
 }
 
-export async function revokePlatformAdmin(userId: string): Promise<void> {
+export async function revokePlatformAdmin(userId: string): Promise<{ error: string } | { success: true }> {
   const actor = await requirePlatformAdmin();
   const admin = createAdminClient();
-  await admin.from("platform_admins").delete().eq("user_id", userId);
+  const { error } = await admin.from("platform_admins").delete().eq("user_id", userId);
+  if (error) return { error: `They are still an admin: ${error.message}` };
   await logAudit({
     action: "platform_admin.revoke",
     actorUserId: actor.id,
@@ -103,6 +107,7 @@ export async function revokePlatformAdmin(userId: string): Promise<void> {
     entityId: userId,
   });
   revalidatePath("/admin/admins");
+  return { success: true };
 }
 
 export type PasswordResult = { error: string } | { success: true };

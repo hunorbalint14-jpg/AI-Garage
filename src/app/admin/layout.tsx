@@ -31,6 +31,7 @@ const TOUCH_SIZES =
 const STATUS_META: Record<AdminStatusSummary["status"], { label: string; dot: string; box: string }> = {
   operational: { label: "Everything is working", dot: "bg-[#5fdd9d]", box: "border-[#2a5a3a] bg-gradient-to-b from-[#13301f] to-[#171b21]" },
   degraded: { label: "Some problems", dot: "bg-[#f5c451]", box: "border-[#5a4a1f] bg-gradient-to-b from-[#2e2410] to-[#171b21]" },
+  unknown: { label: "Not checked yet", dot: "bg-[#8b93a1]", box: "border-[#23272f] bg-[#171b21]" },
   down: { label: "Major incident", dot: "bg-[#ff7b7b]", box: "border-[#5a2424] bg-gradient-to-b from-[#3a1a1a] to-[#171b21]" },
 };
 
@@ -77,11 +78,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user) redirect("/admin/login");
   if (!allowed) notFound();
 
+  // A failed read here must not take the menu away with it.
   const [summary, openTickets] = await Promise.all([
-    fetchAdminStatusSummary(),
+    fetchAdminStatusSummary().catch((err) => {
+      console.error("[admin] status summary failed", err);
+      return null;
+    }),
     countOpenAdminTickets(),
   ]);
-  const sm = STATUS_META[summary.status];
+  const sm = STATUS_META[summary?.status ?? "unknown"];
 
   return (
     <div
@@ -109,12 +114,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="min-w-0">
             <div className="text-[12px] font-semibold leading-tight">{sm.label}</div>
             <div className="mt-0.5 text-[11px] text-[#9aa1ad]">
-              {summary.tenantsHealthy}/{summary.tenantsTotal} garages healthy
+              {summary
+                ? `${summary.tenantsHealthy} of ${summary.tenantsTotal} garages working`
+                : "Couldn't load the status"}
             </div>
           </div>
         </div>
 
-        <AdminNav activeIncidents={summary.activeIncidents} openTickets={openTickets} />
+        <AdminNav activeIncidents={summary?.activeIncidents ?? 0} openTickets={openTickets} />
 
         {/* Footer */}
         <div className="mt-auto border-t border-[#23272f] px-1 pt-3">
@@ -129,7 +136,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           statusDot={sm.dot}
           menu={
             <>
-              <AdminNav activeIncidents={summary.activeIncidents} openTickets={openTickets} />
+              <AdminNav activeIncidents={summary?.activeIncidents ?? 0} openTickets={openTickets} />
               <a href={statusPageUrl()} target="_blank" rel="noopener noreferrer" className="block px-2.5 py-3 text-sm font-medium text-[#9aa1ad] hover:text-white sm:hidden">
                 Status page <span aria-hidden>↗</span>
               </a>

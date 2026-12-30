@@ -132,7 +132,9 @@ export type FeatureFlagState = {
 // Unknown keys lingering in the table are ignored — the registry is canonical.
 export async function listFeatureFlags(): Promise<FeatureFlagState[]> {
   const admin = createAdminClient();
-  const { data } = await admin.from("feature_flags").select("key, enabled");
+  const { data, error } = await admin.from("feature_flags").select("key, enabled");
+  // Showing every flag as off would invite someone to switch it.
+  if (error) throw new Error(`Feature flags could not be read: ${error.message}`);
   const overrides = new Map<string, boolean>(
     ((data ?? []) as { key: string; enabled: boolean }[]).map((r) => [r.key, r.enabled]),
   );

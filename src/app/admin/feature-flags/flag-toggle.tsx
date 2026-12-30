@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/confirm-provider";
 import { setFeatureFlag } from "./actions";
 
-// Optimistic on/off switch for one feature flag. Flips immediately, calls the
-// server action, and rolls back + surfaces the message if it fails.
+// On/off switch for one feature flag. It changes every garage at once, so it asks
+// first; then it flips straight away and goes back with a message if saving fails.
 export function FlagToggle({
   flagKey,
   label,
@@ -14,12 +15,20 @@ export function FlagToggle({
   label: string;
   initialEnabled: boolean;
 }) {
+  const confirm = useConfirm();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function toggle() {
+  async function toggle() {
     const next = !enabled;
+    const ok = await confirm({
+      title: `Switch ${next ? "on" : "off"} "${label}" for every garage?`,
+      description: "It changes for all of them within about 30 seconds.",
+      confirmLabel: next ? "Switch on" : "Switch off",
+      destructive: !next,
+    });
+    if (!ok) return;
     setEnabled(next); // optimistic
     setError(null);
     startTransition(async () => {

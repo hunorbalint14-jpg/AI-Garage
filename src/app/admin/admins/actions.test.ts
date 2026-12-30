@@ -23,7 +23,8 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const { sendEmail } = await import("@/lib/email");
-const { invitePlatformAdmin } = await import("./actions");
+const { logAudit } = await import("@/lib/audit");
+const { invitePlatformAdmin, revokePlatformAdmin } = await import("./actions");
 
 let db: ReturnType<typeof createTableFake>;
 
@@ -90,5 +91,28 @@ describe("invitePlatformAdmin", () => {
     // An invite is not the post-registration confirmation: it never keeps a
     // pre-set password.
     expect(text).not.toContain("intent=confirm");
+  });
+
+  it("says so when the email didn't send", async () => {
+    vi.mocked(sendEmail).mockResolvedValueOnce({ success: false, error: "Mailbox unknown." });
+    const res = await invitePlatformAdmin(form("fresh@aigarage.test"));
+    expect(res).toEqual({ error: expect.stringContaining("didn't send: Mailbox unknown.") });
+  });
+});
+
+describe("revokePlatformAdmin", () => {
+  it("removes the admin and records it", async () => {
+    db.tables.platform_admins.push({ user_id: "u_pending" });
+    expect(await revokePlatformAdmin("u_pending")).toEqual({ success: true });
+    expect(db.tables.platform_admins).toEqual([{ user_id: "u_ops" }]);
+    expect(logAudit).toHaveBeenCalledOnce();
+  });
+
+  it("reports a failed delete and records nothing", async () => {
+    vi.mocked(createAdminClient).mockReturnValue({
+      from: () => ({ delete: () => ({ eq: async () => ({ error: { message: "timeout" } }) }) }),
+    } as never);
+    expect(await revokePlatformAdmin("u_pending")).toEqual({ error: "They are still an admin: timeout" });
+    expect(logAudit).not.toHaveBeenCalled();
   });
 });
