@@ -1085,6 +1085,234 @@ async function main() {
     );
   });
 
+  // ── Customers and marketing pages: enough people for the lists to look real ──
+
+  const people: Record<string, string> = {};
+  await step("more customers + cars", async () => {
+    const rows = [
+      { name: "Hannah Reid", phone: "+447700900201", email: true, sms: true, last: 40, car: ["KP17 HRD", "Nissan", "Qashqai", 2017, -9, 60, null] },
+      { name: "Raj Patel", phone: "+447700900202", email: true, sms: false, last: 200, car: ["YE20 RPT", "Toyota", "Yaris", 2020, 6, 25, null] },
+      { name: "Grace Lin", phone: "+447700900203", email: true, sms: true, last: 410, car: ["MA18 GLN", "Honda", "Jazz", 2018, 358, 120, -7] },
+      { name: "Owen Hughes", phone: "+447700900204", email: true, sms: true, last: 430, car: ["CN66 OWH", "Vauxhall", "Astra", 2016, 351, 45, -14] },
+      { name: "Sofia Rossi", phone: "+447700900205", email: false, sms: false, last: 520, car: ["BX19 SRS", "Fiat", "500", 2019, 340, 200, -25] },
+      { name: "Luke Marsh", phone: "+447700900206", email: true, sms: false, last: 90, fleet: true, car: ["FL21 VAN", "Ford", "Transit", 2021, 33, 14, null] },
+      { name: "Nina Cole", phone: "+447700900207", email: true, sms: false, last: 60, fleet: true, car: ["FL22 VAN", "Ford", "Transit", 2022, 122, 80, null] },
+    ] as const;
+    const fleet = await db.from("fleet_companies").select("id").eq("location_id", locId).eq("name", "Speedy Couriers Ltd").maybeSingle();
+    for (const r of rows) {
+      const email = `${r.name.toLowerCase().replace(" ", ".")}@example.com`;
+      const existing = await db.from("customers").select("id").eq("organization_id", orgId).eq("email", email).maybeSingle();
+      if (existing.data) {
+        people[r.name] = existing.data.id as string;
+        continue;
+      }
+      const customer = must(
+        await db
+          .from("customers")
+          .insert({
+            organization_id: orgId,
+            preferred_location_id: locId,
+            full_name: r.name,
+            email,
+            phone: r.phone,
+            marketing_email_consent: r.email,
+            marketing_sms_consent: r.sms,
+            fleet_company_id: "fleet" in r ? (fleet.data?.id ?? null) : null,
+          })
+          .select("id")
+          .single(),
+      );
+      people[r.name] = customer.id as string;
+      const [registration, make, model, year, mot, service, testedElsewhere] = r.car;
+      const vehicle = must(
+        await db
+          .from("vehicles")
+          .insert({
+            organization_id: orgId,
+            location_id: locId,
+            customer_id: customer.id,
+            registration,
+            make,
+            model,
+            year,
+            mot_expiry: isoDate(daysFromNow(mot)),
+            service_due: isoDate(daysFromNow(service)),
+            ...(testedElsewhere != null && {
+              last_mot_test_date: isoDate(daysFromNow(testedElsewhere)),
+              moted_elsewhere_at: daysFromNow(testedElsewhere + 1).toISOString(),
+            }),
+          })
+          .select("id")
+          .single(),
+      );
+      const job = must(
+        await db
+          .from("jobs")
+          .insert({ location_id: locId, customer_id: customer.id, vehicle_id: vehicle.id, description: "Interim service", status: "invoiced", completed_at: daysFromNow(-r.last).toISOString() })
+          .select("id")
+          .single(),
+      );
+      // Paid, because "Last in" counts paid invoices.
+      must(
+        await db
+          .from("invoices")
+          .insert({
+            location_id: locId,
+            organization_id: orgId,
+            customer_id: customer.id,
+            job_id: job.id,
+            invoice_number: `INV-DEMO-${registration.replace(" ", "")}`,
+            status: "paid",
+            subtotal: 119,
+            vat_rate: 20,
+            vat_amount: 23.8,
+            total: 142.8,
+            amount_paid: 142.8,
+            issued_at: isoDate(daysFromNow(-r.last)),
+            due_at: isoDate(daysFromNow(30 - r.last)),
+            paid_at: daysFromNow(-r.last).toISOString(),
+          })
+          .select("id"),
+      );
+    }
+  });
+
+  await step("sent reminders + campaigns", async () => {
+    const existing = await db.from("reminders").select("id").eq("organization_id", orgId).eq("type", "campaign").limit(1);
+    if (existing.data?.length) return;
+    const { data: list } = await db.from("customers").select("id, full_name, email").in("id", Object.values(people));
+    const { data: cars } = await db.from("vehicles").select("id, customer_id, registration").in("customer_id", Object.values(people));
+    const consented = (list ?? []).filter((c) => c.full_name !== "Sofia Rossi");
+    const campaign = (subject: string, body: string, days: number, opened: number, clicked: number) =>
+      consented.map((c, i) => ({
+        type: "campaign",
+        subject,
+        message_text: body,
+        customer_id: c.id,
+        recipient_email: c.email,
+        sent_at: daysFromNow(-days).toISOString(),
+        delivered_at: daysFromNow(-days).toISOString(),
+        opened_at: i < opened ? daysFromNow(-days + 1).toISOString() : null,
+        clicked_at: i < clicked ? daysFromNow(-days + 1).toISOString() : null,
+      }));
+    const nudge = (name: string, days: number, type: "mot" | "service") => {
+      const car = cars?.find((v) => v.customer_id === people[name]);
+      return {
+        type,
+        subject: `${car?.registration}: ${type === "mot" ? "MOT" : "service"} due soon`,
+        message_text: `Hi ${name.split(" ")[0]}, your ${type === "mot" ? "MOT" : "service"} is due soon. Book online at a time that suits you.`,
+        customer_id: people[name],
+        vehicle_id: car?.id ?? null,
+        recipient_email: list?.find((c) => c.id === people[name])?.email,
+        sent_at: daysFromNow(-days).toISOString(),
+      };
+    };
+    for (const batch of [
+      campaign("Winter check for £25", "Get your battery, tyres, lights and wipers checked before the cold sets in. £25 this month.", 35, 4, 2),
+      campaign("15% off servicing in September", "Book a full service this month and save 15%.", 75, 3, 1),
+      [nudge("Hannah Reid", 12, "mot"), nudge("Raj Patel", 3, "mot"), nudge("Luke Marsh", 5, "service")],
+    ]) {
+      must(await db.from("reminders").insert(batch.map((r) => ({ ...r, organization_id: orgId, location_id: locId, channel: "email", status: "sent" }))).select("id"));
+    }
+  });
+
+  await step("AI receptionist + conversations", async () => {
+    must(
+      await db
+        .from("receptionist_configs")
+        .upsert({ location_id: locId, enabled: true, twilio_number: "+441614960100", forward_to_phone: "+441614960000" }, { onConflict: "location_id" })
+        .select("id"),
+    );
+    const existing = await db.from("receptionist_conversations").select("id").eq("location_id", locId).limit(1);
+    if (existing.data?.length) return;
+    const booking = await db.from("bookings").select("id").eq("customer_id", customerId).eq("status", "scheduled").limit(1).maybeSingle();
+    const day = daysFromNow(3).toLocaleDateString("en-GB", { weekday: "long" });
+    const at = (hoursAgo: number, minute: number) => new Date(Date.now() - hoursAgo * 3_600_000 + minute * 60_000).toISOString();
+    const chat = (hoursAgo: number, lines: string[]) => ({
+      messages: lines.map((content, i) => ({ role: i % 2 ? "user" : "assistant", content, at: at(hoursAgo, i) })),
+      started_at: at(hoursAgo, 0),
+      last_message_at: at(hoursAgo, lines.length - 1),
+      source: "missed_call",
+      location_id: locId,
+    });
+    must(
+      await db
+        .from("receptionist_conversations")
+        .insert([
+          {
+            ...chat(2, [
+              "Hi, sorry we missed your call. This is Smith Motors. How can we help?",
+              "Hi, I need an MOT for my Golf please",
+              `An MOT is £54.85 and takes about an hour. We have a space on ${day} at 09:00 or 11:00. Which suits you?`,
+              "11 please",
+              `You're booked in for an MOT on ${day} at 11:00. See you then.`,
+            ]),
+            customer_phone: DEMO_CUSTOMER.phone,
+            customer_id: customerId,
+            status: "completed",
+            booking_id: booking.data?.id ?? null,
+          },
+          {
+            ...chat(5, [
+              "Hi, sorry we missed your call. This is Smith Motors. How can we help?",
+              "There's a grinding noise when I brake. What is it?",
+              "I'd like one of the team to talk to you about that. They'll be in touch as soon as they can.",
+            ]),
+            customer_phone: "+447700900201",
+            customer_id: people["Hannah Reid"] ?? null,
+            status: "handed_off",
+          },
+        ])
+        .select("id"),
+    );
+  });
+
+  await step("recovered deferred work", async () => {
+    const existing = await db.from("deferred_work").select("id").eq("status", "recovered").limit(1);
+    if (existing.data?.length) return;
+    must(
+      await db
+        .from("deferred_work")
+        .insert({
+          location_id: locId,
+          organization_id: orgId,
+          customer_id: people["Nina Cole"],
+          source: "quote_item",
+          status: "recovered",
+          recovered_at: new Date().toISOString(),
+          description: "Replace both front wishbones",
+          price: 265,
+          rag: "amber",
+        })
+        .select("id"),
+    );
+  });
+
+  // Tyre care is off by default; without this its page is only a notice.
+  await step("tyre care switched on + suggestions", async () => {
+    must(await db.from("feature_flags").upsert({ key: "tyre_care", enabled: true }).select("key"));
+    const existing = await db.from("tyre_recommendations").select("id").eq("location_id", locId).limit(1);
+    if (existing.data?.length) return;
+    const car = async (name: string) =>
+      must(await db.from("vehicles").select("id, customer_id").eq("customer_id", people[name]).limit(1).single());
+    const [first, second] = [await car("Grace Lin"), await car("Owen Hughes")];
+    must(
+      await db
+        .from("tyre_recommendations")
+        .insert([
+          {
+            location_id: locId, customer_id: first.customer_id, vehicle_id: first.id, service_type: "rotation", confidence: "high",
+            evidence: { rule_key: "rotation.tread_differential", rule_version: 1, inputs: {}, reason: "At your last check the front tyres were 1.6 mm more worn than the rears — rotating them evens out the wear and gets more life from the set." },
+          },
+          {
+            location_id: locId, customer_id: second.customer_id, vehicle_id: second.id, service_type: "alignment", confidence: "high",
+            evidence: { rule_key: "alignment.axle_split", rule_version: 1, inputs: {}, reason: "At your last check the front left tyre was 1.8 mm more worn than the front right, which usually means the wheels need aligning." },
+          },
+        ])
+        .select("id"),
+    );
+  });
+
   summary();
 }
 
