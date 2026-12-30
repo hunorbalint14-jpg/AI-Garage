@@ -48,7 +48,7 @@ export function FlagToggle({
           }`}
         />
       </button>
-      {error && <span className="max-w-44 text-right text-[10px] text-[#ff7b7b]">{error}</span>}
+      {error && <span role="alert" className="max-w-44 text-right text-[10px] text-[#ff7b7b]">{error}</span>}
     </div>
   );
 }

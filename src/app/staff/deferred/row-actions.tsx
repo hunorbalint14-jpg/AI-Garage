@@ -32,7 +32,7 @@ export function DeferredRowActions({ id, status }: { id: string; status: string 
         <Button variant="outline" size="sm" onClick={() => run(() => reopenDeferred(id))} loading={busy}>
           Reopen
         </Button>
-        {error && <p className="text-xs text-ws-red">{error}</p>}
+        {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
       </div>
     );
   }
@@ -67,7 +67,7 @@ export function DeferredRowActions({ id, status }: { id: string; status: string 
           </Button>
         </div>
       )}
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

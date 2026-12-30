@@ -158,7 +158,7 @@ export function TicketControls({
             {pending ? "Sending…" : internal ? "Add internal note" : "Send reply"}
           </button>
         </div>
-        {error && <p className="text-[12px] text-[#ff7b7b]">{error}</p>}
+        {error && <p role="alert" className="text-[12px] text-[#ff7b7b]">{error}</p>}
       </form>
     </div>
   );

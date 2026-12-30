@@ -306,7 +306,7 @@ function POCard({ po, canEdit, canSend }: { po: PORow; canEdit: boolean; canSend
             </div>
           )}
           {importNote && <p className="mt-2 text-sm text-ws-green">{importNote}</p>}
-          {error && <p className="mt-2 text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-ws-red">{error}</p>}
         </div>
       )}
     </div>
@@ -422,7 +422,7 @@ function NewPOForm({ draft, suppliers, products, onDone }: { draft: PODraft; sup
           <Button type="button" onClick={submit} loading={pending}>Create order</Button>
         </div>
       </div>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </div>
   );
 }

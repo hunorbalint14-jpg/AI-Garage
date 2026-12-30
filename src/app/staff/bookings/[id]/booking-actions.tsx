@@ -265,7 +265,7 @@ export function BookingActions({
         </p>
       )}
       {noShowChargeError && (
-        <p className="text-sm text-ws-amber">
+        <p role="alert" className="text-sm text-ws-amber">
           {noShowChargedAt ? "" : "Last charge attempt failed: "}
           {noShowChargeError}
         </p>

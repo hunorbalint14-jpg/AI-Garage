@@ -64,7 +64,7 @@ export function BaySelector({
       <span role="status" className="text-xs">
         {pending && <span className="text-muted-foreground">Saving…</span>}
         {saved && <span className="text-ws-green">Saved</span>}
-        {error && <span className="text-ws-red">{error}</span>}
+        {error && <span role="alert" className="text-ws-red">{error}</span>}
       </span>
     </div>
   );
