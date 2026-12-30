@@ -66,7 +66,7 @@ export function HomeGarageSelect({
           </option>
         ))}
       </select>
-      {msg && <span className={`text-xs ${msg.ok ? "text-green-500" : "text-red-500"}`}>{msg.text}</span>}
+      {msg && <span role="alert" className={`text-xs ${msg.ok ? "text-green-500" : "text-red-500"}`}>{msg.text}</span>}
     </span>
   );
 }

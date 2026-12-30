@@ -103,7 +103,7 @@ export function ConfigCard({
           </Button>
         )}
       </div>
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

@@ -100,7 +100,7 @@ export function LabourTimeOptions({
           Your garage&rsquo;s own time shows here once {MIN_SIMILAR_JOBS} similar jobs have been clocked and completed.
         </p>
       )}
-      {aiError && <p className="text-xs text-muted-foreground">No AI estimate: {aiError}</p>}
+      {aiError && <p role="alert" className="text-xs text-muted-foreground">No AI estimate: {aiError}</p>}
     </div>
   );
 }

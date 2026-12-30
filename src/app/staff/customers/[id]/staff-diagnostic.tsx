@@ -91,7 +91,7 @@ export function StaffDiagnostic({ vehicles }: { vehicles: Vehicle[] }) {
         Run diagnosis
       </Button>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
 
       {result && (
         <div className="flex flex-col gap-3 border-t pt-3">

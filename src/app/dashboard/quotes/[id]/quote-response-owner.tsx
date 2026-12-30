@@ -46,7 +46,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
 
   return (
     <div className="flex flex-col gap-3">
-      {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
 
       {!declining ? (
         <div className="flex gap-3">

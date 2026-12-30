@@ -96,7 +96,7 @@ export function AiAssistMenu({ channel, getText, onText, onDraft, draftLabel = "
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        {error && <span className="text-xs text-ws-red">{error}</span>}
+        {error && <span role="alert" className="text-xs text-ws-red">{error}</span>}
       </div>
 
       {customOpen && (

@@ -43,7 +43,7 @@ export function NotificationsForm({ weeklyDigest }: { weeklyDigest: boolean }) {
         />
       </label>
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

@@ -175,7 +175,7 @@ export function SpecialHoursSection({
         </form>
       )}
 
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }

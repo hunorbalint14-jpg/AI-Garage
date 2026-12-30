@@ -77,7 +77,7 @@ export function LocationsManager({
 
   return (
     <div className="flex flex-col gap-1.5">
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       {locations.map((l) => {
         const isPrimary = l.id === primaryLocationId;
         const editing = editingId === l.id;
