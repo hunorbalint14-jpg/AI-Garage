@@ -304,7 +304,8 @@ export function StaffShell({
 
         {/* Page body */}
         {/* The top padding keeps page headers and banners clear of the fixed help + bell buttons. */}
-        <main id="main" tabIndex={-1} className="flex-1 overflow-auto outline-none p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
+        {/* `relative` keeps absolutely placed content (sr-only text included) inside this scroller; without it the page scrolls on into blank space. */}
+        <main id="main" tabIndex={-1} className="relative flex-1 overflow-auto outline-none p-6 pb-24 sm:pt-14 sm:pb-6 lg:p-8 lg:pt-14 print:overflow-visible print:p-0">
           {children}
         </main>
 
