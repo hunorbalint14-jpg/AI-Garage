@@ -280,7 +280,7 @@ export default async function CustomerDetailPage({
   const lifetimeValue = invoices
     .filter((i) => PAID_STATUSES.includes(i.status))
     .reduce((sum, i) => sum + Number(i.total) - i.credit_notes.reduce((s, c) => s + Number(c.total), 0), 0);
-  const completedJobs = jobs.filter((j) => j.status === "complete");
+  const completedJobs = jobs.filter((j) => j.status === "complete" || j.status === "invoiced");
   const lastJobAt = completedJobs.map((j) => j.completed_at).filter(Boolean).sort().at(-1) ?? null;
   const lastPaidAt = invoices.filter((i) => i.paid_at).map((i) => i.paid_at as string).sort().at(-1) ?? null;
   const lastVisitAt =
