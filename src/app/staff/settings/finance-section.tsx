@@ -3,9 +3,8 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { saveFinanceConfig, type FinanceConfigView } from "./finance-actions";
-
-const INPUT_CLASS =
-  "rounded border bg-background px-2 py-1 text-sm disabled:opacity-50";
+import { Input } from "@/components/ui/input";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 // Customer finance ("Spread the cost" on quotes). Bumper-only for now;
 // Payment Assist appears once its adapter lands. Credentials are write-only:
@@ -33,7 +32,7 @@ export function FinanceSection({
     setError(null);
     setSaved(false);
     if (enabled && !hasCredentials && (!apiKey.trim() || !secret)) {
-      setError("Enter the Bumper API key and secret before enabling.");
+      setError("Enter the Bumper API key and secret before you turn this on.");
       return;
     }
     startTransition(async () => {
@@ -50,26 +49,20 @@ export function FinanceSection({
         setSaved(true);
         setApiKey("");
         setSecret("");
-        setTimeout(() => setSaved(false), 2000);
+        
       }
     });
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-          Customer finance — Bumper
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Adds a &quot;Spread the cost&quot; option to customer quotes and invoices above the
-          minimum amount. Customers complete the application on Bumper&apos;s hosted checkout —
-          card and credit data never touch this app. Requires a Bumper partner account
-          (integrations@bumper.co).
-        </p>
-      </div>
+    <SettingsCard id="customer-finance" title="Customer finance (Bumper)" onEdit={() => setSaved(false)}>
+      <p className="text-sm text-muted-foreground">
+        Adds &quot;Spread the cost&quot; to quotes and invoices above the smallest amount you set. Customers apply on
+        Bumper&apos;s own page, so their card and credit details never reach AI Garage. You need a Bumper partner
+        account: email integrations@bumper.co.
+      </p>
 
-      <div className="flex items-center gap-6 text-sm">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -77,7 +70,7 @@ export function FinanceSection({
             onChange={(e) => setEnabled(e.target.checked)}
             disabled={!canManage || pending}
           />
-          Enabled
+          Offer finance to customers
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -86,15 +79,15 @@ export function FinanceSection({
             onChange={(e) => setDemoMode(e.target.checked)}
             disabled={!canManage || pending}
           />
-          Demo environment
+          Test mode
         </label>
         <label className="flex items-center gap-2">
-          Minimum quote total £
-          <input
+          Smallest quote total £
+          <Input
             type="number"
             min={0}
             step={10}
-            className={`${INPUT_CLASS} w-24`}
+            className="w-24"
             value={minAmount}
             onChange={(e) => setMinAmount(Number(e.target.value))}
             disabled={!canManage || pending}
@@ -104,10 +97,10 @@ export function FinanceSection({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-muted-foreground">
-          API key {hasCredentials && <span className="text-ws-green">(set — leave blank to keep)</span>}
-          <input
+          API key {hasCredentials && <span className="text-ws-green">(saved, leave blank to keep)</span>}
+          <Input
             type="password"
-            className={`${INPUT_CLASS} mt-1 w-full`}
+            className="mt-1 text-foreground"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
             placeholder={hasCredentials ? "••••••••" : "From your Bumper onboarding pack"}
@@ -116,10 +109,10 @@ export function FinanceSection({
           />
         </label>
         <label className="text-xs text-muted-foreground">
-          Secret {hasCredentials && <span className="text-ws-green">(set — leave blank to keep)</span>}
-          <input
+          Secret {hasCredentials && <span className="text-ws-green">(saved, leave blank to keep)</span>}
+          <Input
             type="password"
-            className={`${INPUT_CLASS} mt-1 w-full`}
+            className="mt-1 text-foreground"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
             placeholder={hasCredentials ? "••••••••" : "Paste exactly as issued"}
@@ -129,19 +122,18 @@ export function FinanceSection({
         </label>
       </div>
       <p className="text-xs text-muted-foreground">
-        Paste the secret exactly as issued — including any leading/trailing characters. It&apos;s
-        encrypted before storage and can&apos;t be viewed again, only replaced.
+        Paste the secret exactly as Bumper sent it, with any spaces. We store it encrypted, and you can replace it but
+        not see it again.
       </p>
 
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-
-      {canManage && (
+            {canManage && (
         <div>
-          <Button size="sm" variant="outline" onClick={handleSave} disabled={pending}>
-            {pending ? "Saving…" : saved ? "Saved" : "Save finance settings"}
+          <Button size="sm" variant="outline" onClick={handleSave} loading={pending}>
+            Save finance settings
           </Button>
         </div>
       )}
-    </section>
+      <SaveResult info={saved ? "Saved." : null} error={error} />
+    </SettingsCard>
   );
 }

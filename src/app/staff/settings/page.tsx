@@ -34,12 +34,29 @@ import { listLocationStaff } from "@/lib/staff-directory";
 import { parseWeeklyHours, APP_TZ } from "@/lib/business-hours";
 import { isHvQualified, qualExpired } from "@/lib/ev-readiness";
 import type { FinanceConfigView } from "./finance-actions";
-import { SettingsTabs, isSettingsTab } from "./settings-tabs";
+import { SettingsTabs } from "./settings-tabs";
+import { isSettingsTab } from "./tabs";
 import { SiteSection } from "./site-section";
 import { MtdReadinessCard } from "./mtd-readiness-card";
 import { getMtdReadiness } from "@/lib/mtd-readiness";
+import { SettingsCard } from "./settings-card";
+import { EmbedCode } from "./embed-code";
 
 export const metadata = { title: "Settings" };
+
+// The jump links at the top of Payments & Quotes: each card's id and name.
+const PAYMENT_CARDS = [
+  ["card-payments", "Card payments"],
+  ["vat", "VAT & invoice numbers"],
+  ["labour-rates", "Labour rates"],
+  ["parts-pricing", "Parts pricing"],
+  ["work-authorisation", "Work authorisation"],
+  ["quote-deposit", "Quote deposit"],
+  ["quote-validity", "Quote validity"],
+  ["quote-reminders", "Quote reminders"],
+  ["no-show", "No-show protection"],
+  ["customer-finance", "Customer finance"],
+];
 
 type LocationRow = { id: string; slug: string; name: string; address: string | null; reply_email: string | null; invoice_prefix: string | null; mot_subcontracted: boolean | null; live_at: string | null; created_at: string };
 
@@ -204,7 +221,7 @@ export default async function SettingsPage({
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your organisation&apos;s configuration.
+          Your garage&apos;s details, opening hours, payments and connections.
         </p>
       </div>
 
@@ -226,13 +243,10 @@ export default async function SettingsPage({
             canEdit={isOwner}
           />
           {isOwner && (
-            <section className="flex flex-col gap-2 rounded-lg border p-4">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-                AI assistant
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                The answers you gave at setup shape how the AI receptionist, reminders, campaigns and
-                diagnostics talk about your garage and what they offer. Update them anytime.
+            <SettingsCard title="AI assistant">
+              <p className="text-sm text-muted-foreground">
+                Your answers from setup decide how the AI talks about your garage and what it offers customers. Change
+                them any time.
               </p>
               <div>
                 {/* Plain link: a soft navigation keeps the staff menu around the full-screen setup page. */}
@@ -243,7 +257,7 @@ export default async function SettingsPage({
                   Edit AI setup →
                 </a>
               </div>
-            </section>
+            </SettingsCard>
           )}
         </>
       )}
@@ -269,8 +283,8 @@ export default async function SettingsPage({
           {ctx.accessibleLocations.length > 1 && (
             <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
               Editing{" "}
-              <span className="font-medium text-foreground">{ctx.location.name}</span>. Use the branch
-              switcher in the top bar to configure a different branch.
+              <span className="font-medium text-foreground">{ctx.location.name}</span>. To set up another one, choose it from the
+              branch menu.
             </p>
           )}
           <BusinessHoursForm initialWeekly={weeklyHours} canEdit={isOwner} />
@@ -288,21 +302,17 @@ export default async function SettingsPage({
             />
           )}
 
-          <section className="flex flex-col gap-3 rounded-lg border p-4">
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-                Booking widget
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Embed this on your website so customers can request appointments directly.
-              </p>
-            </div>
+          <SettingsCard title="Booking form for your website">
+            <p className="text-sm text-muted-foreground">
+              Copy this code into your own website so customers can book there. Whoever looks after your website will know
+              where it goes.
+            </p>
             <div className="flex flex-col gap-2">
               {locations.map((l) => (
                 <div key={l.id} className="flex flex-col gap-1">
-                  <p className="text-xs font-medium text-muted-foreground">{l.name}</p>
-                  <pre className="rounded-md bg-muted px-3 py-2 text-xs font-mono whitespace-pre-wrap break-all select-all">
-{`<iframe
+                  <EmbedCode
+                    branch={l.name}
+                    code={`<iframe
   src="https://${ctx.organization.slug}.${ROOT_HOST}/book?branch=${l.slug}"
   width="100%"
   height="680"
@@ -310,17 +320,28 @@ export default async function SettingsPage({
   title="Book an appointment at ${org?.name ?? ""}"
   loading="lazy">
 </iframe>`}
-                  </pre>
+                  />
                 </div>
               ))}
             </div>
-          </section>
+          </SettingsCard>
         </>
       )}
 
       {/* ── Payments & Quotes ────────────────────────────────────── */}
       {tab === "payments" && (
         <>
+          <nav aria-label="On this page" className="flex gap-2 overflow-x-auto sm:flex-wrap">
+            {PAYMENT_CARDS.map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2 sm:min-h-7"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
           <PaymentsSection
             hasStripeAccount={!!stripeAccountId}
             chargesEnabled={stripeChargesEnabled}
@@ -403,51 +424,45 @@ export default async function SettingsPage({
         <>
           {ctx.accessibleLocations.length > 1 && (
             <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-              SERMI &amp; EV qualifications shown for{" "}
-              <span className="font-medium text-foreground">{ctx.location.name}</span>. Use the branch
-              switcher in the top bar to configure a different branch.
+              Showing SERMI and electric vehicle training for{" "}
+              <span className="font-medium text-foreground">{ctx.location.name}</span>. To set up another one, choose it from the
+              branch menu.
             </p>
           )}
           <SermiCard sermi={sermi} canManage={isOwner} />
 
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-                Technician EV qualifications
-              </h2>
+          <SettingsCard
+            title="Electric vehicle training"
+            badge={
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   evQualifiedCount > 0 ? "bg-ws-green-bg text-ws-green" : "bg-ws-amber-bg text-ws-amber"
                 }`}
               >
-                {evQualifiedCount} HV-qualified
+                {evQualifiedCount} qualified
               </span>
-            </div>
+            }
+          >
             <EvQualsRoster rows={evRows} />
             <p className="text-xs text-muted-foreground">
-              Levels follow IMI TechSafe. Level 2 or above (in date) qualifies a technician for
-              high-voltage work — flag those jobs with the high-voltage toggle on the job card.
+              Levels are from IMI TechSafe. A technician with level 2 or above, in date, can work on high-voltage
+              systems. Turn on &quot;High-voltage&quot; on the job card for those jobs.
               {isOwner && (
                 <>
-                  {" "}Set each technician&apos;s qualification on the{" "}
+                  {" "}Set each person&apos;s level on the{" "}
                   <Link href="/staff/staff-members" className="underline">Team page</Link>.
                 </>
               )}
             </p>
-          </section>
+          </SettingsCard>
 
           {/* Tenant data export (#455) — org-wide, so org-level roles only. */}
           {isOwner && (
-            <section className="flex flex-col gap-3 rounded-lg border p-4">
-              <div>
-                <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-                  Your data
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Download everything this organisation holds — yours to take at any time.
-                  Exports cover all branches and are recorded in the audit log.
-                </p>
-              </div>
+            <SettingsCard title="Your data">
+              <p className="text-sm text-muted-foreground">
+                Download what you keep in AI Garage, for all your branches, whenever you want. Each download is noted in
+                the audit log.
+              </p>
               <div className="flex flex-col gap-2">
                 {(
                   [
@@ -461,36 +476,31 @@ export default async function SettingsPage({
                     <span className="flex gap-2">
                       <a
                         href={`/staff/settings/export?entity=${entity}&format=csv`}
-                        className="rounded-[3px] border border-ws-border px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                        className="inline-flex min-h-11 items-center rounded-md border border-ws-border px-3 text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text sm:min-h-7"
                       >
-                        CSV
+                        <span className="sr-only">{label} as </span>CSV
                       </a>
                       <a
                         href={`/staff/settings/export?entity=${entity}&format=json`}
-                        className="rounded-[3px] border border-ws-border px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-2 no-underline transition-colors hover:text-ws-text"
+                        className="inline-flex min-h-11 items-center rounded-md border border-ws-border px-3 text-xs font-medium text-ws-text-2 no-underline transition-colors hover:text-ws-text sm:min-h-7"
                       >
-                        JSON
+                        <span className="sr-only">{label} as </span>JSON
                       </a>
                     </span>
                   </div>
                 ))}
               </div>
-            </section>
+            </SettingsCard>
           )}
         </>
       )}
 
       {/* ── Locations ────────────────────────────────────────────── */}
       {tab === "locations" && (
-        <section className="flex flex-col gap-3 rounded-lg border p-4">
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-              Locations
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+        <SettingsCard title="Branches">
+          <p className="text-sm text-muted-foreground">
               Your branches share one website address and customer list.
             </p>
-          </div>
 
           <LocationsManager
             locations={locations}
@@ -500,7 +510,7 @@ export default async function SettingsPage({
           />
 
           {isOwner && <AddLocationForm guidedSetup={guidedSetup} />}
-        </section>
+        </SettingsCard>
       )}
 
       {/* ── Security & Legal ─────────────────────────────────────── */}
@@ -509,43 +519,38 @@ export default async function SettingsPage({
           <PasskeysSection initialPasskeys={passkeys} />
 
           {isOwner && (
-            <section className="flex flex-col gap-2 rounded-lg border p-4">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-                Team roles
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Manage permission templates: clone system presets (Mechanic, Service Advisor, etc.) or create custom profiles for your shop.
+            <SettingsCard title="Team roles">
+              <p className="text-sm text-muted-foreground">
+                Choose what each kind of job, such as mechanic or service advisor, can see and do. Copy a ready-made role
+                or write your own.
               </p>
               <div>
                 <Link
                   href="/staff/settings/team-roles"
                   className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm hover:bg-muted/40"
                 >
-                  Manage templates →
+                  Manage roles →
                 </Link>
               </div>
-            </section>
+            </SettingsCard>
           )}
 
-          <section className="rounded-lg border p-4">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2">
-              Data Processing Agreement
-            </h2>
+          <SettingsCard title="Data Processing Agreement">
             {(org as { dpa_version?: string; dpa_accepted_at?: string } | null)?.dpa_accepted_at ? (
               <p className="text-sm text-muted-foreground">
                 Accepted version {(org as { dpa_version?: string }).dpa_version} on{" "}
                 {new Date((org as { dpa_accepted_at: string }).dpa_accepted_at).toLocaleString("en-GB")}.{" "}
                 <a href="/legal/dpa" target="_blank" rel="noopener noreferrer" className="underline">
-                  View DPA
+                  Read it
                 </a>
               </p>
             ) : (
               <p className="text-sm text-ws-amber dark:text-amber-400">
-                DPA not yet accepted.{" "}
+                You haven&apos;t accepted this yet.{" "}
                 <a href="/staff/dpa-acceptance" className="underline">Accept now</a>
               </p>
             )}
-          </section>
+          </SettingsCard>
         </>
       )}
       </div>

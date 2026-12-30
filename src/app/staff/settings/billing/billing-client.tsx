@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import type { TopupKind } from "@/lib/ai-topups";
 import { startTenantCheckout, startAiTopupCheckout, openBillingPortal } from "./actions";
 
-export function UpgradeButtons({ tier, main = false }: { tier: "pro" | "growth"; main?: boolean }) {
+export function UpgradeButtons({ tier, name, main = false }: { tier: "pro" | "growth"; name: string; main?: boolean }) {
   const [pending, start] = useTransition();
+  const [chosen, setChosen] = useState<"month" | "year" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function go(interval: "month" | "year") {
     setError(null);
+    setChosen(interval);
     start(async () => {
       const res = await startTenantCheckout(tier, interval);
       if ("error" in res) setError(res.error);
@@ -21,11 +23,11 @@ export function UpgradeButtons({ tier, main = false }: { tier: "pro" | "growth";
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button variant={main ? "default" : "outline"} onClick={() => go("month")} loading={pending}>
-          Choose monthly
+        <Button variant={main ? "default" : "outline"} onClick={() => go("month")} loading={pending && chosen === "month"} disabled={pending} aria-label={`Pay monthly for ${name}`}>
+          Pay monthly
         </Button>
-        <Button variant="outline" onClick={() => go("year")} loading={pending}>
-          Annual
+        <Button variant="outline" onClick={() => go("year")} loading={pending && chosen === "year"} disabled={pending} aria-label={`Pay yearly for ${name}`}>
+          Pay yearly
         </Button>
       </div>
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}

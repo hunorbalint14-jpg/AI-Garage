@@ -6,6 +6,7 @@ import { Upload, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { uploadOrgLogo, removeOrgLogo } from "./logo-actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { SaveResult } from "./settings-card";
 
 export function LogoUploader({
   initialUrl,
@@ -33,7 +34,7 @@ export function LogoUploader({
       } else {
         setUrl(result.url);
         setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
+        
       }
     });
   }
@@ -45,7 +46,7 @@ export function LogoUploader({
   async function handleRemove() {
     const ok = await confirm({
       title: "Remove the current logo?",
-      description: "Customer-facing pages and emails fall back to the organisation name.",
+      description: "Your pages and emails to customers show your business name instead.",
       confirmLabel: "Remove logo",
       destructive: true,
     });
@@ -131,8 +132,7 @@ export function LogoUploader({
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-      {saved && <p className="text-sm text-ws-green">Logo updated.</p>}
+      <SaveResult info={saved ? "Logo updated." : null} error={error} />
     </div>
   );
 }

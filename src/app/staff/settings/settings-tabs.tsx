@@ -1,37 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import { SETTINGS_TABS, type SettingsTabKey } from "./tabs";
 
-// Tab definitions for the Settings page. `key` drives the ?tab= param and the
-// section grouping in page.tsx.
-export const SETTINGS_TABS = [
-  { key: "business", label: "Business" },
-  { key: "website", label: "Website" },
-  { key: "booking", label: "Booking" },
-  { key: "payments", label: "Payments & Quotes" },
-  { key: "integrations", label: "Integrations" },
-  { key: "compliance", label: "Compliance" },
-  { key: "locations", label: "Locations" },
-  { key: "security", label: "Security & Legal" },
-] as const;
-
-export type SettingsTabKey = (typeof SETTINGS_TABS)[number]["key"];
-
-export function isSettingsTab(v: string | undefined): v is SettingsTabKey {
-  return !!v && SETTINGS_TABS.some((t) => t.key === v);
+// Runs when a tab becomes the open one, so it isn't left off the screen's edge. Moves only
+// the row: scrollIntoView would also pull the page back up under someone already scrolling.
+function scrollIntoRow(tab: HTMLAnchorElement | null) {
+  const row = tab?.parentElement;
+  if (tab && row) row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - tab.clientWidth) / 2;
 }
 
-// Horizontal tab bar. Server component — active state comes from the page's
-// ?tab= param, each tab is a plain link (deep-linkable, no client JS).
+// One row that scrolls sideways on a phone. The open tab comes from the page's ?tab=
+// param, so each tab is a plain link.
 export function SettingsTabs({ active }: { active: SettingsTabKey }) {
   return (
-    <nav aria-label="Settings pages" className="flex flex-wrap gap-x-1 border-b">
+    <nav aria-label="Settings pages" className="flex gap-x-1 overflow-x-auto border-b">
       {SETTINGS_TABS.map((t) => {
         const isActive = t.key === active;
         return (
           <Link
             key={t.key}
             href={`/staff/settings?tab=${t.key}`}
+            ref={isActive ? scrollIntoRow : undefined}
             aria-current={isActive ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 focus-visible:-outline-offset-2 text-sm font-medium transition-colors ${
               isActive
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

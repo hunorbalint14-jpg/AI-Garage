@@ -853,7 +853,7 @@ export async function applyProposal(
       const included = includedLocations(ctx.tenantBilling);
       const have = await countLocations(admin, ctx.organization.id);
       if (have + p.branches.length > included) {
-        return { error: `Your plan includes ${included} ${included === 1 ? "branch" : "branches"} and you have ${have}. Add more sites in Settings > Locations, where you can see the price for extra sites or upgrade.` };
+        return { error: `Your plan includes ${included} ${included === 1 ? "branch" : "branches"} and you have ${have}. Add more sites in Settings > Branches, where you can see the price for extra sites or upgrade.` };
       }
       const inserted = await insertBranches(admin, ctx.organization, p.branches);
       if ("error" in inserted) return inserted;
@@ -1351,7 +1351,7 @@ async function executeTool(
     const have = await countLocations(admin, ctx.organization.id);
     if (have + parsed.payload.branches.length > included) {
       return {
-        text: `Their plan includes ${included === Number.POSITIVE_INFINITY ? "unlimited" : included} ${included === 1 ? "branch" : "branches"} and they have ${have}, so no card was made. Tell them they can add more sites in Settings > Locations, which shows the price for extra sites or an upgrade, and carry on.`,
+        text: `Their plan includes ${included === Number.POSITIVE_INFINITY ? "unlimited" : included} ${included === 1 ? "branch" : "branches"} and they have ${have}, so no card was made. Tell them they can add more sites in Settings > Branches, which shows the price for extra sites or an upgrade, and carry on.`,
         isError: true,
       };
     }

@@ -131,7 +131,7 @@ export function ProposalCardView({
           <p className="text-xs text-ws-text-2">
             {onSetUpBranch
               ? "Added. No automatic messages go out until you press Go live for it."
-              : "Once this setup is done, set up each new branch from Settings > Locations."}
+              : "Once this setup is done, set up each new branch from Settings > Branches."}
           </p>
         )}
         {p.status === "applied" && UNDOABLE_KINDS.has(p.kind) && (

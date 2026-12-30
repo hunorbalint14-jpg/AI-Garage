@@ -34,7 +34,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Opening hours, special days and the booking widget",
     keywords: ["hours", "open", "closed", "sunday", "bank holiday", "special hours", "override", "outside hours", "business hours", "out of hours"],
     body: [
-      "Opening hours are set per day of the week in Settings → Business (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
+      "Opening hours are set per day of the week in Settings → Booking (owners/admins). Each weekday can have its own open and close time, or be marked closed.",
       "One-off exceptions (bank holidays, staff days out) are dated overrides: add a special day with custom hours or closed. Overrides beat the weekly pattern for that date.",
       "The public booking widget only offers slots when the branch is open. Staff can still book outside the configured hours: the New booking form warns first, and pressing 'Create anyway' makes the booking. Moving an existing booking outside the hours, by dragging it or with 'Change time', is refused: cancel it and create a new one instead. Changing hours does not move existing bookings.",
     ].join("\n"),
@@ -44,7 +44,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Card payments and Stripe",
     keywords: ["stripe", "card", "payment", "payout", "connect", "pay link", "deposit"],
     body: [
-      "Card payments run through your own Stripe account, connected in Settings → Integrations (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards.",
+      "Card payments run through your own Stripe account, connected in Settings → Payments & Quotes (owners/admins). Customers pay invoices from their portal or via a pay link; deposits on quotes use the deposit percentage configured in Settings → Payments & Quotes, where you can also limit deposits to quotes from a set value upwards.",
       "Money settles to your Stripe account and follows your Stripe payout schedule — AI Garage never holds your funds. A small platform fee per transaction is taken automatically.",
       "If a customer says a payment failed, check the invoice status first: card failures show on the invoice, and they can simply retry from the same link. If Stripe shows as disconnected in settings, reconnecting restores payments without affecting past invoices.",
     ].join("\n"),
@@ -70,9 +70,9 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "One accounting connection per organisation — Xero, QuickBooks Online or Sage Business Cloud — set up in Settings → Integrations (owners/admins). Once connected, sales invoices, payments (including account payments allocated across several invoices), refund credit notes and Stripe payouts push across automatically, so the books stay current with no re-keying.",
       "Each invoice line carries its correct VAT coding into the package: standard-rated, zero-rated, VAT-exempt and outside-scope (the MOT fee) map to distinct tax codes, refunds carry the original invoice's VAT mix, and deleting an invoice here voids it in the package too.",
-      "The Books health panel on the same settings page shows anything that hasn't reached the package yet — unsynced invoices, payments and refunds, recent failures, and how much of the last 30 days' takings is in the books. 'Retry sync now' re-pushes on the spot, and a nightly automatic sweep retries everything anyway, so one-off failures self-heal.",
+      "The 'Are your books up to date?' panel on the same settings page shows anything that hasn't reached the package yet — unsynced invoices, payments and refunds, recent failures, and how much of the last 30 days' takings is in the books. 'Try again now' sends them on the spot, and a nightly automatic sweep retries everything anyway, so one-off failures self-heal.",
       "If the saved authorisation expires (Sage lapses after about a month unused, QuickBooks after about three), a red 'reconnect needed' banner appears in Settings → Integrations and the owner gets an email. Reconnect from that banner — nothing is lost, and anything issued while disconnected backfills automatically.",
-      "Accountant on different software? Download the sales CSV from Settings → Integrations: one row per invoice line with dates, customer and VAT treatment, ready to import into any MTD-compatible package. Add ?from=YYYY-MM-DD&to=YYYY-MM-DD to the download link for an exact VAT period.",
+      "Accountant on different software? Under 'Sales file for your accountant' in Settings → Integrations, pick the dates (for a VAT period, say) and press 'Download CSV': one row per invoice line with dates, customer and VAT treatment, ready to import into any MTD-compatible package.",
       "Not pushed automatically (your accountant handles these for now): quote deposits, service-plan subscription income, and Stripe's processing fees (payouts post as the net amount; fees are usually a periodic journal).",
     ].join("\n"),
   },
@@ -98,7 +98,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "Making Tax Digital is HMRC's requirement that VAT records are kept digitally and VAT returns are filed through software. It applies to every VAT-registered business, whatever its size. The records must flow between software digitally ('digital links') — re-typing invoice totals from one system into another is specifically not allowed.",
       "How AI Garage fits: it keeps your digital sales record (every invoice line with its VAT treatment) and feeds it into HMRC-recognised accounting software — Xero, QuickBooks or Sage via the live sync, or any other MTD-compatible package via the sales CSV export. Your accounting package (or your accountant) files the actual VAT return. AI Garage itself is not listed on HMRC's software directory and does not file returns — HMRC's rules explicitly allow a set of programs joined by digital links, which is exactly this arrangement.",
-      "The Making Tax Digital readiness card in Settings → Integrations checks the pieces for your organisation: VAT number saved and well-formed, a digital link connected and healthy (or the CSV route), nothing left unsynced, the last 30 days' takings actually present in the package (this catches money stranded outside the sync window — e.g. invoices issued while disconnected or before a provider switch, where the fix is a sales CSV export for that period), MOT services carrying the right VAT treatment, and your business structure recorded. Fix anything it flags and your sales side is MTD-ready.",
+      "The Making Tax Digital card in Settings → Integrations checks the pieces for your organisation: VAT number saved and well-formed, a digital link connected and healthy (or the CSV route), nothing left unsynced, the last 30 days' takings actually present in the package (this catches money stranded outside the sync window — e.g. invoices issued while disconnected or before a provider switch, where the fix is a sales CSV export for that period), MOT services carrying the right VAT treatment, and your business structure recorded. Fix anything it flags and your sales side is MTD-ready.",
       "MTD for Income Tax is the newer wave and affects sole traders (not limited companies): from April 2026 sole traders with qualifying income over £50,000 must keep digital records and send HMRC cumulative quarterly updates through software (deadlines 7 August, 7 November, 7 February and 7 May), with the threshold dropping to £30,000 in April 2027 and £20,000 in April 2028. Your sales data flowing cleanly into your accounting software is what makes those updates painless — set your business structure in Settings → Payments & Quotes so the app can point you at the right guidance.",
       "HMRC charges penalty points for late submissions and percentage penalties for late payment, so a healthy sync isn't just tidy bookkeeping. For anything about your specific tax position, ask your accountant — AI Garage doesn't give tax advice.",
     ].join("\n"),
@@ -119,7 +119,7 @@ export const ASSIST_KB: KbEntry[] = [
     body: [
       "An approved MOT test centre's fee (up to the statutory maximum) is outside the scope of VAT — no VAT on the MOT line, and it stays out of the VAT return's sales figures. Services named 'MOT' are flagged outside-scope automatically; you can check or correct any service's VAT treatment in Settings → Services.",
       "If your branch is NOT an approved test centre and subcontracts the MOT to one, HMRC's rule is stricter: only the exact amount the test centre charged you can go on the customer's invoice VAT-free. Any markup you add must be a separate standard-rated line — otherwise VAT is due on the whole fee. Set the branch's MOT arrangement in Settings → Payments & Quotes ('tested here' vs 'subcontracted'); when it's subcontracted, job screens with an MOT line show a reminder about the split.",
-      "The Making Tax Digital readiness card also warns if an MOT-named service isn't marked outside-scope.",
+      "The Making Tax Digital card also warns if an MOT-named service isn't marked outside-scope.",
     ].join("\n"),
   },
   {
@@ -205,7 +205,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Staff sign-in, passkeys and session timeouts",
     keywords: ["login", "password", "passkey", "mfa", "2fa", "signed out", "session expired"],
     body: [
-      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. A garage can require two-step sign-in in Settings → Compliance.",
+      "Staff sign in with email and password, and can add a passkey (fingerprint/face/security key) for faster sign-in. Passkeys are added in Settings → Security & Legal.",
       "Sessions end automatically 12 hours after sign-in regardless of activity — if you were signed out mid-shift, that's the security timeout, not a fault. Sign back in and your work is where you left it.",
       "Locked out? An owner or admin can reset access from the Team page.",
     ].join("\n"),
@@ -376,7 +376,7 @@ export const ASSIST_KB: KbEntry[] = [
     title: "Customer data, GDPR and retention",
     keywords: ["gdpr", "privacy", "delete customer", "data protection", "retention", "dpa"],
     body: [
-      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Compliance. Data retention length is configurable per organisation.",
+      "Customer personal data belongs to your organisation; AI Garage processes it under the Data Processing Agreement accepted in Settings → Security & Legal. Data retention length is configurable per organisation.",
       "GDPR actions (export or erase a customer) are owner/admin-gated. Erasure is permanent — invoices are retained in anonymised form where legally required. A customer who has invoices can't be deleted, because invoices must be kept for tax: erase their personal details instead ('Erase personal details' under Compliance on the customer's record). Erasing or deleting a customer also removes their AI receptionist chats.",
     ].join("\n"),
   },
@@ -390,7 +390,7 @@ export const ASSIST_KB: KbEntry[] = [
       "While the garage isn't live, opening hours, bays, the MOT arrangement and the AI profile save straight away with an Undo button. Business and VAT details, prices, quote rules and new branches always wait for the owner to press Apply. Once any branch is live, every change waits for Apply.",
       "Team invites are drafted on a card and each one is only emailed when the owner presses its Send. Stripe, accounting, the logo upload and the customer import are buttons the owner presses when ready, and the chat picks up again when they come back.",
       "'Your answers' at the top of the page shows the AI questions as one form, for changing one thing quickly, and 'Skip to dashboard' leaves the setup for later. After the first setup, the owner goes to Settings → Business and presses 'Edit AI setup' under AI assistant. That opens 'Your answers', and 'Guided chat' beside it opens the chat. An unfinished chat carries on where it stopped; a finished one starts again.",
-      "A branch added later has its own short setup chat: Settings → Locations → Guided setup.",
+      "A branch added later has its own short setup chat: Settings → Branches → Guided setup.",
       "If the chat shows 'Sorry, I couldn't answer', try again, or ask this assistant: the owner can ask it for any step that was skipped or didn't work.",
     ].join("\n"),
   },

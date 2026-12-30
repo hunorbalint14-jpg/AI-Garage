@@ -13,6 +13,8 @@ import {
 } from "@/app/staff/staff-members/constants";
 import { createRoleTemplate, updateRoleTemplate, deleteRoleTemplate, cloneRoleTemplate } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
+import { NameDialog } from "@/components/staff/name-dialog";
+import { SaveResult } from "../settings-card";
 
 export type RoleTemplateView = {
   id: string;
@@ -43,6 +45,7 @@ export function TemplateEditor({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [copying, setCopying] = useState<RoleTemplateView | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<{ label: string; description: string; permissions: Permissions }>({
     label: "",
@@ -50,13 +53,9 @@ export function TemplateEditor({
     permissions: emptyPerms,
   });
 
-  function flash(msg: string) {
-    setSuccess(msg);
-    setTimeout(() => setSuccess(null), 2500);
-  }
-
   function startCreate() {
     setError(null);
+    setSuccess(null);
     setEditingId(null);
     setCreating(true);
     setDraft({ label: "", description: "", permissions: emptyPerms });
@@ -64,6 +63,7 @@ export function TemplateEditor({
 
   function startEdit(t: RoleTemplateView) {
     setError(null);
+    setSuccess(null);
     setCreating(false);
     setEditingId(t.id);
     setDraft({
@@ -79,22 +79,22 @@ export function TemplateEditor({
     setError(null);
   }
 
-  function clone(t: RoleTemplateView) {
-    const proposed = window.prompt(`Name for the new template (cloning "${t.label}"):`, `${t.label} (copy)`);
-    if (!proposed) return;
+  function copy(t: RoleTemplateView, name: string) {
+    setCopying(null);
     setError(null);
+    setSuccess(null);
     startTransition(async () => {
-      const res = await cloneRoleTemplate(t.id, proposed);
+      const res = await cloneRoleTemplate(t.id, name);
       if (!res.ok) setError(res.error);
-      else flash(`Template "${proposed}" created.`);
+      else setSuccess(`"${name}" added.`);
     });
   }
 
   async function remove(t: RoleTemplateView) {
     const ok = await confirm({
-      title: `Delete template "${t.label}"?`,
-      description: "Existing members keep their stored permissions — only the template goes.",
-      confirmLabel: "Delete template",
+      title: `Delete the role "${t.label}"?`,
+      description: "People who have it keep what they can do now.",
+      confirmLabel: "Delete role",
       destructive: true,
     });
     if (!ok) return;
@@ -102,7 +102,7 @@ export function TemplateEditor({
     startTransition(async () => {
       const res = await deleteRoleTemplate(t.id);
       if (!res.ok) setError(res.error);
-      else flash(`Template "${t.label}" deleted.`);
+      else setSuccess(`"${t.label}" deleted.`);
     });
   }
 
@@ -124,7 +124,7 @@ export function TemplateEditor({
       if (!res) return;
       if (!res.ok) setError(res.error);
       else {
-        flash(creating ? "Template created." : "Template updated.");
+        setSuccess(creating ? "Role added." : "Role saved.");
         cancel();
       }
     });
@@ -135,20 +135,29 @@ export function TemplateEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-      {success && <p className="text-sm text-ws-green">{success}</p>}
+      <SaveResult info={success} error={error} />
+      {copying && (
+        <NameDialog
+          title={`Copy "${copying.label}"`}
+          label="Name of the new role"
+          initial={`${copying.label} (copy)`}
+          confirmLabel="Copy role"
+          onSubmit={(name) => copy(copying, name)}
+          onClose={() => setCopying(null)}
+        />
+      )}
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">Custom templates</h2>
+          <h2 className="text-base font-semibold">Your own roles</h2>
           {!creating && !editingId && (
-            <Button size="sm" onClick={startCreate}>+ New template</Button>
+            <Button size="sm" onClick={startCreate}>+ New role</Button>
           )}
         </div>
 
         {custom.length === 0 && !creating && (
           <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No custom templates yet. Clone a system template or create one from scratch.
+            None yet. Copy a ready-made role below, or start a new one.
           </p>
         )}
 
@@ -170,9 +179,9 @@ export function TemplateEditor({
                 </form>
               ) : (
                 <RowSummary template={t}>
-                  <Button variant="outline" size="xs" disabled={pending} onClick={() => startEdit(t)}>Edit</Button>
-                  <Button variant="outline" size="xs" disabled={pending} onClick={() => clone(t)}>Clone</Button>
-                  <Button variant="destructive" size="xs" disabled={pending} onClick={() => remove(t)}>Delete</Button>
+                  <Button variant="outline" size="xs" disabled={pending} onClick={() => startEdit(t)}>Edit<span className="sr-only"> {t.label}</span></Button>
+                  <Button variant="outline" size="xs" disabled={pending} onClick={() => setCopying(t)}>Copy<span className="sr-only"> {t.label}</span></Button>
+                  <Button variant="destructive" size="xs" disabled={pending} onClick={() => remove(t)}>Delete<span className="sr-only"> {t.label}</span></Button>
                 </RowSummary>
               )}
             </li>
@@ -184,7 +193,7 @@ export function TemplateEditor({
                 <DraftFields draft={draft} setDraft={setDraft} togglePerm={togglePerm} pending={pending} />
                 <div className="mt-3 flex gap-2">
                   <Button type="submit" size="sm" disabled={!draft.label.trim()} loading={pending}>
-                    Create template
+                    Add role
                   </Button>
                   <Button type="button" variant="outline" size="sm" onClick={cancel} disabled={pending}>Cancel</Button>
                 </div>
@@ -195,15 +204,15 @@ export function TemplateEditor({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">System templates</h2>
+        <h2 className="text-base font-semibold">Ready-made roles</h2>
         <p className="text-xs text-muted-foreground">
-          Read-only baselines from UK garage research. Clone to make your own.
+          You can&apos;t change these. Copy one to make your own.
         </p>
         <ul className="flex flex-col gap-2">
           {system.map((t) => (
             <li key={t.id} className="rounded-lg border bg-muted/20 p-3">
               <RowSummary template={t}>
-                <Button variant="outline" size="xs" disabled={pending} onClick={() => clone(t)}>Clone</Button>
+                <Button variant="outline" size="xs" disabled={pending} onClick={() => setCopying(t)}>Copy<span className="sr-only"> {t.label}</span></Button>
               </RowSummary>
             </li>
           ))}
@@ -211,16 +220,14 @@ export function TemplateEditor({
       </section>
 
       <section className="rounded-lg border p-4 text-xs text-muted-foreground space-y-2">
-        <p className="font-medium text-foreground">Snapshot semantics</p>
+        <p className="font-medium text-foreground">When you change a role</p>
         <p>
-          When you apply a template to a team member, the permissions are <strong>copied</strong> to that user&apos;s
-          record. Editing the template afterwards does <strong>not</strong> automatically update existing members —
-          re-apply the template on each user if you want them in sync. This protects against accidental privilege escalation.
+          People who already have the role keep what they could do before. Give them the role again on the Team page to
+          pass on the change. This stops anyone getting more access by accident.
         </p>
         <p>
-          <strong>Locked permissions</strong> ({HARD_OWNER_ADMIN_PERMS.map((k) => PERMISSION_LABELS[k].label).join(", ")})
-          can only be exercised by org owners and admins, regardless of the template — they&apos;re shown so you understand
-          the full surface, not because templates can grant them.
+          Only owners and admins can use these, whatever the role says:{" "}
+          {HARD_OWNER_ADMIN_PERMS.map((k) => PERMISSION_LABELS[k].label).join(", ")}.
         </p>
       </section>
     </div>
@@ -235,8 +242,7 @@ function RowSummary({ template, children }: { template: RoleTemplateView; childr
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-sm font-medium">{template.label}</h3>
-          <code className="text-xs text-muted-foreground font-mono">{template.key}</code>
-          <span className="text-xs text-muted-foreground">{enabledCount} / {total} permissions</span>
+          <span className="text-xs text-muted-foreground">{enabledCount} of {total} permissions</span>
         </div>
         {template.description && (
           <p className="mt-0.5 text-xs text-muted-foreground">{template.description}</p>
@@ -262,7 +268,7 @@ function DraftFields({
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="tpl-label">Label</Label>
+          <Label htmlFor="tpl-label">Name</Label>
           <Input
             id="tpl-label"
             value={draft.label}
@@ -278,7 +284,7 @@ function DraftFields({
             id="tpl-desc"
             value={draft.description}
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            placeholder="What this template is for"
+            placeholder="Who this role is for"
             disabled={pending}
           />
         </div>
@@ -295,7 +301,7 @@ function DraftFields({
                   <label
                     key={k}
                     className={`flex items-start gap-2 rounded-md border p-2 ${locked ? "opacity-60" : "cursor-pointer hover:bg-muted/40"} transition-colors`}
-                    title={locked ? "Owner/admin only — cannot be granted via template" : meta.desc}
+                    title={locked ? "Only owners and admins can do this" : meta.desc}
                   >
                     <input
                       type="checkbox"
@@ -307,7 +313,7 @@ function DraftFields({
                     <div className="min-w-0">
                       <p className="text-xs font-medium leading-tight">
                         {meta.label}
-                        {locked && <span className="ml-1 text-xs text-muted-foreground">(owner only)</span>}
+                        {locked && <span className="ml-1 text-xs text-muted-foreground">(owners and admins only)</span>}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">{meta.desc}</p>
                     </div>

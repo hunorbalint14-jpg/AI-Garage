@@ -14,7 +14,7 @@ import type { MiniSiteSectionKey } from "@/lib/minisite-data";
 
 export type SaveSiteResult = { error: string } | { success: true };
 
-const SECTION_KEYS: MiniSiteSectionKey[] = ["services", "hours", "branches", "reviews", "about"];
+const SECTION_KEYS: MiniSiteSectionKey[] = ["services", "hours", "branches", "reviews", "about", "gallery"];
 
 export async function saveSiteSettings(input: {
   published: boolean;
@@ -106,9 +106,10 @@ const MAX_PHOTOS = 8;
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
-export type GalleryResult = { error: string } | { success: true; paths: string[] };
 
-export async function uploadGalleryPhoto(formData: FormData): Promise<GalleryResult> {
+export async function uploadGalleryPhoto(
+  formData: FormData,
+): Promise<{ error: string } | { success: true; photo: { path: string; url: string } }> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") return { error: "Permission denied." };
   const admin = createAdminClient();
@@ -150,10 +151,11 @@ export async function uploadGalleryPhoto(formData: FormData): Promise<GalleryRes
   });
   revalidatePath("/");
   revalidatePath("/staff/settings");
-  return { success: true, paths };
+  const url = admin.storage.from(GALLERY_BUCKET).getPublicUrl(path).data.publicUrl;
+  return { success: true, photo: { path, url } };
 }
 
-export async function removeGalleryPhoto(path: string): Promise<GalleryResult> {
+export async function removeGalleryPhoto(path: string): Promise<{ error: string } | { success: true }> {
   const ctx = await requireStaffContext();
   if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") return { error: "Permission denied." };
   if (!path.startsWith(`${ctx.organization.id}/`)) return { error: "Not your photo." };
@@ -176,5 +178,5 @@ export async function removeGalleryPhoto(path: string): Promise<GalleryResult> {
 
   revalidatePath("/");
   revalidatePath("/staff/settings");
-  return { success: true, paths };
+  return { success: true };
 }

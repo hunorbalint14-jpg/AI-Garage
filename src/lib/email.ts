@@ -82,7 +82,7 @@ async function loadBrands(ids: (string | undefined)[]): Promise<Map<string, Gara
   return new Map((data ?? []).map((o) => [o.id as string, o as GarageBrand]));
 }
 
-// Where customers' replies go, for the branches that have set it (Settings, Locations).
+// Where customers' replies go, for the branches that have set it (Settings, Branches).
 async function loadReplyAddresses(ids: (string | null | undefined)[]): Promise<Map<string, string>> {
   const wanted = [...new Set(ids.filter((id) => !!id))];
   if (wanted.length === 0) return new Map();

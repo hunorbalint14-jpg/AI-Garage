@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveWorkAuthSettings } from "./work-auth-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 export function WorkAuthSection({
   initialTerms,
@@ -29,21 +30,17 @@ export function WorkAuthSection({
     startTransition(async () => {
       const result = await saveWorkAuthSettings(formData);
       if ("error" in result) setError(result.error);
-      else setInfo("Work-authorisation settings saved.");
+      else setInfo("Saved.");
     });
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Work authorisation</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          The terms shown when a customer authorises work (counter signature, quote approval, or a
-          re-authorisation link), and how far a job may drift past the authorised total before staff are
-          warned to ask again. Every authorisation stores its own copy of the terms — editing them here never
-          changes past records.
-        </p>
-      </div>
+    <SettingsCard id="work-authorisation" title="Work authorisation" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        The terms a customer sees when they agree to work, in person or by link, and how far a job can go over the
+        agreed total before staff are told to ask again. Each agreement keeps its own copy of the terms, so changing
+        them here never changes past ones.
+      </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
@@ -62,7 +59,7 @@ export function WorkAuthSection({
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="work-auth-threshold" className="text-xs">Variation tolerance (%)</Label>
+            <Label htmlFor="work-auth-threshold" className="text-xs">How far over before staff are warned (%)</Label>
             <Input
               id="work-auth-threshold"
               name="thresholdPct"
@@ -83,8 +80,7 @@ export function WorkAuthSection({
       </form>
 
       {!canManage && <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

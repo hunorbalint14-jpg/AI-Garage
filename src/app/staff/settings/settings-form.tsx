@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogoUploader } from "./logo-uploader";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 type Props = {
   initialName: string;
@@ -31,7 +32,9 @@ export function SettingsForm({
   const [saved, setSaved] = useState(false);
   const [color, setColor] = useState(initialColor);
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     setError(null);
     setSaved(false);
     startTransition(async () => {
@@ -40,21 +43,13 @@ export function SettingsForm({
         setError(result.error);
       } else {
         setSaved(true);
-        setTimeout(() => {
-          setSaved(false);
-          // Reload so the layout re-renders with the new theme
-          window.location.reload();
-        }, 800);
       }
     });
   }
 
   return (
-    <section className="rounded-lg border p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-4">
-        Branding &amp; contact
-      </h2>
-      <form action={handleSubmit} className="flex flex-col gap-4">
+    <SettingsCard title="Branding &amp; contact" onEdit={() => setSaved(false)}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Business name</Label>
           <Input id="name" name="name" defaultValue={initialName} required disabled={!canEdit} />
@@ -90,7 +85,7 @@ export function SettingsForm({
             <span className="font-mono text-sm text-muted-foreground">{color}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Used across customer-facing pages and the portal theme accents.
+            Used on the pages your customers see and in your staff menus.
           </p>
         </div>
 
@@ -100,7 +95,7 @@ export function SettingsForm({
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="googleReviewUrl">Google review URL (optional)</Label>
+          <Label htmlFor="googleReviewUrl">Google review link (optional)</Label>
           <Input
             id="googleReviewUrl"
             name="googleReviewUrl"
@@ -110,12 +105,12 @@ export function SettingsForm({
             disabled={!canEdit}
           />
           <p className="text-xs text-muted-foreground">
-            Used when sending post-service review requests to customers.
+            Sent to customers when you ask for a review after a job.
           </p>
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="privacyPolicyUrl">Privacy policy URL (GDPR)</Label>
+          <Label htmlFor="privacyPolicyUrl">Privacy policy link</Label>
           <Input
             id="privacyPolicyUrl"
             name="privacyPolicyUrl"
@@ -125,12 +120,11 @@ export function SettingsForm({
             disabled={!canEdit}
           />
           <p className="text-xs text-muted-foreground">
-            Linked from customer-facing emails and booking pages. Required for GDPR compliance.
+            Shown in emails to customers and on your booking pages. UK data protection law says you need one.
           </p>
         </div>
 
-        {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-        {saved && <p className="text-sm text-ws-green">Saved — reloading…</p>}
+        <SaveResult info={saved ? "Saved." : null} error={error} />
 
         {canEdit ? (
           <Button type="submit" loading={pending} className="self-start">
@@ -138,10 +132,10 @@ export function SettingsForm({
           </Button>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Only organisation owners can edit settings.
+            Only owners and admins can change this.
           </p>
         )}
       </form>
-    </section>
+    </SettingsCard>
   );
 }

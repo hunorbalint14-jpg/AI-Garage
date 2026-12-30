@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveNoShowFee } from "./no-show-fee-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 export function NoShowFeeSection({
   initialFeePence,
@@ -31,27 +32,23 @@ export function NoShowFeeSection({
       else
         setInfo(
           result.feePence === 0
-            ? "No-show protection disabled."
+            ? "No-show fee is off."
             : `No-show fee set to £${(result.feePence / 100).toFixed(2)}.`,
         );
     });
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">No-show protection</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          When set, customers booking unpaid appointments are asked to save a card (nothing is
-          charged at booking). If they don&apos;t turn up, you can charge this fee from the booking
-          page — always your call, never automatic. Set to <strong>0</strong> to disable.
-        </p>
-      </div>
+    <SettingsCard id="no-show" title="No-show protection" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        When set, customers booking unpaid appointments are asked to save a card (nothing is
+        charged at booking). If they don&apos;t turn up, you can charge this fee from the booking
+        page — always your call, never automatic. Set it to <strong>0</strong> to turn it off.
+      </p>
 
       {!stripeActive && (
         <p className="text-xs text-ws-amber">
-          Connect Stripe above first — card-on-file won&rsquo;t work without an active
-          card-payments account.
+          Connect Stripe in Card payments first. Saving a card needs it.
         </p>
       )}
 
@@ -79,8 +76,7 @@ export function NoShowFeeSection({
       {!canManage && (
         <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>
       )}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

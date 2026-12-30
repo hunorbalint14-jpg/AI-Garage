@@ -5,6 +5,11 @@ import { Trash2 } from "lucide-react";
 import { addSpecialHours, removeSpecialHours } from "./actions";
 import { Button } from "@/components/ui/button";
 import { QUARTER_HOUR_OPTIONS, minutesToLabel } from "@/lib/business-hours";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { useConfirm } from "@/components/confirm-provider";
+import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 export type SpecialHoursRow = {
   id: string;
@@ -37,6 +42,8 @@ export function SpecialHoursSection({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   // Add-form state.
   const [date, setDate] = useState("");
@@ -49,6 +56,7 @@ export function SpecialHoursSection({
 
   function handleAdd(formData: FormData) {
     setError(null);
+    setInfo(null);
     if (!date) {
       setError("Pick a date.");
       return;
@@ -69,31 +77,35 @@ export function SpecialHoursSection({
         setDate("");
         setClosed(true);
         setNote("");
+        setInfo("Added.");
       }
     });
   }
 
-  function handleRemove(id: string) {
+  async function handleRemove(r: SpecialHoursRow) {
+    const ok = await confirm({
+      title: `Remove the special hours on ${longDate(r.date)}?`,
+      description: "Customers will be able to book your usual hours that day.",
+      confirmLabel: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
     setError(null);
+    setInfo(null);
     const fd = new FormData();
-    fd.set("id", id);
+    fd.set("id", r.id);
     startTransition(async () => {
       const result = await removeSpecialHours(fd);
       if ("error" in result) setError(result.error);
+      else setInfo("Removed.");
     });
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
-          Special &amp; holiday hours
-        </h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Override a specific date — closed for a bank holiday, or different hours for one day. These win
-          over the regular weekly hours.
-        </p>
-      </div>
+    <SettingsCard title="Special &amp; holiday hours" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        Close for a bank holiday, or open at different times for one day. These replace your usual hours on that date.
+      </p>
 
       {initial.length > 0 ? (
         <ul className="flex flex-col divide-y rounded-md border">
@@ -113,10 +125,10 @@ export function SpecialHoursSection({
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => handleRemove(r.id)}
+                  onClick={() => void handleRemove(r)}
                   disabled={pending}
-                  aria-label="Remove"
-                  className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                  aria-label={`Remove ${longDate(r.date)}`}
+                  className={ICON_BUTTON}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -132,14 +144,14 @@ export function SpecialHoursSection({
         <form action={handleAdd} className="flex flex-col gap-3 rounded-md border border-dashed p-3">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">Date</label>
-              <input
-                aria-label="Date"
+              <Label htmlFor="special-date" className="text-xs">Date</Label>
+              <Input
+                id="special-date"
                 type="date"
                 value={date}
                 min={todayKey}
                 onChange={(e) => setDate(e.target.value)}
-                className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                className="w-40"
               />
             </div>
             <label className="flex items-center gap-2 py-2 text-sm">
@@ -159,13 +171,12 @@ export function SpecialHoursSection({
               </div>
             )}
           </div>
-          <input
-            type="text"
+          <Input
+            aria-label="Note (optional)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Note (optional) — e.g. Christmas Day"
+            placeholder="Note (optional), such as Christmas Day"
             maxLength={120}
-            className="rounded-md border bg-background px-2 py-1.5 text-sm"
           />
           <div>
             <Button type="submit" loading={pending} variant="outline">
@@ -175,24 +186,23 @@ export function SpecialHoursSection({
         </form>
       )}
 
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }
 
 function TimeSelect({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="rounded-md border bg-background px-2 py-1.5 text-sm"
     >
       {QUARTER_HOUR_OPTIONS.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }

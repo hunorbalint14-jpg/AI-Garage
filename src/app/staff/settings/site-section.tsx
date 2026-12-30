@@ -5,6 +5,9 @@ import { ExternalLink, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveSiteSettings, draftSiteCopyAction, uploadGalleryPhoto, removeGalleryPhoto } from "./site-actions";
 import type { MiniSiteSectionKey } from "@/lib/minisite-data";
+import { Input } from "@/components/ui/input";
+import { useConfirm } from "@/components/confirm-provider";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 // Mini-site settings (#507 PR 2): publish toggle, section toggles, copy
 // fields. AI drafting arrives in PR 4 — the fields are plain textareas here.
@@ -43,6 +46,7 @@ export function SiteSection({
   const [error, setError] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [galleryBusy, setGalleryBusy] = useState(false);
+  const confirm = useConfirm();
   const photoRef = useRef<HTMLInputElement>(null);
 
   async function handleDraft() {
@@ -53,13 +57,7 @@ export function SiteSection({
     if ("error" in res) return setError(res.error);
     setStrapline(res.strapline);
     setAbout(res.about);
-    setInfo("Drafted — edit anything, then Save.");
-  }
-
-  function publicUrlFor(path: string): string {
-    // Mirrors storage getPublicUrl shape; only used for the fresh-upload echo.
-    const existing = gallery.find((g) => g.path === path);
-    return existing?.url ?? "";
+    setInfo("Written for you. Change anything you like, then press Save.");
   }
 
   async function handlePhoto() {
@@ -73,19 +71,25 @@ export function SiteSection({
     setGalleryBusy(false);
     if (photoRef.current) photoRef.current.value = "";
     if ("error" in res) return setError(res.error);
-    // Rebuild from paths; new paths without a known URL get one on reload —
-    // show a lightweight placeholder meanwhile.
-    setGallery(res.paths.map((p) => ({ path: p, url: publicUrlFor(p) })));
+    setGallery((g) => [...g, res.photo]);
     setInfo("Photo added.");
   }
 
   async function handleRemovePhoto(path: string) {
+    const ok = await confirm({
+      title: "Remove this photo?",
+      description: "It comes off your website straight away.",
+      confirmLabel: "Remove photo",
+      destructive: true,
+    });
+    if (!ok) return;
     setError(null);
     setGalleryBusy(true);
     const res = await removeGalleryPhoto(path);
     setGalleryBusy(false);
     if ("error" in res) return setError(res.error);
     setGallery((g) => g.filter((p) => p.path !== path));
+    setInfo("Photo removed.");
   }
 
   function save() {
@@ -94,21 +98,17 @@ export function SiteSection({
     startTransition(async () => {
       const res = await saveSiteSettings({ published, sections, strapline, about });
       if ("error" in res) setError(res.error);
-      else setInfo(published ? "Saved — your site is live." : "Saved — your site is unpublished.");
+      else setInfo(published ? "Saved. Your website is live." : "Saved. Your website is hidden.");
     });
   }
 
   return (
-    <section className="rounded-lg border p-4 flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold">Your garage website</h2>
-          <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
-            A fast, mobile-first page at your booking address, built from what&apos;s already in AI Garage —
-            services, prices, opening hours, branches. Publish when you&apos;re happy; unpublishing brings the
-            simple welcome page back.
-          </p>
-        </div>
+    <SettingsCard title="Your garage website" onEdit={() => setInfo(null)}>
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-sm text-muted-foreground">
+          A page at your booking address, made from what&apos;s already in AI Garage: services, prices, opening hours and
+          branches. Turn it off and the simple welcome page comes back.
+        </p>
         <a
           href={siteUrl}
           target="_blank"
@@ -154,21 +154,20 @@ export function SiteSection({
             <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Write it for me
           </Button>
           <span className="text-xs text-muted-foreground">
-            Drafts the strapline and about text from your AI setup — you edit, nothing publishes itself.
+            Drafts the strapline and about text from your AI setup, you check them, and nothing goes live until you save.
           </span>
         </div>
       )}
 
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         Strapline (under your garage name)
-        <input
-          type="text"
+        <Input
           value={strapline}
           onChange={(e) => setStrapline(e.target.value)}
           maxLength={160}
           disabled={!canManage || pending}
           placeholder="MOTs, servicing and repairs — book online in under a minute."
-          className="rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground"
+          className="text-foreground"
         />
       </label>
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -187,25 +186,19 @@ export function SiteSection({
       <div className="flex flex-col gap-2">
         <span className="text-xs text-muted-foreground">Photo gallery ({gallery.length}/8)</span>
         <div className="flex flex-wrap gap-2">
-          {gallery.map((g) => (
+          {gallery.map((g, i) => (
             <div key={g.path} className="relative">
-              {g.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={g.url} alt="" className="h-16 w-16 rounded-md border object-cover" />
-              ) : (
-                <div className="grid h-16 w-16 place-items-center rounded-md border text-xs text-muted-foreground">
-                  saved
-                </div>
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={g.url} alt={`Photo ${i + 1}`} className="h-24 w-24 rounded-md border object-cover" />
               {canManage && (
                 <button
                   type="button"
                   onClick={() => void handleRemovePhoto(g.path)}
                   disabled={galleryBusy}
-                  aria-label="Remove photo"
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border bg-background text-muted-foreground hover:text-foreground"
+                  aria-label={`Remove photo ${i + 1}`}
+                  className="absolute right-0 top-0 grid size-11 place-items-center rounded-md bg-background/80 text-foreground hover:bg-background sm:size-8"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -229,12 +222,11 @@ export function SiteSection({
           <Button size="sm" onClick={save} loading={pending}>
             Save
           </Button>
-          {info && <p className="text-sm text-ws-green">{info}</p>}
-          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
+          <SaveResult info={info} error={error} />
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">Only owners and admins can change the website.</p>
       )}
-    </section>
+    </SettingsCard>
   );
 }

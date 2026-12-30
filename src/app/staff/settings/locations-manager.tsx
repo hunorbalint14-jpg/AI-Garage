@@ -7,10 +7,11 @@ import { isPrelive } from "@/lib/prelive";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SaveResult } from "./settings-card";
 
 type Loc = { id: string; slug: string; name: string; address: string | null; reply_email: string | null; live_at: string | null };
 
-// Settings → Locations: edit a branch's name, postal address and reply email, and choose the
+// Settings → Branches: edit a branch's name, postal address and reply email, and choose the
 // org's primary branch. The address prints on every client-facing comm, so a
 // customer knows which site to attend. Slug/subdomain edits are intentionally
 // absent (platform-admin-only).
@@ -32,9 +33,11 @@ export function LocationsManager({
   const [draftAddress, setDraftAddress] = useState("");
   const [draftReplyEmail, setDraftReplyEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   function startEdit(l: Loc) {
     setError(null);
+    setInfo(null);
     setEditingId(l.id);
     setDraftName(l.name);
     setDraftAddress(l.address ?? "");
@@ -44,7 +47,7 @@ export function LocationsManager({
   function saveRename(id: string) {
     const name = draftName.trim();
     if (!name) {
-      setError("Name can't be empty.");
+      setError("Enter a name for the branch.");
       return;
     }
     setError(null);
@@ -56,7 +59,10 @@ export function LocationsManager({
     startTransition(async () => {
       const res = await renameLocation(fd);
       if ("error" in res) setError(res.error);
-      else setEditingId(null);
+      else {
+        setEditingId(null);
+        setInfo("Saved.");
+      }
     });
   }
 
@@ -75,13 +81,13 @@ export function LocationsManager({
     startTransition(async () => {
       const res = await setPrimaryLocation(fd);
       if ("error" in res) setError(res.error);
+      else setInfo("Saved.");
     });
   }
 
   return (
     <div className="flex flex-col gap-1.5">
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-      {locations.map((l) => {
+            {locations.map((l) => {
         const isPrimary = l.id === primaryLocationId;
         const editing = editingId === l.id;
         return (
@@ -93,7 +99,7 @@ export function LocationsManager({
               <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2">
                 {editing ? (
                   <Input
-                    aria-label="Location name"
+                    aria-label="Branch name"
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     disabled={pending}
@@ -105,11 +111,11 @@ export function LocationsManager({
                 )}
                 {isPrimary && (
                   <span className="shrink-0 rounded bg-ws-amber-bg px-1.5 py-0.5 text-xs font-medium text-ws-amber dark:bg-amber-950/40 dark:text-amber-300">
-                    Primary
+                    Main branch
                   </span>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {canManage &&
                   (editing ? (
                     <>
@@ -128,11 +134,11 @@ export function LocationsManager({
                         </Button>
                       )}
                       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => startEdit(l)}>
-                        Edit
+                        Edit<span className="sr-only"> {l.name}</span>
                       </Button>
                       {!isPrimary && (
                         <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => makePrimary(l.id)}>
-                          Set primary
+                          Make main branch<span className="sr-only">: {l.name}</span>
                         </Button>
                       )}
                     </>
@@ -143,7 +149,7 @@ export function LocationsManager({
             {editing ? (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`addr-${l.id}`} className="text-xs text-muted-foreground">
-                  Address (shown on customer emails, SMS &amp; WhatsApp)
+                  Address (shown in emails, texts and WhatsApp messages to customers)
                 </Label>
                 <textarea
                   id={`addr-${l.id}`}
@@ -175,7 +181,7 @@ export function LocationsManager({
             ) : (
               <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                 <p className="whitespace-pre-line">
-                  {l.address?.trim() ? l.address : "No address set — add one so it shows on customer confirmations."}
+                  {l.address?.trim() ? l.address : "No address yet. Add one so customers see it when they book."}
                 </p>
                 <p className="break-words">
                   {l.reply_email
@@ -187,6 +193,7 @@ export function LocationsManager({
           </div>
         );
       })}
+      <SaveResult info={info} error={error} />
     </div>
   );
 }

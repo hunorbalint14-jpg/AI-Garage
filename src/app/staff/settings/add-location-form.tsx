@@ -17,7 +17,9 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
 
   const confirm = useConfirm();
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
       let result = await addLocation(formData);
@@ -26,9 +28,9 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
       if ("overageConfirmRequired" in result) {
         const price = `£${Math.round(result.pricePence / 100)}`;
         const ok = await confirm({
-          title: `Add this site for ${price}/month?`,
-          description: `Your Growth plan includes ${result.included} locations. Each site beyond that adds ${price}/month to your subscription, prorated from today. Removing it later removes the charge.`,
-          confirmLabel: `Add site · ${price}/mo`,
+          title: `Add this branch for ${price} a month?`,
+          description: `Your Growth plan includes ${result.included} branches. Each one after that adds ${price} a month to your bill, starting today. Remove the branch later and the charge stops.`,
+          confirmLabel: `Add for ${price} a month`,
         });
         if (!ok) return;
         formData.set("confirm_overage", "true");
@@ -46,10 +48,10 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
   if (done) {
     return (
       <div className="rounded-md border border-ws-green-border bg-ws-green-bg p-3 text-sm text-ws-green">
-        <strong>{done.name}</strong> created.{" "}
+        <strong role="status">{done.name} added.</strong>{" "}
         {guidedSetup
           ? "Next, set its address, hours, bays and price list."
-          : "Switch to it with the branch picker in the top bar."}
+          : "Choose it from the branch menu to work in it."}
         <div className="mt-2 flex flex-wrap items-center gap-3">
           {guidedSetup && (
             <Button
@@ -81,18 +83,19 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
         type="button"
         variant="outline"
         size="sm"
+        className="self-start"
         onClick={() => setOpen(true)}
       >
-        + Add location
+        + Add a branch
       </Button>
     );
   }
 
   return (
-    <form action={handleSubmit} className="flex flex-col gap-3 rounded-lg border p-4">
-      <p className="text-sm font-medium">New location</p>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-lg border p-4">
+      <p className="text-sm font-medium">New branch</p>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="locName">Location name</Label>
+        <Label htmlFor="locName">Branch name</Label>
         <Input id="locName" name="name" placeholder="Bristol Branch" required autoFocus />
         <p className="text-xs text-muted-foreground">
           Add the branch&apos;s postal address afterwards in the list above.
@@ -101,7 +104,7 @@ export function AddLocationForm({ guidedSetup = false }: { guidedSetup?: boolean
       {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={pending}>
-          Create location
+          Add branch
         </Button>
         <Button
           type="button"

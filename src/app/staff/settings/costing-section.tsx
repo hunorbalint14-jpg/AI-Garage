@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveLabourCostRate } from "./costing-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 export function CostingSection({
   initialRate,
@@ -34,19 +35,16 @@ export function CostingSection({
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Labour rates</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          <strong>Charge-out rate</strong> is what customers pay per hour, before VAT. It fills in new labour
-          lines on quotes and jobs, and you can change it on any line.
-        </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          <strong>Cost rate</strong> is what an hour of technician time costs the business (wages + overheads ÷
-          productive hours). Powers labour cost and gross profit on jobs and reports — leave empty and those
-          figures show as unknown rather than a guess.
-        </p>
-      </div>
+    <SettingsCard id="labour-rates" title="Labour rates" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        <strong>Charge-out rate</strong> is what customers pay per hour, before VAT. It fills in new labour
+        lines on quotes and jobs, and you can change it on any line.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        <strong>Cost rate</strong> is what an hour of technician time costs the business (wages + overheads ÷
+        productive hours). Powers labour cost and gross profit on jobs and reports — leave empty and those
+        figures show as unknown rather than a guess.
+      </p>
 
       <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
@@ -87,8 +85,7 @@ export function CostingSection({
       </form>
 
       {!canManage && <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

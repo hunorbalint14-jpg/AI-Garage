@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveQuoteValidityDays } from "./quote-validity-actions";
+import { SaveResult, SettingsCard } from "./settings-card";
 
 export function QuoteValiditySection({
   initialDays,
@@ -26,22 +27,19 @@ export function QuoteValiditySection({
     startTransition(async () => {
       const result = await saveQuoteValidityDays(formData);
       if ("error" in result) setError(result.error);
-      else setInfo(`Default validity set to ${result.days} days.`);
+      else setInfo(`Saved. New quotes stay open for ${result.days} days.`);
     });
   }
 
   return (
-    <section className="rounded-lg border p-5 flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">Quote validity</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Default time a new quote stays open for the customer to approve. UK standard is <strong>30 days</strong>; individual quotes can override at draft time.
-        </p>
-      </div>
+    <SettingsCard id="quote-validity" title="Quote validity" onEdit={() => setInfo(null)}>
+      <p className="text-sm text-muted-foreground">
+        How long a new quote stays open for the customer to approve. UK standard is <strong>30 days</strong>; you can change it on any quote while you write it.
+      </p>
 
       <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="quote-validity-days" className="text-xs">Default valid days</Label>
+          <Label htmlFor="quote-validity-days" className="text-xs">Days a quote stays open</Label>
           <Input
             id="quote-validity-days"
             name="days"
@@ -60,8 +58,7 @@ export function QuoteValiditySection({
       {!canManage && (
         <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>
       )}
-      {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
-    </section>
+      <SaveResult info={info} error={error} />
+    </SettingsCard>
   );
 }

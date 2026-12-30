@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Key, Plus, Trash2, Check } from "lucide-react";
+import { Key, Plus, Trash2 } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { deletePasskey } from "./passkeys-actions";
 import { passkeyStepUp } from "@/lib/webauthn/step-up-client";
 import { useConfirm } from "@/components/confirm-provider";
 import { PasskeyEnrolmentCode } from "@/components/staff/passkey-enrolment-code";
+import { NameDialog } from "@/components/staff/name-dialog";
+import { ICON_BUTTON, SaveResult, SettingsCard } from "./settings-card";
 
 export type PasskeyRow = {
   credential_id: string;
@@ -26,20 +28,18 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
   const [success, setSuccess] = useState<string | null>(null);
   // MFA enforced and no passkey yet: the first one needs the emailed code
   // (AI Scan alert 72).
+  const [naming, setNaming] = useState(false);
   const [needCode, setNeedCode] = useState(false);
 
-  async function handleAdd() {
+  function startAdd() {
     setError(null);
     setSuccess(null);
+    if (window.PublicKeyCredential) setNaming(true);
+    else setError("This browser doesn't support passkeys.");
+  }
 
-    if (typeof window === "undefined" || !window.PublicKeyCredential) {
-      setError("This browser doesn't support passkeys.");
-      return;
-    }
-
-    const deviceName = prompt("Name this device (e.g. 'iPhone 15', 'Work laptop'):");
-    if (!deviceName?.trim()) return;
-
+  async function handleAdd(deviceName: string) {
+    setNaming(false);
     try {
       let beginRes = await fetch("/api/auth/passkey/register/begin", { method: "POST" });
       const refusal = beginRes.status === 403 ? await beginRes.clone().json().catch(() => ({})) : {};
@@ -60,7 +60,7 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
       const completeRes = await fetch("/api/auth/passkey/register/complete", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ attestation, deviceName: deviceName.trim() }),
+        body: JSON.stringify({ attestation, deviceName }),
       });
       const result = await completeRes.json();
       if (!completeRes.ok) {
@@ -83,7 +83,7 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
   async function handleDelete(credentialId: string) {
     const ok = await confirm({
       title: "Remove this passkey?",
-      description: "You won't be able to use it to sign in anymore.",
+      description: "You can't sign in with it any more.",
       confirmLabel: "Remove passkey",
       destructive: true,
     });
@@ -113,12 +113,10 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
   }
 
   return (
-    <section className="rounded-lg border p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3 mb-2 flex items-center gap-2">
-        <Key className="h-4 w-4" /> Passkeys
-      </h2>
-      <p className="mb-3 text-xs text-muted-foreground">
-        Sign in with Face ID, Touch ID, Windows Hello, or a security key. No password needed. Magic-link email login still works as backup.
+    <SettingsCard title="Passkeys">
+      <p className="text-sm text-muted-foreground">
+        Sign in with your face, your fingerprint or a security key instead of a password. You can still sign in with a
+        link by email.
       </p>
 
       <div className="flex flex-col gap-2">
@@ -139,8 +137,8 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
                 type="button"
                 onClick={() => handleDelete(p.credential_id)}
                 disabled={pending}
-                className="text-muted-foreground hover:text-ws-red shrink-0"
-                aria-label="Remove passkey"
+                className={ICON_BUTTON}
+                aria-label={`Remove ${p.device_name ?? "unnamed device"}`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -154,25 +152,29 @@ export function PasskeysSection({ initialPasskeys }: { initialPasskeys: PasskeyR
           <PasskeyEnrolmentCode
             onVerified={() => {
               setNeedCode(false);
-              setSuccess("Email confirmed. Click Add a passkey to finish.");
+              setSuccess("Email confirmed. Press Add a passkey to finish.");
             }}
           />
         </div>
       )}
 
-      <div className="mt-3 flex items-center gap-3">
-        <Button onClick={handleAdd} variant="outline">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={startAdd} variant="outline">
           <Plus className="mr-1.5 h-4 w-4" />
           Add a passkey
         </Button>
-        {success && (
-          <span className="flex items-center gap-1 text-sm text-ws-green dark:text-green-400">
-            <Check className="h-4 w-4" />
-            {success}
-          </span>
-        )}
-        {error && <span role="alert" className="text-sm text-ws-red">{error}</span>}
+        <SaveResult info={success} error={error} />
       </div>
-    </section>
+      {naming && (
+        <NameDialog
+          title="Add a passkey"
+          label="Name of this device"
+          placeholder="Such as iPhone or Work laptop"
+          confirmLabel="Continue"
+          onSubmit={handleAdd}
+          onClose={() => setNaming(false)}
+        />
+      )}
+    </SettingsCard>
   );
 }

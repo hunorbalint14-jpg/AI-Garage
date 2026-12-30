@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockStaffContext } from "@/test/helpers/staff-context-mock";
 import { createTableFake } from "@/test/helpers/table-fake";
 
-// AI Scan alert #14: the Google review URL and privacy policy URL were saved
+// AI Scan alert #14: the Google review link and privacy policy URL were saved
 // without checking the scheme. The review page passes the review URL to
 // window.location.assign, so a javascript: URL ran in the garage's site.
 
@@ -48,10 +48,10 @@ describe("updateOrganization customer-facing links", () => {
   });
 
   it.each([
-    ["googleReviewUrl", "javascript:alert(document.cookie)", /Google review URL/],
-    ["googleReviewUrl", "data:text/html,<script>alert(1)</script>", /Google review URL/],
-    ["privacyPolicyUrl", "javascript:alert(1)", /Privacy policy URL/],
-    ["privacyPolicyUrl", "/privacy", /Privacy policy URL/],
+    ["googleReviewUrl", "javascript:alert(document.cookie)", /Google review link/],
+    ["googleReviewUrl", "data:text/html,<script>alert(1)</script>", /Google review link/],
+    ["privacyPolicyUrl", "javascript:alert(1)", /privacy policy link/],
+    ["privacyPolicyUrl", "/privacy", /privacy policy link/],
   ])("refuses %s = %s and saves nothing", async (field, value, message) => {
     const res = await updateOrganization(form({ [field]: value }));
     expect(res).toEqual({ error: expect.stringMatching(message) });
