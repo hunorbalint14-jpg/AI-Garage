@@ -2,6 +2,7 @@ import { Repeat } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext } from "@/lib/portal-auth";
 import { subscriptionStatusLabel, isSubscriptionBilling, isSubscriptionLive } from "@/lib/service-plans";
+import { PlanTerms } from "@/components/plan-terms";
 import { PhoneLink } from "@/components/phone-link";
 import { PortalShell } from "../portal-shell";
 import { SubscribeButtons, CancelButton } from "./plans-client";
@@ -17,6 +18,7 @@ type PlanRow = {
   price_annual_pence: number | null;
   discount_type: "none" | "percent" | "fixed";
   discount_value: number;
+  location: { name: string; address: string | null; reply_email: string | null };
 };
 
 function discountLabel(p: { discount_type: string; discount_value: number }): string | null {
@@ -66,7 +68,7 @@ export default async function PlansPage({
   const [plansRes, subsRes] = await Promise.all([
     admin
       .from("service_plans")
-      .select("id, active, name, description, price_monthly_pence, price_annual_pence, discount_type, discount_value")
+      .select("id, active, name, description, price_monthly_pence, price_annual_pence, discount_type, discount_value, location:locations!location_id(name, address, reply_email)")
       .eq("organization_id", location.organization.id)
       .order("name", { ascending: true }),
     admin
@@ -76,7 +78,7 @@ export default async function PlansPage({
       .order("created_at", { ascending: false }),
   ]);
 
-  const allPlans = (plansRes.data ?? []) as PlanRow[];
+  const allPlans = (plansRes.data ?? []) as unknown as PlanRow[];
   const plans = allPlans.filter((p) => p.active);
   const subs = (subsRes.data ?? []) as SubRow[];
   const planName = new Map(allPlans.map((p) => [p.id, p.name]));
@@ -275,7 +277,23 @@ export default async function PlansPage({
                       Current plan
                     </p>
                   ) : (
-                    <SubscribeButtons planId={p.id} orgColor={org.primary_color} monthly={monthly} annual={annual} />
+                    <>
+                      <PlanTerms
+                        plan={{
+                          monthlyPence: p.price_monthly_pence,
+                          annualPence: p.price_annual_pence,
+                          includesServices: includedByPlan.has(p.id),
+                        }}
+                        garage={{
+                          orgName: org.name,
+                          locationName: p.location.name,
+                          address: p.location.address,
+                          phone: org.phone,
+                          email: p.location.reply_email,
+                        }}
+                      />
+                      <SubscribeButtons planId={p.id} orgColor={org.primary_color} monthly={monthly} annual={annual} />
+                    </>
                   )}
                 </div>
               );

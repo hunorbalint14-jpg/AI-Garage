@@ -150,7 +150,7 @@ export async function GET(request: NextRequest) {
   // A failed pass counts as a failed dispatch — it used to be logged only, so
   // the tick's own run history said "failed 0" while every pass was dead.
   if (now.getUTCHours() === 9) {
-    for (const path of ["/api/cron/activation", "/api/cron/overage-reconcile", "/api/cron/traffic-rollup", "/api/cron/accounting-backfill", "/api/cron/trial-ending"]) {
+    for (const path of ["/api/cron/activation", "/api/cron/overage-reconcile", "/api/cron/traffic-rollup", "/api/cron/accounting-backfill", "/api/cron/trial-ending", "/api/cron/service-plans"]) {
       const r = await dispatch(path);
       if (r.ok) {
         results.passes++;

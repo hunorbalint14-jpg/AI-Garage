@@ -142,7 +142,7 @@ export async function subscribeToPlan(planId: string, interval: PlanInterval): P
         customer_email: customer.email ?? undefined,
         line_items: [{ price: priceId, quantity: 1 }],
         subscription_data: {
-          // The garage's rate today; Stripe keeps it for the life of the subscription.
+          // The garage's rate today; cron/service-plans moves it when their own plan changes.
           application_fee_percent: effectiveFeePercent(org) || undefined,
           metadata,
         },

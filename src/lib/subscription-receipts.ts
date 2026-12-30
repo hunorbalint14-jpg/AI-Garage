@@ -8,7 +8,9 @@ import {
   paragraphsToHtml,
   type EmailDetailRow,
 } from "@/lib/email";
+import { emailBullets, emailSubheading } from "@/lib/email-layout";
 import { garageLabel, garageLocationBlock } from "@/lib/garage-identity";
+import { planTerms } from "@/lib/plan-terms";
 import { TIERS, type TierKey } from "@/lib/tenant-plans";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -183,7 +185,17 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
     const renew = longDate(periodEndIso(sub));
     const price = priceLine(amountPence, interval);
 
+    const { count: included } = planId
+      ? await admin.from("service_plan_items").select("id", { count: "exact", head: true }).eq("service_plan_id", planId)
+      : { count: 0 };
+    const terms = planTerms({
+      monthlyPence: interval === "month" ? amountPence : null,
+      annualPence: interval === "year" ? amountPence : null,
+      includesServices: !!included,
+    });
+
     const html = brandedReceiptHtml({
+      terms,
       garageName,
       locationLine: garageLocationBlock(identity),
       brandColor,
@@ -199,6 +211,7 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
       `Location:\n${garageLocationBlock(identity)}`,
       [price ? `${price}.` : "", renew ? `Next renewal: ${renew}.` : ""].filter(Boolean).join(" "),
       "Your plan benefits apply automatically next time you book.",
+      `Your plan's terms:\n${terms.map((t) => `• ${t}`).join("\n")}`,
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -229,6 +242,7 @@ function brandedReceiptHtml({
   planName,
   price,
   renew,
+  terms,
 }: {
   garageName: string;
   /** Branch label + address (plain text, newline-separated) for the body. */
@@ -239,6 +253,7 @@ function brandedReceiptHtml({
   planName: string;
   price: string | null;
   renew: string | null;
+  terms: string[];
 }): string {
   const hello = customerName ? `Hi ${customerName.split(" ")[0]},` : "Hi,";
   const details: EmailDetailRow[] = [];
@@ -255,7 +270,9 @@ function brandedReceiptHtml({
     heading: `Welcome to ${planName}`,
     bodyHtml: paragraphsToHtml(
       `${hello}\n\nThanks for joining — your membership is now active. Your plan benefits apply automatically next time you book.`,
-    ),
+    ) +
+      emailSubheading("Your plan's terms") +
+      emailBullets(terms, brandColor),
     details,
   });
 }

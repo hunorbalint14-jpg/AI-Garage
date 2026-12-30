@@ -235,6 +235,7 @@ export async function recordSubscriptionFromStripe(
           ? new Date(periodEndUnix * 1000).toISOString()
           : null,
         cancel_at_period_end: !!sub.cancel_at_period_end,
+        fee_percent: sub.application_fee_percent ?? 0,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "stripe_subscription_id" },

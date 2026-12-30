@@ -104,7 +104,7 @@ export async function acceptPlanInvite(
         mode: "subscription",
         customer_email: customerEmail,
         line_items: [{ price: priceId, quantity: 1 }],
-        // The garage's rate today; Stripe keeps it for the life of the subscription.
+        // The garage's rate today; cron/service-plans moves it when their own plan changes.
         subscription_data: { application_fee_percent: effectiveFeePercent(org) || undefined, metadata },
         metadata,
         success_url: `${origin}/plan/${slug}/done`,

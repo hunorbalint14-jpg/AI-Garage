@@ -12,6 +12,7 @@ import { recordRefundCreditNote, recomputeInvoiceRefundStatus } from "@/lib/cred
 import { recordSubscriptionFromStripe } from "@/lib/service-plans";
 import { recordTenantSubscription } from "@/lib/tenant-plans";
 import { recordAiTopup, refundAiTopup } from "@/lib/ai-topups";
+import { sendPlanChangeNotice } from "@/lib/plan-notices";
 import { sendTenantSubscriptionReceipt, sendServicePlanReceipt } from "@/lib/subscription-receipts";
 import { recordWebhookDelivery } from "@/lib/platform/webhooks";
 import { decidePlanFunding } from "@/lib/plan-funding";
@@ -633,7 +634,18 @@ async function handleStripeEvent(
         // plan_subscriptions row's status / period / cancel flag in sync.
         const planLocationId = sub.metadata?.location_id;
         if (planLocationId && (await bound("location", planLocationId, null))) {
+          const { data: before } = must("plan before the change", await admin
+            .from("plan_subscriptions")
+            .select("current_period_end")
+            .eq("stripe_subscription_id", sub.id)
+            .maybeSingle());
           if ((await recordSubscriptionFromStripe(admin, sub)).retry) throw new Error("service plan subscription not saved");
+          await sendPlanChangeNotice(
+            admin,
+            sub,
+            before?.current_period_end ?? null,
+            event.data.previous_attributes as Partial<Stripe.Subscription> | undefined,
+          );
         }
       }
       console.log("[stripe-webhook] subscription synced", {
