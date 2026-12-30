@@ -54,7 +54,7 @@ function StaffRow({ member }: { member: DevStaff }) {
           <span className="shrink-0 text-xs text-muted-foreground">Invite not accepted yet</span>
         )}
       </div>
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }
@@ -110,7 +110,7 @@ function CustomerRow({ customer }: { customer: DevCustomer }) {
           </button>
         )}
       </div>
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
     </div>
   );
 }

@@ -182,7 +182,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
           <span className="text-xs text-muted-foreground">
             Six customers, a week of bookings, jobs and an invoice — clearly badged, one click to wipe.
           </span>
-          {seedError && <span className="text-xs text-red-400">{seedError}</span>}
+          {seedError && <span role="alert" className="text-xs text-red-400">{seedError}</span>}
         </div>
       )}
     </div>

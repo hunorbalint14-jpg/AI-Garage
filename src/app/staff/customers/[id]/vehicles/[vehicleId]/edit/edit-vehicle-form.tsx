@@ -128,7 +128,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
               </Button>
             </div>
             {lookupHint && <p className="text-xs text-ws-green">{lookupHint}</p>}
-            {lookupError && <p className="text-xs text-ws-red">{lookupError}</p>}
+            {lookupError && <p role="alert" className="text-xs text-ws-red">{lookupError}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -173,7 +173,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
             {vedHint && <p className="text-xs text-ws-green">{vedHint}</p>}
           </div>
 
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
           <Button type="submit" loading={pending} className="self-start">
             Save changes
           </Button>
@@ -191,7 +191,7 @@ export function EditVehicleForm({ vehicle, customerId }: { vehicle: Vehicle; cus
             >
               Check DVSA safety recalls
             </Button>
-            {recallError && <span className="text-xs text-ws-red">{recallError}</span>}
+            {recallError && <span role="alert" className="text-xs text-ws-red">{recallError}</span>}
           </div>
           {recallResult && (
             recallResult.hasRecall ? (

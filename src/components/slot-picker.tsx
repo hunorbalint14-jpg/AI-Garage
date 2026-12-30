@@ -17,19 +17,19 @@ type Theme = "dark" | "staff";
 const THEME = {
   dark: {
     dayIdle: "border-white/15 bg-white/[0.03] text-white hover:border-white/40",
-    dayClosed: "border-white/10 bg-transparent text-white/25",
+    dayClosed: "border-white/10 bg-transparent text-gray-400",
     dayLabel: "text-white/60",
     slotIdle: "border-white/15 bg-white/[0.03] text-white hover:border-white/40",
-    slotTaken: "border-white/5 bg-transparent text-white/25 line-through",
-    helper: "text-white/50",
+    slotTaken: "border-white/5 bg-transparent text-gray-400 line-through",
+    helper: "text-gray-400",
     skeleton: "bg-white/5",
   },
   staff: {
     dayIdle: "border-border bg-card text-foreground hover:border-muted-foreground",
-    dayClosed: "border-border bg-transparent text-muted-foreground opacity-50",
+    dayClosed: "border-border bg-transparent text-muted-foreground",
     dayLabel: "text-muted-foreground",
     slotIdle: "border-border bg-card text-foreground hover:border-muted-foreground",
-    slotTaken: "border-border bg-transparent text-muted-foreground line-through opacity-50",
+    slotTaken: "border-border bg-transparent text-muted-foreground line-through",
     helper: "text-muted-foreground",
     skeleton: "bg-muted",
   },
@@ -37,6 +37,15 @@ const THEME = {
 
 function todayKey(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: APP_TZ });
+}
+
+function dayName(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 }
 
 export function SlotPicker({
@@ -71,6 +80,7 @@ export function SlotPicker({
     value ? value.slice(0, 10) : null,
   );
   const [loading, startLoading] = useTransition();
+  const [failed, setFailed] = useState(false);
   // Follow a time typed outside the picker (the staff form's date box).
   const [prevDate, setPrevDate] = useState(valueDate);
   if (valueDate !== prevDate) {
@@ -83,12 +93,20 @@ export function SlotPicker({
 
   // Fetch whenever the visible week changes (skipped when initialWeek already
   // covers the current weekStart).
+  function load() {
+    startLoading(async () => {
+      // A failed load must not replace the page: the form around the picker holds typed details.
+      try {
+        setWeek(await getAvailableSlotsWeek(locationId, weekStart, durationMinutes, visit));
+        setFailed(false);
+      } catch {
+        setFailed(true);
+      }
+    });
+  }
   useEffect(() => {
     if (week?.[0]?.date === weekStart) return;
-    startLoading(async () => {
-      const days = await getAvailableSlotsWeek(locationId, weekStart, durationMinutes, visit);
-      setWeek(days);
-    });
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStart, locationId, durationMinutes]);
 
@@ -108,10 +126,36 @@ export function SlotPicker({
     return [...new Set(names)];
   }, [days]);
 
+  const helper = [
+    activeDay?.slots.some((s) => !s.available) && "Crossed-out times are already booked.",
+    closedNames.length > 0 && closedNames.length < 7 && `${closedNames.join(" and ")} we're closed.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const atToday = weekStart <= todayKey();
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <p className="text-sm">We couldn&apos;t load the times.</p>
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          className={`h-11 rounded-lg border px-4 text-sm font-medium disabled:opacity-50 ${t.slotIdle}`}
+        >
+          {loading ? "Loading…" : "Try again"}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
+      <p role="status" className="sr-only">
+        {loading ? "Loading times" : ""}
+      </p>
       {/* Week nav + day strip. On a phone the days wrap four to a row, so each is wide enough to tap. */}
       <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
         <button
@@ -142,7 +186,7 @@ export function SlotPicker({
                     disabled={closed}
                     onClick={() => setSelectedDate(d.date)}
                     aria-pressed={selected}
-                    aria-label={`${WEEKDAY_FULL[wd]} ${d.date}${closed ? " — closed" : ""}`}
+                    aria-label={`${dayName(d.date)}${closed ? ", closed" : ""}`}
                     className={`flex h-14 min-w-0 flex-col items-center justify-center rounded-lg border transition-colors ${
                       closed ? `${t.dayClosed} cursor-not-allowed` : t.dayIdle
                     }`}
@@ -183,6 +227,7 @@ export function SlotPicker({
                   disabled={!s.available}
                   onClick={() => onChange(slotValue)}
                   aria-pressed={selected}
+                  aria-label={s.available ? undefined : `${s.time}, already booked`}
                   className={`h-11 rounded-lg border text-sm font-medium transition-colors disabled:cursor-not-allowed ${
                     s.available ? t.slotIdle : t.slotTaken
                   }`}
@@ -205,14 +250,7 @@ export function SlotPicker({
       ) : null}
 
       {/* Helper line */}
-      {days.length > 0 && (
-        <p className={`text-xs ${t.helper}`}>
-          Crossed-out times are already booked.
-          {closedNames.length > 0 && closedNames.length < 7
-            ? ` ${closedNames.join(" and ")} we're closed.`
-            : ""}
-        </p>
-      )}
+      {helper && <p className={`text-xs ${t.helper}`}>{helper}</p>}
     </div>
   );
 }

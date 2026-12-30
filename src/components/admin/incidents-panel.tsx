@@ -234,7 +234,7 @@ function IncidentCard({ inc, onChange }: { inc: Incident; onChange: () => void }
           Add
         </button>
       </div>
-      {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
+      {err && <p role="alert" className="mt-2 text-xs text-red-400">{err}</p>}
     </div>
   );
 }
@@ -345,7 +345,7 @@ function DeclareModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
           Publish to the public status page now
         </label>
 
-        {err && <p className="text-xs text-red-400">{err}</p>}
+        {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-[#2a2f37] px-3 py-2 text-sm text-[#9aa1ad] hover:text-white">

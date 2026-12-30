@@ -151,7 +151,7 @@ export function PartsPricingSection({
             Save
           </Button>
           {info && <p className="text-sm text-ws-green">{info}</p>}
-          {error && <p className="text-sm text-ws-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">Only owners and admins can change parts pricing.</p>

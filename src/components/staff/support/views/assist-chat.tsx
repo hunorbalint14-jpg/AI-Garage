@@ -217,7 +217,7 @@ export function AssistChat({
                       onSkipInvite={(n) => cardAction(i, (s, id) => skipCopilotInvite(s, id, n), p.id)}
                     />
                   ))}
-                  {cardError?.index === i && <p className="text-xs text-red-400">{cardError.text}</p>}
+                  {cardError?.index === i && <p role="alert" className="text-xs text-red-400">{cardError.text}</p>}
                 </div>
               )}
               {/* Post-answer actions under the latest assistant answer only */}

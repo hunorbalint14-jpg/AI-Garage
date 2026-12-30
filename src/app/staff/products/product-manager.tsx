@@ -420,7 +420,7 @@ function AddProductForm({ onDone }: { onDone: () => void }) {
         <Button type="submit" loading={pending}>Add product</Button>
         <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
       </div>
-      {error && <p className="sm:col-span-2 text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="sm:col-span-2 text-sm text-ws-red">{error}</p>}
     </form>
   );
 }

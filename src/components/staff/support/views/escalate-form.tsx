@@ -189,7 +189,7 @@ export function EscalateForm({
         </div>
       </div>
 
-      {error && <p className="m-0 text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="m-0 text-xs text-ws-red">{error}</p>}
 
       <button
         onClick={submit}

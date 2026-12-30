@@ -63,7 +63,7 @@ export function TechnicianSelector({
       </select>
       {pending && <span className="text-xs text-muted-foreground">Saving…</span>}
       {saved && <span className="text-xs text-ws-green">Saved</span>}
-      {error && <span className="text-xs text-ws-red">{error}</span>}
+      {error && <span role="alert" className="text-xs text-ws-red">{error}</span>}
     </div>
   );
 }

@@ -124,7 +124,7 @@ export function ContactPrefsForm({
         </select>
       </label>
 
-      {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
 
       <div className="flex items-center gap-3">
         <button

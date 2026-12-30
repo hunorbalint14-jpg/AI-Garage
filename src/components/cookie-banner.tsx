@@ -21,28 +21,25 @@ export function CookieBanner() {
 
   if (!show) return null;
 
+  // Sticky, not fixed: at the end of the page it sits below the content, so it never hides a button for good.
   return (
-    <div
-      role="dialog"
+    <section
       aria-label="Cookie notice"
-      className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-2xl rounded-lg border border-white/15 bg-[#15181d] p-4 shadow-lg sm:bottom-6 sm:left-6 sm:right-auto sm:p-5"
+      className="sticky bottom-0 z-50 flex shrink-0 items-center justify-center gap-3 border-t border-white/15 bg-[#15181d] px-4 py-1 text-sm text-gray-300 print:hidden"
     >
-      <p className="text-sm text-gray-300">
-        We use essential cookies to keep you signed in and remember preferences. No tracking or
-        advertising cookies.{" "}
+      <p>
+        We only use essential cookies.{" "}
         <Link href="/privacy" className="underline" target="_blank" rel="noopener noreferrer">
-          Read our privacy policy
+          Privacy policy
         </Link>
-        .
       </p>
-      <div className="mt-3 flex justify-end">
-        <button
-          onClick={acknowledge}
-          className="rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black hover:bg-white/90"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
+      <button
+        type="button"
+        onClick={acknowledge}
+        className="min-h-11 shrink-0 px-3 font-medium text-white underline-offset-4 hover:underline"
+      >
+        Got it
+      </button>
+    </section>
   );
 }

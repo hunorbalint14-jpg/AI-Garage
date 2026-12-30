@@ -99,7 +99,7 @@ export function PlanInvitePanel({
         </div>
       )}
 
-      {error && <p className="text-xs text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-xs text-ws-red">{error}</p>}
 
       {result && (
         <div className="flex flex-col gap-2 text-sm">

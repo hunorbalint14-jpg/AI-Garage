@@ -140,7 +140,7 @@ export function WheelCareSection({
                 : "Rotation recommendations stay held until the configuration is confirmed."}
           </p>
         )}
-        {profileError && <p className="text-xs text-ws-red">{profileError}</p>}
+        {profileError && <p role="alert" className="text-xs text-ws-red">{profileError}</p>}
       </form>
 
       {/* Service events */}
@@ -244,7 +244,7 @@ export function WheelCareSection({
             </table>
           </div>
         ) : null}
-        {eventError && <p className="text-xs text-ws-red">{eventError}</p>}
+        {eventError && <p role="alert" className="text-xs text-ws-red">{eventError}</p>}
       </div>
     </div>
   );

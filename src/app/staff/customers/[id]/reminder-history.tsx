@@ -157,7 +157,7 @@ export function ReminderHistory({ items }: { items: ReminderHistoryItem[] }) {
                                 </div>
                               </div>
                               {c.error && (
-                                <p className="border-b px-3 py-2 text-xs text-ws-red">
+                                <p role="alert" className="border-b px-3 py-2 text-xs text-ws-red">
                                   {c.error}
                                 </p>
                               )}

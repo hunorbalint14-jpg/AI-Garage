@@ -80,7 +80,7 @@ export function NoShowFeeSection({
         <p className="text-xs text-muted-foreground">Only owners and admins can change this.</p>
       )}
       {info && <p className="text-sm text-ws-green">{info}</p>}
-      {error && <p className="text-sm text-ws-red">{error}</p>}
+      {error && <p role="alert" className="text-sm text-ws-red">{error}</p>}
     </section>
   );
 }
