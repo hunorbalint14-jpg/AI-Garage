@@ -19,7 +19,7 @@ import { setCustomerHomeGarage } from "../actions";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { deferredFindingsForVehicles, type DeferredFinding } from "@/lib/deferred-work";
 import { DeferredWorkPanel } from "@/components/staff/deferred-work-panel";
-import { canDeleteCustomer, hasPermission } from "@/lib/permissions";
+import { canDeleteRecords, hasPermission } from "@/lib/permissions";
 import { accountBalance } from "@/lib/account";
 import { PAID_STATUSES } from "@/lib/allocation";
 import { AccountSection } from "./account-section";
@@ -425,10 +425,11 @@ export default async function CustomerDetailPage({
   const homeBranchName =
     ctx.accessibleLocations.find((l) => l.id === customer.preferred_location_id)?.name ?? null;
   const multiBranch = ctx.accessibleLocations.length > 1;
+  const canDelete = canDeleteRecords(ctx);
 
   return (
     <div className="animate-cd-fade-up flex flex-col gap-5">
-      <RecordTopBar customerId={customer.id} canDelete={canDeleteCustomer(ctx)} />
+      <RecordTopBar customerId={customer.id} canDelete={canDelete} />
 
       {/* Hero */}
       <section className={`${SECTION_CLASS} flex flex-wrap items-center gap-5 p-5`}>
@@ -532,7 +533,7 @@ export default async function CustomerDetailPage({
                         >
                           Edit
                         </Link>
-                        <VehicleMenu vehicleId={v.id} customerId={customer.id} registration={v.registration} />
+                        {canDelete && <VehicleMenu vehicleId={v.id} customerId={customer.id} registration={v.registration} />}
                       </span>
                     </div>
 

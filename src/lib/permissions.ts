@@ -27,8 +27,8 @@ export function requirePermission(ctx: StaffContext, key: PermissionKey): void {
   if (!hasPermission(ctx, key)) throw new PermissionDeniedError(key);
 }
 
-// Deleting a customer can't be undone, so ordinary customer access isn't enough.
-export function canDeleteCustomer(ctx: StaffContext): boolean {
+// Deleting a customer or a vehicle can't be undone, so ordinary customer access isn't enough.
+export function canDeleteRecords(ctx: StaffContext): boolean {
   return hasPermission(ctx, "customers") && (ctx.orgRole === "owner" || ctx.orgRole === "admin" || ctx.locationRole === "manager");
 }
 
