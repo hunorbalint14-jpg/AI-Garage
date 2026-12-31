@@ -1250,7 +1250,7 @@ const staff: Section[] = [
     title: "Campaigns",
     persona: "staff",
     route: "/staff/campaigns",
-    roles: "Owner · Admin",
+    roles: "Campaigns permission",
     purpose: "Send news and offers to this branch's customers who have agreed to marketing.",
     steps: [
       "Tick Email, SMS or WhatsApp. The page shows how many customers will get it each way.",

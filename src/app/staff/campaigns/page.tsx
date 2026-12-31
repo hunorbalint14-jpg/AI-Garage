@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireStaffContext } from "@/lib/staff-context";
+import { hasPermission } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { allRows } from "@/lib/all-rows";
 import { PageHeader } from "@/components/staff/page-header";
@@ -53,7 +54,7 @@ function KpiCard({
 
 export default async function CampaignsPage() {
   const ctx = await requireStaffContext();
-  if (!ctx.orgRole) redirect("/staff");
+  if (!hasPermission(ctx, "campaigns")) redirect("/staff");
 
   const admin = createAdminClient();
 
