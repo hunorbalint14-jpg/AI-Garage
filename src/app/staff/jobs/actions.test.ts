@@ -29,6 +29,8 @@ const {
   reopenJob,
   sendReviewRequest,
   deleteJob,
+  clockIn,
+  switchClock,
 } = await import("./actions");
 
 beforeEach(() => vi.clearAllMocks());
@@ -57,6 +59,47 @@ describe("suggestLabourTime", () => {
     expect(await suggestLabourTime("Front brake pads")).toMatchObject({ garage: { hours: 1.5 }, ai: null });
     fetchGarageLabourTime.mockResolvedValueOnce(null);
     expect(await suggestLabourTime("Front brake pads")).toHaveProperty("error");
+  });
+});
+
+describe("clocking on to a labour line", () => {
+  const setup = async () => {
+    const ctx = mockStaffContext({ orgRole: "owner" });
+    vi.mocked(requireStaffContext).mockResolvedValue(ctx);
+    const db = createTableFake({
+      jobs: [{ id: "j_1", location_id: ctx.location.id }],
+      job_items: [
+        { id: "service", job_id: "j_1", type: "labour" },
+        { id: "mot", job_id: "j_1", type: "labour" },
+        { id: "oil", job_id: "j_1", type: "part" },
+        { id: "elsewhere", job_id: "j_2", type: "labour" },
+      ],
+      job_time_entries: [],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    return db.tables;
+  };
+
+  it("refuses a part, or a line on another job", async () => {
+    const tables = await setup();
+    expect(await clockIn("j_1", "oil")).toHaveProperty("error");
+    expect(await clockIn("j_1", "elsewhere")).toHaveProperty("error");
+    expect(tables.job_time_entries).toEqual([]);
+  });
+
+  it("switches in one go, and keeps the clock running if the line has gone", async () => {
+    const tables = await setup();
+    expect(await clockIn("j_1", "service")).toEqual({ success: true });
+    const first = tables.job_time_entries[0];
+    first.ended_at = null; // the database's default
+    expect(await switchClock(first.id as string, "elsewhere")).toHaveProperty("error");
+    expect(first).toMatchObject({ status: "running", job_item_id: "service" });
+
+    expect(await switchClock(first.id as string, "mot")).toEqual({ success: true });
+    expect(tables.job_time_entries).toMatchObject([
+      { status: "completed", job_item_id: "service" },
+      { status: "running", job_item_id: "mot" },
+    ]);
   });
 });
 
