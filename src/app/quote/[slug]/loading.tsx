@@ -1,6 +1,6 @@
-import { AigLoader } from "@/components/ui/aig-loader";
+import { PageLoader } from "@/components/ui/spinner";
 
-// Public token-gated quote page — standalone, so brand the cold load.
+// Public token-gated quote page — standalone, so the cold load fills the screen.
 export default function Loading() {
-  return <AigLoader />;
+  return <PageLoader />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { Check } from "lucide-react";
 import { CHANNELS, CHANNEL_LABEL } from "@/lib/preferred-channel";
 import { updateContactPreferences } from "./actions";
@@ -135,7 +135,7 @@ export function ContactPrefsForm({
           className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-50"
           style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
-          {pending && <AigSpinner />}
+          {pending && <Spinner />}
           Save preferences
         </button>
         {saved && !dirty && (

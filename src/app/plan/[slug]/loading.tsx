@@ -1,5 +1,5 @@
-import { AigLoader } from "@/components/ui/aig-loader";
+import { PageLoader } from "@/components/ui/spinner";
 
 export default function Loading() {
-  return <AigLoader />;
+  return <PageLoader />;
 }

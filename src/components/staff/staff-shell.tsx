@@ -6,6 +6,7 @@ import {
   NavProgressOverlay,
   TrackedLink as Link,
 } from "@/components/nav-progress";
+import { AigMark } from "@/components/ui/aig-loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Search, ChevronLeft, ChevronDown, MapPin, X } from "lucide-react";
@@ -358,7 +359,9 @@ export function StaffShell({
       </Dialog.Root>
       <CommandPalette allowedNavKeys={allowedNavKeys} container={shell} />
       <WhatsNewPopup garageSince={garageSince} />
-      <NavProgressOverlay />
+      <NavProgressOverlay>
+        <AigMark />
+      </NavProgressOverlay>
     </div>
     </NavProgressProvider>
   );

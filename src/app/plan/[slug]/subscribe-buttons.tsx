@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { acceptPlanInvite } from "./actions";
 import type { PlanInterval } from "@/lib/service-plans";
 import { onBrandColor } from "@/lib/brand-color";
@@ -44,7 +44,7 @@ export function SubscribeButtons({
             className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 shadow-lg"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor), boxShadow: `0 12px 24px -8px ${orgColor}60` }}
           >
-            {pending && picked === "month" && <AigSpinner />}
+            {pending && picked === "month" && <Spinner />}
             {`Subscribe and pay ${monthly} a month`}
           </button>
         )}
@@ -54,7 +54,7 @@ export function SubscribeButtons({
             disabled={pending}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
           >
-            {pending && picked === "year" && <AigSpinner />}
+            {pending && picked === "year" && <Spinner />}
             {`Subscribe and pay ${annual} a year`}
           </button>
         )}

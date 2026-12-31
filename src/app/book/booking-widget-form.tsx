@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { submitWidgetBooking } from "./actions";
 import { lookupRegistration, type RegLookupResult } from "./lookup-actions";
@@ -360,7 +360,7 @@ export function BookingWidgetForm({
                 disabled={pending || looking || reg.replace(/\s+/g, "").length < 2}
                 className="min-h-11 shrink-0 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 disabled:opacity-50"
               >
-                {looking ? <AigSpinner /> : "Find my car"}
+                {looking ? <Spinner /> : "Find my car"}
               </button>
             </div>
             <div role="status">
@@ -640,7 +640,7 @@ export function BookingWidgetForm({
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
-            {pending && <AigSpinner />}
+            {pending && <Spinner />}
             {pending
               ? willPayNow
                 ? "Redirecting to payment…"

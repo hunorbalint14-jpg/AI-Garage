@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { loadMiniSite } from "@/lib/minisite-data";
-import { onBrandColor } from "@/lib/brand-color";
+import { onBrandColor, safeBrandColor } from "@/lib/brand-color";
 
 // Dynamic OG card (#507 PR 3): branded per tenant (accent + name +
-// strapline); the apex and unpublished tenants get the platform card.
+// strapline); an unpublished tenant gets just its name; the apex gets the platform card.
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
@@ -14,9 +14,9 @@ export default async function OgImage() {
   const tenant = await getCurrentTenant();
   const site = tenant ? await loadMiniSite(tenant.organization.id) : null;
 
-  const name = site?.org.name ?? "AI Garage";
-  const strapline = site?.strapline ?? (site ? "MOTs, servicing and repairs — book online." : "The AI-powered garage platform.");
-  const accent = site?.org.primaryColor ?? "#6265f1";
+  const name = tenant?.organization.name ?? "AI Garage";
+  const strapline = site?.strapline ?? (site ? "MOTs, servicing and repairs — book online." : tenant ? "" : "The AI-powered garage platform.");
+  const accent = tenant ? safeBrandColor(tenant.organization.primary_color) : "#6265f1";
 
   return new ImageResponse(
     (
@@ -38,7 +38,7 @@ export default async function OgImage() {
         <div style={{ fontSize: 32, color: "#a3a3a3", marginTop: 24, textAlign: "center", padding: "0 120px" }}>
           {strapline}
         </div>
-        <div
+        {(site || !tenant) && <div
           style={{
             marginTop: 48,
             fontSize: 26,
@@ -51,7 +51,7 @@ export default async function OgImage() {
           }}
         >
           Book online
-        </div>
+        </div>}
       </div>
     ),
     size,
