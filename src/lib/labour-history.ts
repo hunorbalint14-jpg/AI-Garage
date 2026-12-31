@@ -13,8 +13,9 @@ export type PastJob = {
   id: string;
   completed_at: string | null;
   vehicle: VehicleRef | null;
-  items: { type: string; description: string; quantity: number; service_id: string | null }[];
-  times: { status: string; duration_minutes: number | null }[];
+  items: { id: string; type: string; description: string; quantity: number; service_id: string | null }[];
+  /** `job_item_id` is the labour line it was clocked on, null when nobody said. */
+  times: { status: string; duration_minutes: number | null; job_item_id: string | null }[];
 };
 
 export type GarageTime = {
@@ -97,15 +98,16 @@ function median(values: number[]): number {
 export function garageLabourTime(jobs: PastJob[], description: string, vehicle?: VehicleRef | null): GarageTime | null {
   const wanted = workWords(description);
   const similar = jobs.flatMap((job) => {
-    // Time is clocked per job, not per line, so it is only this work's time
-    // when this is the job's only labour.
-    // shortcut: a service with an MOT is left out, until time is clocked per line.
     const labour = job.items.filter((i) => i.type === "labour");
-    if (labour.length !== 1 || !sameWork(wanted, workWords(labour[0].description))) return [];
+    const lines = labour.filter((i) => sameWork(wanted, workWords(i.description)));
+    if (lines.length !== 1) return [];
     if (job.times.some((t) => t.status !== "completed")) return [];
-    const minutes = job.times.reduce((sum, t) => sum + (t.duration_minutes ?? 0), 0);
+    // Time nobody put on a line is only this work's when it is the job's only labour.
+    const onLine = job.times.filter((t) => t.job_item_id === lines[0].id);
+    const times = onLine.length === 0 && labour.length === 1 ? job.times.filter((t) => !t.job_item_id) : onLine;
+    const minutes = times.reduce((sum, t) => sum + (t.duration_minutes ?? 0), 0);
     // Under five minutes is a clock started and stopped by mistake.
-    return minutes < 5 ? [] : [{ job, line: labour[0], minutes }];
+    return minutes < 5 ? [] : [{ job, line: lines[0], minutes }];
   });
 
   // A clock left running overnight must not stretch the range.
@@ -151,7 +153,7 @@ export async function fetchGarageLabourTime(
   const { data, error } = await admin
     .from("jobs")
     .select(
-      "id, completed_at, vehicle:vehicles(make, model), items:job_items(type, description, quantity, service_id), times:job_time_entries!inner(status, duration_minutes)",
+      "id, completed_at, vehicle:vehicles(make, model), items:job_items(id, type, description, quantity, service_id), times:job_time_entries!inner(status, duration_minutes, job_item_id)",
     )
     .eq("location_id", locationId)
     .neq("status", "open")

@@ -6,8 +6,8 @@ const past = (description: string, minutes: number, over: Partial<PastJob> & { h
   id: `j${++n}`,
   completed_at: "2026-12-01T10:00:00Z",
   vehicle: { make: "FORD", model: "FOCUS ZETEC" },
-  items: [{ type: "labour", description, quantity: over.hours ?? 1, service_id: over.service ?? null }],
-  times: [{ status: "completed", duration_minutes: minutes }],
+  items: [{ id: "line", type: "labour", description, quantity: over.hours ?? 1, service_id: over.service ?? null }],
+  times: [{ status: "completed", duration_minutes: minutes, job_item_id: null }],
   ...over,
 });
 const focus = { make: "Ford", model: "Focus" };
@@ -39,20 +39,32 @@ describe("garageLabourTime", () => {
   });
 
   it("leaves out jobs whose time isn't only this work", () => {
-    const line = (description: string) => ({ type: "labour", description, quantity: 1, service_id: null });
+    const line = (description: string) => ({ id: description, type: "labour", description, quantity: 1, service_id: null });
     expect(
       time([
         past("Front brake pads", 90),
         past("Front brake pads", 90),
         past("", 200, { items: [line("Front brake pads"), line("Full service")] }),
-        past("Front brake pads", 90, { times: [{ status: "completed", duration_minutes: 90 }, { status: "paused", duration_minutes: null }] }),
+        past("Front brake pads", 90, { times: [{ status: "completed", duration_minutes: 90, job_item_id: null }, { status: "paused", duration_minutes: null, job_item_id: null }] }),
         past("Front brake pads", 2),
       ]),
     ).toBeNull();
   });
 
+  it("counts the time clocked on the line when a job has several", () => {
+    const line = (description: string) => ({ id: description, type: "labour", description, quantity: 1, service_id: null });
+    const clocked = (job_item_id: string | null, duration_minutes: number) => ({ status: "completed", job_item_id, duration_minutes });
+    const mixed = past("", 0, {
+      items: [line("Front brake pads"), line("Full service")],
+      times: [clocked("Front brake pads", 40), clocked("Full service", 90), clocked("Front brake pads", 20), clocked(null, 15)],
+    });
+    // The line it was clocked on has since been taken off the job.
+    const lineRemoved = past("Front brake pads", 0, { times: [clocked("line", 60), clocked(null, 90)] });
+    expect(time([mixed, lineRemoved, past("Front brake pads", 60)])).toMatchObject({ jobCount: 3, minutes: 60, maxMinutes: 60 });
+  });
+
   it("adds up every mechanic on a job and drops a clock left running", () => {
-    const two = past("Front brake pads", 0, { times: [{ status: "completed", duration_minutes: 30 }, { status: "completed", duration_minutes: 30 }] });
+    const two = past("Front brake pads", 0, { times: [{ status: "completed", duration_minutes: 30, job_item_id: null }, { status: "completed", duration_minutes: 30, job_item_id: null }] });
     expect(time([past("Front brake pads", 900), two, past("Front brake pads", 60), past("Front brake pads", 60)])).toMatchObject({
       jobCount: 3,
       minutes: 60,

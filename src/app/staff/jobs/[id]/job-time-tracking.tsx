@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Pause, Square, Clock, Pencil } from "lucide-react";
-import { clockIn, clockOut, pauseClock, resumeClock, adjustEntryDuration } from "../actions";
+import { clockIn, clockOut, pauseClock, resumeClock, switchClock, adjustEntryDuration } from "../actions";
 import { trySave } from "@/lib/try-save";
 import { formatMinutes } from "@/lib/time-tracking";
 
@@ -11,10 +11,14 @@ export type TimeEntryView = {
   id: string;
   userId: string;
   userName: string;
+  /** The labour line it was clocked on, null when it wasn't one. */
+  lineId: string | null;
   status: string; // running | paused | completed
   minutes: number;
   canAdjust: boolean;
 };
+
+export type LabourLine = { id: string; description: string; estimateMinutes: number | null };
 
 type ClockResult = { error: string } | { success: true };
 
@@ -29,11 +33,13 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
 export function JobTimeTracking({
   jobId,
   entries,
+  lines,
   estimateMinutes,
   currentUserId,
 }: {
   jobId: string;
   entries: TimeEntryView[];
+  lines: LabourLine[];
   estimateMinutes: number;
   currentUserId: string;
 }) {
@@ -52,10 +58,17 @@ export function JobTimeTracking({
   const realPhase: ClockPhase = myActive ? (myActive.status === "paused" ? "paused" : "running") : "out";
   const [phase, setPhase] = useOptimistic<ClockPhase>(realPhase);
 
-  function run(fn: () => Promise<ClockResult>, optimistic?: ClockPhase) {
+  const [onLine, setOnLine] = useOptimistic<string | null>(myActive?.lineId ?? null);
+
+  // One labour line needs no choosing: its time is recorded against it.
+  const choose = lines.length > 1;
+  const lineName = new Map(lines.map((l) => [l.id, l.description]));
+
+  function run(fn: () => Promise<ClockResult>, optimistic?: ClockPhase, line?: string | null) {
     setError(null);
     startTransition(async () => {
       if (optimistic) setPhase(optimistic);
+      if (line !== undefined) setOnLine(line);
       const r = await trySave(fn);
       if ("error" in r) setError(r.error);
       else router.refresh();
@@ -83,10 +96,10 @@ export function JobTimeTracking({
         </div>
 
         <div className="flex items-center gap-2">
-          {phase === "out" && (
+          {phase === "out" && !choose && (
             <button
               type="button"
-              onClick={() => run(() => clockIn(jobId), "running")}
+              onClick={() => run(() => clockIn(jobId, lines[0]?.id ?? null), "running")}
               disabled={pending}
               className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
             >
@@ -137,12 +150,56 @@ export function JobTimeTracking({
         </div>
       </div>
 
+      {choose && (
+        <div className="mt-4">
+          {phase === "out" && <p className="mb-2 text-sm text-muted-foreground">What are you starting on?</p>}
+          <ul className="flex flex-col gap-2">
+            {[...lines, { id: null, description: "Something else on this job", estimateMinutes: null }].map((l) => {
+              const active = phase !== "out" && onLine === l.id;
+              const mine = entries.filter((e) => e.lineId === l.id);
+              const spent = mine.length > 0 ? formatMinutes(mine.reduce((s, e) => s + e.minutes, 0)) : null;
+              const estimate = l.estimateMinutes ? formatMinutes(l.estimateMinutes) : null;
+              const detail = spent ? (estimate ? `${spent} of ${estimate}` : spent) : estimate && `Estimate ${estimate}`;
+              const badge = STATUS_BADGE[phase === "paused" ? "paused" : "running"];
+              const action = phase === "out" ? "Clock in" : "Switch to this";
+              return (
+                <li
+                  key={l.id ?? "other"}
+                  className={`flex min-h-14 items-center justify-between gap-3 rounded-md border px-3 py-2 ${active ? "border-ws-green-border bg-ws-green-bg" : ""}`}
+                >
+                  <div className="min-w-0 text-sm">
+                    <p className="break-words">
+                      {l.description}
+                      {active && (
+                        <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>
+                      )}
+                    </p>
+                    {detail && <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>}
+                  </div>
+                  {!active && (
+                    <button
+                      type="button"
+                      aria-label={`${action}: ${l.description}`}
+                      onClick={() => run(() => (myActive ? switchClock(myActive.id, l.id) : clockIn(jobId, l.id)), "running", l.id)}
+                      disabled={pending}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11"
+                    >
+                      {phase === "out" && <Play className="h-4 w-4" />} {action}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       {error && <p role="alert" className="mt-3 text-sm text-ws-red">{error}</p>}
 
       {entries.length > 0 && (
         <ul className="mt-4 flex flex-col gap-1 border-t pt-3 text-sm">
           {entries.map((e) => (
-            <EntryRow key={e.id} entry={e} pending={pending} onAdjust={(mins) => run(() => adjustEntryDuration(e.id, mins))} />
+            <EntryRow key={e.id} entry={e} lineName={choose && e.lineId ? lineName.get(e.lineId) : undefined} pending={pending} onAdjust={(mins) => run(() => adjustEntryDuration(e.id, mins))} />
           ))}
         </ul>
       )}
@@ -152,10 +209,12 @@ export function JobTimeTracking({
 
 function EntryRow({
   entry,
+  lineName,
   pending,
   onAdjust,
 }: {
   entry: TimeEntryView;
+  lineName?: string;
   pending: boolean;
   onAdjust: (minutes: number) => void;
 }) {
@@ -168,6 +227,7 @@ function EntryRow({
     <li className="flex flex-wrap items-center justify-between gap-3 py-1">
       <span className="flex items-center gap-2">
         {entry.userName}
+        {lineName && <span className="text-muted-foreground">{lineName}</span>}
         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>
       </span>
 
