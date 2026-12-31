@@ -134,6 +134,7 @@ type JobItem = {
   vat_rate: number;
   vat_treatment: string | null;
   unit_cost: number | null;
+  service_id: string | null;
   created_at: string;
 };
 
@@ -165,7 +166,7 @@ export default async function JobDetailPage({
       .maybeSingle(),
     admin
       .from("job_items")
-      .select("id, description, quantity, unit_price, type, vat_rate, vat_treatment, unit_cost, created_at")
+      .select("id, description, quantity, unit_price, type, vat_rate, vat_treatment, unit_cost, service_id, created_at")
       .eq("job_id", id)
       .order("created_at", { ascending: true }),
     cachedActiveProducts(ctx.location.id),
@@ -180,7 +181,7 @@ export default async function JobDetailPage({
     listLocationStaff(ctx.location.id, ctx.organization.id),
     admin
       .from("job_time_entries")
-      .select("id, user_id, started_at, ended_at, duration_minutes, status, active_minutes, segment_started_at")
+      .select("id, user_id, started_at, ended_at, duration_minutes, status, active_minutes, segment_started_at, job_item_id")
       .eq("job_id", id)
       .order("started_at", { ascending: true }),
     readLabourChargeRate(admin, ctx.organization.id),
@@ -249,10 +250,12 @@ export default async function JobDetailPage({
       status: string;
       active_minutes: number;
       segment_started_at: string | null;
+      job_item_id: string | null;
     }[]
   ).map((e) => ({
     id: e.id,
     userId: e.user_id,
+    lineId: e.job_item_id,
     userName: staffNames.get(e.user_id) ?? "Staff",
     status: e.status,
     minutes: liveActiveMinutes(
@@ -262,6 +265,14 @@ export default async function JobDetailPage({
     canAdjust: e.user_id === ctx.user.id || isManager,
   }));
   const estimateMinutes = labourEstimateMinutes(items);
+  const labourLines = items
+    .filter((i) => i.type === "labour")
+    .map((i) => ({
+      id: i.id,
+      description: i.description,
+      // A service from the price list has a quantity of 1, not hours.
+      estimateMinutes: i.service_id ? null : labourEstimateMinutes([i]),
+    }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -322,6 +333,7 @@ export default async function JobDetailPage({
         <JobTimeTracking
           jobId={job.id}
           entries={timeEntries}
+          lines={labourLines}
           estimateMinutes={estimateMinutes}
           currentUserId={ctx.user.id}
         />

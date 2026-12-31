@@ -61,27 +61,42 @@ function deferAudit(args: Parameters<typeof logAudit>[0]): void {
   }
 }
 
+const LINE_GONE = "That labour line is no longer on the job. Reload the page and choose again.";
+
+async function labourLineOnJob(
+  admin: ReturnType<typeof createAdminClient>,
+  jobId: string,
+  itemId: string | null,
+): Promise<boolean> {
+  if (!itemId) return true;
+  const { data } = await admin.from("job_items").select("id").eq("id", itemId).eq("job_id", jobId).eq("type", "labour").maybeSingle();
+  return !!data;
+}
+
 // Clock the current staff member onto a job. One open entry per user — they
 // must clock out of any current job first. Any location member can track time.
-export async function clockIn(jobId: string): Promise<ClockResult> {
+// `itemId` is the labour line they are starting on, null for anything else.
+export async function clockIn(jobId: string, itemId: string | null = null): Promise<ClockResult> {
   const ctx = await requireStaffContext();
   const admin = createAdminClient();
 
-  // The job validity check and the "already clocked in" check are independent —
-  // run them together so clock-in pays one round-trip instead of two.
-  const [jobRes, openRes] = await Promise.all([
+  // These checks are independent, so run them together: clock-in pays one round-trip.
+  const [jobRes, openRes, onJob] = await Promise.all([
     admin.from("jobs").select("id, location_id").eq("id", jobId).maybeSingle(),
     admin.from("job_time_entries").select("id").eq("user_id", ctx.user.id).is("ended_at", null).limit(1),
+    labourLineOnJob(admin, jobId, itemId),
   ]);
   const job = jobRes.data;
   if (!job || job.location_id !== ctx.location.id) return { error: "Job not found." };
   if (openRes.data && openRes.data.length > 0) {
     return { error: "You're already clocked in. Clock out of your current job first." };
   }
+  if (!onJob) return { error: LINE_GONE };
 
   const nowIso = new Date().toISOString();
   const { error } = await admin.from("job_time_entries").insert({
     job_id: jobId,
+    job_item_id: itemId,
     location_id: ctx.location.id,
     user_id: ctx.user.id,
     status: "running",
@@ -233,6 +248,20 @@ export async function clockOut(entryId: string): Promise<ClockResult> {
 
   revalidatePath(`/staff/jobs/${entry.job_id}`);
   return { success: true };
+}
+
+// Stop the current clock and start one on another labour line of the same job.
+export async function switchClock(entryId: string, itemId: string | null): Promise<ClockResult> {
+  const ctx = await requireStaffContext();
+  const entry = await loadOwnEntry(entryId, ctx);
+  if (!entry) return { error: "Time entry not found." };
+  // Checked before the clock stops, so a removed line doesn't leave them clocked out.
+  if (!(await labourLineOnJob(createAdminClient(), entry.job_id, itemId))) return { error: LINE_GONE };
+
+  const stopped = await clockOut(entryId);
+  if ("error" in stopped) return stopped;
+  const started = await clockIn(entry.job_id, itemId);
+  return "error" in started ? { error: `You're clocked out, but the next clock didn't start: ${started.error}` } : started;
 }
 
 // Manual duration override (whole minutes). Fixes inflated entries — a
