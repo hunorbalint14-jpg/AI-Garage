@@ -5,6 +5,8 @@ import { AnimatedBackground } from "@/components/animated-background";
 import { MarketingLandingPage } from "@/components/marketing/landing-page";
 import { loadMiniSite } from "@/lib/minisite-data";
 import { MiniSitePage } from "@/components/minisite/mini-site";
+import { HOME_TITLE, PLATFORM_URL } from "@/lib/platform-seo";
+import { AI_GARAGE_TAB } from "@/lib/browser-tab";
 import { siteTitle, siteDescription, tenantBaseUrl } from "@/lib/minisite-seo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cachedActiveServices } from "@/lib/location-cache";
@@ -15,10 +17,19 @@ import { onBrandColor } from "@/lib/brand-color";
 
 // Tenant metadata (#507 PR 3): published orgs get real local-business
 // metadata + canonical; unpublished tenant splashes are noindexed; the apex
-// marketing page only adds a fuller tab title.
+// marketing page adds its own title, address and wide preview picture.
+const PREVIEW_PICTURE = `${PLATFORM_URL}/opengraph-image`;
+
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getCurrentTenant();
-  if (!tenant) return { title: { absolute: "AI Garage: garage management software for UK garages" } };
+  if (!tenant) {
+    return {
+      title: { absolute: HOME_TITLE },
+      alternates: { canonical: `${PLATFORM_URL}/` },
+      openGraph: { ...AI_GARAGE_TAB.openGraph, title: HOME_TITLE, url: `${PLATFORM_URL}/`, images: PREVIEW_PICTURE },
+      twitter: { ...AI_GARAGE_TAB.twitter, card: "summary_large_image", title: HOME_TITLE, images: PREVIEW_PICTURE },
+    };
+  }
   const site = await loadMiniSite(tenant.organization.id);
   if (!site) return { robots: { index: false, follow: false } };
   const base = tenantBaseUrl(site.org.slug);

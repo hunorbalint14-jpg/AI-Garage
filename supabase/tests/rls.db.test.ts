@@ -363,7 +363,6 @@ describe("monthly texts (migration 20270102090000)", () => {
 
       expect((await smithOwner.from("text_usage").select("used")).data).toEqual([{ used: 10 }]);
       expect((await anon.from("text_usage").select("used")).data ?? []).toEqual([]);
-      expect((await smithOwner.rpc("use_texts", { p_organization_id: smithOrg, p_count: -5, p_limit: 0 })).error).not.toBeNull();
     } finally {
       await admin.from("text_usage").delete().eq("organization_id", smithOrg);
     }
@@ -781,6 +780,7 @@ describe("server-only functions", () => {
       expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
       expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
     }
+    expect((await smithOwner.rpc("use_texts", { p_organization_id: smithOrg, p_count: -5, p_limit: 0 })).error).not.toBeNull();
     const payment = { p_organization_id: smithOrg, p_customer_id: smithCustomerId, p_location_id: smithOrg, p_amount: 1, p_method: "cash" };
     expect((await smithOwner.rpc("apply_account_payment", payment)).error).not.toBeNull();
     const totals = { p_organization_id: smithOrg, p_location_ids: [] };

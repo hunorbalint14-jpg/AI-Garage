@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { safeBrandColor } from "@/lib/brand-color";
+import { HOME_DESCRIPTION } from "@/lib/platform-seo";
 
 type Garage = { name: string; primary_color: string | null };
 
@@ -46,10 +47,10 @@ export function garagePageMetadata(title: string, garage: Garage | null | undefi
 
 /** What our own pages and the staff portal show there. */
 export const AI_GARAGE_TAB = {
-  description: "AI-powered garage management for independent UK workshops.",
+  description: HOME_DESCRIPTION,
   openGraph: {
     title: "AI Garage",
-    description: "AI-powered garage management for independent UK workshops.",
+    description: HOME_DESCRIPTION,
     siteName: "AI Garage",
     type: "website",
     images: [
@@ -59,7 +60,7 @@ export const AI_GARAGE_TAB = {
   twitter: {
     card: "summary",
     title: "AI Garage",
-    description: "AI-powered garage management for independent UK workshops.",
+    description: HOME_DESCRIPTION,
     images: ["/brand/icon/png/apple-app-store-1024.png"],
   },
   applicationName: "AI Garage",

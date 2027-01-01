@@ -41,6 +41,8 @@ import {
 } from "lucide-react";
 import { AnimatedBackground } from "@/components/animated-background";
 import { BETA_SURFACES } from "@/lib/beta-registry";
+import { jsonForScript } from "@/lib/json-script";
+import { platformJsonLd } from "@/lib/platform-seo";
 import { aiUses, planWithFeature, TIERS, type FeatureKey, type TierConfig } from "@/lib/tenant-plans";
 
 // Apex marketing page (no tenant subdomain). Feature copy mirrors what's
@@ -465,6 +467,7 @@ export function MarketingLandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0b0d11] text-white overflow-x-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(platformJsonLd()) }} />
       <AnimatedBackground />
 
       <a
@@ -503,15 +506,17 @@ export function MarketingLandingPage() {
       <main id="main">
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative z-10 flex flex-col items-center text-center px-4 sm:px-6 pt-16 pb-20 sm:pt-20">
-        <div className="animate-fade-in-up inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-4 py-1.5 text-xs text-green-300 mb-8 sm:text-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
-          Garage management software for UK independents
-        </div>
-
-        <h1 className="animate-fade-in-up max-w-4xl text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
-          Run the whole garage.{" "}
-          <span className="animate-gradient-x sm:block bg-gradient-to-r from-green-300 via-emerald-300 to-lime-400 bg-clip-text text-transparent">
-            Let AI do the typing.
+        {/* One heading, so that it says what the product is. */}
+        <h1 className="flex flex-col items-center">
+          <span className="animate-fade-in-up inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-4 py-1.5 text-xs text-green-300 mb-8 sm:text-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+            Garage management software for UK independents
+          </span>{" "}
+          <span className="animate-fade-in-up max-w-4xl text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
+            Run the whole garage.{" "}
+            <span className="animate-gradient-x sm:block bg-gradient-to-r from-green-300 via-emerald-300 to-lime-400 bg-clip-text text-transparent">
+              Let AI do the typing.
+            </span>
           </span>
         </h1>
 

@@ -1,19 +1,19 @@
 import type { MetadataRoute } from "next";
 import { getCurrentTenant } from "@/lib/tenant-data";
 import { loadMiniSite } from "@/lib/minisite-data";
+import { PLATFORM_URL, PUBLIC_PAGES } from "@/lib/platform-seo";
 import { tenantBaseUrl } from "@/lib/minisite-seo";
 
 // Tenant-aware sitemap (#507 PR 3): a published org lists its mini-site,
-// branch pages and the booking page. Unpublished tenants and the apex return
-// only the booking page / marketing root respectively.
+// branch pages and the booking page. Unpublished tenants return
+// only the booking page; our own address returns our public pages.
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tenant = await getCurrentTenant();
   if (!tenant) {
-    const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "ai-garage.co.uk";
-    return [{ url: `https://${root}/`, changeFrequency: "weekly", priority: 1 }];
+    return PUBLIC_PAGES.map((path) => ({ url: `${PLATFORM_URL}${path}` }));
   }
 
   const base = tenantBaseUrl(tenant.organization.slug);

@@ -1,9 +1,11 @@
+import { PLATFORM_URL } from "@/lib/platform-seo";
 import { LegalPage } from "@/components/legal-page";
 import { CURRENT_DPA_VERSION, CURRENT_DPA_EFFECTIVE_DATE } from "@/lib/dpa";
 
 export const metadata = {
   title: "Data Processing Agreement",
   description: "Contractual terms between AI Garage and the garages using our platform.",
+  alternates: { canonical: `${PLATFORM_URL}/legal/dpa` },
 };
 
 export default function DpaPage() {
