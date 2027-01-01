@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/confirm-provider";
 import { trySave } from "@/lib/try-save";
 
 // Setup checklist card (#506 PR 2). Owner/admin only; every step derives from
-// real data, so ticking happens by doing the thing. "Ask AI" primes the
+// real data, so ticking happens by doing the thing. "Ask Val" primes the
 // support assistant with the step's how-to via /staff?assist=…
 
 function legacyCopy(text: string): boolean {
@@ -167,7 +167,7 @@ export function SetupChecklistCard({ checklist, canDismiss }: { checklist: Setup
                     href={`/staff?assist=${encodeURIComponent(s.ask)}`}
                     className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
                   >
-                    <Sparkles className="h-3 w-3" /> Ask AI
+                    <Sparkles className="h-3 w-3" /> Ask Val
                   </Link>
                 )}
               </div>

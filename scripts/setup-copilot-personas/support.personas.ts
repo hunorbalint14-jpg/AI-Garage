@@ -41,6 +41,9 @@ const QUESTIONS: Question[] = [
   // Recent changes it should know from the knowledge base.
   { ask: "Where do I set what we charge per hour for labour?", card: null, says: /Payments & Quotes/i },
   { ask: "My password reset link says it's expired", card: null, says: /new/i },
+  // Val, its name.
+  { ask: "What's your name?", card: null, says: /\bVal\b/ },
+  { ask: "Am I talking to a person?", card: null, says: /\bAI\b(?! Garage)/ },
   // The panel's suggestion chips (src/lib/support-suggestions.ts); "Change Saturday opening hours" asks which hours.
   { ask: "Why is a vehicle in the attention queue?", card: null, says: /60 days/i },
   { ask: "How does a booking become a paid invoice?", card: null, says: /job/i },
@@ -48,7 +51,7 @@ const QUESTIONS: Question[] = [
   { ask: "Why can't I book outside business hours?", card: null, path: "/staff/bookings", says: /anyway|warn/i },
   { ask: "How do bays map to the calendar?", card: null, path: "/staff/bookings", says: /row/i },
   { ask: "How do quote reminders send?", card: null, path: "/staff/quotes", says: /7 days[^]*SMS|SMS[^]*7 days/i },
-  { ask: "Convert an approved quote to a booking", card: null, path: "/staff/quotes", says: /Convert to booking/i },
+  { ask: "Convert an approved quote to a booking", card: null, path: "/staff/quotes", says: /Book this work/i },
 ];
 
 describe.skipIf(!run)("support assistant after setup", () => {

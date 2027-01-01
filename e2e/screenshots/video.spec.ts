@@ -99,7 +99,7 @@ test("video customer/quote-detail — reviewing a quote", async ({ browser }) =>
   });
 });
 
-test("video staff/support — ask the assistant, then the ticket form", async ({ browser }) => {
+test("video staff/support — ask Val, then the ticket form", async ({ browser }) => {
   await record(browser, { portal: "staff", id: "support", storageState: STAFF_STATE }, async (page) => {
     await page.goto(`${TENANT_ORIGIN}/staff`, { waitUntil: "domcontentloaded" });
     await beat(page, 1200);
@@ -109,9 +109,9 @@ test("video staff/support — ask the assistant, then the ticket form", async ({
       { label: "Automatic messages", href: "/staff/manual" },
     );
     await page.getByRole("button", { name: "Support", exact: true }).click();
-    await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
+    await page.getByPlaceholder("Ask Val about AI Garage…").waitFor({ timeout: 10_000 });
     await beat(page, 800);
-    const input = page.getByPlaceholder("Ask anything about AI Garage…");
+    const input = page.getByPlaceholder("Ask Val about AI Garage…");
     await input.pressSequentially("How do quote reminders send?", { delay: 35 });
     await page.keyboard.press("Enter");
     await page.waitForSelector("text=Still stuck", { timeout: 60_000 }).catch(() => {});

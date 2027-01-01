@@ -83,7 +83,7 @@ export function SupportPanel(props: PanelProps) {
       type: "question",
       subject: lastQ.slice(0, 120),
       body: lastQ
-        ? `I asked the assistant: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
+        ? `I asked Val: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
         : "",
       screenshotOn: true,
     });
@@ -120,13 +120,14 @@ export function SupportPanel(props: PanelProps) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-ws-text">
-              Support
+              {/* People answer tickets, so only the chat carries Val's name. */}
+              {props.view === "chat" ? "Ask Val" : "Support"}
               <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px text-xs text-ws-amber">
                 Beta
               </span>
             </div>
             <div className="mt-0.5 text-xs text-ws-text-3">
-              Quick answers, and people when you need them
+              AI help, or raise a ticket
             </div>
           </div>
           <button

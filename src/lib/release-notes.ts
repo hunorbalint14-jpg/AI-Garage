@@ -27,6 +27,18 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2027.01",
+    date: "2027-01-01",
+    summary: "The AI helper now has a name.",
+    entries: [
+      {
+        kind: "new",
+        title: "Meet Val, your AI helper",
+        body: "Ask Val in Support, the life-ring next to the bell. It answers from the manual and your garage's settings, and you can still raise a ticket to reach a person.",
+      },
+    ],
+  },
+  {
     version: "2026.12",
     date: "2026-12-30",
     summary:

@@ -33,7 +33,7 @@ const ACTIONS: Record<string, SectionAction> = {
   "staff/support": {
     base: async (page) => {
       await page.getByRole("button", { name: "Support", exact: true }).click();
-      await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
+      await page.getByPlaceholder("Ask Val about AI Garage…").waitFor({ timeout: 10_000 });
       await page.waitForTimeout(400);
     },
     steps: [
@@ -50,8 +50,8 @@ const ACTIONS: Record<string, SectionAction> = {
           { label: "Settings", href: "/staff/manual#staff-settings" },
         );
         await page.getByRole("button", { name: "Support", exact: true }).click();
-        await page.getByPlaceholder("Ask anything about AI Garage…").waitFor({ timeout: 10_000 });
-        await page.getByPlaceholder("Ask anything about AI Garage…").fill("How do I change our opening hours?");
+        await page.getByPlaceholder("Ask Val about AI Garage…").waitFor({ timeout: 10_000 });
+        await page.getByPlaceholder("Ask Val about AI Garage…").fill("How do I change our opening hours?");
         await page.keyboard.press("Enter");
         await page.waitForSelector("text=Still stuck", { timeout: 60_000 }).catch(() => {});
         await page.waitForTimeout(300);

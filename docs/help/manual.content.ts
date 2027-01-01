@@ -274,10 +274,10 @@ const concepts: Section[] = [
     noShot: true,
     purpose: "Where staff go when something's unclear, broken or missing.",
     prose: [
-      "Every staff page has a Support button (the life-ring, top right, next to the bell). It opens a small panel with an assistant that answers from this manual and from the garage's own settings — opening hours, connected integrations, services — and it respects roles, so it will never reveal something the signed-in person couldn't see in the app.",
-      "The account owner can also ask it to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back. AI Garage switches this on, so it may not be on for your garage yet.",
+      "Every staff page has a Support button (the life-ring, top right, next to the bell). It opens a small panel where you can ask Val, AI Garage's AI helper. Val answers from this manual and from the garage's own settings — opening hours, connected integrations, services — and it respects roles, so it will never reveal something the signed-in person couldn't see in the app.",
+      "The account owner can also ask Val to change settings, for example 'change Saturday hours to 9 to 1' or 'ask for a 20% deposit on quotes over £500'. It shows a card with the new value and the current one, and nothing changes until the owner presses Apply. Undo puts it back. AI Garage switches this on, so it may not be on for your garage yet.",
       "Where that is on, it can also pick up setup steps that were skipped or didn't work: look up the company on Companies House, draft team invites (each one is only emailed when the owner presses Send), and show buttons to connect Stripe or accounting, upload a logo or import customers.",
-      "When the assistant can't help, 'Still stuck? Raise a ticket' sends the question to the AI Garage team with helpful context attached automatically (the page you were on, your branch and role, and an optional screenshot you can switch off).",
+      "When Val can't help, 'Still stuck? Raise a ticket' sends the question to the AI Garage team with helpful context attached automatically (the page you were on, your branch and role, and an optional screenshot you can switch off).",
       "Replies land back in the widget and by email; the launcher shows a red badge when there's an unread reply. Bugs, questions and feature requests all go through the same place — feature requests the team adopts are marked 'planned' on your ticket.",
     ],
     notes: [
@@ -1386,14 +1386,14 @@ const staff: Section[] = [
     capture: { waitFor: "h1" },
     stepper: [
       { caption: "The Support button is next to the bell on every staff page." },
-      { caption: "Ask the assistant anything. It answers from this manual and your garage's own settings." },
+      { caption: "Ask Val anything. It answers from this manual and your garage's own settings." },
       { caption: "Still stuck? Raise a ticket. It sends the page, your branch, your role and, if you like, a picture of the page." },
     ],
-    video: { caption: "Watch: asking the assistant a question, then raising a ticket (30 seconds)." },
-    purpose: "Help without leaving the page: an assistant that knows the app, and tickets to the AI Garage team.",
+    video: { caption: "Watch: asking Val a question, then raising a ticket (30 seconds)." },
+    purpose: "Help without leaving the page: Val, the AI helper that knows the app, and tickets to the AI Garage team.",
     steps: [
-      "Open Support (the life-ring, top right) and ask in your own words. The assistant answers from this manual and your garage's settings, and only shows what your role can see.",
-      "If you own the account, you can also ask it to change a setting, where AI Garage has switched this on. It shows a card with the change, and nothing happens until you press Apply.",
+      "Open Support (the life-ring, top right) and ask in your own words. Val, the AI helper, answers from this manual and your garage's settings, and only shows what your role can see.",
+      "If you own the account, you can also ask Val to change a setting, where AI Garage has switched this on. It shows a card with the change, and nothing happens until you press Apply.",
       "To reach a person, raise a ticket: choose what it's about, say what's going on, and press 'Send to AI Garage'. Untick 'Send a picture of this page' if you'd rather not include one.",
       "'Tickets' at the top of the panel lists your garage's tickets. Replies come there and by email, and the button shows a red badge when there's a new one.",
     ],
@@ -1685,7 +1685,7 @@ const staff: Section[] = [
     roles: "Owner",
     purpose: "The first thing a new owner sees: a chat that fills in your settings as you answer.",
     prose: [
-      "The first time you sign in, you read and accept the Data Processing Agreement. Then a chat asks short questions about your business and VAT, opening hours, bays, MOTs, prices, other branches, team, card payments, logo, customers and accounting. Most have buttons to choose from.",
+      "The first time you sign in, you read and accept the Data Processing Agreement. Then Val, AI Garage's AI helper, asks short questions in a chat about your business and VAT, opening hours, bays, MOTs, prices, other branches, team, card payments, logo, customers and accounting. Most have buttons to choose from.",
       "Nothing reaches your customers while you do this. Opening hours, bays, the MOT arrangement and what the AI knows about you save straight away, with an Undo button. VAT, business details, prices, quote rules and new branches wait until you press Apply.",
       "Team invites are only sent when you press Send on each one. Buttons take you to Stripe, your accounting software, your logo and the customer import. The chat carries on when you come back.",
       "Press 'Skip to dashboard' to finish later. To open it again, go to Settings → Business and press 'Edit AI setup', then 'Guided chat'. 'Your answers' shows what the AI knows about your garage as one form.",
@@ -1704,7 +1704,7 @@ const staff: Section[] = [
     steps: [
       "The steps are opening hours, services and prices, bays, your team, card payments, your logo, your booking page and your first customer. Connecting your accounting software is optional.",
       "Press a step to go to the right page. It ticks itself when it's done, so there's nothing to tick by hand.",
-      "Not sure how? 'Ask AI' beside a step opens the support assistant with the question ready.",
+      "Not sure how? 'Ask Val' beside a step opens Support with the question ready.",
       "Your booking page is live once you have opening hours and at least one service. Copy its link from the card and put it on Facebook and your Google Business Profile.",
       "The card goes when every step is done. You can also hide it, but it then goes for everyone and doesn't come back.",
     ],

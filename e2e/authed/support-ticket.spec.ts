@@ -12,7 +12,7 @@ test("sending a support ticket updates the ticket count straight away", async ({
   const count = panel.getByRole("button", { name: /^Your tickets/ });
   const before = Number((await count.innerText()).match(/\d+/)![0]);
 
-  await panel.getByPlaceholder("Ask anything about AI Garage…").fill("How do I add a bay?");
+  await panel.getByPlaceholder("Ask Val about AI Garage…").fill("How do I add a bay?");
   await panel.getByRole("button", { name: "Send", exact: true }).click();
   await panel.getByRole("button", { name: /raise a ticket/i }).click();
   await panel.getByRole("button", { name: "Send to AI Garage" }).click();

@@ -110,7 +110,7 @@ export async function assertAiAllowance(ctx?: Pick<AiUsageContext, "organization
   if (SETUP_FEATURES.includes(ctx.feature)) {
     if (usage.setupPence >= SETUP_MONTHLY_PENCE) {
       throw new AiLimitError(
-        `The setup assistant has reached its limit for this month. You can carry on with the forms, or use it again from ${aiResetDate()}.`,
+        `Val has reached this month's limit for setup. You can carry on with the forms, or use it again from ${aiResetDate()}.`,
       );
     }
     return;

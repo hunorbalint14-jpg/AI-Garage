@@ -27,7 +27,7 @@ export type ChecklistStep = {
   optional?: boolean;
   /** Deep link to complete the step; null renders without one (e.g. the live booking page shows a copy control instead). */
   href: string | null;
-  /** The question the "ask AI" affordance primes the support assistant with. */
+  /** The question the "Ask Val" affordance primes the support assistant with. */
   ask: string;
 };
 

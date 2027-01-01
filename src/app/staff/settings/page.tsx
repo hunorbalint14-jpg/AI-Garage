@@ -243,7 +243,7 @@ export default async function SettingsPage({
             canEdit={isOwner}
           />
           {isOwner && (
-            <SettingsCard title="AI assistant">
+            <SettingsCard title="What the AI knows about your garage">
               <p className="text-sm text-muted-foreground">
                 Your answers from setup decide how the AI talks about your garage and what it offers customers. Change
                 them any time.
