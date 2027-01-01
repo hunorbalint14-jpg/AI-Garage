@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SignupForm } from "./signup-form";
 import { AuthPage } from "@/components/auth-page";
+import { PLATFORM_URL } from "@/lib/platform-seo";
 
-export const metadata = { title: "Create your garage" };
+export const metadata: Metadata = {
+  title: "Create your garage",
+  description: "Start free with AI Garage. Set up bookings, job cards, reminders and invoices for your UK garage in a few minutes. No card needed.",
+  alternates: { canonical: `${PLATFORM_URL}/signup` },
+};
 
 export default function SignupPage() {
   return (

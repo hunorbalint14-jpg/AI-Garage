@@ -19,7 +19,7 @@ describe("sendSms", () => {
   });
 
   it("returns Twilio-not-configured error when env missing", async () => {
-    const res = await sendSms({ to: "+447000000000", body: "hi" });
+    const res = await sendSms({ organizationId: "org1", to: "+447000000000", body: "hi" });
     expect(res).toEqual({ success: false, error: "Twilio not configured." });
   });
 });

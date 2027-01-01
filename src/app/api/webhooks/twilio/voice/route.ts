@@ -46,7 +46,7 @@ async function startTextBack(routed: NonNullable<Awaited<ReturnType<typeof route
   const opener = paused
     ? `Hi, it's ${routed.garageName}, ${routed.locationName}. Sorry we missed your call! Someone from the garage will get back to you.`
     : `Hi, it's ${routed.garageName} — sorry we missed your call! I can book you in or answer questions right here. What do you need?`;
-  const sent = await sendSms({ to: callerNumber, body: opener, from: routed.twilioNumber });
+  const sent = await sendSms({ organizationId: routed.organizationId, to: callerNumber, body: opener, from: routed.twilioNumber });
   if (sent.success) {
     const message: TranscriptMessage = { role: "assistant", content: opener, at: new Date().toISOString() };
     await appendMessages(conversation.id, conversation.messages, [message]);

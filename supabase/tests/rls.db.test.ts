@@ -346,6 +346,29 @@ describe("prepaid AI top-ups (migration 20261224010000)", () => {
   });
 });
 
+describe("monthly texts (migration 20270102090000)", () => {
+  it("never goes past the limit when many are sent at once, says so once, and only the garage can read it", async () => {
+    const use = (count: number) =>
+      admin.rpc("use_texts", { p_organization_id: smithOrg, p_count: count, p_limit: 10 }).then((r) => r.data as string);
+    await admin.from("text_usage").delete().eq("organization_id", smithOrg);
+    try {
+      const answers = await Promise.all(Array.from({ length: 14 }, () => use(1)));
+      expect(answers.filter((a) => a === "ok")).toHaveLength(10);
+      expect(answers.filter((a) => a === "first_refusal")).toHaveLength(1);
+      expect(answers.filter((a) => a === "refused")).toHaveLength(3);
+
+      expect(await use(-2)).toBe("ok");
+      expect(await use(3)).toBe("refused");
+      expect(await use(2)).toBe("ok");
+
+      expect((await smithOwner.from("text_usage").select("used")).data).toEqual([{ used: 10 }]);
+      expect((await anon.from("text_usage").select("used")).data ?? []).toEqual([]);
+    } finally {
+      await admin.from("text_usage").delete().eq("organization_id", smithOrg);
+    }
+  });
+});
+
 describe("cars without an owner (migration 20261227130000)", () => {
   const reg = "PP33 BUY";
   const today = new Date().toISOString().slice(0, 10);
@@ -757,6 +780,7 @@ describe("server-only functions", () => {
       expect((await smithOwner.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
       expect((await anon.rpc(fn, { p_organization_id: smithOrg })).error).not.toBeNull();
     }
+    expect((await smithOwner.rpc("use_texts", { p_organization_id: smithOrg, p_count: -5, p_limit: 0 })).error).not.toBeNull();
     const payment = { p_organization_id: smithOrg, p_customer_id: smithCustomerId, p_location_id: smithOrg, p_amount: 1, p_method: "cash" };
     expect((await smithOwner.rpc("apply_account_payment", payment)).error).not.toBeNull();
     const totals = { p_organization_id: smithOrg, p_location_ids: [] };

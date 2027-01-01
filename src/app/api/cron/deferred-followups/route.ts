@@ -294,6 +294,7 @@ export async function GET(request: NextRequest) {
       const phone = smsTo(customer);
       if (phone) {
         const res = await sendSms({
+          organizationId: org.id,
           to: phone,
           body: `${smsBody} ${bookUrl} — ${garageLocationInline(identity)}. Opt out: ${unsubscribe.pageUrl}`,
         });

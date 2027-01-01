@@ -1,8 +1,10 @@
+import { PLATFORM_URL } from "@/lib/platform-seo";
 import { LegalPage } from "@/components/legal-page";
 
 export const metadata = {
   title: "Privacy Policy",
   description: "How AI Garage and the garages using our platform handle your personal data.",
+  alternates: { canonical: `${PLATFORM_URL}/privacy` },
 };
 
 export default function PrivacyPolicyPage() {

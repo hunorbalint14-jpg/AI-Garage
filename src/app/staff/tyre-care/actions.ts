@@ -302,7 +302,7 @@ export async function approveAndSendTyreRecommendation(
 
   if (channels.sms) {
     const body = `${smsText} ${bookUrl} — ${garageLocationInline(identity)}. Opt out: ${unsubscribe.pageUrl}`;
-    const result = await sendSms({ to: customer.phone!, body });
+    const result = await sendSms({ organizationId: ctx.organization.id, to: customer.phone!, body });
     await admin.from("reminders").insert({
       ...logRow,
       channel: "sms",

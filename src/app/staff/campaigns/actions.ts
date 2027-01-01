@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmailBatch, tenantBookingUrl, type BatchEmailItemResult } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 import { sendSms, type SendSmsResult } from "@/lib/sms";
+import { textParts, textsThisMonth } from "@/lib/text-allowance";
 import { sendWhatsApp, type SendWhatsAppResult } from "@/lib/whatsapp";
 import { mintUnsubscribeLinks } from "@/lib/unsubscribe";
 import { allRows } from "@/lib/all-rows";
@@ -174,6 +175,20 @@ export async function sendBroadcast(
   }
   const smsWithLink = (body: string, customerId: string) =>
     `${body}\n${signature}\n${bookingUrl}\nOpt out: ${unsubscribeLinks.get(customerId)!.pageUrl}`;
+
+  // Say so before anything goes out, rather than stop part-way down the list.
+  const texting = smsText || whatsappText ? customers.filter(canText) : [];
+  if (texting.length > 0) {
+    const each = (smsText ? textParts(smsWithLink(smsText, texting[0].id)) : 0) + (whatsappText ? 1 : 0);
+    const needed = each * texting.length;
+    const usage = await textsThisMonth(ctx.organization.id).catch(() => null);
+    if (!usage) return { error: "Couldn't check how many texts you have left, so nothing was sent. Please try again." };
+    const left = Math.max(0, usage.limit - usage.used);
+    if (needed > left) {
+      const parts = each > 1 ? ` (${texting.length} customers, ${each} texts each because of its length)` : "";
+      return { error: `This campaign needs ${needed} texts${parts}, and your garage has ${left} left this month. Nothing was sent. Send it by email instead, or shorten the text.` };
+    }
+  }
   const emailWithSignature = (body: string) => `${body}\n\n${signature}`;
 
   let emailSent = 0, emailFailed = 0, smsSent = 0, smsFailed = 0, whatsappSent = 0, whatsappFailed = 0;
@@ -230,10 +245,10 @@ export async function sendBroadcast(
         )
       : Promise.resolve([] as BatchEmailItemResult[]),
     mapWithConcurrency(smsRecipients, TWILIO_CONCURRENCY, (c) =>
-      sendSms({ to: c.phone!, body: smsWithLink(smsText ?? "", c.id) }),
+      sendSms({ organizationId: ctx.organization.id, to: c.phone!, body: smsWithLink(smsText ?? "", c.id) }),
     ),
     mapWithConcurrency(whatsappRecipients, TWILIO_CONCURRENCY, (c) =>
-      sendWhatsApp({ to: c.phone!, body: smsWithLink(whatsappText ?? "", c.id) }),
+      sendWhatsApp({ organizationId: ctx.organization.id, to: c.phone!, body: smsWithLink(whatsappText ?? "", c.id) }),
     ),
   ]);
 

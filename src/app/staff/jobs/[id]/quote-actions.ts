@@ -306,7 +306,7 @@ export async function sendQuoteWithToken(
 
   if (customer.phone) {
     const body = `Hi ${firstName}, ${garageName} found extra work on ${reg}: ${totalFmt}. View video + decide: ${url}`;
-    const result = await sendSms({ to: customer.phone, body });
+    const result = await sendSms({ organizationId: ctx.organization.id, to: customer.phone, body });
     if (result.success) channels.push("sms");
   }
 

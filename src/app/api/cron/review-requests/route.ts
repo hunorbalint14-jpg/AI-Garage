@@ -177,6 +177,7 @@ export async function GET(request: NextRequest) {
       if (canSms && sentChannels.length === 0) {
         // SMS is the fallback pulse, not a duplicate — one channel per ask.
         const res = await sendSms({
+          organizationId: location.organization!.id,
           to: phone!,
           body: `Hi ${firstName}, thanks for visiting ${garageName}. How did we do? Rate us in one tap: ${url}`,
         });
@@ -184,6 +185,7 @@ export async function GET(request: NextRequest) {
       }
       if (canWhatsApp && sentChannels.length === 0) {
         const res = await sendWhatsApp({
+          organizationId: location.organization!.id,
           to: phone!,
           body: `Hi ${firstName}, thanks for visiting ${garageName}. How did we do? Rate us in one tap: ${url}`,
         });

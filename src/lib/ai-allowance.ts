@@ -36,7 +36,7 @@ export type AiUsageThisMonth = {
 };
 
 // A lapsed plan gets the Starter limit, like its other paid features.
-function allowanceTier(org: OrgBilling): TierConfig {
+export function allowanceTier(org: OrgBilling): TierConfig {
   return tenantBillingActive(org) ? tierFor(org) : TIERS.starter;
 }
 

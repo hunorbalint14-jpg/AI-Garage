@@ -910,9 +910,9 @@ ${garageName}`;
   }
 
   if (customer.phone) {
-    const smsResult = await sendSms({ to: customer.phone, body: smsText });
+    const smsResult = await sendSms({ organizationId: ctx.organization.id, to: customer.phone, body: smsText });
     sentChannels.push(smsResult.success ? "SMS" : `SMS failed: ${smsResult.error}`);
-    const waResult = await sendWhatsApp({ to: customer.phone, body: smsText });
+    const waResult = await sendWhatsApp({ organizationId: ctx.organization.id, to: customer.phone, body: smsText });
     sentChannels.push(waResult.success ? "WhatsApp" : `WhatsApp failed: ${waResult.error}`);
   }
 

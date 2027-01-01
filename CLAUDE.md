@@ -67,6 +67,8 @@ Third-party OAuth tokens (currently Xero) are AES-encrypted before being written
 ### Client communications
 Email/SMS/WhatsApp helpers: [src/lib/email.ts](src/lib/email.ts), [src/lib/sms.ts](src/lib/sms.ts), [src/lib/whatsapp.ts](src/lib/whatsapp.ts). **Every client-facing message must identify the *branch*, not just the org/brand** — a customer of a multi-location org needs to know which site to attend. Use [src/lib/garage-identity.ts](src/lib/garage-identity.ts) (`garageLabel`, `garageLocationBlock`/`Inline`) with the org name + the relevant branch's `name` + `address` (`locations.address`). For invoices the branch + address render in [src/lib/invoice-html.ts](src/lib/invoice-html.ts) (`locationName` / `garageAddress`). Pass `organizationId` to `sendEmail` on anything sent for a garage: it sets the sender ("Smith Motors via AI Garage"), logo and colour. Pass `locationId` with it: customers' replies go to that branch's `locations.reply_email`, and without one the email says that nobody reads replies.
 
+`sendSms` and `sendWhatsApp` take the `organizationId`: each message comes out of the garage's monthly texts ([src/lib/text-allowance.ts](src/lib/text-allowance.ts), limits in `tenant-plans.ts`), and fails with a message for staff once they run out.
+
 Booking messages go through [src/lib/booking-messages.ts](src/lib/booking-messages.ts) (`tellCustomer`, `tellGarage`); anything else the garage must hear about uses [src/lib/notify-garage.ts](src/lib/notify-garage.ts) (email + bell). Wrap work nobody waits for in `after()` from `next/server`: Vercel can stop a function once it has answered (`src/lib/background-work-guard.test.ts` fails on a bare `void send(...)`).
 
 ### Cron (Vercel)

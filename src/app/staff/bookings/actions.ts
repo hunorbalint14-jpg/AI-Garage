@@ -179,7 +179,7 @@ ${garageName}`;
   }
 
   if (customerPhone) {
-    const smsResult = await sendSms({ to: customerPhone, body: smsText });
+    const smsResult = await sendSms({ organizationId, to: customerPhone, body: smsText });
     result.sms = smsResult.success;
   }
 
@@ -938,7 +938,7 @@ export async function markVisitWasted(bookingId: string): Promise<UpdateBookingS
   if (booking.customer?.email) {
     await sendEmail({ to: booking.customer.email, organizationId: ctx.organization.id, locationId: ctx.location.id, subject: `Your inspection couldn't go ahead — ${where}`, text: body.join("\n\n") });
   } else if (booking.customer?.phone) {
-    await sendSms({ to: booking.customer.phone, body: body.join(" ") });
+    await sendSms({ organizationId: ctx.organization.id, to: booking.customer.phone, body: body.join(" ") });
   }
 
   revalidatePath("/staff/bookings");

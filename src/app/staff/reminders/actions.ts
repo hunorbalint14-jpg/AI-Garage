@@ -253,7 +253,7 @@ export async function sendReminderDraft(
   const smsWithLink = (body: string) => `${body}\nBook: ${bookingUrl}`;
 
   if (sendChannels.sms && smsText && customer.phone) {
-    const result = await sendSms({ to: customer.phone, body: smsWithLink(smsText) });
+    const result = await sendSms({ organizationId: ctx.organization.id, to: customer.phone, body: smsWithLink(smsText) });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,
@@ -272,7 +272,7 @@ export async function sendReminderDraft(
   }
 
   if (sendChannels.whatsapp && smsText && customer.phone) {
-    const result = await sendWhatsApp({ to: customer.phone, body: smsWithLink(smsText) });
+    const result = await sendWhatsApp({ organizationId: ctx.organization.id, to: customer.phone, body: smsWithLink(smsText) });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,

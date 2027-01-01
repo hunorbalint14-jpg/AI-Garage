@@ -21,7 +21,7 @@ describe("sendWhatsApp", () => {
   });
 
   it("returns not-configured error when env missing", async () => {
-    const res = await sendWhatsApp({ to: "+447000000000", body: "hi" });
+    const res = await sendWhatsApp({ organizationId: "org1", to: "+447000000000", body: "hi" });
     expect(res.success).toBe(false);
   });
 });

@@ -233,6 +233,7 @@ export async function requestReauthorisation(jobId: string): Promise<RequestReau
   }
   if (job.customer?.phone) {
     const res = await sendSms({
+      organizationId: ctx.organization.id,
       to: job.customer.phone,
       body: `Hi ${firstName}, ${label}: the work on ${reg} now totals ${fmt(total)}${previous ? ` (was ${fmt(Number(previous.authorised_total))})` : ""}. Approve or decline: ${url} — ${garageLocationInline(identity)}`,
     });

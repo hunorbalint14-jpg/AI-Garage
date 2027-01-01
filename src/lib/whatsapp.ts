@@ -1,5 +1,6 @@
 import twilio from "twilio";
 import { e164 } from "@/lib/phone";
+import { returnTexts, takeTexts } from "@/lib/text-allowance";
 
 export type SendWhatsAppResult =
   | { success: true; messageSid: string }
@@ -8,11 +9,14 @@ export type SendWhatsAppResult =
 export async function sendWhatsApp({
   to,
   body,
+  organizationId,
   from: fromOverride,
 }: {
   to: string;
   body: string;
-  /** Override, "whatsapp:+44..." — e.g. a location's receptionist number. */
+  /** The garage whose monthly texts it comes out of. */
+  organizationId: string;
+  /** The AI receptionist's number, "whatsapp:+44...". Its messages have their own limit, so they aren't counted. */
   from?: string;
 }): Promise<SendWhatsAppResult> {
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
@@ -23,6 +27,9 @@ export async function sendWhatsApp({
     return { success: false, error: "WhatsApp not configured." };
   }
 
+  const refused = fromOverride ? null : await takeTexts(organizationId, 1);
+  if (refused) return { success: false, error: refused };
+
   try {
     const client = twilio(accountSid, authToken);
     const message = await client.messages.create({
@@ -32,6 +39,7 @@ export async function sendWhatsApp({
     });
     return { success: true, messageSid: message.sid };
   } catch (err) {
+    if (!fromOverride) await returnTexts(organizationId, 1);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Unknown WhatsApp error",
