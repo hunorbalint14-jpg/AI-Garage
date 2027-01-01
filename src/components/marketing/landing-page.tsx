@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   BarChart3,
   Bell,
   Building2,
@@ -39,17 +38,17 @@ import {
   Wand2,
   type LucideIcon,
 } from "lucide-react";
-import { AnimatedBackground } from "@/components/animated-background";
 import { BETA_SURFACES } from "@/lib/beta-registry";
 import { jsonForScript } from "@/lib/json-script";
 import { platformJsonLd } from "@/lib/platform-seo";
-import { aiUses, planWithFeature, TIERS, type FeatureKey, type TierConfig } from "@/lib/tenant-plans";
+import { planWithFeature, type FeatureKey } from "@/lib/tenant-plans";
+import { ClosingCta, MarketingShell } from "./marketing-shell";
+import { gbp, PricingCards } from "./pricing-cards";
 
 // Apex marketing page (no tenant subdomain). Feature copy mirrors what's
 // shipped — the staff nav groups (Ops / Money / Grow), the user manual and
 // release notes. Beta pills read BETA_SURFACES, so graduating a surface there
-// drops its pill here too; pricing renders from TIERS so it can't drift from
-// the billing page.
+// drops its pill here too.
 
 type Feature = {
   icon: LucideIcon;
@@ -70,20 +69,6 @@ type FeatureGroup = {
 };
 
 const isBeta = (key?: string) => !!key && BETA_SURFACES.some((s) => s.key === key);
-
-const SECTIONS = [
-  { href: "#features", label: "Features" },
-  { href: "#ai", label: "AI" },
-  { href: "#branches", label: "Multi-branch" },
-  { href: "#pricing", label: "Pricing" },
-];
-
-const FOOTER_LINKS = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/legal/dpa", label: "Data processing agreement" },
-  { href: "/status", label: "Service status" },
-  { href: "/staff/login", label: "Staff sign in" },
-];
 
 const JOURNEY: { icon: LucideIcon; label: string }[] = [
   { icon: CalendarDays, label: "Booked" },
@@ -354,38 +339,6 @@ const SWITCH_POINTS: { icon: LucideIcon; title: string; desc: string }[] = [
   },
 ];
 
-// What each paid tier adds, in tier order. A tier lists only the features it
-// newly unlocks over the tier below.
-const TIER_FEATURE_COPY: Record<FeatureKey, string> = {
-  automations: "Automated reminders, invoice chasing & review requests",
-  campaigns: "Marketing campaigns",
-  accounting: "Xero, QuickBooks & Sage sync",
-  receptionist: "AI receptionist",
-};
-
-const TIER_BLURB: Record<string, string> = {
-  starter: "Everything you need to run one site.",
-  pro: "Put the follow-up on autopilot.",
-  growth: "For groups running several sites.",
-};
-
-const gbp = (pence: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: pence % 100 === 0 ? 0 : 2,
-  }).format(pence / 100);
-
-function tierLines(tier: TierConfig, below: TierConfig | null): string[] {
-  const lines: string[] = [];
-  if (below) lines.push(`Everything in ${below.name}, plus:`);
-  else lines.push("Bookings, job board & health checks", "Quotes, invoices & card payments", "Customer portal & DVLA/DVSA data");
-  for (const key of Object.keys(TIER_FEATURE_COPY) as FeatureKey[]) {
-    if (tier.features[key] && !(below?.features[key] ?? false)) lines.push(TIER_FEATURE_COPY[key]);
-  }
-  return lines;
-}
-
 const pillCls = "rounded-full border px-2 py-0.5 text-xs font-medium";
 
 function FeatureCard({ icon: Icon, title, desc, beta, plan, heading: Heading = "h3" }: Feature & { heading?: "h3" | "h4" }) {
@@ -462,48 +415,11 @@ function QuoteMock() {
 }
 
 export function MarketingLandingPage() {
-  const tiers = [TIERS.starter, TIERS.pro, TIERS.growth];
   const featureCount = GROUPS.reduce((n, g) => n + g.features.length, 0);
 
   return (
-    <div className="min-h-screen bg-[#0b0d11] text-white overflow-x-hidden">
+    <MarketingShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(platformJsonLd()) }} />
-      <AnimatedBackground />
-
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-medium focus:text-black"
-      >
-        Skip to the main content
-      </a>
-
-      <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-4 sm:gap-x-4 sm:px-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo/aigarage-logo-horizontal-on-dark.svg" alt="AI Garage" className="h-7 w-auto sm:h-8" />
-        <nav aria-label="On this page" className="order-last flex w-full justify-between text-sm text-gray-300 md:order-none md:w-auto md:gap-6">
-          {SECTIONS.map(({ href, label }) => (
-            <a key={href} href={href} className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white transition-colors">
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="flex items-center gap-1 sm:gap-3">
-          <Link
-            href="/staff/login"
-            className="inline-flex min-h-11 items-center whitespace-nowrap px-2 text-sm text-gray-300 hover:text-white transition-colors sm:px-3"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/signup"
-            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-green-500 px-3 text-sm font-medium text-black hover:bg-green-400 transition-colors sm:px-4"
-          >
-            Get started<span className="hidden sm:inline">&nbsp;free</span>
-          </Link>
-        </div>
-      </header>
-
-      <main id="main">
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative z-10 flex flex-col items-center text-center px-4 sm:px-6 pt-16 pb-20 sm:pt-20">
         {/* One heading, so that it says what the product is. */}
@@ -674,105 +590,18 @@ export function MarketingLandingPage() {
               Core trading — jobs, invoices and payments — is on every plan. Higher plans unlock automation and more branches, and lower the platform fee on customer payments.
             </p>
           </div>
-          <div className="grid gap-5 lg:grid-cols-3">
-            {tiers.map((t, i) => {
-              const featured = t.key === "pro";
-              return (
-                <div
-                  key={t.key}
-                  className={`flex flex-col rounded-3xl border p-7 backdrop-blur-sm ${
-                    featured ? "border-green-500/40 bg-green-900/20" : "border-white/5 bg-white/[0.03]"
-                  }`}
-                >
-                  <h3 className="text-lg font-semibold">{t.name}</h3>
-                  <p className="mt-1 text-sm text-gray-400">{TIER_BLURB[t.key]}</p>
-                  <p className="mt-6 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-extrabold">{t.monthlyPence === 0 ? "Free" : gbp(t.monthlyPence)}</span>
-                    {t.monthlyPence > 0 && <span className="text-sm text-gray-400">/month</span>}
-                  </p>
-                  <p className="mt-1 h-5 text-xs text-gray-400">
-                    {t.annualPence > 0 ? `or ${gbp(t.annualPence)}/year — two months free` : "Free for as long as you like"}
-                  </p>
-                  <dl className="mt-6 space-y-2 border-y border-white/5 py-4 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-gray-400">Branches</dt>
-                      <dd className="text-right font-medium">
-                        {t.maxLocations === 1 ? "1" : `Up to ${t.maxLocations}`}
-                        {t.perExtraLocationPence ? ` · then ${gbp(t.perExtraLocationPence)}/mo each` : ""}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-gray-400">Platform fee on payments</dt>
-                      <dd className="font-medium">{t.feePercent === 0 ? "None" : `${t.feePercent}%`}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-gray-400">AI help</dt>
-                      <dd className="text-right font-medium">About {aiUses(t.aiMonthlyPence)} uses a month</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-gray-400">Texts to customers</dt>
-                      <dd className="text-right font-medium">{t.textsMonthly} a month</dd>
-                    </div>
-                    {t.receptionistConversations > 0 && (
-                      <div className="flex justify-between gap-4">
-                        <dt className="text-gray-400">AI receptionist</dt>
-                        <dd className="text-right font-medium">{t.receptionistConversations} conversations a month</dd>
-                      </div>
-                    )}
-                  </dl>
-                  <ul className="mt-5 flex-1 space-y-2.5 text-sm">
-                    {tierLines(t, i > 0 ? tiers[i - 1] : null).map((line, j) => (
-                      <li key={line} className={`flex gap-2.5 ${i > 0 && j === 0 ? "text-gray-400" : "text-gray-200"}`}>
-                        {!(i > 0 && j === 0) && <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-400" />}
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/signup"
-                    className={`mt-7 rounded-xl px-6 py-3 text-center text-sm font-semibold transition-colors ${
-                      featured ? "bg-green-500 text-black hover:bg-green-400" : "border border-white/10 bg-white/5 hover:bg-white/10"
-                    }`}
-                  >
-                    {t.monthlyPence === 0 ? "Get started free" : "Start free, upgrade in-app"}
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-6 text-center text-xs text-gray-400">
-            Card payments go straight to your own Stripe account. The platform fee applies to customer payments taken through AI Garage, alongside Stripe&apos;s own processing fees.
+          <PricingCards />
+          <p className="mt-4 text-center text-sm">
+            <Link href="/pricing" className="inline-flex min-h-11 items-center text-green-300 underline underline-offset-4 hover:text-green-200">
+              Compare the plans and read common questions
+            </Link>
           </p>
         </div>
       </section>
 
-      {/* ── Final CTA ────────────────────────────────────────── */}
-      <section className="relative z-10 px-4 sm:px-6 py-24">
-        <div className="mx-auto max-w-3xl rounded-3xl border border-green-500/20 bg-gradient-to-br from-green-900/40 to-emerald-900/20 px-6 py-14 text-center backdrop-blur-sm sm:px-8 sm:py-16">
-          <h2 className="text-3xl font-bold sm:text-4xl">Ready to run a tighter garage?</h2>
-          <p className="mx-auto mt-4 max-w-md text-gray-300">
-            Set up on the free plan today. Upgrade when you want the follow-up on autopilot or another branch.
-          </p>
-          <Link href="/signup" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-green-500 px-10 py-4 text-base font-semibold text-black hover:bg-green-400 transition-colors shadow-lg shadow-green-900/50">
-            Get started free <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      </main>
-
-      <footer className="relative z-10 border-t border-white/5 px-4 sm:px-6 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-gray-400 sm:flex-row">
-          <p>© {new Date().getFullYear()} AI Garage · Built for UK garages</p>
-          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6">
-            {FOOTER_LINKS.map(({ href, label }) => (
-              <Link key={href} href={href} className="inline-flex min-h-11 items-center hover:text-white transition-colors">
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </footer>
-    </div>
+      <ClosingCta title="Ready to run a tighter garage?">
+        Set up on the free plan today. Upgrade when you want the follow-up on autopilot or another branch.
+      </ClosingCta>
+    </MarketingShell>
   );
 }

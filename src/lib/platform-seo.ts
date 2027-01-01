@@ -7,7 +7,19 @@ import { TIERS } from "@/lib/tenant-plans";
 export const PLATFORM_URL = `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "ai-garage.co.uk"}`;
 
 /** Our public pages, for the sitemap. Add each new one here. */
-export const PUBLIC_PAGES = ["/", "/signup", "/privacy", "/legal/dpa"];
+export const PUBLIC_PAGES = [
+  "/",
+  "/pricing",
+  "/free-garage-management-software",
+  "/mot-reminder-software",
+  "/multi-branch-garage-software",
+  "/signup",
+  "/privacy",
+  "/legal/dpa",
+];
+
+/** Said wherever our public pages mention texts. Once Twilio is upgraded and a real text has arrived, remove it and the Growth line under LEFT_OUT in pricing/page.tsx. */
+export const TEXTS_NOTE = "Texts and WhatsApp messages to customers aren't switched on yet. Email works today.";
 
 export const HOME_TITLE = "AI Garage: garage management software for UK garages";
 export const HOME_DESCRIPTION =
