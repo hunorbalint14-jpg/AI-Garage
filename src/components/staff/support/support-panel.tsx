@@ -120,13 +120,14 @@ export function SupportPanel(props: PanelProps) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-ws-text">
-              Support
+              {/* People answer tickets, so only the chat carries Val's name. */}
+              {props.view === "chat" ? "Ask Val" : "Support"}
               <span className="rounded border border-ws-amber-border bg-ws-amber-bg px-1 py-px text-xs text-ws-amber">
                 Beta
               </span>
             </div>
             <div className="mt-0.5 text-xs text-ws-text-3">
-              Ask Val, or raise a ticket
+              AI help, or raise a ticket
             </div>
           </div>
           <button
