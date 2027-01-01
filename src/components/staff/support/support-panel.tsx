@@ -126,7 +126,7 @@ export function SupportPanel(props: PanelProps) {
               </span>
             </div>
             <div className="mt-0.5 text-xs text-ws-text-3">
-              Ask Val, or raise a ticket with our team
+              Ask Val, or raise a ticket
             </div>
           </div>
           <button
