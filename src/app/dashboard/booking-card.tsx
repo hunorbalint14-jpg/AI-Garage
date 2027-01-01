@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { SlotPicker } from "@/components/slot-picker";
 import { cancelCustomerBooking, rescheduleCustomerBooking } from "./booking-actions";
 import { PhoneLink } from "@/components/phone-link";
@@ -168,7 +168,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
               className="inline-flex items-center justify-center gap-1.5 rounded-lg min-h-11 px-3 text-sm font-semibold disabled:opacity-50"
               style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
             >
-              {pending && <AigSpinner />}
+              {pending && <Spinner />}
               {newDateTime
                 ? `Confirm — ${slotLabel(newDateTime)}`
                 : "Pick a time"}
@@ -217,7 +217,7 @@ export function BookingCard({ booking, orgColor, garagePhone }: Props) {
               disabled={pending}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 min-h-11 px-3 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"
             >
-              {pending && <AigSpinner />}
+              {pending && <Spinner />}
               Cancel booking
             </button>
           )}

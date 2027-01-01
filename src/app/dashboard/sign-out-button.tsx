@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { signOutWithAudit } from "@/app/sign-out-action";
 import { trySave } from "@/lib/try-save";
 
@@ -25,7 +25,7 @@ export function CustomerSignOutButton() {
         onClick={handleSignOut}
         className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors disabled:opacity-50"
       >
-        {pending && <AigSpinner />}
+        {pending && <Spinner />}
         Sign out
       </button>
       {failed && (

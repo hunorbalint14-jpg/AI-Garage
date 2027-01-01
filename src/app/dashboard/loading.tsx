@@ -1,7 +1,7 @@
-import { AigLoader } from "@/components/ui/aig-loader";
+import { PageLoader } from "@/components/ui/spinner";
 
 // Customer portal home (and its sub-routes) — no persistent layout shell, so the
-// branded full-screen loader is the right fit, matching /book and /plan.
+// full-screen loader is the right fit, matching /book and /plan.
 export default function Loading() {
-  return <AigLoader />;
+  return <PageLoader />;
 }

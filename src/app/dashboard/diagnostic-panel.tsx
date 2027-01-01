@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Search } from "lucide-react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import { runCustomerDiagnostic } from "./diagnostic-actions";
 import type { DiagnosisResult } from "@/lib/ai-diagnostic";
@@ -110,7 +110,7 @@ export function DiagnosticPanel({ vehicles, orgColor, garageName, garagePhone }:
           className="inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
           style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
         >
-          {pending && <AigSpinner />}
+          {pending && <Spinner />}
           Get AI diagnosis
         </button>
 

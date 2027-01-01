@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 // Brand FrameG mark with the animated "AI" glyph — the G traces, the tongue +
 // "AI" fade in, looping (holds finished under reduced-motion). Sizes itself via
-// the `.aig-mark` rule; reused by the full-screen loader and the nav overlay.
+// the `.aig-mark` rule. Staff portal only: garages' customer pages use Spinner.
 export function AigMark({ className }: { className?: string }) {
   return (
     <svg className={cn("aig-mark", className)} viewBox="0 0 100 100" aria-hidden="true">
@@ -32,15 +32,5 @@ export function AigMark({ className }: { className?: string }) {
         AI
       </text>
     </svg>
-  );
-}
-
-// Brand full-screen loader for cold boot / full-surface waits. On-dark veil.
-// Pure SVG + CSS — safe in a server `loading.tsx`.
-export function AigLoader() {
-  return (
-    <div className="aig-loader" role="status" aria-label="Loading AIGarage">
-      <AigMark />
-    </div>
   );
 }

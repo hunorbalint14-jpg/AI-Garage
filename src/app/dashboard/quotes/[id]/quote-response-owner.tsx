@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { approveQuoteAsOwner, declineQuoteAsOwner } from "../actions";
 import { onBrandColor } from "@/lib/brand-color";
@@ -58,7 +58,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-opacity disabled:opacity-50"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
-            {pending && <AigSpinner />}
+            {pending && <Spinner />}
             Approve quote
           </button>
           <button
@@ -91,7 +91,7 @@ export function QuoteResponseOwner({ quoteId, orgColor }: { quoteId: string; org
               disabled={pending}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500/80 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:opacity-50"
             >
-              {pending && <AigSpinner />}
+              {pending && <Spinner />}
               Confirm decline
             </button>
             <button

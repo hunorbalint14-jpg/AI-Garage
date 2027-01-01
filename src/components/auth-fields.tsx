@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { authButtonCls, authFocusCls, authInputCls } from "@/components/auth-styles";
 
 // The boxes, buttons and messages of the sign-in, sign-up and password pages.
@@ -64,7 +64,7 @@ export function AuthSubmit({
 }) {
   return (
     <button type="submit" disabled={pending || disabled} className={authButtonCls}>
-      {pending && <AigSpinner />}
+      {pending && <Spinner />}
       {children}
     </button>
   );

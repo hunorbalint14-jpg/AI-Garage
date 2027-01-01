@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { Check, X, Calendar } from "lucide-react";
 import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
@@ -210,7 +210,7 @@ export function QuoteResponse({
             disabled={pending}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-white text-black px-4 py-3 text-sm font-medium hover:bg-white/90 disabled:opacity-50"
           >
-            {pending && <AigSpinner />}
+            {pending && <Spinner />}
             Confirm decline
           </button>
           <button

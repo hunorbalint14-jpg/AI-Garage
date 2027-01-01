@@ -8,12 +8,12 @@ import {
   useEffect,
   useState,
 } from "react";
-import { AigMark } from "@/components/ui/aig-loader";
+import { Spinner } from "@/components/ui/spinner";
 
 // In-app navigation progress, shared by both portals. Unlike a route
 // `loading.tsx` (which unmounts the current page and shows a fallback), this
-// keeps the current page mounted and lays a translucent dim + the animated
-// brand "AI" mark *over* it while the next route loads — so the app stays
+// keeps the current page mounted and lays a translucent dim + a loading sign
+// *over* it while the next route loads — so the app stays
 // visible behind the overlay.
 //
 // Each TrackedLink reports its own `useLinkStatus().pending` into a shared
@@ -58,9 +58,9 @@ export function TrackedLink({ children, ...props }: React.ComponentProps<typeof 
   );
 }
 
-// Translucent dim + the centred animated brand "AI" mark. Rendered once, near
-// the shell root, under a NavProgressProvider.
-export function NavProgressOverlay() {
+// Translucent dim + the centred loading sign: plain, unless the staff portal passes our
+// mark. Rendered once, near the shell root, under a NavProgressProvider.
+export function NavProgressOverlay({ children }: { children?: React.ReactNode }) {
   const { active } = useContext(NavProgressContext);
   if (!active) return null;
   // The delay keeps a page that opens at once from flashing.
@@ -70,7 +70,7 @@ export function NavProgressOverlay() {
       aria-label="Loading"
       className="fixed inset-0 z-[9999] flex animate-in fade-in delay-200 fill-mode-backwards items-center justify-center bg-[#070b12]/55 backdrop-blur-[3px]"
     >
-      <AigMark />
+      {children ?? <Spinner className="size-12 text-white/70" />}
     </div>
   );
 }

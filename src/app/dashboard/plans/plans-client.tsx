@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { subscribeToPlan, cancelSubscriptionWithRefund } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import type { PlanInterval } from "@/lib/service-plans";
@@ -43,7 +43,7 @@ export function SubscribeButtons({
             className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
-            {pending && picked === "month" && <AigSpinner />}
+            {pending && picked === "month" && <Spinner />}
             {`Subscribe and pay ${monthly} a month`}
           </button>
         )}
@@ -53,7 +53,7 @@ export function SubscribeButtons({
             disabled={pending}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
           >
-            {pending && picked === "year" && <AigSpinner />}
+            {pending && picked === "year" && <Spinner />}
             {`Subscribe and pay ${annual} a year`}
           </button>
         )}
@@ -103,7 +103,7 @@ export function CancelButton({ subscriptionId }: { subscriptionId: string }) {
         disabled={pending}
         className="inline-flex items-center gap-1 py-1.5 text-sm text-gray-400 underline transition-colors hover:text-white disabled:opacity-60"
       >
-        {pending && <AigSpinner />}
+        {pending && <Spinner />}
         Cancel plan
       </button>
       {error && <p role="alert" className="mt-1 text-sm text-red-400">{error}</p>}

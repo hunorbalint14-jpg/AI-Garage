@@ -2,17 +2,11 @@ import type { Metadata } from "next";
 import { GarageMessage } from "@/components/link-message";
 import { PayLink } from "../../pay-link";
 import { getPayInvoice } from "../../invoice";
+import { garagePageMetadata } from "@/lib/browser-tab";
 
-export const metadata: Metadata = {
-  title: "Payment received",
-  icons: {
-    icon: [
-      { url: "/brand/icon/aigarage-favicon.svg", type: "image/svg+xml" },
-      { url: "/brand/icon/png/favicon-32.png", sizes: "32x32", type: "image/png" },
-    ],
-    shortcut: "/favicon.ico",
-  },
-};
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return garagePageMetadata("Payment received", (await getPayInvoice((await params).id))?.org);
+}
 
 const gbp = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 

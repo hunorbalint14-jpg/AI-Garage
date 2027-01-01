@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { trySave } from "@/lib/try-save";
 import { markCarBought } from "./actions";
 
@@ -69,7 +70,8 @@ export function BoughtCar({
           Send me a quote for the repairs in this report
         </label>
       )}
-      <Button className="mt-3 bg-primary text-primary-foreground hover:bg-primary/80" onClick={handleBought} loading={pending}>
+      <Button className="mt-3 bg-primary text-primary-foreground hover:bg-primary/80" onClick={handleBought} disabled={pending}>
+        {pending && <Spinner />}
         I bought this car
       </Button>
       {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}

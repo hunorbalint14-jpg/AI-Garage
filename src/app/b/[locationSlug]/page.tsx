@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locationS
     title: { absolute: title },
     description,
     alternates: { canonical: `${base}/b/${scoped.branch.slug}` },
-    openGraph: { title, description, url: `${base}/b/${scoped.branch.slug}`, type: "website" },
+    openGraph: { title, description, url: `${base}/b/${scoped.branch.slug}`, type: "website", images: "/opengraph-image" },
   };
 }
 

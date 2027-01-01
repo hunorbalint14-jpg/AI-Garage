@@ -18,6 +18,7 @@ import {
 } from "@/lib/staff-notifications";
 import { countLiveOrgTickets } from "@/lib/support-tickets";
 import { onBrandColor } from "@/lib/brand-color";
+import { AI_GARAGE_TAB } from "@/lib/browser-tab";
 import { SupportLauncher } from "@/components/staff/support/support-launcher";
 import { SupportLauncherSlot } from "@/components/staff/support/support-launcher-slot";
 import { headers as nextHeaders } from "next/headers";
@@ -70,6 +71,9 @@ const wsFontScope = {
   "--font-sans": "var(--font-staff-sans)",
   "--font-geist-mono": "var(--font-staff-mono)",
 } as React.CSSProperties;
+
+// Staff use AI Garage, so their tabs keep our icon; the garage's customers see the garage's.
+export const metadata = AI_GARAGE_TAB;
 
 function StaffFonts({ children }: { children: React.ReactNode }) {
   return (

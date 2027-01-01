@@ -4,6 +4,7 @@
 // professional document for Save-as-PDF — same mechanism as
 // invoice-print-html.ts. Pure: no auth, no DB — callers prepare the data.
 import { brandTextOnWhite, safeBrandColor } from "@/lib/brand-color";
+import { garageIconUrl } from "@/lib/browser-tab";
 import { noVatLabel } from "@/lib/quote-service-shared";
 
 export type QuotePrintData = {
@@ -121,9 +122,7 @@ export function buildQuotePrintHtml(args: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quote ${esc(quote.slug ?? "")} — ${esc(garageName)}</title>
-<link rel="icon" href="/brand/icon/aigarage-favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/brand/icon/png/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/brand/icon/png/apple-touch-icon.png" sizes="180x180">
+<link rel="icon" href="${esc(garageIconUrl(org))}" type="image/png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; color: #111827; background: #fff; padding: 40px 48px; max-width: 800px; margin: 0 auto; }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Star } from "lucide-react";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { submitReview } from "./actions";
 import { onBrandColor } from "@/lib/brand-color";
 import { trySave } from "@/lib/try-save";
@@ -105,7 +105,7 @@ export function ReviewForm({ token, accent }: { token: string; accent: string })
         className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
         style={{ backgroundColor: accent, color: onBrandColor(accent) }}
       >
-        {pending && <AigSpinner />}
+        {pending && <Spinner />}
         Submit feedback
       </button>
     </div>

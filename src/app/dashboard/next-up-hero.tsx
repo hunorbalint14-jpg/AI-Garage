@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { AigSpinner } from "@/components/ui/aig-spinner";
+import { Spinner } from "@/components/ui/spinner";
 import { requestBooking } from "./book/actions";
 import type { SlotDay } from "@/lib/slots";
 import { onBrandColor } from "@/lib/brand-color";
@@ -204,7 +204,7 @@ export function NextUpHero({ action, orgColor }: { action: HeroAction; orgColor:
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
             style={{ backgroundColor: orgColor, color: onBrandColor(orgColor) }}
           >
-            {pending && <AigSpinner />}
+            {pending && <Spinner />}
             Book {kindLabel} for {slotLong(chosen.date, chosen.time)}
           </button>
         ) : (
