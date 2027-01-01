@@ -28,7 +28,7 @@ export const CREDS = {
   password: DEMO_PASSWORD,
 };
 
-// An example answer in the assistant's words, so the pictures don't need an AI
+// An example answer in Val's words, so the pictures don't need an AI
 // key and don't change with each run. Keep it true to docs/help/manual.content.ts.
 export async function exampleAnswer(page: Page, answer: string, source: { label: string; href: string }) {
   await page.route("**/api/support/assist", (route) => route.fulfill({ json: { answer, sources: [source] } }));

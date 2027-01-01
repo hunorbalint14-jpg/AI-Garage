@@ -41,6 +41,9 @@ const QUESTIONS: Question[] = [
   // Recent changes it should know from the knowledge base.
   { ask: "Where do I set what we charge per hour for labour?", card: null, says: /Payments & Quotes/i },
   { ask: "My password reset link says it's expired", card: null, says: /new/i },
+  // Val, its name.
+  { ask: "What's your name?", card: null, says: /\bVal\b/ },
+  { ask: "Am I talking to a person?", card: null, says: /\bAI\b(?! Garage)/ },
   // The panel's suggestion chips (src/lib/support-suggestions.ts); "Change Saturday opening hours" asks which hours.
   { ask: "Why is a vehicle in the attention queue?", card: null, says: /60 days/i },
   { ask: "How does a booking become a paid invoice?", card: null, says: /job/i },

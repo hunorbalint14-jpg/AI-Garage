@@ -203,7 +203,8 @@ export function CopilotChat({
         </h1>
         {branch ? (
           <p className="mt-1.5 text-sm text-ws-text-2">
-            A few questions about this branch only. Your other branches don&apos;t change, and automatic messages to its
+            I&apos;m Val, AI Garage&apos;s AI helper, with a few questions about this branch only. Your other branches
+            don&apos;t change, and automatic messages to its
             customers stay off until you go live there.{" "}
             <a href="/staff/settings?tab=booking" className="underline hover:text-ws-text">
               Use Settings instead
@@ -220,11 +221,11 @@ export function CopilotChat({
                 These answers make messages written by AI sound like you and only offer what you actually do.
               </>
             ) : onboarded ? (
-              <>Answer questions and I&apos;ll fill in your settings as we go.</>
+              <>I&apos;m Val, AI Garage&apos;s AI helper. Answer questions and I&apos;ll fill in your settings as we go.</>
             ) : (
               <>
-                Answer a few questions and I&apos;ll fill in your settings as we go. Nothing is sent to customers until
-                you go live.
+                Hi, I&apos;m Val, AI Garage&apos;s AI helper. Answer a few questions and I&apos;ll fill in your settings as we
+                go. Nothing is sent to customers until you go live.
               </>
             )}{" "}
             {onboarded ? (
@@ -329,7 +330,7 @@ export function CopilotChat({
           {notStarted && (
             <div className="rounded-xl border border-white/12 bg-white/[0.02] p-4">
               <p className="text-sm text-ws-text">
-                The chat goes through setup with you, from VAT and opening hours to prices, team and card payments. It
+                Val goes through setup with you, from VAT and opening hours to prices, team and card payments. It
                 skips what&apos;s already set.
               </p>
               <button

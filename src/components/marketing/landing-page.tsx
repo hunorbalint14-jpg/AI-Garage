@@ -301,7 +301,7 @@ const AI_FEATURES: Feature[] = [
   {
     icon: LifeBuoy,
     title: "Help that knows your garage",
-    desc: "The support assistant answers from the manual and your own settings — and never shows someone what their role can't see.",
+    desc: "Val, the AI helper, answers from the manual and your own settings — and never shows someone what their role can't see.",
     beta: "support_assist",
   },
 ];

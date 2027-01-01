@@ -61,7 +61,7 @@ export function AssistChat({
     inputRef.current?.focus();
   }, []);
 
-  // Pre-filled question from a deep link (setup checklist "Ask AI"). Fills
+  // Pre-filled question from a deep link (setup checklist "Ask Val"). Fills
   // the draft only — the user reads it and presses send themselves.
   useEffect(() => {
     if (!prefill) return;
@@ -103,7 +103,7 @@ export function AssistChat({
       if (!res.ok || !data.answer) {
         setMessages((m) => [
           ...m,
-          { role: "assistant", body: data.error ?? "The assistant isn't available right now. You can still raise a ticket." },
+          { role: "assistant", body: data.error ?? "Val isn't available right now. You can still raise a ticket." },
         ]);
       } else {
         setMessages((m) => [
@@ -114,7 +114,7 @@ export function AssistChat({
     } catch {
       setMessages((m) => [
         ...m,
-        { role: "assistant", body: "The assistant isn't available right now. You can still raise a ticket." },
+        { role: "assistant", body: "Val isn't available right now. You can still raise a ticket." },
       ]);
     } finally {
       setThinking(false);
@@ -296,7 +296,7 @@ export function AssistChat({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void ask(draft)}
-          placeholder="Ask anything about AI Garage…"
+          placeholder="Ask Val about AI Garage…"
           aria-label="Your question"
           className="flex-1 rounded-lg border border-ws-border bg-ws-page px-[11px] py-[9px] text-[16px] text-ws-text outline-none focus-visible:border-ws-text-2 focus-visible:ring-2 focus-visible:ring-ws-text-2/40 placeholder:text-ws-text-3 sm:text-sm"
         />
@@ -313,7 +313,7 @@ export function AssistChat({
 
       {/* Footer strip */}
       <div className="flex items-center justify-between border-t border-ws-border bg-ws-page px-3.5 py-[7px]">
-        <span className="text-xs text-ws-text-3">The assistant can see which page you&apos;re on.</span>
+        <span className="text-xs text-ws-text-3">Val can see which page you&apos;re on.</span>
         {unread > 0 && (
           <button onClick={onOpenUnread} className="min-h-11 flex-none text-xs text-ws-amber sm:min-h-0">
             {unread} new {unread === 1 ? "reply" : "replies"}

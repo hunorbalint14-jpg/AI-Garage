@@ -72,7 +72,7 @@ describe("assertAiAllowance", () => {
       { feature: "receptionist", pence: 9999 },
     ];
     await expect(use()).resolves.toBeUndefined();
-    await expect(use("setup_copilot")).rejects.toThrow(/setup assistant/);
+    await expect(use("setup_copilot")).rejects.toThrow(/limit for setup/);
 
     state.spend = [{ feature: "message_draft", pence: 9999 }];
     await expect(use("setup_copilot")).resolves.toBeUndefined();

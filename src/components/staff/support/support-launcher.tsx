@@ -39,7 +39,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "assistant",
-      body: `Hi ${props.firstName}. Ask me anything about AI Garage. I answer from the manual, and pass you to our team when you need a person.`,
+      body: `Hi ${props.firstName}, I'm Val, AI Garage's AI helper. I answer from the manual and your garage's settings. If you need a person, you can raise a ticket with our team.`,
     },
   ]);
   const [thread, setThread] = useState<{ ticket: SupportTicket; messages: SupportTicketMessage[] } | null>(null);
@@ -75,7 +75,7 @@ export function SupportLauncher(props: SupportLauncherProps) {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, [deepLinkTicket, openThread]);
 
-  // Deep link: /staff?assist=<question> (setup-checklist "Ask AI" affordances).
+  // Deep link: /staff?assist=<question> (setup-checklist "Ask Val" affordances).
   // Opens the chat with the question pre-filled — the user presses send;
   // never auto-sent. Same consume-and-strip dance as ?ticket= above.
   const deepLinkAssist = searchParams.get("assist");

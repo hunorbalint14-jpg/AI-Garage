@@ -21,6 +21,7 @@ import { sameCardSlot, type Proposal } from "@/lib/setup-copilot-shared";
 import {
   SUPPORT_SETTINGS_PROMPT,
   SUPPORT_SETTINGS_TOOLS,
+  VAL_RULES,
   isSupportSettingsTool,
   runSupportSettingsTool,
   saveSupportCards,
@@ -46,7 +47,9 @@ const CLAIMS_CARD = /\b(?:the|this|a) card\b(?! (?:payment|machine|reader|termin
 // deviating from the usual "every AI feature injects the brief" convention:
 // the brief shapes the tenant's voice for customer-facing comms, while assist
 // is platform product-help speaking AS AI Garage TO staff.
-const SYSTEM = `You are the in-app support assistant for the AI Garage staff portal, answering questions from garage staff.
+const SYSTEM = `${VAL_RULES}
+
+You work in the Support panel of the AI Garage staff portal, answering questions from garage staff.
 
 You have two kinds of ground truth:
 1. REFERENCE SECTIONS in the user message — the product manual and knowledge base. Use these for "how does the product work" questions.
@@ -54,7 +57,8 @@ You have two kinds of ground truth:
 
 Rules:
 - Answer ONLY from the reference sections and tool results. Never invent features, buttons, prices or behaviour.
-- If neither covers the question, say so in one short sentence and recommend raising a ticket with the team.
+- Questions about your name or whether you are a person are covered by the lines above; answer them from there.
+- If neither covers any other question, say so in one short sentence and recommend raising a ticket with the team.
 - Reference sections labelled "Customer guide" describe what the garage's CUSTOMERS see in their portal — attribute accordingly.
 - At most 180 words. Plain text only — no markdown, no bullets unless the manual uses steps.
 - British English.

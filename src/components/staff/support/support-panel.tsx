@@ -83,7 +83,7 @@ export function SupportPanel(props: PanelProps) {
       type: "question",
       subject: lastQ.slice(0, 120),
       body: lastQ
-        ? `I asked the assistant: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
+        ? `I asked Val: "${lastQ}"\n\nThe answer didn't fully solve it. What I still need:\n`
         : "",
       screenshotOn: true,
     });
@@ -126,7 +126,7 @@ export function SupportPanel(props: PanelProps) {
               </span>
             </div>
             <div className="mt-0.5 text-xs text-ws-text-3">
-              Quick answers, and people when you need them
+              Ask Val, or raise a ticket with our team
             </div>
           </div>
           <button

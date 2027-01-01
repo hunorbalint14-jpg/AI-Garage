@@ -298,7 +298,7 @@ const BANK = {
     mode: "single",
     choices: [
       { label: "Yes, go ahead", meaning: "ask diagnostics, amenities, lead_time and parts_policy, one at a time" },
-      { label: "No, finish here", meaning: "skip them; they can be added later in Settings > AI assistant" },
+      { label: "No, finish here", meaning: "skip them; they can be added later in Settings > Business, under What the AI knows about your garage" },
     ],
     help: "Up to four quick taps: your diagnostic kit, what you offer while customers wait, how soon you can fit jobs in, and customers' own parts. The AI uses them to answer customers properly.",
   },
