@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { safeBrandColor } from "@/lib/brand-color";
-import { HOME_DESCRIPTION } from "@/lib/platform-seo";
+import { HOME_DESCRIPTION, PLATFORM_URL } from "@/lib/platform-seo";
 
 type Garage = { name: string; primary_color: string | null };
 
@@ -83,3 +83,16 @@ export const AI_GARAGE_TAB = {
     "msapplication-TileImage": "/brand/icon/png/favicon-192.png",
   },
 } satisfies Metadata;
+
+/** For our own marketing pages: its title, its one address and a wide preview picture. */
+export function marketingMetadata(path: string, title: string, description: string): Metadata {
+  const url = `${PLATFORM_URL}${path}`;
+  const images = `${PLATFORM_URL}/opengraph-image`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...AI_GARAGE_TAB.openGraph, title, description, url, images },
+    twitter: { ...AI_GARAGE_TAB.twitter, card: "summary_large_image", title, description, images },
+  };
+}
