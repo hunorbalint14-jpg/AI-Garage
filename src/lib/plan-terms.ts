@@ -1,3 +1,5 @@
+import { addressOneLine, garageLabel } from "@/lib/garage-identity";
+
 // What a customer must be told about a service plan before paying (Digital
 // Markets, Competition and Consumers Act 2024, Schedule 23) and in the receipt.
 // plan-notices.ts sends the reminders on the days promised here.
@@ -29,7 +31,7 @@ export function planTerms(plan: {
       `${EARLY_REMINDER.to} to ${EARLY_REMINDER.from} days and again ${RENEWAL_REMINDER.to} to ${RENEWAL_REMINDER.from} days before each yearly payment`,
   ].filter(Boolean);
   return [
-    `The plan renews automatically until you cancel. You pay ${prices.join(" or ")}, starting today, and the price stays the same while you are on the plan.`,
+    `The plan renews automatically until you cancel. You pay ${prices.join(" or ")} by card, starting today, and the price stays the same while you are on the plan.`,
     "There is no minimum term, so the least you can pay is one payment.",
     ...(includesServices
       ? [
@@ -40,4 +42,16 @@ export function planTerms(plan: {
     `That includes the 14 days after you join${annualPence != null ? ", and the 14 days after each yearly renewal" : ""}, when you have a legal right to change your mind.`,
     `We email a reminder ${reminders.join(", and ")}.`,
   ];
+}
+
+/** Who the plan is with, how to complain, and the customer's other rights. */
+export function planTrader(garage: {
+  orgName: string;
+  locationName: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+}): string {
+  const contact = [garageLabel(garage), addressOneLine(garage.address), garage.phone, garage.email].filter(Boolean).join(", ");
+  return `Your plan is with ${contact}. Contact them with any question or complaint. Your usual legal rights about services not carried out with reasonable care are not affected.`;
 }

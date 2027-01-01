@@ -1,5 +1,4 @@
-import { addressOneLine, garageLabel } from "@/lib/garage-identity";
-import { planTerms } from "@/lib/plan-terms";
+import { planTerms, planTrader } from "@/lib/plan-terms";
 
 /** The terms of a service plan, shown in full beside its pay buttons. */
 export function PlanTerms({
@@ -7,9 +6,8 @@ export function PlanTerms({
   garage,
 }: {
   plan: Parameters<typeof planTerms>[0];
-  garage: { orgName: string; locationName: string | null; address: string | null; phone: string | null; email: string | null };
+  garage: Parameters<typeof planTrader>[0];
 }) {
-  const contact = [garageLabel(garage), addressOneLine(garage.address), garage.phone, garage.email].filter(Boolean).join(", ");
   return (
     <div className="text-sm text-gray-300">
       <p className="font-medium text-white">Before you subscribe</p>
@@ -18,10 +16,7 @@ export function PlanTerms({
           <li key={term}>{term}</li>
         ))}
       </ul>
-      <p className="mt-2 text-gray-400">
-        Your plan is with {contact}. Contact them with any question or complaint. Your usual legal rights about services
-        not carried out with reasonable care are not affected.
-      </p>
+      <p className="mt-2 text-gray-400">{planTrader(garage)}</p>
     </div>
   );
 }
