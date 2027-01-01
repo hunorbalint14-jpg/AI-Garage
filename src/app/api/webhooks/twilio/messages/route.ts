@@ -76,9 +76,9 @@ export async function POST(request: NextRequest) {
       ]);
       if (first) {
         if (from.channel === "whatsapp") {
-          await sendWhatsApp({ to: from.number, body: holding, from: `whatsapp:${routed.twilioNumber}` });
+          await sendWhatsApp({ organizationId: routed.organizationId, to: from.number, body: holding, from: `whatsapp:${routed.twilioNumber}` });
         } else {
-          await sendSms({ to: from.number, body: holding, from: routed.twilioNumber });
+          await sendSms({ organizationId: routed.organizationId, to: from.number, body: holding, from: routed.twilioNumber });
         }
       }
       return;
@@ -106,12 +106,13 @@ export async function POST(request: NextRequest) {
 
       if (from.channel === "whatsapp") {
         await sendWhatsApp({
+          organizationId: routed.organizationId,
           to: from.number,
           body: result.reply,
           from: `whatsapp:${routed.twilioNumber}`,
         });
       } else {
-        await sendSms({ to: from.number, body: result.reply, from: routed.twilioNumber });
+        await sendSms({ organizationId: routed.organizationId, to: from.number, body: result.reply, from: routed.twilioNumber });
       }
     } catch (err) {
       console.error("[receptionist] agent turn failed", err);
@@ -119,9 +120,9 @@ export async function POST(request: NextRequest) {
       const apology =
         "Sorry — something went wrong on our side. The garage will get back to you shortly.";
       if (from.channel === "whatsapp") {
-        await sendWhatsApp({ to: from.number, body: apology, from: `whatsapp:${routed.twilioNumber}` });
+        await sendWhatsApp({ organizationId: routed.organizationId, to: from.number, body: apology, from: `whatsapp:${routed.twilioNumber}` });
       } else {
-        await sendSms({ to: from.number, body: apology, from: routed.twilioNumber });
+        await sendSms({ organizationId: routed.organizationId, to: from.number, body: apology, from: routed.twilioNumber });
       }
     }
   });

@@ -109,7 +109,7 @@ export async function tellCustomer(bookingId: string, change: "confirmed" | "can
           text: `${hi}\n\n${messages.text}\n${org.name}`,
           ...(change === "confirmed" ? { cta: { url: tenantPortalUrl(org.slug), label: "Manage booking" } } : {}),
         }),
-      phone && messages.sms && sendSms({ to: phone, body: `${hi} ${messages.sms}` }),
+      phone && messages.sms && sendSms({ organizationId: org.id, to: phone, body: `${hi} ${messages.sms}` }),
     ]);
   } catch (err) {
     console.error("[booking-messages] customer not told", { bookingId, change, err });

@@ -253,7 +253,7 @@ export async function sendWinBack(
       continue;
     }
     const send = channel === "sms" ? sendSms : sendWhatsApp;
-    const result = await send({ to: customer.phone, body: smsWithLink(smsText) });
+    const result = await send({ organizationId: ctx.organization.id, to: customer.phone, body: smsWithLink(smsText) });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,

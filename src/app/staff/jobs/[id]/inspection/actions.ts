@@ -1031,6 +1031,7 @@ export async function sendInspectionReport(
   }
   if (customer.phone && opts?.sms !== false) {
     const sent = await sendSms({
+      organizationId: ctx.organization.id,
       to: customer.phone,
       body: result
         ? `Hi ${firstName}, ${label} has inspected ${reg} for you. Result: ${result}. Report: ${url} — ${garageLocationInline(identity)}`
@@ -1040,6 +1041,7 @@ export async function sendInspectionReport(
   }
   if (customer.phone && opts?.whatsapp) {
     const sent = await sendWhatsApp({
+      organizationId: ctx.organization.id,
       to: customer.phone,
       body: result
         ? `Hi ${firstName}, ${label} has inspected ${reg} for you. Result: ${result}. Full report with photos: ${url}\n${garageLocationInline(identity)}`

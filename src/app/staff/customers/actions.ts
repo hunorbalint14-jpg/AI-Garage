@@ -335,7 +335,7 @@ export async function sendReminder(
       smsText = fallbackSmsReminderMessage(draftInput);
     }
 
-    const smsResult = await sendSms({ to: customer.phone, body: withLink(smsText) });
+    const smsResult = await sendSms({ organizationId: ctx.organization.id, to: customer.phone, body: withLink(smsText) });
 
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
@@ -364,7 +364,7 @@ export async function sendReminder(
       waText = fallbackSmsReminderMessage(draftInput);
     }
 
-    const waResult = await sendWhatsApp({ to: customer.phone, body: withLink(waText) });
+    const waResult = await sendWhatsApp({ organizationId: ctx.organization.id, to: customer.phone, body: withLink(waText) });
 
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
@@ -514,7 +514,7 @@ export async function sendDraftedMessage(
   }
 
   if (smsText && customer.phone) {
-    const smsResult = await sendSms({ to: customer.phone, body: smsText });
+    const smsResult = await sendSms({ organizationId: ctx.organization.id, to: customer.phone, body: smsText });
     await admin.from("reminders").insert({
       location_id: ctx.location.id,
       customer_id: customer.id,
@@ -532,7 +532,7 @@ export async function sendDraftedMessage(
   }
 
   if (whatsappText && customer.phone) {
-    const waResult = await sendWhatsApp({ to: customer.phone, body: whatsappText });
+    const waResult = await sendWhatsApp({ organizationId: ctx.organization.id, to: customer.phone, body: whatsappText });
     console.log("[sendDraftedMessage] whatsapp send result:", waResult);
     const { error: waInsertErr } = await admin.from("reminders").insert({
       location_id: ctx.location.id,

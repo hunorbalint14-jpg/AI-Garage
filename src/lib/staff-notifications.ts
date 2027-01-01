@@ -20,7 +20,8 @@ export type StaffNotificationKind =
   | "receptionist.booking"
   | "receptionist.handoff"
   | "ticket.reply"
-  | "ticket.status";
+  | "ticket.status"
+  | "texts.limit";
 
 export type StaffNotification = {
   id: string;

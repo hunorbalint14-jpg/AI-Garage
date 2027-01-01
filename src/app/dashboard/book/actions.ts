@@ -279,6 +279,7 @@ export async function requestBooking(formData: FormData): Promise<BookingRequest
   after(tellCustomer(booking.id, "confirmed"));
   if (cust.phone) {
     await sendSms({
+      organizationId: location.organization.id,
       to: cust.phone,
       body: `Hi ${firstName}, your ${typeLabel} ${visit ? "with" : "at"} ${garageLocationInline({ orgName, locationName: branchName, address: branch?.address, visit: visit && visitAddressLine(visit) })} on ${dateStr} is confirmed.`,
     });

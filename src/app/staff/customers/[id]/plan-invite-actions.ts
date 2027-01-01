@@ -102,6 +102,7 @@ export async function sendPlanInvite(
   }
   if (wantSms && cust.phone) {
     const res = await sendSms({
+      organizationId: ctx.organization.id,
       to: cust.phone,
       body: `${org.name}: subscribe to the ${p.name} plan here ${url} (expires in ${INVITE_TTL_DAYS} days).`,
     });

@@ -112,12 +112,12 @@ export async function dispatchQuoteReminder(args: {
   const shortBody = `Reminder from ${garageLocationInline(identity)}: your quote${refSuffix} (${totalFmt}) awaits your response.${validUntil ? ` Valid until ${validUntil}.` : ""} ${url}`;
 
   if (wanted.has("sms") && customer.phone) {
-    const result = await sendSms({ to: customer.phone, body: shortBody });
+    const result = await sendSms({ organizationId: args.organizationId, to: customer.phone, body: shortBody });
     if (result.success) channels.push("sms");
   }
 
   if (wanted.has("whatsapp") && customer.phone) {
-    const result = await sendWhatsApp({ to: customer.phone, body: shortBody });
+    const result = await sendWhatsApp({ organizationId: args.organizationId, to: customer.phone, body: shortBody });
     if (result.success) channels.push("whatsapp");
   }
 

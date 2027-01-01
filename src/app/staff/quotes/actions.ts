@@ -589,12 +589,12 @@ async function dispatchStandaloneNotification(args: {
     : `Hi ${firstName}, ${garageLocationInline(identity)} has sent you a quote${refSuffix}: ${totalFmt}. View + decide: ${url}`;
 
   if (wanted.has("sms") && customer.phone) {
-    const result = await sendSms({ to: customer.phone, body: smsBody });
+    const result = await sendSms({ organizationId, to: customer.phone, body: smsBody });
     if (result.success) channels.push("sms");
   }
 
   if (wanted.has("whatsapp") && customer.phone) {
-    const result = await sendWhatsApp({ to: customer.phone, body: smsBody });
+    const result = await sendWhatsApp({ organizationId, to: customer.phone, body: smsBody });
     if (result.success) channels.push("whatsapp");
   }
 

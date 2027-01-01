@@ -704,6 +704,10 @@ export function MarketingLandingPage() {
                       <dt className="text-gray-400">AI help</dt>
                       <dd className="text-right font-medium">About {aiUses(t.aiMonthlyPence)} uses a month</dd>
                     </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-gray-400">Texts to customers</dt>
+                      <dd className="text-right font-medium">{t.textsMonthly} a month</dd>
+                    </div>
                     {t.receptionistConversations > 0 && (
                       <div className="flex justify-between gap-4">
                         <dt className="text-gray-400">AI receptionist</dt>

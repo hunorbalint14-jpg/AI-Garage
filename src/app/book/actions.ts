@@ -479,6 +479,7 @@ export async function submitWidgetBooking(
       : ({ ok: false, retryAfter: 0 } as const);
     if (smsLimit.ok) {
       await sendSms({
+        organizationId: location.organization.id,
         to: phone,
         body: `Hi ${firstName}, your ${typeLabel} ${at} ${whereInline} on ${dateStr} is confirmed. Reschedule or cancel: ${manageUrl}`,
       });

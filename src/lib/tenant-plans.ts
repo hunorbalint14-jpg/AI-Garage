@@ -39,6 +39,8 @@ export type TierConfig = {
   aiMonthlyPence: number;
   /** AI receptionist conversations included each month. */
   receptionistConversations: number;
+  /** Texts and WhatsApps included each month. A long text counts as two or more. */
+  textsMonthly: number;
   /** Price per location beyond maxLocations (Growth only). The over-cap
    *  overage is not yet metered — see the tier comment above. */
   perExtraLocationPence?: number | null;
@@ -57,6 +59,7 @@ export const TIERS: Record<TierKey, TierConfig> = {
     maxLocations: 1,
     aiMonthlyPence: 10,
     receptionistConversations: 0,
+    textsMonthly: 20,
   },
   pro: {
     key: "pro",
@@ -70,6 +73,7 @@ export const TIERS: Record<TierKey, TierConfig> = {
     maxLocations: 3,
     aiMonthlyPence: 500,
     receptionistConversations: 0,
+    textsMonthly: 200,
   },
   growth: {
     key: "growth",
@@ -83,6 +87,7 @@ export const TIERS: Record<TierKey, TierConfig> = {
     maxLocations: 7,
     aiMonthlyPence: 1500,
     receptionistConversations: 100,
+    textsMonthly: 750,
     perExtraLocationPence: 2500,
   },
 };

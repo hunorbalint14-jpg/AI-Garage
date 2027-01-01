@@ -211,7 +211,7 @@ ${visit ? "Thank you!" : "See you soon!"}`,
             text: emailText,
             cta: { url: confirmUrl, label: "Confirm booking" },
           })
-        : await (channel === "sms" ? sendSms : sendWhatsApp)({ to: customer.phone!, body: smsText });
+        : await (channel === "sms" ? sendSms : sendWhatsApp)({ organizationId: location.organization!.id, to: customer.phone!, body: smsText });
       await admin.from("reminders").insert({
         location_id: locationId,
         customer_id: customer.id,

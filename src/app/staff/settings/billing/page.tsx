@@ -13,6 +13,7 @@ import {
   type OrgBilling,
 } from "@/lib/tenant-plans";
 import { aiResetDate, aiUsageThisMonth, type AiUsageThisMonth } from "@/lib/ai-allowance";
+import { textsThisMonth } from "@/lib/text-allowance";
 import { AI_TOPUPS, recordAiTopup, type TopupKind } from "@/lib/ai-topups";
 import { UpgradeButtons, ManageBillingButton, TopupButton } from "./billing-client";
 import { UpgradeSuccessModal } from "./upgrade-success-modal";
@@ -120,10 +121,16 @@ export default async function BillingPage({
     }
   }
 
-  const aiUsage = await aiUsageThisMonth(ctx.organization.id).catch((err) => {
-    console.error("[billing] AI usage read failed", err);
-    return null;
-  });
+  const [aiUsage, texts] = await Promise.all([
+    aiUsageThisMonth(ctx.organization.id).catch((err) => {
+      console.error("[billing] AI usage read failed", err);
+      return null;
+    }),
+    textsThisMonth(ctx.organization.id).catch((err) => {
+      console.error("[billing] text usage read failed", err);
+      return null;
+    }),
+  ]);
 
   // Growth per-location overage (#461): show the metered breakdown.
   let overageLine: string | null = null;
@@ -202,6 +209,7 @@ export default async function BillingPage({
       )}
 
       {aiUsage && <AiUsageSection usage={aiUsage} />}
+      {texts && <TextUsageSection {...texts} />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {order.map((key) => {
@@ -235,6 +243,7 @@ export default async function BillingPage({
                       : `${t.maxLocations} ${t.maxLocations === 1 ? "branch" : "branches"}`}
                 </li>
                 <li>About {aiUses(t.aiMonthlyPence)} AI uses a month</li>
+                <li>{t.textsMonthly} texts a month</li>
                 {t.receptionistConversations > 0 && (
                   <li>{t.receptionistConversations} AI receptionist conversations a month</li>
                 )}
@@ -272,6 +281,52 @@ export default async function BillingPage({
   );
 }
 
+function UsageBar({ label, percent, detail }: { label: string; percent: number; detail: string }) {
+  return (
+    <>
+      <div className="flex justify-between text-sm">
+        <span>{label}</span>
+        <span className="text-muted-foreground">{detail}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`${label} used this month`}
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-2 overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className={`h-full rounded-full ${percent >= 80 ? "bg-amber-500" : "bg-primary"}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </>
+  );
+}
+
+function TextUsageSection({ used, limit }: { used: number; limit: number }) {
+  const percent = Math.min(100, Math.floor((used / limit) * 100));
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border p-4">
+      <div>
+        <h2 className="font-semibold">Texts this month</h2>
+        <p className="text-xs text-muted-foreground">
+          SMS and WhatsApp messages to customers, shared by the whole garage. Starts again on {aiResetDate()}. A long
+          text counts as two or more.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <UsageBar label="Texts" percent={percent} detail={`${used} of ${limit} texts`} />
+        {percent >= 100 && (
+          <p className="text-sm text-ws-amber">Used up. Texts are paused; emails still go out as normal.</p>
+        )}
+        {percent >= 80 && percent < 100 && <p className="text-sm text-ws-amber">Nearly used up.</p>}
+      </div>
+    </section>
+  );
+}
+
 function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
   const { tier, everydayPence, receptionistConversations, topup } = usage;
   const bars: { kind: TopupKind; label: string; used: number; limit: number; detail?: string; left: string }[] = [
@@ -306,23 +361,7 @@ function AiUsageSection({ usage }: { usage: AiUsageThisMonth }) {
         const percent = Math.min(100, Math.floor((b.used / b.limit) * 100));
         return (
           <div key={b.label} className="flex flex-col gap-1.5">
-            <div className="flex justify-between text-sm">
-              <span>{b.label}</span>
-              <span className="text-muted-foreground">{b.detail ?? `${percent}% used`}</span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={`${b.label} used this month`}
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className={`h-full rounded-full ${percent >= 80 ? "bg-amber-500" : "bg-primary"}`}
-                style={{ width: `${percent}%` }}
-              />
-            </div>
+            <UsageBar label={b.label} percent={percent} detail={b.detail ?? `${percent}% used`} />
             {percent >= 100 && (
               <p className="text-sm text-ws-amber">
                 {topup[b.kind] > 0
