@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { BETA_SURFACES } from "@/lib/beta-registry";
 import { jsonForScript } from "@/lib/json-script";
-import { platformJsonLd } from "@/lib/platform-seo";
+import { CONTACT_EMAIL, platformJsonLd } from "@/lib/platform-seo";
 import { planWithFeature, type FeatureKey } from "@/lib/tenant-plans";
 import { ClosingCta, MarketingShell } from "./marketing-shell";
 import { gbp, PricingCards } from "./pricing-cards";
@@ -597,6 +597,28 @@ export function MarketingLandingPage() {
             </Link>
           </p>
         </div>
+      </section>
+
+      {/* ── Who is behind it ─────────────────────────────────── */}
+      <section id="about" className="relative z-10 mx-auto max-w-3xl scroll-mt-6 px-4 pt-24 sm:px-6">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-green-400">Who is behind AI Garage</p>
+        <h2 className="text-balance text-3xl font-bold sm:text-4xl">Built by a petrolhead who has been the customer</h2>
+        <div className="mt-6 space-y-4 text-lg leading-relaxed text-gray-300">
+          <p>I&apos;m Hunor Balint. I&apos;m a car owner and a petrolhead, and I&apos;ve been to garages many times. The customer service was different every time.</p>
+          <p>
+            I saw how much better it could be, for the garage as well as the customer. Today&apos;s technology can take work off a garage&apos;s hands and help it
+            earn more, but many garages aren&apos;t getting the benefit of it yet. That&apos;s why I built AI Garage.
+          </p>
+          <p>I want your garage to run smoothly, and your customers to be happy to come back and to recommend you to their friends and family.</p>
+        </div>
+        <p className="mt-6 font-semibold">Hunor Balint, founder</p>
+        <p className="mt-6 text-gray-300">
+          Want to ask something before you sign up? Email{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-green-300 underline underline-offset-4 hover:text-green-200">
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
       </section>
 
       <ClosingCta title="Ready to run a tighter garage?">

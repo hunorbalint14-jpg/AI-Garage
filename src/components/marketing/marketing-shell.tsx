@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AnimatedBackground } from "@/components/animated-background";
+import { CONTACT_EMAIL } from "@/lib/platform-seo";
 
 const SECTIONS = [
   { href: "/#features", label: "Features" },
@@ -14,6 +15,8 @@ const FOOTER_LINKS = [
   { href: "/free-garage-management-software", label: "Free plan" },
   { href: "/mot-reminder-software", label: "MOT reminders" },
   { href: "/multi-branch-garage-software", label: "Several branches" },
+  { href: "/#about", label: "About" },
+  { href: `mailto:${CONTACT_EMAIL}`, label: "Contact" },
   { href: "/privacy", label: "Privacy" },
   { href: "/legal/dpa", label: "Data processing agreement" },
   { href: "/status", label: "Service status" },
@@ -64,7 +67,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
       <main id="main">{children}</main>
 
       <footer className="relative z-10 border-t border-white/5 px-4 sm:px-6 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-gray-400 lg:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-sm text-gray-400">
           <p>© {new Date().getFullYear()} AI Garage · Built for UK garages</p>
           <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6">
             {FOOTER_LINKS.map(({ href, label }) => (
