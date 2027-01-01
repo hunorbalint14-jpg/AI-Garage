@@ -23,6 +23,7 @@ function fakeAdmin(rows: Record<string, unknown>) {
       order: () => builder,
       limit: () => builder,
       maybeSingle: async () => ({ data: rows[table] ?? null }),
+      then: (done: (r: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? null, error: null }).then(done),
     };
     return builder;
   };
@@ -53,6 +54,27 @@ describe("sendServicePlanReceipt", () => {
 
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(vi.mocked(sendEmail).mock.calls[0][0]).toMatchObject({ to: "jane@example.com" });
+  });
+
+  it("repeats what the plan covers, its terms and who it is with", async () => {
+    await sendServicePlanReceipt(
+      fakeAdmin({
+        ...rows,
+        service_plan_items: [{ quantity_per_period: 1, service: { name: "MOT" } }],
+        locations: {
+          name: "Camden",
+          address: "1 High St",
+          reply_email: "camden@example.com",
+          organization: { ...rows.locations.organization, phone: "020 7946 0000" },
+        },
+      }),
+      servicePlanSub(),
+    );
+
+    const { text } = vi.mocked(sendEmail).mock.calls[0][0];
+    expect(text).toContain("Each payment covers 1× MOT.");
+    expect(text).toContain("£19.99 a month by card");
+    expect(text).toMatch(/Your plan is with .*Camden, 1 High St, 020 7946 0000, camden@example\.com\. .*complaint/);
   });
 
   it("logs (does not throw) when delivery fails", async () => {

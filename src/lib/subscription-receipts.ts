@@ -10,7 +10,7 @@ import {
 } from "@/lib/email";
 import { emailBullets, emailSubheading } from "@/lib/email-layout";
 import { garageLabel, garageLocationBlock } from "@/lib/garage-identity";
-import { planTerms } from "@/lib/plan-terms";
+import { planTerms, planTrader } from "@/lib/plan-terms";
 import { TIERS, type TierKey } from "@/lib/tenant-plans";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -164,14 +164,15 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
     const { data: locRow } = locationId
       ? await admin
           .from("locations")
-          .select("name, address, organization:organizations!organization_id(id, name, logo_url, primary_color)")
+          .select("name, address, reply_email, organization:organizations!organization_id(id, name, logo_url, primary_color, phone)")
           .eq("id", locationId)
           .maybeSingle()
       : { data: null };
     const loc = locRow as unknown as {
       name: string;
       address: string | null;
-      organization: { id: string; name: string; logo_url: string | null; primary_color: string | null } | null;
+      reply_email: string | null;
+      organization: { id: string; name: string; logo_url: string | null; primary_color: string | null; phone: string | null } | null;
     } | null;
     const garageName = loc?.organization?.name ?? loc?.name ?? "your garage";
     const brandColor = loc?.organization?.primary_color ?? "#22c55e";
@@ -185,14 +186,23 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
     const renew = longDate(periodEndIso(sub));
     const price = priceLine(amountPence, interval);
 
-    const { count: included } = planId
-      ? await admin.from("service_plan_items").select("id", { count: "exact", head: true }).eq("service_plan_id", planId)
-      : { count: 0 };
-    const terms = planTerms({
-      monthlyPence: interval === "month" ? amountPence : null,
-      annualPence: interval === "year" ? amountPence : null,
-      includesServices: !!included,
-    });
+    const { data: itemRows, error: itemsError } = planId
+      ? await admin.from("service_plan_items").select("quantity_per_period, service:services(name)").eq("service_plan_id", planId)
+      : { data: [], error: null };
+    if (itemsError) console.error("[receipts] service plan: included services not read", { sub: sub.id, error: itemsError.message });
+    const included = ((itemRows ?? []) as unknown as { quantity_per_period: number; service: { name: string } | null }[]).map(
+      (it) => `${it.quantity_per_period}× ${it.service?.name ?? "service"}`,
+    );
+    // The law wants everything shown before paying repeated here, where the customer can keep it.
+    const terms = [
+      ...(included.length ? [`Each payment covers ${included.join(", ")}.`] : []),
+      ...planTerms({
+        monthlyPence: interval === "month" ? amountPence : null,
+        annualPence: interval === "year" ? amountPence : null,
+        includesServices: included.length > 0,
+      }),
+      planTrader({ ...identity, phone: loc?.organization?.phone ?? null, email: loc?.reply_email ?? null }),
+    ];
 
     const html = brandedReceiptHtml({
       terms,
@@ -210,7 +220,7 @@ export async function sendServicePlanReceipt(admin: Admin, sub: Stripe.Subscript
       `You're all set — your ${planName} membership at ${where} is active.`,
       `Location:\n${garageLocationBlock(identity)}`,
       [price ? `${price}.` : "", renew ? `Next renewal: ${renew}.` : ""].filter(Boolean).join(" "),
-      "Your plan benefits apply automatically next time you book.",
+      "What your plan covers, and from when, is in the terms below.",
       `Your plan's terms:\n${terms.map((t) => `• ${t}`).join("\n")}`,
     ]
       .filter(Boolean)
@@ -269,7 +279,7 @@ function brandedReceiptHtml({
     badge: "Membership active",
     heading: `Welcome to ${planName}`,
     bodyHtml: paragraphsToHtml(
-      `${hello}\n\nThanks for joining — your membership is now active. Your plan benefits apply automatically next time you book.`,
+      `${hello}\n\nThanks for joining — your membership is now active. What your plan covers, and from when, is in the terms below.`,
     ) +
       emailSubheading("Your plan's terms") +
       emailBullets(terms, brandColor),
