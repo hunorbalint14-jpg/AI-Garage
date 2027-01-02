@@ -606,12 +606,19 @@ export function MarketingLandingPage() {
         <div className="mt-6 space-y-4 text-lg leading-relaxed text-gray-300">
           <p>I&apos;m Hunor, a car owner and a petrolhead. I&apos;ve been to garages many times, and the service was different every time.</p>
           <p>
-            I think a lot of that comes down to the tools. Today&apos;s technology could take work off a garage&apos;s hands and help it earn more, but many
-            garages aren&apos;t getting the benefit of it yet.
+            It isn&apos;t only me. In a{" "}
+            <a
+              href="https://www.tempcover.com/news/motoring-news/do-you-trust-your-garage"
+              className="text-green-300 underline underline-offset-4 hover:text-green-200"
+            >
+              2026 survey of 2,000 UK drivers
+            </a>
+            , one in four said they&apos;d had unexpected costs at a garage. And when drivers praise a garage in a review, it&apos;s often for one simple thing:
+            &ldquo;they kept me informed&rdquo;.
           </p>
           <p>
-            So I built AI Garage for both sides of the counter. You get bookings, jobs, quotes and invoices in one place. Your customers get a quote they can
-            approve on their phone, and a reminder before their MOT runs out.
+            I think a lot of that comes down to the tools, so I built AI Garage for both sides of the counter. You get bookings, jobs, quotes and invoices in
+            one place, with less admin. Your customers see the price and approve it on their phone, and can say yes or no to extra work before it starts.
           </p>
           <p>I want your garage to run smoothly, and every customer to leave happy enough to come back and bring their friends and family.</p>
         </div>
