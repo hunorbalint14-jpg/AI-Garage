@@ -9,7 +9,7 @@ import { generateInspectionQuote } from "./actions";
 import type { CaptureItem } from "./inspection-capture";
 
 // eVHC Phase 4 (#497): "Quote the red & amber items". Staff pick findings and
-// confirm a price per line (prefilled from the AI suggestion); one draft
+// confirm the work and a price per line (prefilled from the AI suggestion); one draft
 // unified quote is created on the job — review + send happens on the normal
 // quote detail page. A live quote locks the panel; a cancelled one releases
 // the findings for re-quoting (server-enforced).
@@ -39,6 +39,7 @@ export function InspectionQuotePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [work, setWork] = useState<Map<string, string>>(new Map());
   const [prices, setPrices] = useState<Map<string, string>>(new Map());
 
   const liveQuote = quote && quote.status !== "cancelled" ? quote : null;
@@ -66,8 +67,9 @@ export function InspectionQuotePanel({
   if (readOnly || eligible.length === 0) return null;
 
   function openPanel() {
-    // Default: everything selected, prices seeded from the AI suggestion.
+    // Default: everything selected, work and prices seeded from the AI suggestion.
     setSelected(new Set(eligible.map((e) => e.id)));
+    setWork(new Map(eligible.map((e) => [e.id, e.suggestedRepair?.trim() || e.label])));
     setPrices(new Map(eligible.map((e) => [e.id, e.suggestedPrice !== null ? e.suggestedPrice.toFixed(2) : ""])));
     setError(null);
     setOpen(true);
@@ -89,8 +91,10 @@ export function InspectionQuotePanel({
   const total = eligible.filter((e) => selected.has(e.id)).reduce((sum, e) => sum + parsePrice(e.id), 0);
 
   async function handleCreate() {
-    const sel = eligible.filter((e) => selected.has(e.id)).map((e) => ({ itemId: e.id, price: parsePrice(e.id) }));
+    const sel = eligible.filter((e) => selected.has(e.id)).map((e) => ({ itemId: e.id, description: work.get(e.id) ?? "", price: parsePrice(e.id) }));
     if (sel.length === 0) return setError("Select at least one finding.");
+    const unnamed = eligible.find((e) => selected.has(e.id) && !work.get(e.id)?.trim());
+    if (unnamed) return setError(`Say what work "${unnamed.label}" needs.`);
     const unpriced = eligible.find((e) => selected.has(e.id) && !prices.get(e.id)?.trim());
     if (unpriced) return setError(`Enter a price for "${unpriced.label}", or 0 if it's free.`);
     setBusy(true);
@@ -122,6 +126,9 @@ export function InspectionQuotePanel({
       <h2 className="border-b px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-ws-text-3">
         Quote the findings
       </h2>
+      <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
+        Say what work each one needs, in a few words. This is the line on the quote and the invoice.
+      </p>
       <ul>
         {eligible.map((item) => (
           <li key={item.id} className="border-b px-4 py-3 last:border-b-0">
@@ -133,12 +140,7 @@ export function InspectionQuotePanel({
                   onChange={() => toggle(item.id)}
                   className="h-4 w-4 shrink-0 accent-current"
                 />
-                <span>
-                  {item.label}
-                  {item.suggestedRepair && (
-                    <span className="block text-xs text-muted-foreground">{item.suggestedRepair}</span>
-                  )}
-                </span>
+                <span>{item.label}</span>
               </label>
               <span className="flex shrink-0 items-center gap-1 text-sm">
                 £
@@ -155,6 +157,15 @@ export function InspectionQuotePanel({
                 />
               </span>
             </div>
+            <input
+              type="text"
+              maxLength={200}
+              value={work.get(item.id) ?? ""}
+              onChange={(e) => setWork((prev) => new Map(prev).set(item.id, e.target.value))}
+              disabled={!selected.has(item.id)}
+              aria-label={`Work for ${item.label}`}
+              className="mt-2 w-full rounded-md border bg-transparent px-2 py-1.5 text-base md:text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+            />
           </li>
         ))}
       </ul>

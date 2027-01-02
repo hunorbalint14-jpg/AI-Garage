@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalContext, isQuoteExpired, requireOwnedQuote } from "@/lib/portal-auth";
 import { createSignedReadUrl } from "@/lib/quote-storage";
 import { unpaidDeposit } from "@/lib/quote-deposit-pay";
-import { noVatLabel } from "@/lib/quote-service-shared";
+import { findingNote, noVatLabel } from "@/lib/quote-service-shared";
 import { PortalShell } from "../../portal-shell";
 import { QuoteQuestion } from "@/components/quote-question";
 import { askQuoteQuestionAsOwner } from "../actions";
@@ -26,7 +26,7 @@ type QuoteDetail = {
   deposit_pct: number | null;
   deposit_amount: number | null;
 };
-type Item = { id: string; description: string; type: string; quantity: number; unit_price: number; no_vat: boolean; sort_order: number };
+type Item = { id: string; description: string; type: string; quantity: number; unit_price: number; no_vat: boolean; sort_order: number; finding: { customer_summary: string | null } | null };
 
 function fmt(n: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
@@ -67,12 +67,12 @@ export default async function PortalQuoteDetailPage({
       .select("id, title, description, video_path, status, subtotal, vat_amount, total, deposit_required, deposit_pct, deposit_amount")
       .eq("id", quote.id)
       .maybeSingle(),
-    admin.from(itemsTable).select("id, description, type, quantity, unit_price, no_vat, sort_order").eq("quote_id", quote.id).order("sort_order", { ascending: true }),
+    admin.from(itemsTable).select("id, description, type, quantity, unit_price, no_vat, sort_order, finding:inspection_items(customer_summary)").eq("quote_id", quote.id).order("sort_order", { ascending: true }),
   ]);
 
   const detail = detailRes.data as QuoteDetail | null;
   if (!detail) notFound();
-  const items = (itemsRes.data ?? []) as Item[];
+  const items = (itemsRes.data ?? []) as unknown as Item[];
 
   const videoUrl = detail.video_path ? await createSignedReadUrl(detail.video_path, 1800) : null;
   // Past its expiry but not yet swept: show it as expired, with no response buttons.
@@ -138,6 +138,7 @@ export default async function PortalQuoteDetailPage({
                 <tr key={it.id} className="border-t border-white/5 first:border-t-0">
                   <td className="px-4 py-3">
                     {it.description}{noVatLabel(it)}
+                    {findingNote(it) && <p className="mt-0.5 whitespace-pre-wrap text-gray-300">{findingNote(it)}</p>}
                     <span className="block text-xs capitalize text-gray-400">{it.type} · {it.quantity} × {fmt(it.unit_price)}</span>
                   </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">{fmt(it.quantity * it.unit_price)}</td>
