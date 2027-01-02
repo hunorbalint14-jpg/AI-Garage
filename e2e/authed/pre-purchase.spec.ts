@@ -146,7 +146,7 @@ test("a buyer's inspection goes from booking to a printed report and a new owner
   const create = page.getByRole("button", { name: /^Create/ });
   await create.click();
   // Out-of-hours is a warning to confirm, depending on the day the test runs.
-  await expect(page.getByText(/Submit again to create it anyway/).or(page.getByRole("button", { name: /Start/ }).first())).toBeVisible();
+  await expect(page.getByText(/Press Create anyway/).or(page.getByRole("button", { name: /Start/ }).first())).toBeVisible();
   if (await create.isVisible()) await create.click();
   await page.waitForURL(/\/staff\/bookings\/[0-9a-f-]{36}/);
 

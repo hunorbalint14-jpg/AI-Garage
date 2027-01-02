@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { BETA_SURFACES } from "@/lib/beta-registry";
 import { jsonForScript } from "@/lib/json-script";
-import { platformJsonLd } from "@/lib/platform-seo";
+import { CONTACT_EMAIL, platformJsonLd } from "@/lib/platform-seo";
 import { planWithFeature, type FeatureKey } from "@/lib/tenant-plans";
 import { ClosingCta, MarketingShell } from "./marketing-shell";
 import { gbp, PricingCards } from "./pricing-cards";
@@ -597,6 +597,39 @@ export function MarketingLandingPage() {
             </Link>
           </p>
         </div>
+      </section>
+
+      {/* ── Who is behind it ─────────────────────────────────── */}
+      <section id="about" className="relative z-10 mx-auto max-w-3xl scroll-mt-6 px-4 pt-24 sm:px-6">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-green-400">Who is behind AI Garage</p>
+        <h2 className="text-balance text-3xl font-bold sm:text-4xl">Built from the customer&apos;s side of the counter</h2>
+        <div className="mt-6 space-y-4 text-lg leading-relaxed text-gray-300">
+          <p>I&apos;m Hunor, a car owner and a petrolhead. I&apos;ve been to garages many times, and the service was different every time.</p>
+          <p>
+            It isn&apos;t only me. In a{" "}
+            <a
+              href="https://www.tempcover.com/news/motoring-news/do-you-trust-your-garage"
+              className="text-green-300 underline underline-offset-4 hover:text-green-200"
+            >
+              2026 survey of 2,000 UK drivers
+            </a>
+            , one in four said they&apos;d had unexpected costs at a garage. And when drivers praise a garage in a review, it&apos;s often for one simple thing:
+            &ldquo;they kept me informed&rdquo;.
+          </p>
+          <p>
+            I think a lot of that comes down to the tools, so I built AI Garage for both sides of the counter. You get bookings, jobs, quotes and invoices in
+            one place, with less admin. Your customers see the price and approve it on their phone, and can say yes or no to extra work before it starts.
+          </p>
+          <p>I want your garage to run smoothly, and every customer to leave happy enough to come back and bring their friends and family.</p>
+        </div>
+        <p className="mt-6 font-semibold">Hunor Balint, founder</p>
+        <p className="mt-6 text-gray-300">
+          Want to ask something before you sign up? Email{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-green-300 underline underline-offset-4 hover:text-green-200">
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
       </section>
 
       <ClosingCta title="Ready to run a tighter garage?">

@@ -6,6 +6,9 @@ import { TIERS } from "@/lib/tenant-plans";
 /** Our own address, without www. */
 export const PLATFORM_URL = `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "ai-garage.co.uk"}`;
 
+/** Where people without an account can write to us. */
+export const CONTACT_EMAIL = "support@ai-garage.co.uk";
+
 /** Our public pages, for the sitemap. Add each new one here. */
 export const PUBLIC_PAGES = [
   "/",
