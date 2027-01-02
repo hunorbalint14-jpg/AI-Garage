@@ -10,7 +10,7 @@ mkdir -p "$out"
 dump() { npx --yes supabase@2.122.1 db dump --db-url "$SUPABASE_DB_URL" "$@"; }
 
 dump -f "$out/schema.sql"
-# latency_samples is page-timing telemetry, and most of the database's size.
+# latency_samples is page-timing telemetry, kept for 7 days.
 dump -f "$out/data.sql" --data-only --use-copy -x public.latency_samples
 # Migration history, so a restored project doesn't run every migration again.
 dump -f "$out/history-schema.sql" --schema supabase_migrations
