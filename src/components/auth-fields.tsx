@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { authButtonCls, authFocusCls, authInputCls } from "@/components/auth-styles";
 
@@ -11,6 +11,17 @@ type FieldProps = Omit<React.ComponentProps<"input">, "id"> & { id: string; labe
 export function AuthField({ id, label, hint, type, ...props }: FieldProps) {
   const [shown, setShown] = useState(false);
   const password = type === "password";
+  const input = useRef<HTMLInputElement>(null);
+
+  // Text typed or filled in by a password manager before React starts never
+  // fires onChange: the box looks full but the form would send it empty.
+  useEffect(() => {
+    const el = input.current!;
+    if (el.value !== String(props.value ?? props.defaultValue ?? ""))
+      props.onChange?.({ target: el, currentTarget: el } as React.ChangeEvent<HTMLInputElement>);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what was there at the start
+  }, []);
+
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-200">
@@ -18,6 +29,7 @@ export function AuthField({ id, label, hint, type, ...props }: FieldProps) {
       </label>
       <div className="relative">
         <input
+          ref={input}
           id={id}
           type={password && shown ? "text" : type}
           aria-describedby={hint ? `${id}-hint` : undefined}
