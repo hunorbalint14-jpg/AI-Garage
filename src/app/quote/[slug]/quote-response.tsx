@@ -7,7 +7,7 @@ import { approveQuote, declineQuote, declineAndRebook } from "./actions";
 import { useConfirm } from "@/components/confirm-provider";
 import { depositPctForTotal } from "@/lib/deposit-policy";
 import { AuthoriseFields, authoriseError } from "@/components/authorise-fields";
-import { computeTotals, DEFAULT_VAT_RATE, noVatLabel } from "@/lib/quote-service-shared";
+import { computeTotals, DEFAULT_VAT_RATE, findingNote, noVatLabel } from "@/lib/quote-service-shared";
 import { onBrandColor } from "@/lib/brand-color";
 import { trySave } from "@/lib/try-save";
 
@@ -18,6 +18,7 @@ type QuoteItem = {
   type: string;
   quantity: number;
   unit_price: number;
+  finding?: { customer_summary: string | null } | null;
 };
 
 type Stage = "idle" | "decline-form" | "submitting" | "approved" | "declined" | "rebooked" | "error";
@@ -257,6 +258,7 @@ export function QuoteResponse({
                     />
                     <div className="flex-1 text-sm">
                       <div className={checked ? "" : "line-through text-gray-400"}>{it.description}{noVatLabel(it)}</div>
+                      {findingNote(it) && <p className="mt-0.5 whitespace-pre-wrap text-gray-300">{findingNote(it)}</p>}
                       <div className="text-xs text-gray-400 capitalize">
                         {it.type} · {it.quantity} × {formatGBP(it.unit_price)}
                       </div>

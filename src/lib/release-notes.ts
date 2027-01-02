@@ -41,6 +41,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         title: "Tell customers their car is ready",
         body: "When you mark a job complete, one tick sends the customer an email and a text saying the car is ready and where to collect it.",
       },
+      {
+        kind: "improved",
+        title: "Shorter invoice lines for health check work",
+        body: "Work approved from a health check now shows as a short line, such as \"Replace front brake discs and pads\", on the quote, job and invoice. The customer still sees the full explanation before they approve.",
+      },
     ],
   },
   {

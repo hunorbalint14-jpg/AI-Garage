@@ -39,3 +39,9 @@ export function computeTotals(
   const total = Math.round((subtotalRounded + vat) * 100) / 100;
   return { subtotal: subtotalRounded, vat, total };
 }
+
+/** Why a health check line is needed, for the customer to read under it. Older quotes used this text as the line itself. */
+export function findingNote(line: { description: string; finding?: { customer_summary: string | null } | null }): string | null {
+  const note = line.finding?.customer_summary?.trim();
+  return note && note !== line.description.trim() ? note : null;
+}

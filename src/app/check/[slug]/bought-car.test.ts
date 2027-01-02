@@ -4,6 +4,7 @@ import { createTableFake } from "@/test/helpers/table-fake";
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/staff-context", () => ({ requireStaffContext: vi.fn() }));
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: vi.fn(async () => true) }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/staff-notifications", () => ({ createStaffNotification: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -78,7 +79,7 @@ describe("I bought this car", () => {
     expect(await markCarBought("hc-1", TOKEN, false)).toEqual({ success: true });
     expect(db.tables.vehicles[0].customer_id).toBe("c_seller");
     expect(vi.mocked(createStaffNotification).mock.calls[0][0].body).toContain("confirm the new owner");
-    expect(await generateInspectionQuote("i_1", [{ itemId: "x", price: 1 }])).toHaveProperty("error");
+    expect(await generateInspectionQuote("i_1", [{ itemId: "x", description: "Pads", price: 1 }])).toHaveProperty("error");
 
     vi.mocked(requireStaffContext).mockResolvedValue({ ...ctx, location: { ...ctx.location, id: "l_other" } });
     expect(await confirmNewOwner("i_1")).toEqual({ error: "Inspection not found." });
@@ -87,5 +88,31 @@ describe("I bought this car", () => {
     expect(await confirmNewOwner("i_1")).toEqual({ success: true });
     expect(db.tables.vehicles[0].customer_id).toBe("c_buyer");
     expect(db.tables.deferred_work.map((d) => d.status)).toEqual(["dismissed", "open"]);
+  });
+});
+
+describe("quoting a health check", () => {
+  function setupCheck() {
+    setup(buyer, false);
+    Object.assign(db.tables.inspections[0], { status: "complete", quote_id: null });
+    db.tables.jobs = [{ id: "j_1", location_id: ctx.location.id, status: "open" }];
+    db.tables.inspection_items = [
+      { id: "f_1", inspection_id: "i_1", label: "Front pads & discs", rag: "red", outcome: "none", sort_order: 1, customer_summary: "Your front brake discs are worn below the safe limit." },
+    ];
+  }
+
+  it("puts the work on the line, not the explanation the customer reads", async () => {
+    setupCheck();
+    const res = await generateInspectionQuote("i_1", [{ itemId: "f_1", description: " Replace front brake discs and pads ", price: 240 }]);
+    expect(res).toMatchObject({ success: true });
+    expect(db.tables.quote_items).toEqual([
+      expect.objectContaining({ description: "Replace front brake discs and pads", unit_price: 240, inspection_item_id: "f_1" }),
+    ]);
+  });
+
+  it("needs to be told what the work is", async () => {
+    setupCheck();
+    expect(await generateInspectionQuote("i_1", [{ itemId: "f_1", description: "  ", price: 240 }])).toHaveProperty("error");
+    expect(db.tables.quote_items).toBeUndefined();
   });
 });

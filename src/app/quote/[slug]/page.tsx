@@ -5,7 +5,7 @@ import { createSignedReadUrl } from "@/lib/quote-storage";
 import { getActiveFinanceConfig } from "@/lib/finance";
 import { logAudit } from "@/lib/audit";
 import { readDepositMinTotal } from "@/lib/settings-writes";
-import { noVatLabel } from "@/lib/quote-service-shared";
+import { findingNote, noVatLabel } from "@/lib/quote-service-shared";
 import { QuoteQuestion } from "@/components/quote-question";
 import { askQuoteQuestion } from "./actions";
 import { QuoteResponse } from "./quote-response";
@@ -52,6 +52,7 @@ type NormalisedQuote = {
     quantity: number;
     unit_price: number;
     no_vat: boolean;
+    finding: { customer_summary: string | null } | null;
   }[];
 };
 
@@ -236,6 +237,7 @@ export default async function QuotePage({
                   <tr key={it.id} className="border-t">
                     <td className="px-4 py-2">
                       <div>{it.description}{noVatLabel(it)}</div>
+                      {findingNote(it) && <p className="mt-0.5 whitespace-pre-wrap text-gray-300">{findingNote(it)}</p>}
                       <div className="text-xs text-gray-400 capitalize">{it.type}</div>
                     </td>
                     <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
@@ -337,7 +339,7 @@ async function loadJobQuote(admin: ReturnType<typeof createAdminClient>, id: str
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price, no_vat")
+    .select("id, description, type, quantity, unit_price, no_vat, finding:inspection_items(customer_summary)")
     .eq("quote_id", id)
     .order("sort_order");
 
@@ -360,7 +362,7 @@ async function loadJobQuote(admin: ReturnType<typeof createAdminClient>, id: str
     vehicle: r.job?.vehicle ?? null,
     org: r.location?.organization ?? null,
     location_name: r.location?.name ?? null,
-    items: (itemRows ?? []) as NormalisedQuote["items"],
+    items: (itemRows ?? []) as unknown as NormalisedQuote["items"],
   };
 }
 
@@ -400,7 +402,7 @@ async function loadStandalone(admin: ReturnType<typeof createAdminClient>, id: s
 
   const { data: itemRows } = await admin
     .from("quote_items")
-    .select("id, description, type, quantity, unit_price, no_vat")
+    .select("id, description, type, quantity, unit_price, no_vat, finding:inspection_items(customer_summary)")
     .eq("quote_id", id)
     .order("sort_order");
 
@@ -423,7 +425,7 @@ async function loadStandalone(admin: ReturnType<typeof createAdminClient>, id: s
     vehicle: r.vehicle,
     org: r.location?.organization ?? null,
     location_name: r.location?.name ?? null,
-    items: (itemRows ?? []) as NormalisedQuote["items"],
+    items: (itemRows ?? []) as unknown as NormalisedQuote["items"],
   };
 }
 

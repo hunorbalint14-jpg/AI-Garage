@@ -703,14 +703,15 @@ export async function updateInspectionSummary(itemId: string, summary: string): 
 // ── Quote generation (Phase 4) ─────────────────────────────────────────────
 // "Quote the red & amber items": one draft unified quote (quote_type='job',
 // the EXISTING pipeline — revisions, reminders, expiry, deposits all come
-// free) with one line per selected finding. Line description is the
-// customer_summary (falls back to note → label); price is staff-confirmed in
-// the panel, prefilled from the AI suggestion. Findings flip to
+// free) with one line per selected finding. The line names the work, because it
+// ends up on the job and the invoice; the explanation stays on the finding.
+// Wording and price are staff-confirmed in the panel, prefilled from the AI
+// suggestion. Findings flip to
 // outcome='quoted' and the inspection stamps quote_id.
 
 export async function generateInspectionQuote(
   inspectionId: string,
-  selections: { itemId: string; price: number }[],
+  selections: { itemId: string; description: string; price: number }[],
 ): Promise<{ error: string } | { success: true; quoteId: string; quotedItemIds: string[] }> {
   if (!(await isFeatureEnabled("evhc"))) return { error: "Health checks are not enabled." };
   const ctx = await requireStaffContext();
@@ -731,6 +732,7 @@ export async function generateInspectionQuote(
   if (selections.length === 0) return { error: "Select at least one finding to quote." };
   for (const s of selections) {
     if (!Number.isFinite(s.price) || s.price < 0) return { error: "Every selected finding needs a price of £0 or more." };
+    if (!s.description?.trim()) return { error: "Every selected finding needs a description of the work." };
   }
 
   // Existing quote: block while it's live; a cancelled one releases its
@@ -764,16 +766,13 @@ export async function generateInspectionQuote(
   const ids = selections.map((s) => s.itemId);
   const { data: itemRows } = await admin
     .from("inspection_items")
-    .select("id, section, label, rag, note, customer_summary, outcome, sort_order")
+    .select("id, label, rag, outcome, sort_order")
     .eq("inspection_id", inspectionId)
     .in("id", ids);
   const rows = (itemRows ?? []) as {
     id: string;
-    section: string;
     label: string;
     rag: string;
-    note: string | null;
-    customer_summary: string | null;
     outcome: string;
     sort_order: number;
   }[];
@@ -783,15 +782,15 @@ export async function generateInspectionQuote(
     if (r.outcome !== "none") return { error: `"${r.label}" is already on a quote.` };
   }
 
-  const priceById = new Map(selections.map((s) => [s.itemId, s.price]));
+  const selectionById = new Map(selections.map((s) => [s.itemId, s]));
   const items = rows
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((r) => ({
-      description: r.customer_summary?.trim() || r.note?.trim() || r.label,
+      description: selectionById.get(r.id)!.description.trim().slice(0, 200),
       type: "other" as const,
       quantity: 1,
-      unit_price: priceById.get(r.id)!,
+      unit_price: selectionById.get(r.id)!.price,
       inspection_item_id: r.id,
     }));
 
