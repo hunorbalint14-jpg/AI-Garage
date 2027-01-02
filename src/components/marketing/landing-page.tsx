@@ -602,14 +602,18 @@ export function MarketingLandingPage() {
       {/* ── Who is behind it ─────────────────────────────────── */}
       <section id="about" className="relative z-10 mx-auto max-w-3xl scroll-mt-6 px-4 pt-24 sm:px-6">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-green-400">Who is behind AI Garage</p>
-        <h2 className="text-balance text-3xl font-bold sm:text-4xl">Built by a petrolhead who has been the customer</h2>
+        <h2 className="text-balance text-3xl font-bold sm:text-4xl">Built from the customer&apos;s side of the counter</h2>
         <div className="mt-6 space-y-4 text-lg leading-relaxed text-gray-300">
-          <p>I&apos;m Hunor Balint. I&apos;m a car owner and a petrolhead, and I&apos;ve been to garages many times. The customer service was different every time.</p>
+          <p>I&apos;m Hunor, a car owner and a petrolhead. I&apos;ve been to garages many times, and the service was different every time.</p>
           <p>
-            I saw how much better it could be, for the garage as well as the customer. Today&apos;s technology can take work off a garage&apos;s hands and help it
-            earn more, but many garages aren&apos;t getting the benefit of it yet. That&apos;s why I built AI Garage.
+            I think a lot of that comes down to the tools. Today&apos;s technology could take work off a garage&apos;s hands and help it earn more, but many
+            garages aren&apos;t getting the benefit of it yet.
           </p>
-          <p>I want your garage to run smoothly, and your customers to be happy to come back and to recommend you to their friends and family.</p>
+          <p>
+            So I built AI Garage for both sides of the counter. You get bookings, jobs, quotes and invoices in one place. Your customers get a quote they can
+            approve on their phone, and a reminder before their MOT runs out.
+          </p>
+          <p>I want your garage to run smoothly, and every customer to leave happy enough to come back and bring their friends and family.</p>
         </div>
         <p className="mt-6 font-semibold">Hunor Balint, founder</p>
         <p className="mt-6 text-gray-300">
