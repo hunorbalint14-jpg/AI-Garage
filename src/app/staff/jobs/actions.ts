@@ -20,6 +20,7 @@ import { enqueueReviewRequest } from "@/lib/review-links";
 import { listLocationStaff } from "@/lib/staff-directory";
 import { logAudit } from "@/lib/audit";
 import { httpUrlOrNull } from "@/lib/safe-url";
+import { garageLocationBlock, garageLocationInline } from "@/lib/garage-identity";
 import { durationMinutes } from "@/lib/time-tracking";
 import { applyStockDelta } from "@/lib/stock";
 import { serviceNetUnitPrice, invoicedVatRate, isVatTreatment, STANDARD_VAT_RATE, type VatTreatment } from "@/lib/vat";
@@ -729,15 +730,18 @@ export async function updateJob(jobId: string, formData: FormData): Promise<Upda
   return { success: true };
 }
 
+export type CompleteJobResult = { error: string } | { success: true; told: string[]; notTold: string[] };
+
 // `details` carries the description and notes as typed, so unsaved text isn't lost.
-export async function completeJob(jobId: string, details?: FormData): Promise<UpdateJobResult> {
+// `tellCustomer` sends the customer a message that the car is ready to collect.
+export async function completeJob(jobId: string, details?: FormData, tellCustomer = false): Promise<CompleteJobResult> {
   const ctx = await requireStaffContext();
   if (!hasPermission(ctx, "bookings")) return { error: "Permission denied." };
   const admin = createAdminClient();
 
   const { data: job } = await admin
     .from("jobs")
-    .select("id, location_id, booking_id, status, customer_id, customer:customers(email, phone)")
+    .select("id, location_id, booking_id, status, customer_id, customer:customers(full_name, email, phone), vehicle:vehicles(registration)")
     .eq("id", jobId)
     .maybeSingle();
 
@@ -782,7 +786,8 @@ export async function completeJob(jobId: string, details?: FormData): Promise<Up
   // review_requests cron). Fire-and-forget — never blocks completion.
   const jobRow = job as unknown as {
     customer_id: string | null;
-    customer: { email: string | null; phone: string | null } | null;
+    customer: ReadyCustomer | null;
+    vehicle: { registration: string } | null;
   };
   after(enqueueReviewRequest({
     jobId,
@@ -797,7 +802,57 @@ export async function completeJob(jobId: string, details?: FormData): Promise<Up
   revalidatePath("/staff/bookings");
   revalidatePath("/staff/revenue");
   revalidatePath("/staff");
-  return { success: true };
+
+  // Waited for, so staff know to ring when nothing could be sent.
+  const sent = tellCustomer && jobRow.customer ? await sendCarReady(ctx, jobRow.customer, jobRow.vehicle?.registration) : { told: [], notTold: [] };
+  return { success: true, ...sent };
+}
+
+type ReadyCustomer = { full_name: string | null; email: string | null; phone: string | null };
+
+/** Never throws: the job is already complete by now. */
+async function sendCarReady(
+  ctx: Awaited<ReturnType<typeof requireStaffContext>>,
+  { full_name, email, phone }: ReadyCustomer,
+  registration: string | undefined,
+): Promise<{ told: string[]; notTold: string[] }> {
+  const told: string[] = [];
+  const notTold: string[] = [];
+  const note = (channel: string, r: { success: boolean; error?: string }) =>
+    r.success ? told.push(channel) : notTold.push(`The ${channel} wasn't sent: ${r.error}`);
+  try {
+    const admin = createAdminClient();
+    const [{ data: org }, { data: branch }] = await Promise.all([
+      admin.from("organizations").select("name, phone").eq("id", ctx.organization.id).maybeSingle(),
+      admin.from("locations").select("address").eq("id", ctx.location.id).maybeSingle(),
+    ]);
+    const orgName = org?.name ?? ctx.organization.name;
+    const identity = { orgName, locationName: ctx.location.name, address: branch?.address };
+    const hi = `Hi ${full_name?.split(" ")[0] || "there"},`;
+    const car = registration ? `your car ${registration}` : "your car";
+    const call = org?.phone ? ` Questions? Call us on ${org.phone}.` : "";
+
+    await Promise.all([
+      email &&
+        sendEmail({
+          to: email,
+          organizationId: ctx.organization.id,
+          locationId: ctx.location.id,
+          subject: `Your car${registration ? ` ${registration}` : ""} is ready to collect`,
+          text: `${hi}\n\nThe work is finished and ${car} is ready to collect.\n\nCollect it from:\n${garageLocationBlock(identity)}\n\n${call ? `${call.trim()}\n\n` : ""}Thank you,\n${orgName}`,
+        }).then((r) => note("email", r)),
+      phone &&
+        sendSms({
+          organizationId: ctx.organization.id,
+          to: phone,
+          body: `${hi} ${car} is ready to collect from ${garageLocationInline(identity)}.${call}`,
+        }).then((r) => note("text", r)),
+    ]);
+  } catch (err) {
+    console.error("[jobs] car-ready message failed", err);
+    if (!told.length && !notTold.length) notTold.push("Something went wrong while sending.");
+  }
+  return { told, notTold };
 }
 
 export async function reopenJob(jobId: string): Promise<UpdateJobResult> {

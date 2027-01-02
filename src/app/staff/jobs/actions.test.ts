@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 const { requireStaffContext } = await import("@/lib/staff-context");
 const { estimateLabourTime } = await import("@/lib/ai-labour");
+const { sendEmail } = await import("@/lib/email");
+const { sendSms } = await import("@/lib/sms");
 const { createAdminClient } = await import("@/lib/supabase/admin");
 const {
   addJobItem,
@@ -165,6 +167,50 @@ describe("completeJob", () => {
     typed.set("notes", " Rear tyre worn ");
     await completeJob("j_1", typed);
     expect(db.tables.jobs[0]).toMatchObject({ status: "complete", notes: "Rear tyre worn" });
+  });
+
+  const ready = async (tell: boolean) => {
+    const ctx = mockStaffContext({ orgRole: "owner" });
+    vi.mocked(requireStaffContext).mockResolvedValue(ctx);
+    const db = createTableFake({
+      jobs: [
+        {
+          id: "j_1",
+          location_id: ctx.location.id,
+          status: "open",
+          customer: { full_name: "Sarah Mills", email: "s@example.test", phone: "07700900123" },
+          vehicle: { registration: "AB12 CDE" },
+        },
+      ],
+      organizations: [{ id: ctx.organization.id, name: "Smith Motors", phone: "01234 567890" }],
+      locations: [{ id: ctx.location.id, address: "12 High St\nCamden" }],
+    });
+    vi.mocked(createAdminClient).mockReturnValue(db.admin as never);
+    return { result: await completeJob("j_1", undefined, tell), db };
+  };
+
+  it("tells the customer the car is ready, and where, only when asked", async () => {
+    vi.mocked(sendEmail).mockResolvedValue({ success: true } as never);
+    vi.mocked(sendSms).mockResolvedValue({ success: true, messageSid: "SM1" });
+    expect((await ready(false)).result).toEqual({ success: true, told: [], notTold: [] });
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    expect((await ready(true)).result).toEqual({ success: true, told: ["email", "text"], notTold: [] });
+    for (const sent of [vi.mocked(sendEmail).mock.calls[0][0].text, vi.mocked(sendSms).mock.calls[0][0].body]) {
+      expect(sent).toMatch(/Hi Sarah,[^]*AB12 CDE is ready to collect[^]*Smith Motors[^]*12 High St[^]*01234 567890/);
+    }
+  });
+
+  it("completes the job and says what wasn't sent", async () => {
+    vi.mocked(sendEmail).mockResolvedValue({ success: true } as never);
+    vi.mocked(sendSms).mockResolvedValue({ success: false, error: "No texts left this month." });
+    const { result, db } = await ready(true);
+    expect(result).toEqual({ success: true, told: ["email"], notTold: ["The text wasn't sent: No texts left this month."] });
+    expect(db.tables.jobs[0]).toMatchObject({ status: "complete" });
+
+    vi.mocked(sendEmail).mockRejectedValue(new Error("down"));
+    vi.mocked(sendSms).mockRejectedValue(new Error("down"));
+    expect((await ready(true)).result).toEqual({ success: true, told: [], notTold: ["Something went wrong while sending."] });
   });
 });
 
