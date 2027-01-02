@@ -36,6 +36,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         title: "Meet Val, your AI helper",
         body: "Ask Val in Support, the life-ring next to the bell. It answers from the manual and your garage's settings, and you can still raise a ticket to reach a person.",
       },
+      {
+        kind: "new",
+        title: "Tell customers their car is ready",
+        body: "When you mark a job complete, one tick sends the customer an email and a text saying the car is ready and where to collect it.",
+      },
     ],
   },
   {

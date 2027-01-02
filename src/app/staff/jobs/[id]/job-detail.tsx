@@ -80,6 +80,7 @@ export function JobDetail({
   canOrderParts,
   canInvoice,
   canRequestReview,
+  collectsCar,
   labourRate,
   vatRegistered,
   children,
@@ -94,6 +95,8 @@ export function JobDetail({
   canOrderParts: boolean;
   canInvoice: boolean;
   canRequestReview: boolean;
+  /** The car on the job is this customer's, and it came to the garage. */
+  collectsCar: boolean;
   /** Labour charge-out rate (£/hr ex VAT): fills the price when a line becomes labour. */
   labourRate: number | null;
   vatRegistered: boolean;
@@ -106,6 +109,7 @@ export function JobDetail({
   const [suggestPending, startSuggest] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [mainError, setMainError] = useState<string | null>(null);
+  const [readyNote, setReadyNote] = useState<{ text: string; failed: boolean } | null>(null);
   const [itemError, setItemError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const detailsForm = useRef<HTMLFormElement>(null);
@@ -220,23 +224,41 @@ export function JobDetail({
   }
 
   async function handleComplete() {
+    const channels = collectsCar ? [job.customer?.email && "email", job.customer?.phone && "text"].filter(Boolean) : [];
+    const name = job.customer?.full_name ?? "the customer";
+    let tell = channels.length > 0;
     const ok = await confirm({
       title: job.vehicle ? `Mark the job for ${job.vehicle.registration} complete?` : "Mark this job complete?",
       description: "No further items can be added once the job is complete.",
       confirmLabel: "Mark complete",
+      ...(tell && {
+        checkbox: { label: `Tell ${name} by ${channels.join(" and ")} that the car is ready to collect`, onChange: (checked: boolean) => (tell = checked) },
+      }),
     });
     if (!ok) return;
     clearTimeout(detailsTimer.current);
     setMainError(null);
+    setReadyNote(null);
     const details = detailsForm.current ? new FormData(detailsForm.current) : undefined;
     startTransition(async () => {
-      const result = await trySave(() => completeJob(job.id, details));
+      const result = await trySave(() => completeJob(job.id, details, tell));
       if ("error" in result) setMainError(result.error);
+      else if (tell) {
+        const { told, notTold } = result;
+        setReadyNote({
+          text: [
+            told.length ? `We told ${name} by ${told.join(" and ")} that the car is ready.` : `The job is complete, but ${name} hasn't been told. Call them instead.`,
+            ...notTold,
+          ].join(" "),
+          failed: !told.length,
+        });
+      }
     });
   }
 
   function handleReopen() {
     setError(null);
+    setReadyNote(null);
     startTransition(async () => {
       const result = await trySave(() => reopenJob(job.id));
       if ("error" in result) setError(result.error);
@@ -359,6 +381,11 @@ export function JobDetail({
         {mainError && (
           <p role="alert" className="mt-2 text-sm text-ws-red">
             {mainError}
+          </p>
+        )}
+        {readyNote && (
+          <p role={readyNote.failed ? "alert" : "status"} className={`mt-2 text-sm ${readyNote.failed ? "text-ws-red" : "text-ws-green"}`}>
+            {readyNote.text}
           </p>
         )}
       </div>

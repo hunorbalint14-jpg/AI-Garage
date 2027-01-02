@@ -122,7 +122,7 @@ type Job = {
   high_voltage: boolean;
   odometer_miles: number | null;
   customer: { id: string; full_name: string | null; email: string | null; phone: string | null } | null;
-  vehicle: { id: string; registration: string; make: string | null; model: string | null; year: number | null } | null;
+  vehicle: { id: string; registration: string; make: string | null; model: string | null; year: number | null; customer_id: string | null } | null;
 };
 
 type JobItem = {
@@ -160,7 +160,7 @@ export default async function JobDetailPage({
     admin
       .from("jobs")
       .select(
-        "id, status, description, notes, created_at, completed_at, location_id, booking_id, assigned_to, high_voltage, odometer_miles, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year)",
+        "id, status, description, notes, created_at, completed_at, location_id, booking_id, assigned_to, high_voltage, odometer_miles, customer:customers(id, full_name, email, phone), vehicle:vehicles(id, registration, make, model, year, customer_id)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -292,6 +292,8 @@ export default async function JobDetailPage({
         canOrderParts={hasPermission(ctx, "products")}
         canInvoice={hasPermission(ctx, "invoices")}
         canRequestReview={hasPermission(ctx, "reminders")}
+        // Someone having a car inspected before they buy it has nothing to collect.
+        collectsCar={job.vehicle?.customer_id === job.customer?.id && !visit?.visit_postcode}
         labourRate={labourRate}
         vatRegistered={orgRes.data?.vat_registered !== false}
       >
