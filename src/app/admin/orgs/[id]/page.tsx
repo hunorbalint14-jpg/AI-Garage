@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allRows } from "@/lib/all-rows";
+import { HEARD_FROM, type HeardFrom } from "@/lib/heard-from";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   type OrgOverviewRow,
@@ -45,11 +46,14 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
 
   if (!orgRow) notFound();
 
-  const { data: locations } = await admin
-    .from("locations")
-    .select("id, name, slug")
-    .eq("organization_id", id)
-    .order("created_at", { ascending: true });
+  const [{ data: locations }, { data: signup }] = await Promise.all([
+    admin
+      .from("locations")
+      .select("id, name, slug")
+      .eq("organization_id", id)
+      .order("created_at", { ascending: true }),
+    admin.from("organizations").select("heard_from").eq("id", id).maybeSingle<{ heard_from: HeardFrom | null }>(),
+  ]);
   const locationIds = (locations ?? []).map((l) => l.id);
 
   // Receptionist Twilio numbers, keyed by location, for the provisioning panel.
@@ -108,6 +112,9 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
           </Link>
           <h2 className="mt-1 text-lg font-semibold">{orgRow.name}</h2>
           <p className="font-mono text-xs text-[#8b93a1]">{orgRow.slug}</p>
+          {signup?.heard_from && (
+            <p className="mt-1 text-xs text-[#9aa1ad]">How they heard about us: {HEARD_FROM[signup.heard_from]}</p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {/* Full navigation (not next/link) — crosses to the tenant subdomain. */}

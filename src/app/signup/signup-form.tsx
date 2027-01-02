@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AuthError, AuthField, AuthSubmit } from "@/components/auth-fields";
-import { authCardCls, authLinkCls } from "@/components/auth-styles";
+import { authCardCls, authInputCls, authLinkCls } from "@/components/auth-styles";
 import { signUpGarage } from "./actions";
+import { HEARD_FROM } from "@/lib/heard-from";
 import { slugifyName } from "@/lib/slug";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants";
 import { trySave } from "@/lib/try-save";
@@ -103,6 +104,18 @@ export function SignupForm() {
           autoComplete="new-password"
           hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
         />
+        <div>
+          <label htmlFor="heardFrom" className="mb-1.5 block text-sm font-medium text-gray-200">
+            How did you hear about us? (optional)
+          </label>
+          <select id="heardFrom" name="heardFrom" defaultValue="" className={authInputCls}>
+            {[["", "Choose one"], ...Object.entries(HEARD_FROM)].map(([value, label]) => (
+              <option key={value} value={value} className="bg-[#0b1220] text-white">
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <AuthError>{error}</AuthError>
 

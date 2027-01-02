@@ -84,6 +84,20 @@ describe("signUpGarage", () => {
     expect(db.tables.org_users).toContainEqual(expect.objectContaining({ user_id: owner?.id, role: "owner" }));
   });
 
+  it.each([
+    ["facebook", "facebook"],
+    ["", null],
+    ["made-up", null],
+  ])("saves how they heard about us: %j as %j", async (answer, saved) => {
+    await signUpGarage(form({ heardFrom: answer }));
+    expect(db.tables.organizations).toContainEqual(expect.objectContaining({ slug: "smith-motors", heard_from: saved }));
+  });
+
+  it("signs the garage up when the question isn't sent at all", async () => {
+    await signUpGarage(form());
+    expect(db.tables.organizations).toContainEqual(expect.objectContaining({ slug: "smith-motors", heard_from: null }));
+  });
+
   it("puts a confirm link for the garage's subdomain in the welcome email", async () => {
     await signUpGarage(form());
     expect(sendOrgWelcomeEmail).toHaveBeenCalledWith(
