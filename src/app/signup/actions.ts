@@ -10,6 +10,7 @@ import { emailSchema, nameSchema, passwordSchema, parseOrError } from "@/lib/val
 import { enforceRateLimit, tooManyAttemptsError } from "@/lib/rate-limit";
 import { emailAddressProblem, emailDomainProblem } from "@/lib/signup-email-check";
 import { loadSuppressed } from "@/lib/email-suppression";
+import { HEARD_FROM, type HeardFrom } from "@/lib/heard-from";
 import { z } from "zod";
 
 const signupSchema = z.object({
@@ -17,6 +18,8 @@ const signupSchema = z.object({
   ownerName: nameSchema,
   email: emailSchema,
   password: passwordSchema,
+  // Optional, so no answer (or one we don't know) never stops a sign-up.
+  heardFrom: z.enum(Object.keys(HEARD_FROM) as HeardFrom[]).nullable().catch(null),
 });
 
 // The owner can't sign in until they confirm their email, so success means
@@ -29,9 +32,10 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
     ownerName: formData.get("ownerName"),
     email: formData.get("email"),
     password: formData.get("password"),
+    heardFrom: formData.get("heardFrom"),
   });
   if ("error" in parsed) return parsed;
-  const { businessName, ownerName, email, password } = parsed.data;
+  const { businessName, ownerName, email, password, heardFrom } = parsed.data;
 
   // An address that can't receive the confirm link must fail here, before
   // anything is created: otherwise the org, branch and subdomain exist with an
@@ -92,7 +96,7 @@ export async function signUpGarage(formData: FormData): Promise<SignupResult> {
 
   const { data: org, error: orgErr } = await admin
     .from("organizations")
-    .insert({ slug: slugInput, name: businessName })
+    .insert({ slug: slugInput, name: businessName, heard_from: heardFrom })
     .select("id")
     .single();
   if (orgErr || !org) {

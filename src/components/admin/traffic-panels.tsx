@@ -24,11 +24,13 @@ export function RankPanel({
   sub,
   rows,
   tabs,
+  empty = "Nothing in this time yet.",
 }: {
   title: string;
   sub: string;
   rows: [string, number][];
   tabs?: React.ReactNode;
+  empty?: string;
 }) {
   const max = Math.max(...rows.map(([, v]) => v), 1);
   return (
@@ -53,7 +55,7 @@ export function RankPanel({
             </span>
           </div>
         ))}
-        {rows.length === 0 && <div className="py-5 text-center text-xs text-[#8b93a1]">Nothing in this time yet.</div>}
+        {rows.length === 0 && <div className="py-5 text-center text-xs text-[#8b93a1]">{empty}</div>}
       </div>
     </div>
   );

@@ -6,6 +6,10 @@ import {
   orgMrrPence,
   formatGbp,
 } from "@/lib/platform-stats";
+import { allRows } from "@/lib/all-rows";
+import { HEARD_FROM, type HeardFrom } from "@/lib/heard-from";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { RankPanel } from "@/components/admin/traffic-panels";
 import { OrgTable, type AdminOrgRow } from "@/components/admin/org-table";
 
 export const metadata = { title: "Overview" };
@@ -23,8 +27,19 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub?: string
 }
 
 export default async function AdminOverviewPage() {
-  const rows = await fetchOrgOverview();
+  const admin = createAdminClient();
+  const [rows, answers] = await Promise.all([
+    fetchOrgOverview(),
+    allRows<{ heard_from: HeardFrom }>((from, to) =>
+      admin.from("organizations").select("heard_from").not("heard_from", "is", null).order("id").range(from, to),
+    ),
+  ]);
   const totals = computeTotals(rows);
+
+  const heardFrom = Object.entries(HEARD_FROM)
+    .map(([key, label]): [string, number] => [label, answers.filter((a) => a.heard_from === key).length])
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1]);
 
   const tableRows: AdminOrgRow[] = rows.map((r) => ({
     id: r.organization_id,
@@ -64,6 +79,13 @@ export default async function AdminOverviewPage() {
       </div>
 
       <OrgTable rows={tableRows} />
+
+      <RankPanel
+        title="How garages heard about us"
+        sub="Their answer when they signed up. The question is optional."
+        rows={heardFrom}
+        empty="No answers yet."
+      />
     </div>
   );
 }
